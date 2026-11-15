@@ -1,8 +1,8 @@
 // Semantic (meaning-based) search over stored articles: Workers AI multilingual embeddings + Vectorize.
-// bge-m3 understands English, Malay, Chinese and Tamil, so a query in one language can find stories in another.
+// embeddinggemma-2 understands English, Malay, Chinese and Tamil, so a query in one language can find stories in another.
 import { runAI } from './airun.js';
 
-const EMBED_MODEL = '@cf/baai/bge-m3'; // 1024 dimensions, matches the commet-news index
+const EMBED_MODEL = '@cf/baai/embeddinggemma-2'; // 1024 dimensions, matches the commet-news index
 const MIN_SCORE = 0.4;                 // below this a match is more noise than signal
 
 export const semanticAvailable = (env) => !!(env.VECTORIZE && env.AI);
