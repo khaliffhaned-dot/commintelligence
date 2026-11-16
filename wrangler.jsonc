@@ -1,16 +1,46 @@
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "commet",
   "compatibility_date": "2026-10-01",
-  "pages_build_output_dir": "dist",
+  "pages_build_output_dir": "./dist",
 
   "ai": {
     "binding": "AI"
   },
 
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "commet-intel",
+      "database_id": "cc47c154-7607-47a5-b3b2-17ad89b26373"
+    }
+  ],
+
   "kv_namespaces": [
     {
       "binding": "CACHE",
       "id": "9be867d9fd5c4ee885e2e41f0098f9eb"
+    }
+  ],
+
+  "vectorize": [
+    {
+      "binding": "VECTORIZE",
+      "index_name": "commet-news"
+    }
+  ],
+
+  "r2_buckets": [
+    {
+      "binding": "REPORTS",
+      "bucket_name": "commet-reports"
+    }
+  ],
+
+  "analytics_engine_datasets": [
+    {
+      "binding": "METRICS",
+      "dataset": "commet_metrics"
     }
   ],
 
@@ -31,37 +61,7 @@
     ]
   },
 
-  "vectorize": [
-    {
-      "binding": "VECTORIZE",
-      "index_name": "commet-news-gemma"
-    }
-  ],
-
   "limits": {
     "cpu_ms": 30000
   }
-}
-
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "commet",
-  "compatibility_date": "2026-10-01",
-  "pages_build_output_dir": "./dist",
-  "ai": { "binding": "AI" },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "commet-intel",
-      "database_id": "cc47c154-7607-47a5-b3b2-17ad89b26373"
-    }
-  ],
-  "vectorize": [
-    { "binding": "VECTORIZE", "index_name": "commet-news" }
-  ],
-  "r2_buckets": [
-    { "binding": "REPORTS", "bucket_name": "commet-reports" }
-  ],
-  "analytics_engine_datasets": [
-    { "binding": "METRICS", "dataset": "commet_metrics" }
-  ]
 }
