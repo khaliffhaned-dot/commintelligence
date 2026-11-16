@@ -1,3 +1,15 @@
+# Copy the corrected wrangler.json into your repo root
+copy .\commet-pages-wrangler\wrangler.json <path-to-your-commelligence>\wrangler.json
+
+# Copy the Pages Function
+mkdir <path-to-your-commelligence>\functions\api -Force
+copy .\commet-pages-wrangler\functions\api\queue.ts <path-to-your-commelligence>\functions\api\queue.ts
+
+# Commit and push
+cd <path-to-your-commelligence>
+git add wrangler.json functions/api/queue.ts
+git commit -m "Remove queues.consumers from wrangler.json for Pages compatibility"
+git push
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "commet",
