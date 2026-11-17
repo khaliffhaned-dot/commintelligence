@@ -1,48 +1,4 @@
 {
-  "name": "commet",
-  "compatibility_date": "2026-10-01",
-  "pages_build_output_dir": "dist",
-
-  "ai": {
-    "binding": "AI"
-  },
-
-  "kv_namespaces": [
-    {
-      "binding": "CACHE",
-      "id": "9be867d9fd5c4ee885e2e41f0098f9eb"
-    }
-  ],
-
-  "queues": {
-    "producers": [
-      {
-        "binding": "TASKS",
-        "queue": "commet-tasks"
-      }
-    ],
-    "consumers": [
-      {
-        "queue": "commet-tasks",
-        "max_batch_size": 10,
-        "max_batch_timeout": 5,
-        "max_retries": 3
-      }
-    ]
-  },
-
-  "vectorize": [
-    {
-      "binding": "VECTORIZE",
-      "index_name": "commet-news-gemma"
-    }
-  ],
-
-  "limits": {
-    "cpu_ms": 30000
-  }
-}
-
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "commet",
   "compatibility_date": "2026-10-01",
