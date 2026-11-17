@@ -1180,9 +1180,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const container = document.getElementById('image-analysis-results-container');
             if (!container) return;
 
-            const tagsHtml = data.identifiedObjects.map((tag: string) => `
+            // The model does not always follow the requested shape (missing keys, snake_case, a comma-separated string),
+            // so normalise before rendering instead of assuming it.
+            const rawObjects = data.identifiedObjects ?? data.identified_objects ?? data.objects ?? [];
+            const objects: string[] = (Array.isArray(rawObjects) ? rawObjects : String(rawObjects).split(','))
+                .map((o: any) => String(typeof o === 'object' && o ? (o.name ?? o.label ?? JSON.stringify(o)) : o).trim()).filter(Boolean);
+            const description = String(data.description ?? data.summary ?? '').trim() || 'The model did not return a description for this image.';
+            const safetyRaw = String(data.brandSafety ?? data.brand_safety ?? '').toLowerCase();
+            const brandSafety = /high|risk|unsafe/.test(safetyRaw) ? 'High-Risk' : /safe/.test(safetyRaw) ? 'Safe' : 'Neutral';
+            data = { ...data, description, brandSafety };
+
+            const tagsHtml = objects.length ? objects.map((tag: string) => `
                 <span class="sentiment-tag sentiment-tag--neutral" style="background-color: var(--info-bg); color: var(--info);">${tag}</span>
-            `).join(' ');
+            `).join(' ') : '<span class="text-secondary">No objects were identified.</span>';
 
             container.innerHTML = `
                 <div class="ai-report-header">
