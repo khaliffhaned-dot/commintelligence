@@ -21,16 +21,19 @@ export async function outreachSummary(db, orgId, since = 0, clientId = null) {
 
 // GET    /api/pitches                  -> pitches (with contact and linked coverage) plus summary
 // POST   /api/pitches                  { subject, contactId?, clientId?, campaign?, status?, followupDate?, notes? }
-// PATCH  /api/pitches?id=...           { status?, followupDate?, coverageUrl?, notes? }
+// PATCH  /api/pitches?id=...           { subject?, campaign?, contactId?, clientId?, status?, followupDate?, coverageUrl?, notes? }
+//                                      (contactId / clientId: null removes the link)
 // DELETE /api/pitches?id=...
 export async function onRequestGet({ env, data }) {
     const orgId = data.auth.org.id;
     const { results } = await env.DB.prepare(
         `SELECT p.id, p.subject, p.campaign, p.status, p.sent_at AS sentAt, p.followup_at AS followupAt, p.coverage_url AS coverageUrl,
                 p.notes, p.created_at AS createdAt, p.contact_id AS contactId, c.name AS contactName, c.outlet AS contactOutlet,
+                p.client_id AS clientId, cl.name AS clientName, p.campaign AS campaignName,
                 i.title AS coverageTitle, i.source AS coverageSource, i.sentiment AS coverageSentiment
          FROM pitches p
          LEFT JOIN contacts c ON c.id = p.contact_id AND c.org_id = p.org_id
+         LEFT JOIN clients cl ON cl.id = p.client_id AND cl.org_id = p.org_id
          LEFT JOIN items i ON i.id = p.coverage_item_id
          WHERE p.org_id = ? ORDER BY p.created_at DESC LIMIT 500`,
     ).bind(orgId).all();
@@ -85,7 +88,30 @@ export async function onRequestPatch({ request, env, data }) {
     if (!pitch) return json({ error: 'Not found.' }, 404);
 
     const now = Math.floor(Date.now() / 1000);
-    let { status, sent_at, followup_at, coverage_url, coverage_item_id, notes } = pitch;
+    let { status, sent_at, followup_at, coverage_url, coverage_item_id, notes, subject, campaign, contact_id, client_id } = pitch;
+
+    if (b.subject !== undefined) {
+        subject = String(b.subject || '').trim().slice(0, 200);
+        if (!subject) return json({ error: 'Give the pitch a subject.' }, 400);
+    }
+    if (b.campaign !== undefined) campaign = String(b.campaign || '').trim().slice(0, 120) || null;
+    // A pitch can only point at this organisation's own contacts and clients.
+    if (b.contactId !== undefined) {
+        if (b.contactId === null || b.contactId === '') contact_id = null;
+        else {
+            const c = await env.DB.prepare('SELECT id FROM contacts WHERE id = ? AND org_id = ?').bind(String(b.contactId), orgId).first();
+            if (!c) return json({ error: 'Unknown contact.' }, 400);
+            contact_id = c.id;
+        }
+    }
+    if (b.clientId !== undefined) {
+        if (b.clientId === null || b.clientId === '') client_id = null;
+        else {
+            const cl = await env.DB.prepare('SELECT id FROM clients WHERE id = ? AND org_id = ?').bind(String(b.clientId), orgId).first();
+            if (!cl) return json({ error: 'Unknown client.' }, 400);
+            client_id = cl.id;
+        }
+    }
 
     if (b.status !== undefined) {
         if (!PITCH_STATUSES.includes(b.status)) return json({ error: 'Unknown status.' }, 400);
@@ -115,8 +141,8 @@ export async function onRequestPatch({ request, env, data }) {
     }
     if (status === 'Covered' && !coverage_url) return json({ error: 'Link the published article to mark a pitch as Covered.' }, 400);
 
-    await env.DB.prepare('UPDATE pitches SET status = ?, sent_at = ?, followup_at = ?, coverage_url = ?, coverage_item_id = ?, notes = ?, updated_at = ? WHERE id = ? AND org_id = ?')
-        .bind(status, sent_at, followup_at, coverage_url, coverage_item_id, notes, now, id, orgId).run();
+    await env.DB.prepare('UPDATE pitches SET subject = ?, campaign = ?, contact_id = ?, client_id = ?, status = ?, sent_at = ?, followup_at = ?, coverage_url = ?, coverage_item_id = ?, notes = ?, updated_at = ? WHERE id = ? AND org_id = ?')
+        .bind(subject, campaign, contact_id, client_id, status, sent_at, followup_at, coverage_url, coverage_item_id, notes, now, id, orgId).run();
     return json({ ok: true, linkedToStoredArticle: !!coverage_item_id });
 }
 

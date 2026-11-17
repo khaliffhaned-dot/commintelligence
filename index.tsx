@@ -2028,32 +2028,71 @@ document.addEventListener('DOMContentLoaded', () => {
         const dayInput = (unix: number | null) => unix ? new Date(unix * 1000).toISOString().slice(0, 10) : '';
         const PITCH_TONE: { [k: string]: string } = { Drafted: 'stable', Sent: 'stable', Replied: 'rising', Covered: 'rising', Declined: 'declining' };
 
+        let editingContactId: string | null = null;
+
+        /** One CSV cell for export. A value starting with = + - @ would run as a formula when opened in Excel, so it gets a leading apostrophe. */
+        function csvCell(v: any): string {
+            let s = String(v ?? '');
+            if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+            return /[",;\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }
+
+        function downloadContactsCsv(contacts: any[]) {
+            const lines = [['Name', 'Outlet', 'Email', 'Beat', 'Notes'].join(',')]
+                .concat(contacts.map((c: any) => [c.name, c.outlet, c.email, c.beat, c.notes].map(csvCell).join(',')));
+            const blob = new Blob(['﻿' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `media-list-${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
         async function renderOutreachContactsView() {
             const container = document.getElementById('outreach-contacts-view');
             if (!container) return;
             container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading media list…</p></div>`;
-            let contacts: any[];
+            let contacts: any[], max = 1000;
             try {
                 const res = await apiFetch('/api/contacts');
                 const body = await readApiJson(res);
                 if (body.error) throw new Error(body.error);
                 contacts = body.contacts;
+                max = body.max || max;
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the media list: ${escapeHtml(e.message)}</p></div>`;
                 return;
             }
-            const rows = contacts.map((c: any) => `
-                <tr>
-                    <td><strong>${escapeHtml(c.name)}</strong><div class="text-secondary">${escapeHtml(c.outlet || '')}</div></td>
+            const rows = contacts.map((c: any) => {
+                if (c.id === editingContactId) {
+                    const f = (key: string, label: string, val: string, extra = '') => `<input class="form-input" data-edit="${key}" value="${escapeHtml(val || '')}" aria-label="${label}" ${extra} />`;
+                    return `<tr>
+                        <td>${f('name', 'Name', c.name, 'maxlength="120"')}<div style="margin-top:0.25rem;">${f('outlet', 'Outlet', c.outlet, 'maxlength="120" placeholder="Outlet"')}</div>
+                            <div style="margin-top:0.25rem;">${f('notes', 'Notes', c.notes, 'maxlength="1000" placeholder="Notes"')}</div></td>
+                        <td>${f('beat', 'Beat', c.beat, 'maxlength="120"')}</td>
+                        <td>${f('email', 'Email', c.email, 'type="email" maxlength="254"')}</td>
+                        <td>${c.pitches}</td>
+                        <td><button class="btn btn--primary" data-save-contact="${escapeHtml(c.id)}">Save</button>
+                            <button class="btn btn--secondary" data-cancel-edit>Cancel</button>
+                            <div class="error-message" role="alert" data-edit-msg></div></td>
+                    </tr>`;
+                }
+                return `<tr>
+                    <td><strong>${escapeHtml(c.name)}</strong><div class="text-secondary">${escapeHtml(c.outlet || '')}</div>${c.notes ? `<div class="text-secondary">${escapeHtml(c.notes)}</div>` : ''}</td>
                     <td>${escapeHtml(c.beat || '—')}</td>
                     <td>${c.email ? `<a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>` : '—'}</td>
                     <td>${c.pitches} <span class="text-secondary">(${c.covered} covered)</span></td>
-                    <td><button class="btn btn--secondary" data-delete-contact="${escapeHtml(c.id)}">Delete</button></td>
-                </tr>`).join('') || `<tr><td colspan="5" class="text-secondary">No contacts yet. Add the journalists and editors you work with.</td></tr>`;
+                    <td><button class="btn btn--secondary" data-edit-contact="${escapeHtml(c.id)}" aria-label="Edit ${escapeHtml(c.name)}">Edit</button>
+                        <button class="btn btn--secondary" data-delete-contact="${escapeHtml(c.id)}" aria-label="Delete ${escapeHtml(c.name)}">Delete</button></td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="5" class="text-secondary">No contacts yet. Add the journalists and editors you work with, or import a spreadsheet.</td></tr>`;
             container.innerHTML = `
                 <div class="view-header"><div>
                     <h2>Outreach: Media List</h2>
-                    <p class="text-secondary">Your organisation's private list of journalists and editors. Only your team can see it. Keep to business details and delete anyone who asks to be removed.</p>
+                    <p class="text-secondary">Your organisation's private list of journalists and editors. Only your team can see it. Keep to business details and delete anyone who asks to be removed (PDPA).</p>
                 </div></div>
                 <div class="card" style="margin-bottom:1.5rem;">
                     <div class="card__header"><h3>Add a contact</h3></div>
@@ -2068,14 +2107,23 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button id="ct-add" class="btn btn--primary">Add contact</button> <span id="ct-msg" class="error-message" role="alert"></span>
                     </div>
                 </div>
-                <div class="card"><div class="card__header"><h3>Contacts (${contacts.length})</h3></div>
+                <div class="card" style="margin-bottom:1.5rem;">
+                    <div class="card__header"><h3>Import or export</h3></div>
+                    <div class="card__body">
+                        <p class="text-secondary">Import a CSV file saved from Excel or Google Sheets. The first row must name the columns: <strong>name</strong> (required), outlet, email, beat, notes. You will see a preview before anything is added. People already in your list are skipped.</p>
+                        <div class="form-group"><label for="ct-file">CSV file</label><input id="ct-file" type="file" accept=".csv,.txt,text/csv" class="form-input" /></div>
+                        <button id="ct-export" class="btn btn--secondary" ${contacts.length ? '' : 'disabled'}>Export list as CSV</button>
+                        <div id="ct-import-out" aria-live="polite" style="margin-top:1rem;"></div>
+                    </div>
+                </div>
+                <div class="card"><div class="card__header"><h3>Contacts (${contacts.length} of ${max})</h3></div>
                     <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Contact</th><th>Beat</th><th>Email</th><th>Pitches</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
                 </div>`;
             document.getElementById('ct-add')?.addEventListener('click', async () => {
                 const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
                 const res = await apiFetch('/api/contacts', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ name: v('ct-name'), outlet: v('ct-outlet'), beat: v('ct-beat'), email: v('ct-email'), notes: v('ct-notes') }) });
-                const body = await res.json();
+                const body = await readApiJson(res);
                 if (body.error) { document.getElementById('ct-msg')!.textContent = body.error; return; }
                 renderOutreachContactsView();
             });
@@ -2085,6 +2133,70 @@ document.addEventListener('DOMContentLoaded', () => {
                     renderOutreachContactsView();
                 });
             }));
+            container.querySelectorAll('[data-edit-contact]').forEach(btn => btn.addEventListener('click', () => {
+                editingContactId = (btn as HTMLElement).dataset.editContact || null;
+                renderOutreachContactsView();
+            }));
+            container.querySelectorAll('[data-cancel-edit]').forEach(btn => btn.addEventListener('click', () => {
+                editingContactId = null;
+                renderOutreachContactsView();
+            }));
+            container.querySelectorAll('[data-save-contact]').forEach(btn => btn.addEventListener('click', async () => {
+                const row = (btn as HTMLElement).closest('tr')!;
+                const val = (k: string) => row.querySelector<HTMLInputElement>(`[data-edit="${k}"]`)!.value;
+                const res = await apiFetch(`/api/contacts?id=${encodeURIComponent((btn as HTMLElement).dataset.saveContact || '')}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: val('name'), outlet: val('outlet'), beat: val('beat'), email: val('email'), notes: val('notes') }) });
+                const out = await readApiJson(res);
+                if (out.error) { row.querySelector('[data-edit-msg]')!.textContent = out.error; return; }
+                editingContactId = null;
+                showToast('Contact saved.');
+                renderOutreachContactsView();
+            }));
+            document.getElementById('ct-export')?.addEventListener('click', () => downloadContactsCsv(contacts));
+
+            // CSV import: choose a file, see exactly what would happen, then confirm.
+            const out = document.getElementById('ct-import-out')!;
+            let csvText = '';
+            const showPreview = (p: any) => {
+                const sk = p.skipped, skippedTotal = sk.invalid + sk.duplicate + sk.overLimit;
+                const recognised = Object.entries(p.columns).map(([k, label]) => `${escapeHtml(String(label))} → ${escapeHtml(k === 'first' ? 'first name' : k === 'last' ? 'last name' : k)}`).join(', ');
+                const body = p.rows.map((r: any) => `<tr><td>${r.row}</td><td>${r.status === 'add' ? 'Add' : 'Skip'}</td>
+                    <td>${escapeHtml(r.name || '—')}<div class="text-secondary">${escapeHtml([r.outlet, r.email].filter(Boolean).join(' · '))}</div></td>
+                    <td>${escapeHtml(r.reason || '')}</td></tr>`).join('');
+                out.innerHTML = `
+                    <p><strong>${p.willAdd}</strong> of ${p.total} rows will be added${skippedTotal ? `; ${skippedTotal} skipped (${sk.invalid} invalid, ${sk.duplicate} already in your list, ${sk.overLimit} over the limit)` : ''}.</p>
+                    <p class="text-secondary">Columns used: ${recognised}.${p.ignoredColumns.length ? ` Ignored: ${p.ignoredColumns.map((x: string) => escapeHtml(x)).join(', ')}.` : ''}</p>
+                    <div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Row</th><th>Result</th><th>Contact</th><th>Why</th></tr></thead><tbody>${body}</tbody></table></div>
+                    ${p.total > p.rows.length ? `<p class="text-secondary">Showing the first ${p.rows.length} rows.</p>` : ''}
+                    <button id="ct-import-go" class="btn btn--primary" ${p.willAdd ? '' : 'disabled'}>Import ${p.willAdd} contact${p.willAdd === 1 ? '' : 's'}</button>
+                    <button id="ct-import-cancel" class="btn btn--secondary">Cancel</button>
+                    <span id="ct-import-msg" class="error-message" role="alert"></span>`;
+                document.getElementById('ct-import-cancel')?.addEventListener('click', () => {
+                    out.innerHTML = '';
+                    csvText = '';
+                    (document.getElementById('ct-file') as HTMLInputElement).value = '';
+                });
+                document.getElementById('ct-import-go')?.addEventListener('click', async () => {
+                    const go = document.getElementById('ct-import-go') as HTMLButtonElement;
+                    go.disabled = true;
+                    const res = await apiFetch('/api/contacts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv: csvText, dryRun: false }) });
+                    const r = await readApiJson(res);
+                    if (r.error) { document.getElementById('ct-import-msg')!.textContent = r.error; go.disabled = false; return; }
+                    showToast(`Added ${r.added} contact${r.added === 1 ? '' : 's'}.`);
+                    renderOutreachContactsView();
+                });
+            };
+            document.getElementById('ct-file')?.addEventListener('change', async (ev) => {
+                const file = (ev.target as HTMLInputElement).files?.[0];
+                if (!file) return;
+                if (file.size > 500 * 1024) { out.innerHTML = `<p class="error-message" role="alert">That file is too large (limit about 500 KB). Split it into smaller files.</p>`; return; }
+                out.innerHTML = `<div class="spinner"></div>`;
+                csvText = await file.text();
+                const res = await apiFetch('/api/contacts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv: csvText, dryRun: true }) });
+                const p = await readApiJson(res);
+                if (p.error) { out.innerHTML = `<p class="error-message" role="alert">${escapeHtml(p.error)}</p>`; return; }
+                showPreview(p);
+            });
         }
 
         async function renderOutreachPitchesView() {
@@ -2096,7 +2208,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const [pr, cr] = await Promise.all([apiFetch('/api/pitches'), apiFetch('/api/contacts')]);
                 body = await readApiJson(pr);
                 if (body.error) throw new Error(body.error);
-                contacts = (await cr.json()).contacts || [];
+                contacts = (await readApiJson(cr)).contacts || [];
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load pitches: ${escapeHtml(e.message)}</p></div>`;
                 return;
@@ -2114,7 +2226,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     : `<input class="form-input" data-cov-input="${escapeHtml(p.id)}" placeholder="Paste article link" aria-label="Published article link" />
                        <button class="btn btn--secondary" data-cov-save="${escapeHtml(p.id)}">Link</button>`;
                 return `<tr>
-                    <td><strong>${escapeHtml(p.subject)}</strong><div class="text-secondary">${escapeHtml([p.campaign, p.contactName ? `${p.contactName}${p.contactOutlet ? ' · ' + p.contactOutlet : ''}` : 'No contact'].filter(Boolean).join(' · '))}</div></td>
+                    <td><strong>${escapeHtml(p.subject)}</strong><div class="text-secondary">${escapeHtml([p.campaign, p.contactName ? `${p.contactName}${p.contactOutlet ? ' · ' + p.contactOutlet : ''}` : 'No contact'].filter(Boolean).join(' · '))}</div>
+                        <select class="form-select" data-pitch-client="${escapeHtml(p.id)}" aria-label="Client for this pitch" style="margin-top:0.25rem;"><option value="">No client</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === p.clientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></td>
                     <td><select class="form-select" data-status="${escapeHtml(p.id)}" aria-label="Status">${statusOptions(p.status)}</select>
                         <span class="trend-badge trend-badge--${PITCH_TONE[p.status] || 'stable'}">${escapeHtml(p.status)}</span></td>
                     <td><input type="date" class="form-input" data-followup="${escapeHtml(p.id)}" value="${dayInput(p.followupAt)}" aria-label="Follow-up date" />${due ? '<div class="error-message">Follow-up due</div>' : ''}</td>
@@ -2154,7 +2267,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const patch = async (id: string, payload: any) => {
                 const res = await apiFetch(`/api/pitches?id=${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                const out = await res.json();
+                const out = await readApiJson(res);
                 if (out.error) { showToast(out.error, 'error'); return false; }
                 return true;
             };
@@ -2168,6 +2281,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             container.querySelectorAll<HTMLSelectElement>('[data-status]').forEach(el => el.addEventListener('change', async () => {
                 if (await patch(el.dataset.status!, { status: el.value })) renderOutreachPitchesView();
+            }));
+            container.querySelectorAll<HTMLSelectElement>('[data-pitch-client]').forEach(el => el.addEventListener('change', async () => {
+                if (await patch(el.dataset.pitchClient!, { clientId: el.value || null })) showToast('Client updated.');
             }));
             container.querySelectorAll<HTMLInputElement>('[data-followup]').forEach(el => el.addEventListener('change', async () => {
                 if (await patch(el.dataset.followup!, { followupDate: el.value })) renderOutreachPitchesView();
