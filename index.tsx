@@ -6,11 +6,25 @@
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
 // A 401 anywhere re-opens the sign-in screen.
-const authState: { user: any; org: any; role: string | null; onAuthRequired: (() => void) | null } = { user: null, org: null, role: null, onAuthRequired: null };
+const authState: { user: any; org: any; role: string | null; onAuthRequired: (() => void) | null; onTrialEnded: (() => void) | null } = { user: null, org: null, role: null, onAuthRequired: null, onTrialEnded: null };
+
+/** Days or hours left on a trial, e.g. "2 days left"; null for a normal account. */
+function trialLeft(): string | null {
+    const end = authState.org && authState.org.trialEndsAt;
+    if (!end) return null;
+    const secs = end - Date.now() / 1000;
+    if (secs <= 0) return 'ended';
+    const h = Math.ceil(secs / 3600);
+    return h >= 48 ? Math.ceil(secs / 86400) + ' days left' : h > 1 ? h + ' hours left' : 'under an hour left';
+}
+/** Loading history uses shared quotas: owners only, and not during a trial. */
+const canLoadHistory = () => authState.role === 'owner' && !authState.org?.trialEndsAt;
+const historyNote = () => authState.org?.trialEndsAt ? 'Loading history is not available during a trial.' : 'Ask an organisation owner to load the history.';
 
 async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
     const res = await fetch(url, { ...init, headers: { 'X-Requested-With': 'fetch', ...((init.headers as any) || {}) }, credentials: 'same-origin' });
     if (res.status === 401 && !url.startsWith('/api/auth/')) authState.onAuthRequired?.();
+    if (res.status === 403 && !url.startsWith('/api/auth/')) res.clone().json().then((d: any) => { if (d && d.code === 'trial_ended') authState.onTrialEnded?.(); }).catch(() => { /* not JSON */ });
     return res;
 }
 
@@ -2309,8 +2323,70 @@ document.addEventListener('DOMContentLoaded', () => {
             'login.success': 'Signed in', 'login.failed': 'Failed sign-in attempt', 'account.created': 'Account created', 'password.reset': 'Password reset',
             'session.revoked': 'Signed out', 'team.invite': 'Invited', 'team.invite_cancelled': 'Cancelled an invitation', 'team.joined': 'Joined the team',
             'team.remove': 'Removed from the team', 'team.reset_link': 'Created a password reset link for', 'client.delete': 'Deleted client',
-            'contacts.import': 'Imported contacts', 'history.load': 'Loaded history for', 'news.pull': 'Pulled the latest news', 'admin.login': 'Admin sign-in',
+            'contacts.import': 'Imported contacts', 'history.load': 'Loaded history for', 'news.pull': 'Pulled the latest news', 'admin.login': 'Admin sign-in', 'trial.created': 'Created trial links', 'trial.started': 'Trial started', 'trial.extended': 'Extended a trial', 'trial.activated': 'Made a trial permanent', 'trial.link_cancelled': 'Cancelled a trial link',
         };
+
+        /** Site admin only: create trial links and manage the trials they started. */
+        async function renderTrialsCard(el: HTMLElement, fresh?: any) {
+            el.innerHTML = `<div class="card"><div class="card__header"><h3>Trial access</h3></div><div class="card__body"><div class="spinner"></div></div></div>`;
+            let trials: any[], defaultDays = 3;
+            try {
+                const out = await readApiJson(await apiFetch('/api/trials'));
+                if (out.error) throw new Error(out.error);
+                trials = out.trials; defaultDays = out.defaultDays;
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card__body"><p class="error-message">Could not load trials: ${escapeHtml(e.message)}</p></div></div>`; return; }
+            const when = (ts: number | null) => ts ? new Date(ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+            const rows = trials.map((t: any) => `<tr>
+                <td><strong>${escapeHtml(t.label || '(no label)')}</strong>${t.orgName ? `<div class="text-secondary">${escapeHtml(t.orgName)} · ${escapeHtml(t.ownerEmail || '')}</div>` : ''}</td>
+                <td><span class="trend-badge trend-badge--${t.status === 'active' ? 'rising' : t.status === 'unused' ? 'stable' : 'declining'}">${escapeHtml(t.status)}</span></td>
+                <td>${t.endsAt ? when(t.endsAt) : t.status === 'unused' ? '<span class="text-secondary">link valid until ' + when(t.linkExpiresAt) + '</span>' : '—'}</td>
+                <td>${t.orgId && t.status !== 'activated' ? `<button class="btn btn--secondary" data-trial-extend="${escapeHtml(t.orgId)}">+${defaultDays} days</button> <button class="btn btn--secondary" data-trial-activate="${escapeHtml(t.orgId)}">Make permanent</button>` : ''}
+                    ${t.status === 'unused' ? `<button class="btn btn--secondary" data-trial-cancel="${escapeHtml(t.id)}">Cancel link</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No trial links yet.</td></tr>';
+            el.innerHTML = `<div class="card"><div class="card__header"><h3>Trial access (${trials.length})</h3></div><div class="card__body" style="overflow-x:auto;">
+                <p class="text-secondary">Each link creates one separate trial account that stops working after the chosen number of days. Trials cannot trigger news pulls or history loads. Give each person their own link.</p>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.75rem;">
+                    <div class="form-group"><label for="trial-count">How many links</label><input id="trial-count" type="number" min="1" max="20" value="10" class="form-input" /></div>
+                    <div class="form-group"><label for="trial-days">Trial length (days)</label><input id="trial-days" type="number" min="1" max="30" value="${defaultDays}" class="form-input" /></div>
+                    <div class="form-group"><label for="trial-label">Label (optional)</label><input id="trial-label" maxlength="80" class="form-input" placeholder="e.g. Beta tester" /></div>
+                </div>
+                <button id="trial-create" class="btn btn--primary">Create trial links</button> <span id="trial-msg" class="error-message" role="alert"></span>
+                <div id="trial-links" style="margin-top:1rem;"></div>
+                <table class="measure-table" style="margin-top:1rem;"><thead><tr><th>Person</th><th>Status</th><th>Ends</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+            </div></div>`;
+            const num = (id: string) => Number((document.getElementById(id) as HTMLInputElement).value);
+            document.getElementById('trial-create')?.addEventListener('click', async () => {
+                const msg = document.getElementById('trial-msg')!; msg.textContent = '';
+                const out = await readApiJson(await apiFetch('/api/trials', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ count: num('trial-count'), days: num('trial-days'), label: (document.getElementById('trial-label') as HTMLInputElement).value }) }));
+                if (out.error) { msg.textContent = out.error; return; }
+                await renderTrialsCard(el, out); // redraws the list, then shows the new links once
+            });
+            const showLinks = (out: any) => {
+                const text = out.links.map((l: any) => `${l.label}: ${l.link}`).join('\n');
+                const box = document.getElementById('trial-links')!;
+                box.innerHTML = `<div class="card" role="status"><div class="card__body">
+                    <p><strong>${out.links.length} link${out.links.length === 1 ? '' : 's'} created.</strong> Copy them now: they cannot be shown again. Each works once and must be used within ${out.linkValidDays} days.</p>
+                    <textarea id="trial-links-text" class="form-input" rows="${Math.min(out.links.length + 1, 12)}" readonly aria-label="Trial links">${escapeHtml(text)}</textarea>
+                    <button id="trial-links-copy" class="btn btn--primary" style="margin-top:0.5rem;">Copy all</button></div></div>`;
+                document.getElementById('trial-links-copy')?.addEventListener('click', async () => {
+                    const ta = document.getElementById('trial-links-text') as HTMLTextAreaElement;
+                    try { await navigator.clipboard.writeText(ta.value); showToast('Links copied.'); } catch { ta.select(); showToast('Press Ctrl+C to copy.'); }
+                });
+            };
+            if (fresh) showLinks(fresh);
+            const patch = async (orgId: string, body: any, done: string) => {
+                const out = await readApiJson(await apiFetch(`/api/trials?orgId=${encodeURIComponent(orgId)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+                if (out.error) { showToast(out.error, 'error'); return; }
+                showToast(done); renderTrialsCard(el);
+            };
+            el.querySelectorAll<HTMLElement>('[data-trial-extend]').forEach(b => b.addEventListener('click', () => patch(b.dataset.trialExtend!, { extendDays: defaultDays }, `Extended by ${defaultDays} days.`)));
+            el.querySelectorAll<HTMLElement>('[data-trial-activate]').forEach(b => b.addEventListener('click', () => showConfirmationModal('Make this a permanent account? It will no longer expire.', () => patch(b.dataset.trialActivate!, { activate: true }, 'Account is now permanent.'))));
+            el.querySelectorAll<HTMLElement>('[data-trial-cancel]').forEach(b => b.addEventListener('click', async () => {
+                const out = await readApiJson(await apiFetch(`/api/trials?inviteId=${encodeURIComponent(b.dataset.trialCancel!)}`, { method: 'DELETE' }));
+                if (out.error) { showToast(out.error, 'error'); return; }
+                showToast('Link cancelled.'); renderTrialsCard(el);
+            }));
+        }
 
         /** Your own signed-in devices, with sign-out. */
         async function renderSessionsCard(el: HTMLElement) {
@@ -2435,9 +2511,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
                 ${owner ? `<div class="card"><div class="card__header"><h3>Pending invitations (${body.invites.length})</h3></div>
                     <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
+                ${authState.user?.email === 'admin@prvail.local' ? '<div id="team-trials" style="margin-top:1.5rem;"></div>' : ''}
                 <div id="team-sessions" style="margin-top:1.5rem;"></div>
                 ${owner ? '<div id="team-audit" style="margin-top:1.5rem;"></div>' : ''}`;
             teamLinkBox = null;
+            const trialsEl = container.querySelector('#team-trials') as HTMLElement | null;
+            if (trialsEl) renderTrialsCard(trialsEl);
             renderSessionsCard(container.querySelector('#team-sessions') as HTMLElement);
             if (owner) renderAuditCard(container.querySelector('#team-audit') as HTMLElement);
 
@@ -2564,7 +2643,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${form}
                 ${cov && r.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body">
                     <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load up to three years of Malaysian news coverage for ${escapeHtml(client.name)} from the GDELT public archive. It takes about five minutes, can be stopped and resumed, and keeps only headlines that name the client.</p>
-                    ${authState.role === 'owner' ? '<button id="cc-load-history" class="btn btn--primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">Ask an organisation owner to load the history.</p>'}
+                    ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn--primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                     <div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
                 </div></div>` : ''}
                 ${cov ? `
@@ -2882,7 +2961,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 ${report.scope.type === 'client' && report.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body">
                     <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load up to three years of Malaysian news coverage for ${escapeHtml(report.scope.name)} from the GDELT public archive (about five minutes, can be stopped and resumed). Only headlines that name the client are kept.</p>
-                    ${authState.role === 'owner' ? '<button id="measure-load-history" class="btn btn--primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">Ask an organisation owner to load the history.</p>'}
+                    ${canLoadHistory() ? '<button id="measure-load-history" class="btn btn--primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                     <div id="measure-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
                 </div></div>` : ''}
                 <div id="measure-export-content">
@@ -3492,8 +3571,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="card" style="margin-bottom:1rem;"><div class="card__body">
                     <p><strong>Load the 3-year history.</strong> The live feeds only reach back a few weeks, so older coverage comes from the GDELT public news archive (Malaysian outlets only). It takes about five minutes (the archive is slow), you can keep using the app, and you can stop and resume. Only headlines that name ${escapeHtml(client.name)} are kept.</p>
                     <p class="text-secondary">Dates are when the archive first saw each article. The archive reads article text but we keep headlines, so a story that names the brand only in its body is not listed. This is not a full background check.</p>
-                    ${authState.role === 'owner' ? '<button id="rep-load-history" class="btn btn--primary">Load 3-year history</button>' : '<p class="text-secondary">Ask an organisation owner to load the history.</p>'}
-                    ${authState.role === 'owner' ? '<button id="rep-cancel-history" class="btn btn--secondary" hidden>Stop</button>' : ''}
+                    ${canLoadHistory() ? '<button id="rep-load-history" class="btn btn--primary">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
+                    ${canLoadHistory() ? '<button id="rep-cancel-history" class="btn btn--secondary" hidden>Stop</button>' : ''}
                     <div id="rep-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
                 </div></div>
                 <div id="rep-results">${loadingHtml('Loading coverage…')}</div>`;
@@ -3544,12 +3623,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // --- ACCOUNTS: sign-in screen, session check, user menu ---
         let closeActiveAuth: (() => void) | null = null;
-        function showAuthOverlay(onSuccess: () => void, initial?: { mode: 'reset' | 'invite'; token: string }) {
+        function showAuthOverlay(onSuccess: () => void, initial?: { mode: 'reset' | 'invite' | 'trial'; token: string }) {
             closeActiveAuth?.();
             document.getElementById('auth-overlay')?.remove();
             // The last mode used is remembered, so the site owner lands on the passcode box every time.
             const saved = (() => { try { return localStorage.getItem('authMode'); } catch { return null; } })();
-            let mode: 'login' | 'signup' | 'admin' | 'forgot' | 'reset' | 'invite' = initial ? initial.mode : saved === 'admin' || saved === 'signup' ? saved : 'login';
+            let mode: 'login' | 'signup' | 'admin' | 'forgot' | 'reset' | 'invite' = initial ? (initial.mode === 'trial' ? 'signup' : initial.mode) : saved === 'admin' || saved === 'signup' ? saved : 'login';
             const overlay = document.createElement('div');
             overlay.id = 'auth-overlay';
             document.body.appendChild(overlay);
@@ -3590,6 +3669,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let inviteInfo: { email: string; orgName: string } | null = null;
             const resetToken = initial?.mode === 'reset' ? initial.token : '';
             const inviteToken = initial?.mode === 'invite' ? initial.token : '';
+            const trialToken = initial?.mode === 'trial' ? initial.token : '';
 
             const field = (id: string, label: string, attrs: string, hint = '') =>
                 `<div class="form-group"><label for="${id}">${label}</label><input id="${id}" class="form-input" ${attrs}>${hint ? `<small class="text-secondary">${hint}</small>` : ''}</div>`;
@@ -3604,8 +3684,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     : (signup ? field('auth-name', 'Your name', 'autocomplete="name" maxlength="80"') + field('auth-org', 'Organisation', 'autocomplete="organization" maxlength="80" required') : '')
                         + field('auth-email', 'Email', 'type="email" autocomplete="email" required')
                         + field('auth-password', 'Password', `type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" required`, signup ? 'At least 10 characters.' : '')
-                        + (signup ? field('auth-code', 'Invite code <span class="text-secondary">(if you were given one)</span>', 'autocomplete="off"')
-                            + '<div class="form-group"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label></div>' : '');
+                        + (signup && trialToken ? '<p class="success-message">You have been invited to a free trial. Your account will work for a few days.</p>' : '')
+                            + (signup && !trialToken ? field('auth-code', 'Invite code <span class="text-secondary">(if you were given one)</span>', 'autocomplete="off"') : '')
+                            + (signup ? '<div class="form-group"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label></div>' : '');
                 const blurb = invite ? (inviteInfo ? `You were invited to join <strong>${escapeHtml(inviteInfo.orgName)}</strong> as ${escapeHtml(inviteInfo.email)}.` : 'Checking your invitation…') : escapeHtml(blurbs[mode] || '');
                 const submitLabel = admin ? 'Enter' : signup ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Save new password' : invite ? 'Join and sign in' : 'Sign in';
                 overlay.innerHTML = `
@@ -3649,7 +3730,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const payload = admin
                             ? { passcode: val('auth-passcode') }
                             : signup
-                                ? { name: val('auth-name'), orgName: val('auth-org'), email: val('auth-email'), password: val('auth-password'), code: val('auth-code') }
+                                ? { name: val('auth-name'), orgName: val('auth-org'), email: val('auth-email'), password: val('auth-password'), code: val('auth-code'), trial: trialToken || undefined }
                                 : forgot ? { email: val('auth-email') }
                                 : reset ? { token: resetToken, password: val('auth-password') }
                                 : invite ? { token: inviteToken, name: val('auth-name'), password: val('auth-password') }
@@ -3663,6 +3744,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                         if (reset) { notice = data.message || 'Password updated. Sign in with your new password.'; mode = 'login'; render(); return; }
                         authState.user = data.user; authState.org = data.org; authState.role = data.role;
+                        try { const me = await (await apiFetch('/api/auth/me')).json(); if (me.authenticated) authState.org = me.org; } catch { /* the sign-in response already has the basics */ }
                         if (!invite) { try { localStorage.setItem('authMode', mode); } catch { /* not remembered */ } }
                         closeOverlay(false);
                         onSuccess();
@@ -3691,11 +3773,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         /** Reads one-time links from the address (?reset=, ?invite=, ?verify=), then removes them so tokens do not linger in history. */
-        function takeEmailLinks(): { reset?: string; invite?: string; verify?: string } {
+        function takeEmailLinks(): { reset?: string; invite?: string; verify?: string; trial?: string } {
             const params = new URLSearchParams(location.search);
-            const out: { reset?: string; invite?: string; verify?: string } = {};
-            for (const k of ['reset', 'invite', 'verify'] as const) { const v = params.get(k); if (v) { out[k] = v; params.delete(k); } }
-            if (out.reset || out.invite || out.verify) {
+            const out: { reset?: string; invite?: string; verify?: string; trial?: string } = {};
+            for (const k of ['reset', 'invite', 'verify', 'trial'] as const) { const v = params.get(k); if (v) { out[k] = v; params.delete(k); } }
+            if (out.reset || out.invite || out.verify || out.trial) {
                 const qs = params.toString();
                 try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch { /* ignore */ }
             }
@@ -3712,11 +3794,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     showToast(r.ok && !d.error ? 'Email confirmed. Thank you.' : (d.error || 'That confirmation link is not valid.'), r.ok && !d.error ? 'success' : 'error');
                 } catch { showToast('Could not confirm your email. Try the link again.', 'error'); }
             }
-            const initial = links.reset ? { mode: 'reset' as const, token: links.reset } : links.invite ? { mode: 'invite' as const, token: links.invite } : undefined;
+            const initial = links.reset ? { mode: 'reset' as const, token: links.reset } : links.invite ? { mode: 'invite' as const, token: links.invite } : links.trial ? { mode: 'trial' as const, token: links.trial } : undefined;
             if (!initial) {
                 try {
                     const me = await (await apiFetch('/api/auth/me')).json();
-                    if (me.authenticated) { authState.user = me.user; authState.org = me.org; authState.role = me.role; return; }
+                    if (me.authenticated) { authState.user = me.user; authState.org = me.org; authState.role = me.role; if (trialLeft() === 'ended') showTrialEnded(); return; }
                 } catch { /* fall through to the sign-in screen */ }
             }
             await new Promise<void>(resolve => showAuthOverlay(resolve, initial));
@@ -3726,7 +3808,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById('user-menu-container');
             if (!el || !authState.user) return;
             const unverified = authState.user.emailVerified === false;
-            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}</span>${unverified ? '<button id="verify-resend-button" class="btn btn--secondary" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}<button id="logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
+            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}</span>${trialLeft() ? '<span class="trend-badge trend-badge--stable" title="This is a trial account">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="verify-resend-button" class="btn btn--secondary" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}<button id="logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
             document.getElementById('verify-resend-button')?.addEventListener('click', async () => {
                 const r = await apiFetch('/api/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resend: true }) });
                 const d = await r.json();
@@ -3736,6 +3818,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 try { await apiFetch('/api/auth/logout', { method: 'POST' }); } finally { location.reload(); }
             });
         }
+
+        /** Shown when a trial has ended: nothing else in the app works, so say so plainly and offer sign-out. */
+        function showTrialEnded() {
+            if (document.getElementById('trial-ended-overlay')) return;
+            const o = document.createElement('div');
+            o.id = 'trial-ended-overlay';
+            o.setAttribute('style', 'position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:var(--bg-primary, #111); padding:1rem;');
+            o.innerHTML = `<div class="auth-card card" role="alertdialog" aria-modal="true" aria-labelledby="trial-ended-title"><div class="card__body">
+                <h2 id="trial-ended-title">Your trial has ended</h2>
+                <p class="text-secondary">Thank you for trying PRVAIL. Your work is saved. Get in touch to keep using it and we will reopen your account.</p>
+                <button id="trial-ended-signout" class="btn btn--primary" style="width:100%;">Sign out</button>
+            </div></div>`;
+            document.body.appendChild(o);
+            document.getElementById('trial-ended-signout')?.addEventListener('click', async () => { try { await apiFetch('/api/auth/logout', { method: 'POST' }); } finally { location.reload(); } });
+        }
+        authState.onTrialEnded = showTrialEnded;
 
         // If a session expires mid-use, ask the user to sign in again and refresh what they were looking at.
         authState.onAuthRequired = () => {

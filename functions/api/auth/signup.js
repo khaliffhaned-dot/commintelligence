@@ -1,6 +1,7 @@
 import { audit } from '../../_lib/audit.js';
 import { hashPassword, createSession, sessionCookie, SESSION_DAYS, allowAttempt, clientIp, validEmail, pruneExpired, json } from '../../_lib/auth.js';
 import { createToken } from '../../_lib/tokens.js';
+import { sha256 } from '../../_lib/intel.js';
 import { appOrigin, emailConfigured, linkEmail, sendEmail } from '../../_lib/email.js';
 
 // POST /api/auth/signup { email, password, name, orgName, code? }
@@ -9,7 +10,13 @@ export async function onRequestPost({ request, env }) {
     let b;
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
 
-    if (env.SIGNUP_CODE && b.code !== env.SIGNUP_CODE) return json({ error: 'A valid invite code is required to sign up.' }, 403);
+    // A trial link (?trial=...) creates a trial organisation and stands in for the invite code.
+    let trial = null;
+    if (b.trial) {
+        const now0 = Math.floor(Date.now() / 1000);
+        trial = await env.DB.prepare('SELECT id, days FROM trial_invites WHERE token_hash = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?').bind(await sha256(String(b.trial)), now0).first();
+        if (!trial) return json({ error: 'This trial link is not valid. It may have been used or expired. Ask for a new one.' }, 403);
+    } else if (env.SIGNUP_CODE && b.code !== env.SIGNUP_CODE) return json({ error: 'A valid invite code is required to sign up.' }, 403);
     if (!(await allowAttempt(env, `signup:${clientIp(request)}`, 5, 3600))) {
         return json({ error: 'Too many sign-ups from this network. Try again later.' }, 429);
     }
@@ -29,13 +36,19 @@ export async function onRequestPost({ request, env }) {
 
     const now = Math.floor(Date.now() / 1000);
     const userId = crypto.randomUUID(), orgId = crypto.randomUUID();
+    if (trial) {
+        // Claim the link first, in one step, so two people cannot use the same link.
+        const claimed = await env.DB.prepare('UPDATE trial_invites SET used_at = ?, org_id = ? WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL').bind(now, orgId, trial.id).run();
+        if (!claimed.meta || claimed.meta.changes !== 1) return json({ error: 'This trial link has just been used. Ask for a new one.' }, 403);
+    }
+    const trialEndsAt = trial ? now + trial.days * 86400 : null;
     const { hash, salt, version } = await hashPassword(password, null, env);
     // With email set up, the address must be confirmed before cost-bearing features work. Without it there is no way to
     // confirm, so the account starts verified rather than being locked out.
     const mustVerify = emailConfigured(env);
     await env.DB.batch([
         env.DB.prepare('INSERT INTO users (id, email, name, password_hash, salt, created_at, email_verified_at, hash_version) VALUES (?,?,?,?,?,?,?,?)').bind(userId, email, name, hash, salt, now, mustVerify ? null : now, version),
-        env.DB.prepare('INSERT INTO orgs (id, name, created_at) VALUES (?,?,?)').bind(orgId, orgName, now),
+        env.DB.prepare('INSERT INTO orgs (id, name, created_at, trial_ends_at) VALUES (?,?,?,?)').bind(orgId, orgName, now, trialEndsAt),
         env.DB.prepare("INSERT INTO memberships (user_id, org_id, role) VALUES (?,?,'owner')").bind(userId, orgId),
     ]);
 
@@ -51,7 +64,8 @@ export async function onRequestPost({ request, env }) {
 
     const token = await createSession(env, userId, orgId, request);
     await audit(env, { orgId, userId, actor: email, action: 'account.created', request });
+    if (trial) await audit(env, { orgId, userId, actor: email, action: 'trial.started', detail: `${trial.days} days`, request });
     await pruneExpired(env);
-    return json({ ok: true, user: { email, name, emailVerified: !mustVerify }, org: { id: orgId, name: orgName }, role: 'owner' }, 200,
+    return json({ ok: true, user: { email, name, emailVerified: !mustVerify }, org: { id: orgId, name: orgName, trialEndsAt }, role: 'owner' }, 200,
         { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400) });
 }

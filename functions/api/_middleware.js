@@ -5,6 +5,9 @@ import { emailConfigured } from '../_lib/email.js';
 // Features that cost money (AI, detection, embeddings, news collection) need a confirmed email address once email is set up.
 const VERIFIED_ONLY = ['/api/ai', '/api/detect', '/api/client-detect', '/api/semantic', '/api/pull', '/api/pull-social', '/api/backfill'];
 
+// During a trial these spend the shared news, AI-tagging and archive quotas (the news is refreshed automatically anyway).
+const TRIAL_BLOCKED = ['/api/pull', '/api/pull-social', '/api/backfill'];
+
 // Runs before every /api/* route.
 //  1. CSRF: state-changing requests must carry a custom header, which a cross-site form or image cannot send.
 //  2. /api/auth/* is open (sign-in, sign-up, reset). /api/cron/* needs the cron secret. Everything else needs a session.
@@ -32,6 +35,13 @@ export async function onRequest(context) {
 
     if (emailConfigured(env) && !auth.user.emailVerified && VERIFIED_ONLY.some((p) => path === p || path.startsWith(p + '/'))) {
         return json({ error: 'Confirm your email address first. Check your inbox for the link.', code: 'email_unverified' }, 403);
+    }
+    // Trial accounts stop working when the trial ends, and cannot spend shared quotas while it lasts.
+    if (auth.org.trialEndsAt) {
+        if (Math.floor(Date.now() / 1000) >= auth.org.trialEndsAt) return json({ error: 'Your trial has ended. Contact us to keep using PRVAIL.', code: 'trial_ended' }, 403);
+        if (request.method !== 'GET' && TRIAL_BLOCKED.some((p) => path === p || path.startsWith(p + '/'))) {
+            return json({ error: 'Not available during a trial. The news is refreshed automatically every 30 minutes.', code: 'trial_limited' }, 403);
+        }
     }
     const res = await next();
     // The session slid forward: refresh the cookie's lifetime too, so staying active keeps you signed in (up to the absolute limit).
