@@ -126,6 +126,9 @@ export async function onRequestPost(context) {
         }
     } catch (e) {
         console.error('Workers AI error', e && e.message);
-        return json({ error: 'The AI request failed or returned invalid output. Please try again; if it keeps happening the daily AI allowance may be used up.' }, 502);
+        // Include the provider's short reason (for example "3030: ...") so a failure can be diagnosed from the screen. It is
+        // trimmed and never contains the prompt or image.
+        const detail = String((e && e.message) || '').replace(/\s+/g, ' ').slice(0, 160);
+        return json({ error: `The AI request failed or returned invalid output${detail ? ` (${detail})` : ''}. Please try again; if it keeps happening the daily AI allowance may be used up.` }, 502);
     }
 }

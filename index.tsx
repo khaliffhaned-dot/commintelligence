@@ -14,6 +14,41 @@ async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> 
     return res;
 }
 
+/**
+ * Shrinks a photo before upload. Phone photos are several MB; the vision model is slow on them (tens of seconds) and large
+ * bodies risk timeouts, while 1280px on the long side is plenty for describing content and checking brand safety.
+ * Falls back to the original file if the browser cannot decode it.
+ */
+function prepareImage(file: File, maxSide = 1280): Promise<{ mimeType: string; data: string; url: string }> {
+    const readOriginal = () => new Promise<{ mimeType: string; data: string; url: string }>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read the file.'));
+        reader.onload = () => { const url = String(reader.result); resolve({ mimeType: file.type, data: url.split(',')[1] || '', url }); };
+        reader.readAsDataURL(file);
+    });
+    return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) throw new Error('no canvas');
+                ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); // JPEG has no transparency
+                ctx.drawImage(img, 0, 0, w, h);
+                const url = canvas.toDataURL('image/jpeg', 0.85);
+                resolve({ mimeType: 'image/jpeg', data: url.split(',')[1], url });
+            } catch { readOriginal().then(resolve, reject); }
+            finally { URL.revokeObjectURL(objectUrl); }
+        };
+        img.onerror = () => { URL.revokeObjectURL(objectUrl); readOriginal().then(resolve, reject); };
+        img.src = objectUrl;
+    });
+}
+
 // Lets the UI tell the user how many real headlines an AI draft was grounded in.
 const aiNotice: { handler: ((grounded: number) => void) | null } = { handler: null };
 
@@ -443,24 +478,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const handleFile = (file: File) => {
                 if (file && file.type.startsWith('image/')) {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const base64String = (e.target?.result as string).split(',')[1];
-                        const imageUrl = e.target?.result as string;
-                        appState.uploadedImageData = {
-                            mimeType: file.type,
-                            data: base64String,
-                            url: imageUrl,
-                        };
-
+                    prepareImage(file).then((prepared) => {
+                        appState.uploadedImageData = prepared;
                         if (dropzone && previewContainer && previewElement) {
-                            previewElement.src = imageUrl;
+                            previewElement.src = prepared.url;
                             dropzone.classList.add('hidden');
                             previewContainer.classList.remove('hidden');
                             analyzeButton.disabled = false;
                         }
-                    };
-                    reader.readAsDataURL(file);
+                    }).catch((err) => showToast(err.message || 'Could not read that image.', 'error'));
                 }
             };
 
@@ -1139,7 +1165,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.error("Image analysis failed", error);
                 resultsContainer.innerHTML = `<div class="empty-state">
                     <h3>Analysis Failed</h3>
-                    <p class="error-message">Could not analyze the image. The file might be unsupported or the service is unavailable.</p>
+                    <p class="error-message">Could not analyze the image: ${escapeHtml((error as Error)?.message || 'the service is unavailable')}</p>
                 </div>`;
             } finally {
                 button.disabled = false;
@@ -1485,19 +1511,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const handleFile = (file: File) => {
                  if (file && file.type.startsWith('image/')) {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const base64String = (e.target?.result as string).split(',')[1];
-                        const imageUrl = e.target?.result as string;
+                    prepareImage(file).then((prepared) => {
                         // Store it temporarily for this view
-                        analyzeButton.dataset.imageData = JSON.stringify({ mimeType: file.type, data: base64String });
-                        
-                        previewElement.src = imageUrl;
+                        analyzeButton.dataset.imageData = JSON.stringify({ mimeType: prepared.mimeType, data: prepared.data });
+                        previewElement.src = prepared.url;
                         dropzone?.classList.add('hidden');
                         previewContainer?.classList.remove('hidden');
                         analyzeButton.disabled = false;
-                    };
-                    reader.readAsDataURL(file);
+                    }).catch((err) => showToast(err.message || 'Could not read that image.', 'error'));
                 }
             };
             dropzone?.addEventListener('click', () => fileInput.click());
