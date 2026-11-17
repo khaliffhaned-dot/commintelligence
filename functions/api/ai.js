@@ -85,14 +85,20 @@ export async function onRequestPost(context) {
     const system = 'You are a careful communications analyst for Malaysia. Reply with a single valid JSON object only: no markdown, no commentary.' + groundingText;
 
     const callModel = async (extraUser) => {
-        const messages = [{ role: 'system', content: system }, { role: 'user', content: prompt + (extraUser || '') }];
-        const input = { messages, max_tokens: 2048 };
+        const text = prompt + (extraUser || '');
         if (isVision) {
+            // The top-level `image` field is deprecated and fails with error 3030 ("Unable to add image when there are no
+            // user-supplied nor system-supplied messages"). The image goes inside the user message instead.
             const img = imageParts[0];
-            input.image = `data:${img.mimeType};base64,${img.data}`;
-            return runAI(env, env.AI_VISION_MODEL || DEFAULT_VISION_MODEL, input);
+            const mime = /^image\/(png|jpe?g|webp|gif)$/i.test(String(img.mimeType)) ? img.mimeType : 'image/jpeg';
+            const messages = [
+                { role: 'system', content: system },
+                { role: 'user', content: [{ type: 'text', text }, { type: 'image_url', image_url: { url: `data:${mime};base64,${img.data}` } }] },
+            ];
+            return runAI(env, env.AI_VISION_MODEL || DEFAULT_VISION_MODEL, { messages, max_tokens: 2048 });
         }
-        return runAI(env, env.AI_TEXT_MODEL || DEFAULT_TEXT_MODEL, input);
+        const messages = [{ role: 'system', content: system }, { role: 'user', content: text }];
+        return runAI(env, env.AI_TEXT_MODEL || DEFAULT_TEXT_MODEL, { messages, max_tokens: 2048 });
     };
 
     track(env, 'ai_request', [isVision ? 'vision' : 'text'], [grounding.length, prompt.length], orgId);
