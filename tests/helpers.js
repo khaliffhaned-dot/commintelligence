@@ -62,3 +62,11 @@ export async function signUp(env, { email, orgName = 'Org', password = 'a-long-p
 }
 
 export const tokenFromLink = (text, param) => decodeURIComponent((text.match(new RegExp(`[?&]${param}=([^\\s"&<]+)`)) || [])[1] || '');
+
+/** A valid body for creating a client: the website and industry are required. The website is derived from the name. */
+export const site = (name, extra = {}) => ({
+    name,
+    industry: 'Banking & Finance',
+    website: 'https://' + String(name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '.example.com',
+    ...extra,
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { api, makeEnv, signUp, tokenFromLink, load } from './helpers.js';
+import { api, makeEnv, signUp, tokenFromLink, load, site } from './helpers.js';
 
 const NOW = Math.floor(Date.now() / 1000);
 const seed = (env, rows) => {
@@ -83,7 +83,7 @@ test('API: save a watchlist, see matches straight away, preview before saving', 
         { title: 'Palm oil prices fall', sentiment: 'Negative' },
         { title: 'Maybank old story', at: NOW - 40 * 86400, sentiment: 'Positive' },
     ]);
-    const c = await api(env, 'clients', 'POST', { cookie: u.cookie, body: { name: 'Maybank' } });
+    const c = await api(env, 'clients', 'POST', { cookie: u.cookie, body: site('Maybank') });
 
     const before = await api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id });
     assert.equal(before.status, 200);
@@ -118,7 +118,7 @@ test('API: validation, isolation, members, and special characters', async () => 
     const a = await signUp(env, { orgName: 'Agency A' });
     const b = await signUp(env, { orgName: 'Agency B' });
     seed(env, [{ title: 'Sales up 100% at Maybank' }, { title: 'Under_score story at Maybank' }, { title: 'Sales up 1000 at Maybank' }]);
-    const c = await api(env, 'clients', 'POST', { cookie: a.cookie, body: { name: 'Client' } });
+    const c = await api(env, 'clients', 'POST', { cookie: a.cookie, body: site('Client') });
     const patch = (cookie, body, id = c.body.id) => api(env, 'clients', 'PATCH', { cookie, qs: '?id=' + id, body });
 
     assert.equal((await patch(a.cookie, { watchlist: { include: [] } })).status, 400);

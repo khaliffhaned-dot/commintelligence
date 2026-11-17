@@ -1,6 +1,7 @@
 import { json } from '../_lib/intel.js';
 import { requireOwner } from '../_lib/roles.js';
 import { normalizeWatchlist, parseStored } from '../_lib/watchlist.js';
+import { normalizeWebsite } from '../_lib/site.js';
 
 const MAX_CLIENTS = 100;       // per organisation
 const MAX_LOGO_CHARS = 150000; // about 110 KB of image: logos are shrunk in the browser before upload
@@ -15,10 +16,11 @@ function cleanLogo(v) {
     return { value: v };
 }
 
-const row = (r) => ({ id: r.id, name: r.name, industry: r.industry || '', logoUrl: r.logo_data_url || undefined, watchlist: parseStored(r.watchlist), createdAt: r.created_at });
+const row = (r) => ({ id: r.id, name: r.name, industry: r.industry || '', website: r.website || null, logoUrl: r.logo_data_url || undefined, watchlist: parseStored(r.watchlist), createdAt: r.created_at });
 
 // GET    /api/clients                    -> this organisation's clients
-// POST   /api/clients  { name, industry?, logoUrl? }            -> add one
+// POST   /api/clients  { name, website, industry, logoUrl?, watchlist? } -> add one. The full website address and the industry
+//                                                                    are required (the browser detects the industry from the site).
 // POST   /api/clients  { import: [{ name, industry?, logoUrl? }] } -> add several (skips names already present); used to move
 //                                                                    clients saved in a browser into the organisation
 // PATCH  /api/clients?id=...  { name?, industry?, logoUrl?, watchlist? } -> edit (logoUrl: null removes the logo;
@@ -35,20 +37,43 @@ export async function onRequestPost({ request, env, data }) {
     const orgId = data.auth.org.id;
     const now = Math.floor(Date.now() / 1000);
 
-    const existing = await env.DB.prepare('SELECT name FROM clients WHERE org_id = ?').bind(orgId).all();
+    const existing = await env.DB.prepare('SELECT name, website FROM clients WHERE org_id = ?').bind(orgId).all();
     const names = new Set(existing.results.map((r) => r.name.toLowerCase()));
+    const sites = new Set(existing.results.map((r) => r.website).filter(Boolean));
 
-    const insert = async (item) => {
+    // `strict` is a single new client: the website and industry are required. Imported browser-saved clients predate both,
+    // so they are accepted without them (a website is checked if one is present).
+    const insert = async (item, strict) => {
         const name = clip(item && item.name, 120), industry = clip(item && item.industry, 80);
         if (!name) return { error: 'Enter the client name.' };
         if (names.has(name.toLowerCase())) return { error: 'You already have a client with that name.', duplicate: true };
         if (names.size >= MAX_CLIENTS) return { error: `Limit of ${MAX_CLIENTS} clients reached.` };
+        let website = null;
+        if (strict || (item && item.website)) {
+            const w = normalizeWebsite(item && item.website);
+            if (w.error) return { error: w.error };
+            if (sites.has(w.url)) return { error: 'You already have a client with that website.', duplicate: true };
+            website = w.url;
+        }
+        if (strict && !industry) return { error: 'Choose the client\'s industry.' };
         const logo = cleanLogo(item && item.logoUrl);
         if (logo.error) return { error: logo.error };
+        let watchlist = null;
+        if (item && item.watchlist !== undefined && item.watchlist !== null) {
+            const wl = normalizeWatchlist(item.watchlist);
+            if (wl.error) return { error: wl.error };
+            watchlist = JSON.stringify(wl.value);
+        }
         const id = crypto.randomUUID();
-        await env.DB.prepare('INSERT INTO clients (id, org_id, name, industry, logo_data_url, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
-            .bind(id, orgId, name, industry || null, logo.value, data.auth.user.id, now, now).run();
+        try {
+            await env.DB.prepare('INSERT INTO clients (id, org_id, name, industry, website, logo_data_url, watchlist, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+                .bind(id, orgId, name, industry || null, website, logo.value, watchlist, data.auth.user.id, now, now).run();
+        } catch (e) {
+            if (/UNIQUE/i.test(String(e && e.message))) return { error: 'You already have a client with that website.', duplicate: true };
+            throw e;
+        }
         names.add(name.toLowerCase());
+        if (website) sites.add(website);
         return { id, name };
     };
 
@@ -57,13 +82,13 @@ export async function onRequestPost({ request, env, data }) {
         const added = [];
         let skipped = 0;
         for (const item of b.import) {
-            const r = await insert(item);
+            const r = await insert(item, false);
             if (r.id) added.push({ id: r.id, name: r.name }); else skipped++;
         }
         return json({ ok: true, added: added.length, skipped });
     }
 
-    const r = await insert(b);
+    const r = await insert(b, true);
     if (r.error) return json({ error: r.error }, r.duplicate ? 409 : 400);
     return json({ ok: true, id: r.id });
 }
@@ -96,8 +121,18 @@ export async function onRequestPatch({ request, env, data }) {
         if (w.error) return json({ error: w.error }, 400);
         watchlist = w.value ? JSON.stringify(w.value) : null;
     }
-    await env.DB.prepare('UPDATE clients SET name = ?, industry = ?, logo_data_url = ?, watchlist = ?, updated_at = ? WHERE id = ? AND org_id = ?')
-        .bind(name, industry || null, logo, watchlist, Math.floor(Date.now() / 1000), id, orgId).run();
+    let website = cur.website;
+    if (b.website !== undefined) {
+        const w = normalizeWebsite(b.website); // a client always has a website once it has one: it cannot be cleared
+        if (w.error) return json({ error: w.error }, 400);
+        if (w.url !== cur.website) {
+            const dup = await env.DB.prepare('SELECT id FROM clients WHERE org_id = ? AND website = ? AND id != ?').bind(orgId, w.url, id).first();
+            if (dup) return json({ error: 'You already have a client with that website.' }, 409);
+        }
+        website = w.url;
+    }
+    await env.DB.prepare('UPDATE clients SET name = ?, industry = ?, website = ?, logo_data_url = ?, watchlist = ?, updated_at = ? WHERE id = ? AND org_id = ?')
+        .bind(name, industry || null, website, logo, watchlist, Math.floor(Date.now() / 1000), id, orgId).run();
     return json({ ok: true });
 }
 

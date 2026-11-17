@@ -242,12 +242,20 @@
                     </div>
                 </div>
                 <div class="form-group">
+                    <label for="add-client-website-input">Website <span class="text-secondary">(full address)</span></label>
+                    <input type="url" id="add-client-website-input" class="form-input" placeholder="https://www.example.com" autocomplete="off" inputmode="url" aria-describedby="add-client-detect-status" required>
+                    <small id="add-client-detect-status" class="text-secondary" role="status" aria-live="polite">We read the website to suggest the industry.</small>
+                </div>
+                <div class="form-group">
                     <label for="client-name-input">Client Name</label>
                     <input type="text" id="client-name-input" class="form-input" placeholder="e.g., Apex Innovations">
                 </div>
                 <div class="form-group">
                     <label for="client-industry-input">Industry</label>
-                    <input type="text" id="client-industry-input" class="form-input" placeholder="e.g., Technology">
+                    <select id="client-industry-input" class="form-select"></select>
+                </div>
+                <div id="add-client-names" class="form-group hidden">
+                    <label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="add-client-names-check" type="checkbox" checked style="margin-top:0.3rem;"><span>Start a watchlist with the names found on the site: <strong id="add-client-names-list"></strong></span></label>
                 </div>
             </div>
             <div class="modal__footer">
@@ -281,12 +289,17 @@
                     </div>
                 </div>
                 <div class="form-group">
+                    <label for="edit-client-website-input">Website <span class="text-secondary">(full address)</span></label>
+                    <input type="url" id="edit-client-website-input" class="form-input" placeholder="https://www.example.com" autocomplete="off" inputmode="url" aria-describedby="edit-client-detect-status" required>
+                    <small id="edit-client-detect-status" class="text-secondary" role="status" aria-live="polite"></small>
+                </div>
+                <div class="form-group">
                     <label for="edit-client-name-input">Client Name</label>
                     <input type="text" id="edit-client-name-input" class="form-input" placeholder="e.g., Apex Innovations">
                 </div>
                 <div class="form-group">
                     <label for="edit-client-industry-input">Industry</label>
-                    <input type="text" id="edit-client-industry-input" class="form-input" placeholder="e.g., Technology">
+                    <select id="edit-client-industry-input" class="form-select"></select>
                 </div>
             </div>
             <div class="modal__footer">

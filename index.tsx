@@ -105,6 +105,7 @@ interface Client {
     name: string;
     industry: string;
     logoUrl?: string;
+    website?: string | null;
 }
 
 // --- Application State ---
@@ -605,6 +606,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div>
                                     <div class="client-card__name">${escapeHtml(client.name)}</div>
                                     <div class="client-card__industry">${escapeHtml(client.industry)}</div>
+                                    ${client.website ? `<div class="client-card__industry"><a href="${escapeHtml(httpUrl(client.website))}" target="_blank" rel="noopener noreferrer">${escapeHtml(client.website.replace(/^https?:\/\//, ""))}</a></div>` : '<div class="client-card__industry text-secondary">No website yet. Edit to add it.</div>'}
                                 </div>
                             </div>
                             <div class="client-card__actions">
@@ -1346,10 +1348,64 @@ document.addEventListener('DOMContentLoaded', () => {
             return resetUploader; // Return a function to reset the state when the modal closes
         }
 
+        /** Industry choices for the client forms: the app's sectors, plus an older free-text value if a client still has one. */
+        const sectorOptionsHtml = (selected = '', placeholder = 'Choose an industry…') =>
+            `<option value="">${placeholder}</option>` + [...INTEL_SECTORS, ...(selected && !INTEL_SECTORS.includes(selected) ? [selected] : [])]
+                .map(x => `<option value="${escapeHtml(x)}" ${x === selected ? 'selected' : ''}>${escapeHtml(x)}</option>`).join('');
+
+        /**
+         * Reads a client's website when its address is entered and suggests the industry (and the names the business is known by).
+         * It only suggests: the person can change anything, and a choice they made themselves is never overwritten.
+         */
+        function wireSiteDetect(cfg: { website: string; status: string; industry: string; name?: string; namesBox?: string; namesList?: string; namesCheck?: string }) {
+            const el = <T extends HTMLElement>(id?: string) => (id ? document.getElementById(id) : null) as T | null;
+            const site = el<HTMLInputElement>(cfg.website), status = el(cfg.status), select = el<HTMLSelectElement>(cfg.industry);
+            const nameInput = el<HTMLInputElement>(cfg.name), box = el(cfg.namesBox), list = el(cfg.namesList), check = el<HTMLInputElement>(cfg.namesCheck);
+            let touched = false, last = '', seq = 0, names: string[] = [];
+            select?.addEventListener('change', () => { touched = true; });
+
+            const say = (t: string) => { if (status) status.textContent = t; };
+            const detect = async (force = false) => {
+                if (!site || !select) return;
+                const url = site.value.trim();
+                if (!/^https?:\/\/\S+\.\S+/i.test(url)) return;
+                if (!force && url === last) return;
+                last = url;
+                const mine = ++seq;
+                say('Reading the website to suggest the industry…');
+                try {
+                    const res = await apiFetch('/api/client-detect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+                    const d = await res.json().catch(() => ({}));
+                    if (mine !== seq) return; // a newer address was entered meanwhile
+                    if (!res.ok || d.error) { say(`${d.error || 'Could not check the website.'} Choose the industry yourself.`); return; }
+                    site.value = d.url; // the tidied address
+                    last = d.url;
+                    if (d.sector) {
+                        if (![...select.options].some(o => o.value === d.sector)) select.add(new Option(d.sector, d.sector));
+                        if (!touched || !select.value) select.value = d.sector;
+                        say(`Suggested industry: ${d.sector}${d.confidence ? ` (${d.confidence}% sure)` : ''}. ${d.description || ''} Please check it before saving.`.replace(/\s+/g, ' '));
+                    } else { say('We could not tell the industry from the site. Choose it yourself.'); }
+                    if (nameInput && !nameInput.value.trim() && d.siteName) nameInput.value = d.siteName;
+                    names = Array.isArray(d.names) ? d.names : [];
+                    if (box && list) { list.textContent = names.join(', '); box.classList.toggle('hidden', !names.length); }
+                } catch { if (mine === seq) say('Could not check the website. Choose the industry yourself.'); }
+            };
+            site?.addEventListener('blur', () => { void detect(); });
+            site?.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); void detect(); } });
+            return {
+                detect,
+                /** Names to start a watchlist with, when the person left the box ticked. */
+                suggestedNames: () => (check && !check.checked ? [] : names),
+                reset: (opts: { url?: string; message?: string } = {}) => { touched = false; seq++; last = opts.url || ''; names = []; box?.classList.add('hidden'); say(opts.message ?? ''); },
+            };
+        }
+        let editSiteDetect: ReturnType<typeof wireSiteDetect> | null = null;
+
         function showEditClientModal(client: Client) {
             const overlay = document.getElementById('edit-client-modal-overlay');
             const nameInput = document.getElementById('edit-client-name-input') as HTMLInputElement;
-            const industryInput = document.getElementById('edit-client-industry-input') as HTMLInputElement;
+            const industryInput = document.getElementById('edit-client-industry-input') as HTMLSelectElement;
+            const websiteInput = document.getElementById('edit-client-website-input') as HTMLInputElement;
             const saveBtn = document.getElementById('edit-client-save-button');
             const cancelBtn = document.getElementById('edit-client-cancel-button');
             const closeBtn = document.getElementById('edit-client-modal-close');
@@ -1358,11 +1414,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const preview = document.getElementById('edit-client-logo-preview');
             const previewImg = document.getElementById('edit-client-logo-preview-img') as HTMLImageElement;
             
-            if (!overlay || !nameInput || !industryInput || !saveBtn || !cancelBtn || !closeBtn || !dropzone || !preview || !previewImg) return;
+            if (!overlay || !nameInput || !industryInput || !websiteInput || !saveBtn || !cancelBtn || !closeBtn || !dropzone || !preview || !previewImg) return;
             
             // Reset fields
             nameInput.value = client.name;
-            industryInput.value = client.industry;
+            industryInput.innerHTML = sectorOptionsHtml(client.industry);
+            industryInput.value = client.industry || '';
+            websiteInput.value = client.website || '';
+            editSiteDetect?.reset({ url: client.website || '', message: client.website ? '' : 'Add the website so we can check the industry.' });
             appState.modalLogoDataUrl = client.logoUrl || null;
             
             if (client.logoUrl) {
@@ -1374,13 +1433,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 dropzone.classList.remove('hidden');
             }
             
-            const saveHandler = () => {
+            const saveHandler = async () => {
                 const newName = nameInput.value.trim();
                 const newIndustry = industryInput.value.trim();
-                if (newName && newIndustry) {
-                    handleEditClient(client.id, newName, newIndustry, appState.modalLogoDataUrl);
-                    closeHandler();
-                }
+                const newSite = websiteInput.value.trim();
+                if (!newSite) { showToast("Enter the client's full website address.", 'error'); return; }
+                if (!newName || !newIndustry) { showToast(!newName ? 'Enter the client name.' : "Choose the client's industry.", 'error'); return; }
+                (saveBtn as HTMLButtonElement).disabled = true;
+                const ok = await handleEditClient(client.id, newName, newIndustry, appState.modalLogoDataUrl, newSite);
+                (saveBtn as HTMLButtonElement).disabled = false;
+                if (ok) closeHandler();
             };
             
             const closeHandler = () => {
@@ -1480,23 +1542,25 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch { showToast(failure, 'error'); return { ok: false, data: {} }; }
         }
 
-        async function handleAddClient(name: string, industry: string, logoUrl: string | null) {
-            const r = await clientRequest('/api/clients', 'POST', { name, industry, logoUrl }, 'Failed to add client.');
-            if (!r.ok) return;
+        async function handleAddClient(name: string, industry: string, logoUrl: string | null, website: string, watchlist?: any): Promise<boolean> {
+            const r = await clientRequest('/api/clients', 'POST', { name, industry, website, logoUrl, ...(watchlist ? { watchlist } : {}) }, 'Failed to add client.');
+            if (!r.ok) return false;
             await fetchClients();
             if (!appState.currentClientId) { appState.currentClientId = r.data.id; updateCurrentClient(); }
-            showToast("Client added successfully.", "success");
+            showToast(watchlist ? 'Client added with a starting watchlist.' : "Client added successfully.", "success");
             renderClientsView();
             updateClientSwitcher();
+            return true;
         }
 
-        async function handleEditClient(id: string, name: string, industry: string, logoUrl: string | null) {
-            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'PATCH', { name, industry, logoUrl }, 'Failed to update client.');
-            if (!r.ok) return;
+        async function handleEditClient(id: string, name: string, industry: string, logoUrl: string | null, website: string): Promise<boolean> {
+            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'PATCH', { name, industry, logoUrl, website }, 'Failed to update client.');
+            if (!r.ok) return false;
             await fetchClients();
             showToast("Client updated successfully.", "success");
             renderClientsView();
             updateClientSwitcher();
+            return true;
         }
 
         async function handleDeleteClient(id: string) {
@@ -3469,6 +3533,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        let clientModalsWired = false; // the client modals are static HTML: wire them once, not on every setup
+
         function setupEventListeners() {
             // Sidebar Navigation
             document.querySelectorAll('.nav-item').forEach(item => {
@@ -3570,29 +3636,47 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             
             // --- Add Client Modal ---
+            if (!clientModalsWired) {
+            clientModalsWired = true;
             const addClientModal = document.getElementById('add-client-modal-overlay');
             const resetAddLogoUploader = setupLogoUploader('add-client');
+            const addIndustry = document.getElementById('client-industry-input') as HTMLSelectElement;
+            const addSiteDetect = wireSiteDetect({ website: 'add-client-website-input', status: 'add-client-detect-status', industry: 'client-industry-input', name: 'client-name-input',
+                namesBox: 'add-client-names', namesList: 'add-client-names-list', namesCheck: 'add-client-names-check' });
+            const resetAddForm = () => {
+                (document.getElementById('client-name-input') as HTMLInputElement).value = '';
+                (document.getElementById('add-client-website-input') as HTMLInputElement).value = '';
+                addIndustry.innerHTML = sectorOptionsHtml('');
+                addSiteDetect.reset({ message: 'We read the website to suggest the industry.' });
+                resetAddLogoUploader();
+            };
+            resetAddForm();
+            editSiteDetect = wireSiteDetect({ website: 'edit-client-website-input', status: 'edit-client-detect-status', industry: 'edit-client-industry-input', name: undefined });
             const closeAddClientModal = () => {
                 addClientModal?.classList.remove('visible');
-                (document.getElementById('client-name-input') as HTMLInputElement).value = '';
-                (document.getElementById('client-industry-input') as HTMLInputElement).value = '';
-                resetAddLogoUploader();
+                resetAddForm();
             };
             document.getElementById('add-client-cancel-button')?.addEventListener('click', closeAddClientModal);
             document.getElementById('add-client-modal-close')?.addEventListener('click', closeAddClientModal);
-            document.getElementById('add-client-save-button')?.addEventListener('click', () => {
-                const name = (document.getElementById('client-name-input') as HTMLInputElement).value;
-                const industry = (document.getElementById('client-industry-input') as HTMLInputElement).value;
-                if (name.trim() && industry.trim()) {
-                    handleAddClient(name, industry, appState.modalLogoDataUrl);
-                    closeAddClientModal();
-                } else {
-                    showToast('Please fill in all fields.', 'error');
-                }
+            document.getElementById('add-client-save-button')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget as HTMLButtonElement;
+                const name = (document.getElementById('client-name-input') as HTMLInputElement).value.trim();
+                const website = (document.getElementById('add-client-website-input') as HTMLInputElement).value.trim();
+                const industry = addIndustry.value.trim();
+                if (!website) { showToast("Enter the client's full website address.", 'error'); return; }
+                if (!name) { showToast('Enter the client name.', 'error'); return; }
+                if (!industry) { showToast("Choose the client's industry.", 'error'); return; }
+                const found = addSiteDetect.suggestedNames();
+                const include = [...new Set([name, ...found])];
+                btn.disabled = true;
+                const ok = await handleAddClient(name, industry, appState.modalLogoDataUrl, website, found.length ? { include } : undefined);
+                btn.disabled = false;
+                if (ok) closeAddClientModal(); // the form stays open if the server refused, so nothing typed is lost
             });
 
              // --- Edit Client Modal ---
             setupLogoUploader('edit-client');
+            }
 
             // Global listeners
             window.addEventListener('resize', () => {
