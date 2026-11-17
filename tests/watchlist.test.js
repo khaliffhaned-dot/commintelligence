@@ -104,7 +104,7 @@ test('API: save a watchlist, see matches straight away, preview before saving', 
 
     const wide = (await api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id + '&days=90' })).body;
     assert.equal(wide.coverage.mentions, 3, 'a wider window finds the older story');
-    assert.equal((await api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id + '&days=9999' })).body.days, 90, 'window is capped');
+    assert.equal((await api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id + '&days=9999' })).body.days, 1095, 'window is capped at three years');
 
     const listed = (await api(env, 'clients', 'GET', { cookie: u.cookie })).body.clients[0];
     assert.deepEqual(listed.watchlist.exclude, ['Maybank Foundation']);

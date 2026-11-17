@@ -33,7 +33,7 @@ export async function onRequestPost({ request, env, data }) {
     if (!Object.keys(METRICS).includes(b.metric)) return json({ error: 'Unknown metric.' }, 400);
     if (!['atleast', 'atmost'].includes(b.comparator)) return json({ error: 'Comparator must be atleast or atmost.' }, 400);
     if (!Number.isFinite(target)) return json({ error: 'Target must be a number.' }, 400);
-    if (!(days >= 1 && days <= 90)) return json({ error: 'Window must be 1-90 days.' }, 400);
+    if (!(days >= 1 && days <= 1095)) return json({ error: 'Window must be 1-1095 days (up to three years).' }, 400);
     if (sector && !SECTORS.includes(sector)) return json({ error: 'Unknown sector.' }, 400);
     if (audience && !AUDIENCES.includes(audience)) return json({ error: 'Unknown audience.' }, 400);
 

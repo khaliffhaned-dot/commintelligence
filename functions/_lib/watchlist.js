@@ -132,8 +132,21 @@ export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 100
         if (m.audience) { const a = audiences.get(m.audience) || { audience: m.audience, articles: 0, pos: 0, neg: 0 }; a.articles++; if (label === 'Positive') a.pos++; if (label === 'Negative') a.neg++; audiences.set(m.audience, a); }
     }
     const tagged = sentiment.Positive + sentiment.Neutral + sentiment.Negative;
+    // Up to 120 days: one bar per day. Longer periods (up to three years): one bar per calendar month, so the chart stays readable.
+    const granularity = days > 120 ? 'month' : 'day';
     const byDay = [];
-    for (let i = days - 1; i >= 0; i--) { const d = dayKey(now - i * 86400); byDay.push({ day: d, n: perDay.get(d) || 0 }); }
+    if (granularity === 'day') {
+        for (let i = days - 1; i >= 0; i--) { const d = dayKey(now - i * 86400); byDay.push({ day: d, n: perDay.get(d) || 0 }); }
+    } else {
+        const perMonth = new Map();
+        for (const [d, n] of perDay) perMonth.set(d.slice(0, 7), (perMonth.get(d.slice(0, 7)) || 0) + n);
+        const first = new Date((now - (days - 1) * 86400) * 1000), last = new Date(now * 1000);
+        for (let y = first.getUTCFullYear(), m = first.getUTCMonth(); y < last.getUTCFullYear() || (y === last.getUTCFullYear() && m <= last.getUTCMonth()); m++) {
+            if (m > 11) { m = 0; y++; }
+            const k = y + '-' + String(m + 1).padStart(2, '0');
+            byDay.push({ day: k, n: perMonth.get(k) || 0 });
+        }
+    }
     const voice = [{ name: 'This client', mentions: mentions.length, isClient: true }, ...compCounts.map((x) => ({ ...x, isClient: false }))];
     const total = voice.reduce((s, v) => s + v.mentions, 0);
     return {
@@ -143,7 +156,7 @@ export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 100
         sentiment, tagged,
         reviewed: mentions.filter((m) => m.reviewed).length,
         netSentiment: tagged ? Math.round(((sentiment.Positive - sentiment.Negative) / tagged) * 100) : null,
-        byDay,
+        byDay, granularity,
         byAudience: [...audiences.values()].map((a) => ({ audience: a.audience, articles: a.articles, netSentiment: Math.round(((a.pos - a.neg) / a.articles) * 100) })).sort((a, b) => b.articles - a.articles),
         topSources: [...bySource.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([source, n]) => ({ source, n })),
         shareOfVoice: voice.map((v) => ({ ...v, share: total ? Math.round((v.mentions / total) * 1000) / 10 : null })),

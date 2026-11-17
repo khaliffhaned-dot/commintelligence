@@ -2480,11 +2480,16 @@ document.addEventListener('DOMContentLoaded', () => {
                         <p class="text-secondary">Mentions in the news and social coverage we have stored, matched to this client's watchlist.</p>
                     </div>
                     ${wl ? `<div style="display:flex; gap:0.75rem;">
-                        <select id="cc-days" aria-label="Reporting period" class="form-select">${[7, 30, 90].map(d => `<option value="${d}" ${d === r.days ? 'selected' : ''}>Last ${d} days</option>`).join('')}</select>
+                        <select id="cc-days" aria-label="Reporting period" class="form-select">${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years']].map(([d, label]) => `<option value="${d}" ${d === r.days ? 'selected' : ''}>${label}</option>`).join('')}</select>
                         ${showForm ? '' : '<button id="cc-edit" class="btn btn--secondary" type="button">Edit watchlist</button>'}
                     </div>` : ''}
                 </div>
                 ${form}
+                ${cov && r.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body">
+                    <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load up to three years of Malaysian news coverage for ${escapeHtml(client.name)} from the GDELT public archive. It takes about five minutes, can be stopped and resumed, and keeps only headlines that name the client.</p>
+                    <button id="cc-load-history" class="btn btn--primary" type="button">Load 3-year history</button>
+                    <div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
+                </div></div>` : ''}
                 ${cov ? `
                 <div class="kpi-grid">
                     ${kpi('Mentions', String(cov.mentions), `${cov.news} news · ${cov.social} social`)}
@@ -2492,9 +2497,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${kpi('Share of voice', hasRivals && ownShare?.share !== null ? ownShare.share + '%' : '—', hasRivals ? 'against your named competitors' : 'add competitors to compare')}
                     ${kpi('Top source', cov.topSources[0] ? escapeHtml(cov.topSources[0].source) : '—', cov.topSources[0] ? `${cov.topSources[0].n} mentions` : 'no mentions yet')}
                 </div>
-                ${cov.mentions === 0 ? `<div class="card" style="margin:1rem 0;"><div class="card__body"><strong>No mentions found.</strong> Check the spelling, add aliases, or choose a longer period. Coverage is stored from ${escapeHtml(new Date((cov.byDay[0]?.day || '')).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' }))}.</div></div>` : ''}
+                ${cov.mentions === 0 ? `<div class="card" style="margin:1rem 0;"><div class="card__body"><strong>No mentions found.</strong> Check the spelling, add aliases, or choose a longer period. ${r.days > 90 ? 'Older coverage appears after you load the history above.' : 'Live coverage is stored from about three weeks ago; use a longer period and load the history for older articles.'}</div></div>` : ''}
                 <div class="dash-grid">
-                    <div class="card dash-wide"><div class="card__header"><h3>Mentions per day</h3></div><div class="card__body"><div id="cc-daily-chart"></div></div></div>
+                    <div class="card dash-wide"><div class="card__header"><h3>Mentions per ${cov.granularity === 'month' ? 'month' : 'day'}</h3></div><div class="card__body"><div id="cc-daily-chart"></div></div></div>
                     <div class="card"><div class="card__header"><h3>Sentiment</h3></div><div class="card__body"><div id="cc-sentiment-chart"></div></div></div>
                     ${hasRivals ? '<div class="card"><div class="card__header"><h3>Share of voice</h3></div><div class="card__body"><div id="cc-voice-chart"></div></div></div>' : ''}
                     <div class="card dash-wide"><div class="card__header"><h3>Latest mentions</h3></div><div class="card__body"><ul class="mention-list" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul></div></div>
@@ -2535,6 +2540,20 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             wireReviews(container, renderClientCoverageView);
+            document.getElementById('cc-load-history')?.addEventListener('click', async (e) => {
+                if (repBackfillRunning) return;
+                const btn = e.currentTarget as HTMLButtonElement;
+                const prog = document.getElementById('cc-history-progress')!;
+                btn.disabled = true; repBackfillRunning = true; repBackfillCancel = false;
+                try {
+                    const out = await runHistoryBackfill(client.id, (m: string, pct?: number) => { prog.innerHTML = `<div>${escapeHtml(m)}</div>${pct !== undefined ? '<progress max="100" value="' + Math.round(pct) + '" style="width:100%;" aria-label="History progress"></progress>' : ''}`; });
+                    showToast(`History loaded: ${out.found} new articles.` + (out.failed.length ? ` Some quarters failed (${out.failed.join(', ')}); run it again to retry.` : ''));
+                    repBackfillRunning = false;
+                    renderClientCoverageView();
+                } catch (err: any) {
+                    prog.innerHTML = `<p class="error-message" role="alert">${escapeHtml(err.message)}</p>`; btn.disabled = false; repBackfillRunning = false;
+                }
+            });
 
             // --- charts ---
             if (!cov) return;
@@ -2550,7 +2569,7 @@ document.addEventListener('DOMContentLoaded', () => {
             make('ccDaily', '#cc-daily-chart', {
                 series: [{ name: 'Mentions', data: cov.byDay.map((d: any) => d.n) }],
                 chart: { type: 'bar', height: 260, toolbar: { show: false } }, dataLabels: { enabled: false }, plotOptions: { bar: { columnWidth: '70%' } },
-                xaxis: { categories: cov.byDay.map((d: any) => d.day.slice(5)), tickAmount: 10, ...axisStyle }, yaxis: { ...axisStyle, forceNiceScale: true, labels: { formatter: (v: number) => String(Math.round(v)), style: { colors: 'var(--text-secondary)' } } },
+                xaxis: { categories: cov.byDay.map((d: any) => cov.granularity === 'month' ? d.day : d.day.slice(5)), tickAmount: cov.granularity === 'month' ? 12 : 10, ...axisStyle }, yaxis: { ...axisStyle, forceNiceScale: true, labels: { formatter: (v: number) => String(Math.round(v)), style: { colors: 'var(--text-secondary)' } } },
                 colors: ['var(--primary)'],
             });
             const mix = cov.sentiment;
@@ -2774,16 +2793,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="view-header">
                     <div>
                         <h2>Measure: Objectives &amp; Report</h2>
-                        <p class="text-secondary">Aligned to AMEC Barcelona Principles V4.0. ${report.scope.type === 'client' ? 'For <strong>' + escapeHtml(report.scope.name) + '</strong>, measured on this client\'s own mentions' : 'Measured on all stored coverage'} over the last ${report.days} days, with no advertising value equivalents (AVEs).</p>
+                        <p class="text-secondary">Aligned to AMEC Barcelona Principles V4.0. ${report.scope.type === 'client' ? 'For <strong>' + escapeHtml(report.scope.name) + '</strong>, measured on this client\'s own mentions' : 'Measured on all stored coverage'} over the last ${report.days >= 365 ? (report.days >= 1095 ? '3 years' : report.days >= 730 ? '2 years' : '12 months') : report.days + ' days'}, with no advertising value equivalents (AVEs).</p>
                     </div>
                     <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
                         ${measureScopeSelect()}
                         <select id="measure-days" aria-label="Reporting period" class="form-select">
-                            ${[7, 30, 90].map(d => `<option value="${d}" ${d === report.days ? 'selected' : ''}>Last ${d} days</option>`).join('')}
+                            ${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years']].map(([d, label]) => `<option value="${d}" ${d === report.days ? 'selected' : ''}>${label}</option>`).join('')}
                         </select>
                         <button id="export-measure-pdf-button" class="btn btn--secondary">Export as PDF</button>
                     </div>
                 </div>
+                ${report.scope.type === 'client' && report.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body">
+                    <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load up to three years of Malaysian news coverage for ${escapeHtml(report.scope.name)} from the GDELT public archive (about five minutes, can be stopped and resumed). Only headlines that name the client are kept.</p>
+                    <button id="measure-load-history" class="btn btn--primary" type="button">Load 3-year history</button>
+                    <div id="measure-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
+                </div></div>` : ''}
                 <div id="measure-export-content">
                     <div class="card" style="margin-bottom:1.5rem;">
                         <div class="card__header"><h3>1 · Set a measurable objective</h3></div>
@@ -2794,7 +2818,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="form-group"><label for="obj-comparator">Goal</label><select id="obj-comparator" class="form-select"><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
                                 <div class="form-group"><label for="obj-target">Target</label><input id="obj-target" type="number" class="form-input" value="50" /></div>
                                 <div class="form-group"><label for="obj-client">Applies to</label><select id="obj-client" class="form-select"><option value="">All coverage</option>${appState.clients.filter((c: any) => c.watchlist).map(c => `<option value="${escapeHtml(c.id)}" ${c.id === measureClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
-                                <div class="form-group"><label for="obj-days">Window (days)</label><input id="obj-days" type="number" min="1" max="90" class="form-input" value="30" /></div>
+                                <div class="form-group"><label for="obj-days">Window (days, up to 1095)</label><input id="obj-days" type="number" min="1" max="1095" class="form-input" value="30" /></div>
                                 <div class="form-group"><label for="obj-sector">Sector (optional)</label><select id="obj-sector" class="form-select">${optionList(INTEL_SECTORS, 'Any')}</select></div>
                                 <div class="form-group"><label for="obj-audience">Stakeholder audience (optional)</label><select id="obj-audience" class="form-select">${optionList(INTEL_AUDIENCES, 'Any')}</select></div>
                             </div>
@@ -2841,6 +2865,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
             wireMeasureScope(renderMeasureObjectivesView);
             document.getElementById('measure-days')?.addEventListener('change', (e) => { measureDays = Number((e.target as HTMLSelectElement).value); renderMeasureObjectivesView(); });
+            document.getElementById('measure-load-history')?.addEventListener('click', async (e) => {
+                if (repBackfillRunning || !measureClientId) return;
+                const btn = e.currentTarget as HTMLButtonElement;
+                const prog = document.getElementById('measure-history-progress')!;
+                btn.disabled = true; repBackfillRunning = true; repBackfillCancel = false;
+                try {
+                    const out = await runHistoryBackfill(measureClientId, (m: string, pct?: number) => { prog.innerHTML = `<div>${escapeHtml(m)}</div>${pct !== undefined ? '<progress max="100" value="' + Math.round(pct) + '" style="width:100%;" aria-label="History progress"></progress>' : ''}`; });
+                    showToast(`History loaded: ${out.found} new articles.` + (out.failed.length ? ` Some quarters failed (${out.failed.join(', ')}); run it again to retry.` : ''));
+                    repBackfillRunning = false;
+                    renderMeasureObjectivesView();
+                } catch (err: any) {
+                    prog.innerHTML = `<p class="error-message" role="alert">${escapeHtml(err.message)}</p>`; btn.disabled = false; repBackfillRunning = false;
+                }
+            });
             document.getElementById('export-measure-pdf-button')?.addEventListener('click', () => handleGenericPdfExport('measure-export-content', 'export-measure-pdf-button', 'Measurement Report (Barcelona Principles 4.0)'));
             document.querySelectorAll('[data-delete-objective]').forEach(btn => btn.addEventListener('click', async () => {
                 const res = await apiFetch(`/api/objectives?id=${encodeURIComponent((btn as HTMLElement).dataset.deleteObjective || '')}`, { method: 'DELETE' });

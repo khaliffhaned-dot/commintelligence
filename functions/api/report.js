@@ -37,7 +37,7 @@ export async function onRequestGet({ request, env, data }) {
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
     const orgId = data.auth.org.id;
     const u = new URL(request.url);
-    const days = Math.min(Math.max(parseInt(u.searchParams.get('days') || '30', 10) || 30, 1), 90);
+    const days = Math.min(Math.max(parseInt(u.searchParams.get('days') || '30', 10) || 30, 1), 1095); // up to three years
     const now = Math.floor(Date.now() / 1000);
     const since = now - days * 86400;
     const clientId = u.searchParams.get('clientId') || null;

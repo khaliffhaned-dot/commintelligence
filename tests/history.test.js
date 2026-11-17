@@ -175,3 +175,65 @@ test('reputation: every stored mention for three years, tenant-scoped, with corr
     await api(env, 'tag-reviews', 'POST', { cookie: a.cookie, body: { kind: 'news', itemId: 'n1', field: 'sentiment', value: 'Negative' } });
     assert.equal((await get(a.cookie, clientId)).body.items[0].sentiment, 'Negative');
 });
+
+test('client coverage: a three-year window, bucketed by month so the chart stays readable', async () => {
+    const { analyze } = await load('functions/_lib/watchlist.js');
+    const NOW = Date.UTC(2026, 10, 18, 12) / 1000;
+    const row = (title, daysAgo, sentiment = 'Positive') => ({ kind: 'news', id: title, title, url: 'https://x/' + title, source: 'S', publishedAt: NOW - daysAgo * 86400, sentiment });
+    const wl = { include: ['Maybank'], exclude: [], competitors: [] };
+    const rows = [row('Maybank a', 1), row('Maybank b', 40), row('Maybank c', 41), row('Maybank d', 700), row('Maybank e', 1090)];
+
+    const short = analyze(rows, wl, { days: 30, now: NOW });
+    assert.equal(short.granularity, 'day');
+    assert.equal(short.byDay.length, 30);
+
+    const long = analyze(rows, wl, { days: 1095, now: NOW });
+    assert.equal(long.granularity, 'month');
+    assert.equal(long.mentions, 5);
+    assert.equal(long.byDay.reduce((s, d) => s + d.n, 0), 5, 'every mention lands in a month');
+    assert.equal(long.byDay.at(-1).day, '2026-11');
+    assert.equal(long.byDay[0].day, '2023-11', 'the first bar is the month three years ago');
+    assert.equal(long.byDay.length, 37, 'consecutive months, none skipped, including empty ones');
+    assert.deepEqual(long.byDay.map((d) => d.day), [...long.byDay.map((d) => d.day)].sort());
+    assert.equal(new Set(long.byDay.map((d) => d.day)).size, 37);
+
+    // the API accepts three years and returns older mentions
+    const env = makeEnv();
+    const u = await signUp(env);
+    const clientId = await setup(env, u.cookie);
+    const now = Math.floor(Date.now() / 1000);
+    env.sql.prepare("INSERT INTO items (id, title, url, source, published_at, fetched_at, query, classified, sentiment) VALUES ('old','Maybank old story','https://x/old','X',?,?,'history',1,'Negative')").run(now - 900 * 86400, now);
+    const get = (days) => api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: `?clientId=${clientId}&days=${days}` });
+    assert.equal((await get(90)).body.coverage.mentions, 0, 'not in the last 90 days');
+    const three = (await get(1095)).body;
+    assert.equal(three.days, 1095);
+    assert.equal(three.coverage.mentions, 1, 'found within three years');
+    assert.equal(three.coverage.granularity, 'month');
+    assert.equal((await get(99999)).body.days, 1095, 'longer requests are capped at three years');
+});
+
+test('measure: reports and objectives can span three years', async () => {
+    const env = makeEnv();
+    const u = await signUp(env);
+    const clientId = await setup(env, u.cookie);
+    const now = Math.floor(Date.now() / 1000);
+    env.sql.prepare("INSERT INTO items (id, title, url, source, published_at, fetched_at, query, classified, sentiment, audience) VALUES ('old1','Maybank old story','https://x/old1','X',?,?,'history',1,'Positive','Investors & Markets')").run(now - 800 * 86400, now);
+    const report = (days) => api(env, 'report', 'GET', { cookie: u.cookie, qs: `?clientId=${clientId}&days=${days}` });
+
+    assert.equal((await report(90)).body.outputs.articles, 0, 'not within 90 days');
+    const three = await report(1095);
+    assert.equal(three.body.days, 1095);
+    assert.equal(three.body.outputs.articles, 1, 'a story from over two years ago counts in a three-year report');
+    assert.equal(three.body.outcomes.netSentiment, 100);
+    assert.equal((await report(99999)).body.days, 1095, 'capped at three years');
+    // the organisation-wide report too
+    assert.equal((await api(env, 'report', 'GET', { cookie: u.cookie, qs: '?days=1095' })).body.outputs.articles, 1);
+
+    const obj = (days) => api(env, 'objectives', 'POST', { cookie: u.cookie, body: { name: 'Long view', metric: 'volume', comparator: 'atleast', target: 1, days, clientId } });
+    assert.equal((await obj(1095)).status, 200, 'a three-year objective window is allowed');
+    assert.equal((await obj(1096)).status, 400);
+    assert.equal((await obj(0)).status, 400);
+    const o = (await api(env, 'objectives', 'GET', { cookie: u.cookie, qs: '?clientId=' + clientId })).body;
+    const made = (o.objectives || o).find((x) => x.days === 1095);
+    assert.deepEqual([made.value, made.status], [1, 'Met'], 'the objective is measured over its full window');
+});

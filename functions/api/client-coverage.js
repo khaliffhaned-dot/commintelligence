@@ -2,9 +2,10 @@ import { json } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { analyze, fetchCandidates, normalizeWatchlist, parseStored } from '../_lib/watchlist.js';
 
+const MAX_DAYS = 1095;          // three years
 const PER_ORG_PER_HOUR = 200; // each request scans stored coverage, so keep it bounded
 
-const windowDays = (v) => Math.min(Math.max(parseInt(v || '30', 10) || 30, 1), 90);
+const windowDays = (v) => Math.min(Math.max(parseInt(v || '30', 10) || 30, 1), MAX_DAYS);
 
 // GET  /api/client-coverage?clientId=...&days=30   -> mentions of this client's watchlist in stored coverage
 // POST /api/client-coverage { watchlist, days }     -> the same for an unsaved watchlist, so it can be tried before saving
