@@ -9,6 +9,9 @@ function normalize(out) {
     if (typeof out === 'object') {
         // Chat / text models: { response: "..." } or { result: { response: "..." } }
         if (typeof out.response === 'string') return out.response;
+        // When the model has already parsed its JSON reply, `response` is an object (llama-3.2 vision does this when the
+        // prompt asks for JSON). Return that object, not the whole envelope with tool_calls and usage around it.
+        if (out.response && typeof out.response === 'object' && !Array.isArray(out.response)) return out.response;
         if (out.result && typeof out.result.response === 'string') return out.result.response;
         if (typeof out.result === 'string') return out.result;
         // Embeddings and other structured results: return as-is
