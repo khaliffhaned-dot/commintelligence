@@ -23,7 +23,7 @@ export async function onRequestGet({ request, env, data }) {
     if (!(await allowAttempt(env, `cov:${orgId}`, PER_ORG_PER_HOUR, 3600))) return json({ error: 'Too many requests. Try again shortly.' }, 429);
 
     const now = Math.floor(Date.now() / 1000);
-    const rows = await fetchCandidates(env.DB, watchlist, now - days * 86400);
+    const rows = await fetchCandidates(env.DB, watchlist, now - days * 86400, orgId);
     return json({ ...base, coverage: analyze(rows, watchlist, { days, now }), generatedAt: now }, 200, { 'Cache-Control': 'no-store' });
 }
 
@@ -37,6 +37,6 @@ export async function onRequestPost({ request, env, data }) {
 
     const days = windowDays(b.days);
     const now = Math.floor(Date.now() / 1000);
-    const rows = await fetchCandidates(env.DB, wl.value, now - days * 86400);
+    const rows = await fetchCandidates(env.DB, wl.value, now - days * 86400, orgId);
     return json({ days, watchlist: wl.value, coverage: analyze(rows, wl.value, { days, now, latest: 12 }), generatedAt: now }, 200, { 'Cache-Control': 'no-store' });
 }

@@ -2135,6 +2135,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="pt-contact">Contact</label><select id="pt-contact" class="form-select"><option value="">None</option>${contacts.map((c: any) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${c.outlet ? ' · ' + escapeHtml(c.outlet) : ''}</option>`).join('')}</select></div>
                             <div class="form-group"><label for="pt-campaign">Campaign (optional)</label><input id="pt-campaign" class="form-input" maxlength="120" /></div>
+                            <div class="form-group"><label for="pt-client">Client</label><select id="pt-client" class="form-select"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
                             <div class="form-group"><label for="pt-status">Status</label><select id="pt-status" class="form-select">${['Drafted', 'Sent', 'Replied', 'Declined'].map(x => `<option>${x}</option>`).join('')}</select></div>
                             <div class="form-group"><label for="pt-followup">Follow up on</label><input id="pt-followup" type="date" class="form-input" /></div>
                         </div>
@@ -2154,7 +2155,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('pt-add')?.addEventListener('click', async () => {
                 const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
                 const res = await apiFetch('/api/pitches', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ subject: v('pt-subject'), contactId: v('pt-contact'), campaign: v('pt-campaign'), status: v('pt-status'), followupDate: v('pt-followup') }) });
+                    body: JSON.stringify({ subject: v('pt-subject'), contactId: v('pt-contact'), campaign: v('pt-campaign'), clientId: v('pt-client') || null, status: v('pt-status'), followupDate: v('pt-followup') }) });
                 const out = await res.json();
                 if (out.error) { document.getElementById('pt-msg')!.textContent = out.error; return; }
                 renderOutreachPitchesView();
@@ -2347,7 +2348,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="mention-card__source"><span class="trend-badge trend-badge--stable">${m.kind === 'social' ? 'Social' : 'News'}</span> ${escapeHtml(m.source)} <span class="text-secondary">· ${timeAgo(m.publishedAt)}</span></div>
                     <p class="mention-card__content"><a href="${escapeHtml(httpUrl(m.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.title)}</a></p>
                     <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(String(m.sentiment).toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
-                    ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}</div>
+                    ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}${reviewControl(m)}</div>
                 </div></li>`).join('') || '<li class="text-secondary">No mentions in this period.</li>');
 
             container.innerHTML = `
@@ -2411,6 +2412,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderClientCoverageView();
             });
 
+            wireReviews(container, renderClientCoverageView);
+
             // --- charts ---
             if (!cov) return;
             const theme = document.body.classList.contains('dark') ? 'dark' : 'light';
@@ -2445,13 +2448,176 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        // --- AMEC helpers: the scope (all coverage or one client), the evaluation chain, indicators and tag review ---
+        let measureClientId = ''; // '' = all stored coverage and organisation-level objectives
+        const fmtNum = (n: number | null | undefined) => n === null || n === undefined ? '—' : new Intl.NumberFormat('en-MY', { maximumFractionDigits: 2 }).format(n);
+
+        /** The "Report for" selector shared by the report and the indicator screens. */
+        const measureScopeSelect = (id = 'measure-scope', value = measureClientId) =>
+            `<select id="${id}" aria-label="Report for" class="form-select"><option value="">All coverage</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === value ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select>`;
+        function wireMeasureScope(rerender: () => void, id = 'measure-scope', set: (v: string) => void = (v) => { measureClientId = v; }) {
+            document.getElementById(id)?.addEventListener('change', (e) => { set((e.target as HTMLSelectElement).value); rerender(); });
+        }
+
+        /** The AMEC evaluation chain: every item says whether the platform measured it or a person entered it, and when. */
+        function renderChainHtml(chain: any[]) {
+            const row = (i: any) => `<tr>
+                <td>${escapeHtml(i.label)}${i.note ? `<div class="text-secondary">${escapeHtml(i.note)}</div>` : ''}</td>
+                <td>${i.value === null || i.value === undefined ? '—' : fmtNum(i.value)} ${escapeHtml(i.unit || '')}</td>
+                <td>${i.target !== null && i.target !== undefined ? (i.comparator === 'atleast' ? '≥ ' : '≤ ') + fmtNum(i.target) : ''}</td>
+                <td>${i.status ? statusBadge(i.status) : ''}</td>
+                <td><span class="trend-badge trend-badge--stable">${i.source === 'entered' ? 'Entered' : 'Measured'}</span>${i.asOf ? `<div class="text-secondary">as of ${escapeHtml(i.asOf)}</div>` : ''}${i.stale ? '<div class="error-message">out of date</div>' : ''}</td>
+            </tr>`;
+            const body = chain.map(st => `<tr><th colspan="5" style="text-align:left; padding-top:1rem;">${escapeHtml(st.title)}</th></tr>${st.items.map(row).join('') || `<tr><td colspan="5" class="text-secondary">${st.key === 'inputs' || st.key === 'outcomes' || st.key === 'impact' ? 'Nothing entered yet. Add it under Outcomes &amp; Impact.' : 'Nothing measured in this period.'}</td></tr>`}`).join('');
+            return `<div class="card" style="margin-bottom:1.5rem;">
+                <div class="card__header"><h3>Evaluation chain · objectives to impact</h3></div>
+                <div class="card__body" style="overflow-x:auto;">
+                    <p class="text-secondary">Following the AMEC Integrated Evaluation Framework. <strong>Measured</strong> items are computed from coverage and your pitches. <strong>Entered</strong> items are numbers your team supplied under Outcomes &amp; Impact, with the date they apply to. Outcomes and impact cannot be read from news coverage.</p>
+                    <table class="measure-table"><thead><tr><th>Stage and measure</th><th>Value</th><th>Goal</th><th>Status</th><th>Source</th></tr></thead><tbody>${body}</tbody></table>
+                </div></div>`;
+        }
+
+        /** Sentiment review control for one mention: confirm the AI's tag, or correct it. */
+        const reviewControl = (m: any) => {
+            const id = escapeHtml(m.id), kind = escapeHtml(m.kind);
+            const options = ['Positive', 'Neutral', 'Negative'].map(x => `<option value="${x}" ${x === m.sentiment ? 'selected' : ''}>${x}</option>`).join('');
+            return `<span class="mention-review" style="margin-left:0.5rem;">
+                <select class="form-select" aria-label="Sentiment tag for this mention" data-review="${id}" data-kind="${kind}" style="width:auto; padding:2px 6px;">${m.sentiment ? '' : '<option value="" selected>Untagged</option>'}${options}</select>
+                ${m.reviewed
+                    ? `<span class="text-secondary">checked${m.sentiment !== m.aiSentiment ? `, AI said ${escapeHtml(m.aiSentiment || 'nothing')}` : ''}</span> <button type="button" class="link-button" data-review-undo="${id}" data-kind="${kind}">Undo</button>`
+                    : (m.sentiment ? `<button type="button" class="link-button" data-review-ok="${id}" data-kind="${kind}" data-value="${escapeHtml(m.sentiment)}">Looks right</button>` : '')}
+            </span>`;
+        };
+        function wireReviews(container: HTMLElement, rerender: () => void) {
+            const send = async (kind: string, id: string, value: string) => {
+                if (!value) return;
+                const res = await apiFetch('/api/tag-reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, itemId: id, field: 'sentiment', value }) });
+                const out = await res.json().catch(() => ({}));
+                if (!res.ok || out.error) { showToast(out.error || 'Could not save the review.', 'error'); return; }
+                showToast(out.agreed ? 'Marked as correct.' : 'Saved. Your correction now applies to your numbers.');
+                rerender();
+            };
+            container.querySelectorAll<HTMLSelectElement>('[data-review]').forEach(el => el.addEventListener('change', () => { void send(el.dataset.kind!, el.dataset.review!, el.value); }));
+            container.querySelectorAll<HTMLElement>('[data-review-ok]').forEach(el => el.addEventListener('click', () => { void send(el.dataset.kind!, el.dataset.reviewOk!, el.dataset.value!); }));
+            container.querySelectorAll<HTMLElement>('[data-review-undo]').forEach(el => el.addEventListener('click', async () => {
+                const res = await apiFetch(`/api/tag-reviews?kind=${encodeURIComponent(el.dataset.kind!)}&itemId=${encodeURIComponent(el.dataset.reviewUndo!)}&field=sentiment`, { method: 'DELETE' });
+                if (!res.ok) { showToast('Could not undo that.', 'error'); return; }
+                rerender();
+            }));
+        }
+
+        // --- OUTCOMES & IMPACT: indicators that people enter for the AMEC stages the platform cannot measure from coverage ---
+        const STAGE_HELP: { [k: string]: string } = {
+            input: 'What was put in: budget, staff hours.',
+            activity: 'What was done besides pitching: releases issued, events held.',
+            outtake: 'How the audience received it: awareness or recall from a survey.',
+            outcome: 'Changes in attitude or behaviour: enquiries, sign-ups, web visits.',
+            impact: 'Results for the organisation: sales, market share, a reputation score.',
+        };
+
+        async function renderIndicatorsView() {
+            const container = document.getElementById('measure-indicators-view');
+            if (!container) return;
+            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading indicators…</p></div>`;
+            let body: any;
+            try {
+                const res = await apiFetch(`/api/indicators${measureClientId ? `?clientId=${encodeURIComponent(measureClientId)}` : ''}`);
+                body = await res.json();
+                if (body.error) throw new Error(body.error);
+            } catch (e: any) {
+                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load indicators: ${escapeHtml(e.message)}</p></div>`;
+                return;
+            }
+            const today = new Date().toISOString().slice(0, 10);
+            const card = (i: any) => `
+                <div class="ind-row" style="border-top:1px solid var(--border-color); padding:1rem 0;">
+                    <div style="display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+                        <div>
+                            <strong>${escapeHtml(i.name)}</strong>${i.unit ? ` <span class="text-secondary">(${escapeHtml(i.unit)})</span>` : ''}
+                            <div class="text-secondary">${i.latest ? `${fmtNum(i.latest.value)} ${escapeHtml(i.unit || '')} on ${escapeHtml(i.latest.onDate)}${i.latest.note ? ' · ' + escapeHtml(i.latest.note) : ''}` : 'No values yet'}</div>
+                            ${i.change !== null ? `<div class="text-secondary">${i.change >= 0 ? '▲' : '▼'} ${fmtNum(Math.abs(i.change))} since ${escapeHtml(i.previous.onDate)}</div>` : ''}
+                            ${i.target !== null ? `<div class="text-secondary">Goal: ${i.comparator === 'atleast' ? 'at least' : 'at most'} ${fmtNum(i.target)}</div>` : ''}
+                            ${i.stale ? '<div class="error-message">The latest value is more than 4 months old. Update it before reporting.</div>' : ''}
+                        </div>
+                        <div>${i.status ? statusBadge(i.status) : ''}</div>
+                    </div>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem; align-items:flex-end;">
+                        <div class="form-group" style="margin:0;"><label>Value<input type="number" step="any" class="form-input" data-val-input="${escapeHtml(i.id)}" /></label></div>
+                        <div class="form-group" style="margin:0;"><label>Date<input type="date" class="form-input" value="${today}" max="${today}" data-date-input="${escapeHtml(i.id)}" /></label></div>
+                        <div class="form-group" style="margin:0; flex:1; min-width:180px;"><label>Where it came from<input class="form-input" maxlength="200" placeholder="e.g. CRM export, survey wave 2" data-note-input="${escapeHtml(i.id)}" /></label></div>
+                        <button class="btn btn--secondary" type="button" data-add-value="${escapeHtml(i.id)}">Add value</button>
+                    </div>
+                    ${i.history.length ? `<details style="margin-top:0.5rem;"><summary>History (${i.history.length})</summary>
+                        <table class="measure-table"><thead><tr><th>Date</th><th>Value</th><th>Source note</th><th></th></tr></thead><tbody>${[...i.history].reverse().map((h: any) => `<tr><td>${escapeHtml(h.onDate)}</td><td>${fmtNum(h.value)}</td><td>${escapeHtml(h.note || '')}</td><td><button class="btn btn--secondary" type="button" data-del-value="${escapeHtml(h.id)}">Remove</button></td></tr>`).join('')}</tbody></table></details>` : ''}
+                    ${body.canDelete ? `<div style="margin-top:0.5rem;"><button class="btn btn--secondary" type="button" data-del-indicator="${escapeHtml(i.id)}">Delete this indicator</button></div>` : ''}
+                </div>`;
+            const stages = body.stages.map((st: any) => {
+                const list = body.indicators.filter((i: any) => i.stage === st.key);
+                return `<div class="card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>${escapeHtml(st.label)}</h3></div><div class="card__body"><p class="text-secondary">${escapeHtml(STAGE_HELP[st.key] || '')}</p>${list.map(card).join('') || '<p class="text-secondary">Nothing here yet.</p>'}</div></div>`;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="view-header"><div>
+                    <h2>Measure: Outcomes &amp; Impact</h2>
+                    <p class="text-secondary">Coverage shows outputs and tone. Outcomes and impact come from your own data: record each measure with its date and where the number came from, and the report shows it beside the coverage figures. Nothing here is estimated by the platform.</p>
+                </div><div>${measureScopeSelect('ind-scope')}</div></div>
+                <div class="card" style="margin-bottom:1.5rem;">
+                    <div class="card__header"><h3>Add an indicator</h3></div>
+                    <div class="card__body">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:0.75rem;">
+                            <div class="form-group"><label for="ind-stage">Stage</label><select id="ind-stage" class="form-select">${body.stages.map((s: any) => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.label)}</option>`).join('')}</select></div>
+                            <div class="form-group"><label for="ind-name">Name</label><input id="ind-name" class="form-input" maxlength="80" placeholder="e.g. Qualified leads" /></div>
+                            <div class="form-group"><label for="ind-unit">Unit <span class="text-secondary">(optional)</span></label><input id="ind-unit" class="form-input" maxlength="20" placeholder="e.g. leads, RM, %" /></div>
+                            <div class="form-group"><label for="ind-comparator">Goal <span class="text-secondary">(optional)</span></label><select id="ind-comparator" class="form-select"><option value="">No goal</option><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
+                            <div class="form-group"><label for="ind-target">Target</label><input id="ind-target" type="number" step="any" class="form-input" /></div>
+                        </div>
+                        <button id="ind-add" class="btn btn--primary" type="button">Add indicator</button> <span id="ind-msg" class="error-message" role="alert"></span>
+                        <p class="text-secondary" style="margin-top:0.5rem;">${measureClientId ? 'These belong to the selected client.' : 'These are organisation-level. Choose a client above to record that client\'s own measures.'}</p>
+                    </div>
+                </div>
+                ${stages}`;
+
+            wireMeasureScope(renderIndicatorsView, 'ind-scope');
+            const call = async (url: string, method: string, payload?: any) => {
+                const res = await apiFetch(url, { method, headers: payload ? { 'Content-Type': 'application/json' } : undefined, body: payload ? JSON.stringify(payload) : undefined });
+                const out = await res.json().catch(() => ({}));
+                return { ok: res.ok && !out.error, out };
+            };
+            document.getElementById('ind-add')?.addEventListener('click', async () => {
+                const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+                const r = await call('/api/indicators', 'POST', { stage: v('ind-stage'), name: v('ind-name'), unit: v('ind-unit'), comparator: v('ind-comparator') || null, target: v('ind-target'), clientId: measureClientId || null });
+                if (!r.ok) { document.getElementById('ind-msg')!.textContent = r.out.error || 'Could not add the indicator.'; return; }
+                renderIndicatorsView();
+            });
+            container.querySelectorAll<HTMLElement>('[data-add-value]').forEach(btn => btn.addEventListener('click', async () => {
+                const id = btn.dataset.addValue!;
+                const val = (attr: string) => (container.querySelector(`[${attr}="${id}"]`) as HTMLInputElement).value;
+                const r = await call('/api/indicator-values', 'POST', { indicatorId: id, value: val('data-val-input'), date: val('data-date-input'), note: val('data-note-input') });
+                if (!r.ok) { showToast(r.out.error || 'Could not save the value.', 'error'); return; }
+                showToast(r.out.replaced ? 'Value for that date replaced.' : 'Value added.');
+                renderIndicatorsView();
+            }));
+            container.querySelectorAll<HTMLElement>('[data-del-value]').forEach(btn => btn.addEventListener('click', async () => {
+                const r = await call(`/api/indicator-values?id=${encodeURIComponent(btn.dataset.delValue!)}`, 'DELETE');
+                if (!r.ok) { showToast(r.out.error || 'Could not remove the value.', 'error'); return; }
+                renderIndicatorsView();
+            }));
+            container.querySelectorAll<HTMLElement>('[data-del-indicator]').forEach(btn => btn.addEventListener('click', () => {
+                showConfirmationModal('Delete this indicator and all its recorded values?', async () => {
+                    const r = await call(`/api/indicators?id=${encodeURIComponent(btn.dataset.delIndicator!)}`, 'DELETE');
+                    if (!r.ok) { showToast(r.out.error || 'Could not delete the indicator.', 'error'); return; }
+                    renderIndicatorsView();
+                });
+            }));
+        }
+
         async function renderMeasureObjectivesView() {
             const container = document.getElementById('measure-objectives-view');
             if (!container) return;
             container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading measurement report…</p></div>`;
             let report: any;
             try {
-                const res = await apiFetch(`/api/report?days=${measureDays}`);
+                const res = await apiFetch(`/api/report?days=${measureDays}${measureClientId ? '&clientId=' + encodeURIComponent(measureClientId) : ''}`);
                 report = await res.json();
                 if (report.error) throw new Error(report.error);
             } catch (e: any) {
@@ -2459,7 +2625,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const scopeText = (o: any) => [o.sector, o.audience].filter(Boolean).join(' · ') || 'All coverage';
+            if (report.needsWatchlist) {
+                container.innerHTML = `<div class="view-header"><div><h2>Measure: Objectives &amp; Report</h2><p class="text-secondary">For ${escapeHtml(report.scope.name)}.</p></div><div>${measureScopeSelect()}</div></div>
+                    <div class="empty-state"><h4>Set up this client's watchlist first</h4><p>A client's objectives and report are measured on its own mentions, which come from its watchlist (brand names, aliases and competitors).</p><button id="measure-go-coverage" class="btn btn--primary" type="button">Set up the watchlist</button></div>`;
+                wireMeasureScope(renderMeasureObjectivesView);
+                document.getElementById('measure-go-coverage')?.addEventListener('click', () => { appState.currentClientId = measureClientId; updateCurrentClient(); updateClientSwitcher(); switchView('client-coverage-view'); });
+                return;
+            }
+            const scopeText = (o: any) => [o.sector, o.audience].filter(Boolean).join(' · ') || (report.scope.type === 'client' ? 'All of this client\'s coverage' : 'All coverage');
             const rowsHtml = report.impact.objectives.map((o: any) => `
                 <tr>
                     <td><strong>${escapeHtml(o.name)}</strong><div class="text-secondary">${escapeHtml(scopeText(o))} · last ${o.days} days</div></td>
@@ -2478,10 +2651,11 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Measure: Objectives &amp; Impact</h2>
-                        <p class="text-secondary">Aligned to AMEC Barcelona Principles V4.0. Measured on real coverage over the last ${report.days} days, with no advertising value equivalents (AVEs).</p>
+                        <h2>Measure: Objectives &amp; Report</h2>
+                        <p class="text-secondary">Aligned to AMEC Barcelona Principles V4.0. ${report.scope.type === 'client' ? 'For <strong>' + escapeHtml(report.scope.name) + '</strong>, measured on this client\'s own mentions' : 'Measured on all stored coverage'} over the last ${report.days} days, with no advertising value equivalents (AVEs).</p>
                     </div>
-                    <div style="display:flex; gap:0.75rem;">
+                    <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                        ${measureScopeSelect()}
                         <select id="measure-days" aria-label="Reporting period" class="form-select">
                             ${[7, 30, 90].map(d => `<option value="${d}" ${d === report.days ? 'selected' : ''}>Last ${d} days</option>`).join('')}
                         </select>
@@ -2497,6 +2671,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="form-group"><label for="obj-metric">Metric</label><select id="obj-metric" class="form-select">${Object.keys(MEASURE_METRICS).map(k => `<option value="${k}">${MEASURE_METRICS[k]}</option>`).join('')}</select></div>
                                 <div class="form-group"><label for="obj-comparator">Goal</label><select id="obj-comparator" class="form-select"><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
                                 <div class="form-group"><label for="obj-target">Target</label><input id="obj-target" type="number" class="form-input" value="50" /></div>
+                                <div class="form-group"><label for="obj-client">Applies to</label><select id="obj-client" class="form-select"><option value="">All coverage</option>${appState.clients.filter((c: any) => c.watchlist).map(c => `<option value="${escapeHtml(c.id)}" ${c.id === measureClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
                                 <div class="form-group"><label for="obj-days">Window (days)</label><input id="obj-days" type="number" min="1" max="90" class="form-input" value="30" /></div>
                                 <div class="form-group"><label for="obj-sector">Sector (optional)</label><select id="obj-sector" class="form-select">${optionList(INTEL_SECTORS, 'Any')}</select></div>
                                 <div class="form-group"><label for="obj-audience">Stakeholder audience (optional)</label><select id="obj-audience" class="form-select">${optionList(INTEL_AUDIENCES, 'Any')}</select></div>
@@ -2512,6 +2687,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             <table class="measure-table"><thead><tr><th>Objective</th><th>Metric</th><th>Target</th><th>Measured</th><th>Status</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>
                         </div>
                     </div>
+
+                    ${renderChainHtml(report.chain || [])}
 
                     <div class="insights-grid">
                         <div class="card">
@@ -2540,6 +2717,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="text-secondary" style="margin-top:1rem;">Both quantitative counts and qualitative context (the linked headlines in the Live Feed) should be read together. Sentiment and audience labels are AI-assigned from headlines; see Methodology &amp; Ethics for limits.</p>
                 </div>`;
 
+            wireMeasureScope(renderMeasureObjectivesView);
             document.getElementById('measure-days')?.addEventListener('change', (e) => { measureDays = Number((e.target as HTMLSelectElement).value); renderMeasureObjectivesView(); });
             document.getElementById('export-measure-pdf-button')?.addEventListener('click', () => handleGenericPdfExport('measure-export-content', 'export-measure-pdf-button', 'Measurement Report (Barcelona Principles 4.0)'));
             document.querySelectorAll('[data-delete-objective]').forEach(btn => btn.addEventListener('click', async () => {
@@ -2553,7 +2731,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const res = await apiFetch('/api/objectives', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ name: v('obj-name'), metric: v('obj-metric'), comparator: v('obj-comparator'), target: v('obj-target'),
-                        days: v('obj-days'), sector: v('obj-sector'), audience: v('obj-audience') }),
+                        days: v('obj-days'), sector: v('obj-sector'), audience: v('obj-audience'), clientId: v('obj-client') || null }),
                 });
                 const data = await res.json();
                 if (data.error) { msg.textContent = data.error; return; }
@@ -2581,16 +2759,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const container = document.getElementById('measure-methodology-view');
             if (!container) return;
             let q: any = null;
-            try { q = (await (await apiFetch('/api/report?days=90')).json()).dataQuality; } catch { /* shown as unavailable */ }
+            let tr: any = null;
+            try { const rep = await (await apiFetch('/api/report?days=90')).json(); q = rep.dataQuality; tr = rep.tagReview; } catch { /* shown as unavailable */ }
             const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
             const principles = [
                 ['1', 'Set clear, measurable objectives', 'Measure → Objectives & Impact: objectives with a metric, target, scope and window, tracked against real coverage.', 'Supported'],
                 ['2', 'Define and understand stakeholder audiences', 'Each article is tagged with the stakeholder audience it chiefly concerns, filterable in the Live Feed and reported in Outcomes.', 'Supported (AI-tagged)'],
-                ['3', 'Measure all relevant channels', 'Online news (Malaysian outlets and Google News Malaysia in four languages) plus YouTube comments and Reddit once an administrator enables them. Facebook, TikTok, X, WhatsApp and broadcast are not covered, so results are not the whole conversation.', 'Partial'],
+                ['3', 'Measure all relevant channels', 'Online news (Free Malaysia Today, New Straits Times, Malaysiakini and, when enabled, GNews) plus YouTube comments and Reddit once an administrator connects them. Facebook, TikTok, X, WhatsApp and broadcast are not covered, so results are not the whole conversation.', 'Partial'],
                 ['4', 'Use qualitative and quantitative analysis', 'Counts, shares and sentiment (quantitative) sit alongside linked source headlines (qualitative). The qualitative read still needs a human analyst.', 'Partial'],
                 ['5', 'Do not use AVEs; judge by outcome and impact', 'The platform computes no advertising value equivalents. Impact is judged against your objectives, not a notional media price.', 'Supported'],
                 ['6', 'Report outputs, outcomes and impact', 'Measure → Objectives & Impact reports all three, exportable as PDF.', 'Supported'],
-                ['7', 'Ethics, governance and transparency', 'This page: sources, method, AI use and known limits are disclosed. Not yet in place: user accounts, access control and audit logs.', 'Partial'],
+                ['7', 'Ethics, governance and transparency', 'This page: sources, method, AI use and known limits are disclosed. Each organisation sees only its own data, and you can review the AI\'s tags below. Entered figures show their date and source. Not yet in place: a full audit log.', 'Partial'],
             ];
             const rows = principles.map(p => `<tr><td>${p[0]}</td><td><strong>${p[1]}</strong><div class="text-secondary">${p[2]}</div></td><td>${statusBadge(p[3] === 'Supported' ? 'Met' : p[3] === 'Partial' ? 'On track' : 'Behind').replace(/>[^<]*</, `>${escapeHtml(p[3])}<`)}</td></tr>`).join('');
             container.innerHTML = `
@@ -2602,9 +2781,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>#</th><th>Principle and how it is applied</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>
                 <div class="insights-grid">
                     <div class="card"><div class="card__header"><h3>Data and method</h3></div><div class="card__body"><div class="ai-report-section"><ul>
-                        <li><strong>Sources:</strong> RSS feeds from Free Malaysia Today, New Straits Times, Malaysiakini and Google News Malaysia (English, Malay, Chinese and Tamil editions), each linked to the original article. Social: public YouTube comments and Reddit posts through their official APIs, when enabled. No author names are stored, and social posts are deleted after 14 days.</li>
+                        <li><strong>Sources:</strong> RSS feeds from Free Malaysia Today, New Straits Times and Malaysiakini, each linked to the original article. Social: public YouTube comments and Reddit posts through their official APIs, when enabled. No author names are stored, and social posts are deleted after 14 days.</li>
                         <li><strong>GNews (optional):</strong> when enabled, Malaysian headlines in English, Chinese and Tamil (the service does not support Malay), delayed by up to 12 hours on its free plan. The free plan is for non-commercial use only.</li>
-                        <li><strong>Pulling:</strong> on demand and while the Live Feed is open. There is no always-on collection yet, so gaps are possible.</li>
+                        <li><strong>Pulling:</strong> on a schedule (every 30 minutes) and on demand by organisation owners. A failed run leaves a gap until the next one, so check the freshest article date before reporting.</li>
                         <li><strong>AI tagging:</strong> a Cloudflare Workers AI model (Llama 3.3 70B) assigns sector, sentiment and audience from the headline only, not the full text.</li>
                         <li><strong>De-duplication:</strong> articles are matched by URL; the same story from different outlets counts separately.</li>
                     </ul></div></div></div>
@@ -2613,9 +2792,24 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="propagation-metric"><span class="propagation-metric__label">AI-tagged</span><span class="propagation-metric__value">${pct(q.tagged, q.total)}</span></div>
                         <div class="propagation-metric"><span class="propagation-metric__label">With audience label</span><span class="propagation-metric__value">${pct(q.withAudience, q.total)}</span></div>` : '<p class="text-secondary">Unavailable right now.</p>'}
                     </div></div>
+                    <div class="card"><div class="card__header"><h3>AI tag accuracy (your reviews)</h3></div><div class="card__body">
+                        ${tr ? `<table class="measure-table"><thead><tr><th>Tag</th><th>Reviewed</th><th>AI was right</th><th>Range*</th></tr></thead><tbody>${['sentiment', 'sector', 'audience'].map(f => `<tr><td>${f}</td><td>${tr[f].reviewed}</td><td>${tr[f].rate === null ? '—' : tr[f].rate + '%'}</td><td>${tr[f].low === null ? '—' : tr[f].low + '–' + tr[f].high + '%'}</td></tr>`).join('')}</tbody></table>
+                        <p class="text-secondary">From the tags your organisation has confirmed or corrected in Client Coverage. *A range that reflects how few reviews there are: with only a handful, treat the figure as indicative. These figures describe the AI's headline tagging, not the quality of any client's coverage.</p>` : '<p class="text-secondary">Unavailable right now.</p>'}
+                    </div></div>
+                    <div class="card"><div class="card__header"><h3>Evaluation framework: where each stage comes from</h3></div><div class="card__body" style="overflow-x:auto;">
+                        <table class="measure-table"><thead><tr><th>Stage</th><th>In this platform</th></tr></thead><tbody>
+                            <tr><td>Objectives</td><td>Set per client or for all coverage (Objectives &amp; Report). <em>Measured.</em></td></tr>
+                            <tr><td>Inputs</td><td>Budget, hours and similar. <em>Entered</em> under Outcomes &amp; Impact.</td></tr>
+                            <tr><td>Activities</td><td>Pitches sent and covered (Outreach). <em>Measured.</em> Other activities <em>entered</em>.</td></tr>
+                            <tr><td>Outputs</td><td>Mentions, sources and share of voice. <em>Measured</em> from coverage.</td></tr>
+                            <tr><td>Out-takes</td><td>Tone of coverage. <em>Measured.</em> Survey recall or awareness <em>entered</em>.</td></tr>
+                            <tr><td>Outcomes</td><td>Changes in attitude or behaviour. <em>Entered</em> only: coverage cannot show them.</td></tr>
+                            <tr><td>Organisational impact</td><td>Results for the organisation. <em>Entered</em> only, with its date and source.</td></tr>
+                        </tbody></table>
+                    </div></div>
                     <div class="card" style="grid-column:1 / -1;"><div class="card__header"><h3>Limits to keep in mind</h3></div><div class="card__body"><div class="ai-report-section"><ul>
-                        <li>Tags are machine-generated from headlines and are sometimes wrong. Spot-check before using a number in a client report.</li>
-                        <li>Coverage is news only, so this is not public opinion and not polling, and it says nothing about social media.</li>
+                        <li>Tags are machine-generated from headlines and are sometimes wrong. In Client Coverage you can confirm or correct each mention's sentiment: corrections apply to your own numbers and feed the accuracy figure on this page. Spot-check before using a number in a client report.</li>
+                        <li>Coverage is mainly news, so this is not public opinion and not polling. Outcomes and impact are not measured from coverage: they appear in the report only when your team enters them under Outcomes &amp; Impact.</li>
                         <li>Sentiment describes the tone of an article, not the opinion of a stakeholder audience.</li>
                         <li>Small samples (low n) swing wildly; the sample size is shown beside every measured value.</li>
                         <li><strong>Why no AVE:</strong> the Barcelona Principles say invalid measures such as advertising value equivalents should not be used. AVEs convert coverage into a notional ad price and say nothing about outcome or impact.</li>
@@ -3170,6 +3364,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'outreach-contacts-view': renderOutreachContactsView,
             'outreach-pitches-view': renderOutreachPitchesView,
             'measure-objectives-view': renderMeasureObjectivesView,
+            'measure-indicators-view': renderIndicatorsView,
             'measure-methodology-view': renderMeasureMethodologyView,
         };
 
@@ -3458,7 +3653,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                              <ul class="sub-nav-list">
-                                <li><a class="sub-nav-item" data-view="measure-objectives-view">Objectives &amp; Impact</a></li>
+                                <li><a class="sub-nav-item" data-view="measure-objectives-view">Objectives &amp; Report</a></li>
+                                <li><a class="sub-nav-item" data-view="measure-indicators-view">Outcomes &amp; Impact</a></li>
                                 <li><a class="sub-nav-item" data-view="measure-methodology-view">Methodology &amp; Ethics</a></li>
                             </ul>
                         </div>
@@ -3499,6 +3695,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div id="outreach-contacts-view" class="view view-hidden"></div>
                         <div id="outreach-pitches-view" class="view view-hidden"></div>
                         <div id="measure-objectives-view" class="view view-hidden"></div>
+                        <div id="measure-indicators-view" class="view view-hidden"></div>
                         <div id="measure-methodology-view" class="view view-hidden"></div>
                     </main>
                 </div>

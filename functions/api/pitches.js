@@ -3,12 +3,14 @@ import { json, PITCH_STATUSES, cleanUrl, parseDay } from '../_lib/outreach.js';
 const MAX_PITCHES = 2000; // per organisation
 
 /** Pitch counts and the coverage rate for one organisation. Used by this route and by /api/report. */
-export async function outreachSummary(db, orgId, since = 0) {
-    const { results } = await db.prepare('SELECT status, COUNT(*) AS n FROM pitches WHERE org_id = ? AND created_at >= ? GROUP BY status').bind(orgId, since).all();
+export async function outreachSummary(db, orgId, since = 0, clientId = null) {
+    const scope = clientId ? ' AND client_id = ?' : '';
+    const args = clientId ? [orgId, since, clientId] : [orgId, since];
+    const { results } = await db.prepare(`SELECT status, COUNT(*) AS n FROM pitches WHERE org_id = ? AND created_at >= ?${scope} GROUP BY status`).bind(...args).all();
     const byStatus = Object.fromEntries(PITCH_STATUSES.map((s) => [s, (results.find((r) => r.status === s) || {}).n || 0]));
     const sent = byStatus.Sent + byStatus.Replied + byStatus.Covered + byStatus.Declined; // pitches that actually went out
     const now = Math.floor(Date.now() / 1000);
-    const due = await db.prepare("SELECT COUNT(*) AS n FROM pitches WHERE org_id = ? AND status IN ('Sent') AND followup_at IS NOT NULL AND followup_at <= ?").bind(orgId, now).first();
+    const due = await db.prepare(`SELECT COUNT(*) AS n FROM pitches WHERE org_id = ? AND status IN ('Sent') AND followup_at IS NOT NULL AND followup_at <= ?${scope}`).bind(...(clientId ? [orgId, now, clientId] : [orgId, now])).first();
     return {
         byStatus, sent,
         coverageRate: sent ? Math.round((byStatus.Covered / sent) * 1000) / 10 : null,
@@ -18,7 +20,7 @@ export async function outreachSummary(db, orgId, since = 0) {
 }
 
 // GET    /api/pitches                  -> pitches (with contact and linked coverage) plus summary
-// POST   /api/pitches                  { subject, contactId?, campaign?, status?, followupDate?, notes? }
+// POST   /api/pitches                  { subject, contactId?, clientId?, campaign?, status?, followupDate?, notes? }
 // PATCH  /api/pitches?id=...           { status?, followupDate?, coverageUrl?, notes? }
 // DELETE /api/pitches?id=...
 export async function onRequestGet({ env, data }) {
@@ -48,6 +50,13 @@ export async function onRequestPost({ request, env, data }) {
     if (!PITCH_STATUSES.includes(status) || status === 'Covered') return json({ error: 'Choose Drafted, Sent, Replied or Declined. A pitch becomes Covered when you link the article.' }, 400);
     if (followup === undefined) return json({ error: 'Follow-up date is not valid.' }, 400);
 
+    let clientId = null;
+    if (b.clientId) {
+        // The client must belong to this organisation.
+        const cl = await env.DB.prepare('SELECT id FROM clients WHERE id = ? AND org_id = ?').bind(String(b.clientId), orgId).first();
+        if (!cl) return json({ error: 'Unknown client.' }, 400);
+        clientId = cl.id;
+    }
     let contactId = null;
     if (b.contactId) {
         // The contact must belong to this organisation.
@@ -61,8 +70,8 @@ export async function onRequestPost({ request, env, data }) {
     const now = Math.floor(Date.now() / 1000);
     const id = crypto.randomUUID();
     await env.DB.prepare(
-        'INSERT INTO pitches (id, org_id, contact_id, subject, campaign, status, sent_at, followup_at, notes, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-    ).bind(id, orgId, contactId, subject, campaign || null, status, status === 'Drafted' ? null : now, followup, notes || null, now, now).run();
+        'INSERT INTO pitches (id, org_id, contact_id, client_id, subject, campaign, status, sent_at, followup_at, notes, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+    ).bind(id, orgId, contactId, clientId, subject, campaign || null, status, status === 'Drafted' ? null : now, followup, notes || null, now, now).run();
     return json({ ok: true, id });
 }
 

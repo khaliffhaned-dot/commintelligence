@@ -79,34 +79,54 @@ function prefilter(column, wl) {
     return { clause: `(${terms.map(() => `LOWER(${column}) LIKE ? ESCAPE '\\'`).join(' OR ')})`, args };
 }
 
-/** Candidate stored items for a watchlist in a window: [{ kind, id, title, url, source, publishedAt, sentiment }]. */
-export async function fetchCandidates(db, wl, sinceTs) {
-    const n = prefilter('title', wl), s = prefilter('text', wl);
+/** Joins that apply this organisation's reviewed tags (see tag_reviews) over the AI's tags, for one source table. */
+const reviewJoins = (alias, kind) => ['sentiment', 'sector', 'audience'].map((f) =>
+    `LEFT JOIN tag_reviews r_${f} ON r_${f}.org_id = ? AND r_${f}.item_kind = '${kind}' AND r_${f}.item_id = ${alias}.id AND r_${f}.field = '${f}'`).join(' ');
+const reviewedCols = (alias) => `COALESCE(r_sentiment.reviewer_value, ${alias}.sentiment) AS sentiment, ${alias}.sentiment AS aiSentiment, (r_sentiment.reviewer_value IS NOT NULL) AS reviewed,
+    COALESCE(r_sector.reviewer_value, ${alias}.sector) AS sector, COALESCE(r_audience.reviewer_value, ${alias}.audience) AS audience`;
+
+/**
+ * Candidate stored items for a watchlist in a window. Tags are the AI's, except where this organisation has reviewed and
+ * corrected them: the organisation's own correction wins in its own numbers (and never changes another organisation's).
+ * Returns [{ kind, id, title, url, source, publishedAt, sentiment, aiSentiment, reviewed, sector, audience }].
+ */
+export async function fetchCandidates(db, wl, sinceTs, orgId) {
+    const n = prefilter('i.title', wl), s = prefilter('p.text', wl);
     const [news, social] = await Promise.all([
-        db.prepare(`SELECT id, title, url, source, published_at AS publishedAt, sentiment FROM items WHERE published_at >= ? AND ${n.clause} ORDER BY published_at DESC LIMIT ?`).bind(sinceTs, ...n.args, MAX_CANDIDATES).all().then((r) => r.results.map((x) => ({ ...x, kind: 'news' }))),
-        db.prepare(`SELECT id, text AS title, url, COALESCE(label, channel) AS source, published_at AS publishedAt, sentiment FROM social_posts WHERE published_at >= ? AND ${s.clause} ORDER BY published_at DESC LIMIT ?`).bind(sinceTs, ...s.args, MAX_CANDIDATES).all().then((r) => r.results.map((x) => ({ ...x, kind: 'social' }))),
+        db.prepare(`SELECT i.id, i.title, i.url, i.source, i.published_at AS publishedAt, ${reviewedCols('i')} FROM items i ${reviewJoins('i', 'news')} WHERE i.published_at >= ? AND ${n.clause} ORDER BY i.published_at DESC LIMIT ?`)
+            .bind(orgId, orgId, orgId, sinceTs, ...n.args, MAX_CANDIDATES).all().then((r) => r.results.map((x) => ({ ...x, kind: 'news', reviewed: !!x.reviewed }))),
+        db.prepare(`SELECT p.id, p.text AS title, p.url, COALESCE(p.label, p.channel) AS source, p.published_at AS publishedAt, ${reviewedCols('p')} FROM social_posts p ${reviewJoins('p', 'social')} WHERE p.published_at >= ? AND ${s.clause} ORDER BY p.published_at DESC LIMIT ?`)
+            .bind(orgId, orgId, orgId, sinceTs, ...s.args, MAX_CANDIDATES).all().then((r) => r.results.map((x) => ({ ...x, kind: 'social', reviewed: !!x.reviewed }))),
     ]);
     return [...news, ...social].sort((a, b) => b.publishedAt - a.publishedAt);
 }
 
 const dayKey = (ts) => new Date(ts * 1000).toISOString().slice(0, 10);
 
-/** Turns candidate rows into everything the screen needs. `now` is injectable for tests. */
-export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 1000), latest = 50 } = {}) {
+/** Which candidate rows are mentions of the client, and how many rows mention each competitor. */
+export function findMentions(rows, wl) {
     const c = compile(wl);
     const mentions = [];
-    const compCounts = (c.competitors || []).map((x) => ({ name: x.name, mentions: 0 }));
+    const competitors = (c.competitors || []).map((x) => ({ name: x.name, mentions: 0 }));
     for (const r of rows) {
         const own = c.include && c.include.test(r.title) && !(c.exclude && c.exclude.test(r.title));
         if (own) { const m = c.include.exec(r.title); mentions.push({ ...r, matchedTerm: m ? m[0] : null }); }
-        c.competitors.forEach((x, i) => { if (x.re && x.re.test(r.title)) compCounts[i].mentions++; });
+        c.competitors.forEach((x, i) => { if (x.re && x.re.test(r.title)) competitors[i].mentions++; });
     }
+    return { mentions, competitors };
+}
+
+/** Turns candidate rows into everything the screen needs. `now` is injectable for tests. */
+export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 1000), latest = 50 } = {}) {
+    const { mentions, competitors: compCounts } = findMentions(rows, wl);
     const sentiment = { Positive: 0, Neutral: 0, Negative: 0, Untagged: 0 };
-    const bySource = new Map(), perDay = new Map();
+    const bySource = new Map(), perDay = new Map(), audiences = new Map();
     for (const m of mentions) {
-        sentiment[sentiment[m.sentiment] !== undefined && m.sentiment !== 'Untagged' ? m.sentiment : 'Untagged']++;
+        const label = sentiment[m.sentiment] !== undefined && m.sentiment !== 'Untagged' ? m.sentiment : 'Untagged';
+        sentiment[label]++;
         bySource.set(m.source, (bySource.get(m.source) || 0) + 1);
         const d = dayKey(m.publishedAt); perDay.set(d, (perDay.get(d) || 0) + 1);
+        if (m.audience) { const a = audiences.get(m.audience) || { audience: m.audience, articles: 0, pos: 0, neg: 0 }; a.articles++; if (label === 'Positive') a.pos++; if (label === 'Negative') a.neg++; audiences.set(m.audience, a); }
     }
     const tagged = sentiment.Positive + sentiment.Neutral + sentiment.Negative;
     const byDay = [];
@@ -118,11 +138,13 @@ export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 100
         news: mentions.filter((m) => m.kind === 'news').length,
         social: mentions.filter((m) => m.kind === 'social').length,
         sentiment, tagged,
+        reviewed: mentions.filter((m) => m.reviewed).length,
         netSentiment: tagged ? Math.round(((sentiment.Positive - sentiment.Negative) / tagged) * 100) : null,
         byDay,
+        byAudience: [...audiences.values()].map((a) => ({ audience: a.audience, articles: a.articles, netSentiment: Math.round(((a.pos - a.neg) / a.articles) * 100) })).sort((a, b) => b.articles - a.articles),
         topSources: [...bySource.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([source, n]) => ({ source, n })),
         shareOfVoice: voice.map((v) => ({ ...v, share: total ? Math.round((v.mentions / total) * 1000) / 10 : null })),
-        latest: mentions.slice(0, latest).map((m) => ({ kind: m.kind, title: m.title.slice(0, 300), url: m.url, source: m.source, publishedAt: m.publishedAt, sentiment: m.sentiment || null, matchedTerm: m.matchedTerm })),
+        latest: mentions.slice(0, latest).map((m) => ({ kind: m.kind, id: m.id, title: m.title.slice(0, 300), url: m.url, source: m.source, publishedAt: m.publishedAt, sentiment: m.sentiment || null, aiSentiment: m.aiSentiment || null, reviewed: !!m.reviewed, matchedTerm: m.matchedTerm })),
     };
 }
 

@@ -5,14 +5,19 @@ import { requireOwner } from '../_lib/roles.js';
 const MAX_OBJECTIVES = 50;
 
 // GET /api/objectives -> objectives with their current measured value and status
-export async function onRequestGet({ env, data }) {
+export async function onRequestGet({ request, env, data }) {
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
-    const { results } = await env.DB.prepare('SELECT * FROM objectives WHERE org_id = ? ORDER BY created_at DESC').bind(data.auth.org.id).all();
+    const clientId = new URL(request.url).searchParams.get('clientId');
+    const { results } = await env.DB.prepare(
+        `SELECT o.*, c.name AS client_name FROM objectives o LEFT JOIN clients c ON c.id = o.client_id AND c.org_id = o.org_id
+         WHERE o.org_id = ?${clientId ? ' AND o.client_id = ?' : ''} ORDER BY o.created_at DESC`,
+    ).bind(...(clientId ? [data.auth.org.id, clientId] : [data.auth.org.id])).all();
     const withValues = await Promise.all(results.map(async (o) => ({ ...o, ...(await computeObjective(env.DB, o)) })));
     return json({ objectives: withValues }, 200, { 'Cache-Control': 'no-store' });
 }
 
-// POST /api/objectives  { name, metric, comparator, target, sector?, audience?, days }
+// POST /api/objectives  { name, metric, comparator, target, sector?, audience?, days, clientId? }
+// With clientId the objective is measured on that client's own mentions (its watchlist); without it, on all stored coverage.
 export async function onRequestPost({ request, env, data }) {
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
     const denied = requireOwner(data);
@@ -32,13 +37,20 @@ export async function onRequestPost({ request, env, data }) {
     if (sector && !SECTORS.includes(sector)) return json({ error: 'Unknown sector.' }, 400);
     if (audience && !AUDIENCES.includes(audience)) return json({ error: 'Unknown audience.' }, 400);
 
+    let clientId = null;
+    if (b.clientId) {
+        const cl = await env.DB.prepare('SELECT id, watchlist FROM clients WHERE id = ? AND org_id = ?').bind(String(b.clientId), data.auth.org.id).first();
+        if (!cl) return json({ error: 'Unknown client.' }, 400);
+        if (!cl.watchlist) return json({ error: 'Set up this client\'s watchlist first (Dashboard, Client Coverage), so there is coverage to measure.' }, 400);
+        clientId = cl.id;
+    }
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM objectives WHERE org_id = ?').bind(data.auth.org.id).first();
     if (count.n >= MAX_OBJECTIVES) return json({ error: `Limit of ${MAX_OBJECTIVES} objectives reached.` }, 400);
 
     const id = crypto.randomUUID();
     await env.DB.prepare(
-        'INSERT INTO objectives (id, org_id, name, metric, comparator, target, sector, audience, days, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
-    ).bind(id, data.auth.org.id, name, b.metric, b.comparator, target, sector, audience, days, Math.floor(Date.now() / 1000)).run();
+        'INSERT INTO objectives (id, org_id, client_id, name, metric, comparator, target, sector, audience, days, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    ).bind(id, data.auth.org.id, clientId, name, b.metric, b.comparator, target, sector, audience, days, Math.floor(Date.now() / 1000)).run();
     return json({ ok: true, id });
 }
 

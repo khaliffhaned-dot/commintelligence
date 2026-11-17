@@ -141,7 +141,15 @@ export async function onRequestDelete({ request, env, data }) {
     if (denied) return denied;
     const id = new URL(request.url).searchParams.get('id');
     if (!id) return json({ error: 'Missing id.' }, 400);
-    const res = await env.DB.prepare('DELETE FROM clients WHERE id = ? AND org_id = ?').bind(id, data.auth.org.id).run();
+    const orgId = data.auth.org.id;
+    const res = await env.DB.prepare('DELETE FROM clients WHERE id = ? AND org_id = ?').bind(id, orgId).run();
     if (!res.meta || !res.meta.changes) return json({ error: 'Not found.' }, 404);
+    // Its objectives and indicators (with their values) go with it; pitches stay, just no longer tied to a client.
+    await env.DB.batch([
+        env.DB.prepare('DELETE FROM indicator_values WHERE org_id = ? AND indicator_id IN (SELECT id FROM indicators WHERE org_id = ? AND client_id = ?)').bind(orgId, orgId, id),
+        env.DB.prepare('DELETE FROM indicators WHERE org_id = ? AND client_id = ?').bind(orgId, id),
+        env.DB.prepare('DELETE FROM objectives WHERE org_id = ? AND client_id = ?').bind(orgId, id),
+        env.DB.prepare('UPDATE pitches SET client_id = NULL WHERE org_id = ? AND client_id = ?').bind(orgId, id),
+    ]);
     return json({ ok: true });
 }
