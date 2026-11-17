@@ -1,8 +1,14 @@
 import { getAuth, json } from '../_lib/auth.js';
+import { cronAuthorized } from '../_lib/cron.js';
+import { emailConfigured } from '../_lib/email.js';
+
+// Features that cost money (AI, detection, embeddings, news collection) need a confirmed email address once email is set up.
+const VERIFIED_ONLY = ['/api/ai', '/api/detect', '/api/semantic', '/api/pull', '/api/pull-social'];
 
 // Runs before every /api/* route.
 //  1. CSRF: state-changing requests must carry a custom header, which a cross-site form or image cannot send.
-//  2. Auth: everything except /api/auth/* needs a valid session. The session is placed on context.data.auth.
+//  2. /api/auth/* is open (sign-in, sign-up, reset). /api/cron/* needs the cron secret. Everything else needs a session.
+//  3. With email configured, unverified accounts cannot use cost-bearing features.
 export async function onRequest(context) {
     const { request, env, next, data } = context;
     const path = new URL(request.url).pathname;
@@ -14,8 +20,18 @@ export async function onRequest(context) {
 
     if (path.startsWith('/api/auth/')) return next();
 
+    if (path.startsWith('/api/cron/')) {
+        if (!(await cronAuthorized(request, env))) return json({ error: 'Not found.' }, 404);
+        data.cron = true;
+        return next();
+    }
+
     const auth = await getAuth(request, env);
     if (!auth) return json({ error: 'Please sign in.' }, 401);
     data.auth = auth;
+
+    if (emailConfigured(env) && !auth.user.emailVerified && VERIFIED_ONLY.some((p) => path === p || path.startsWith(p + '/'))) {
+        return json({ error: 'Confirm your email address first. Check your inbox for the link.', code: 'email_unverified' }, 403);
+    }
     return next();
 }

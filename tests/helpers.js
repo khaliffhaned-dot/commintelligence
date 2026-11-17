@@ -1,0 +1,64 @@
+// Test helpers: an in-memory D1 stand-in (node:sqlite) loaded with every migration, and a small runner that sends a request
+// through the real /api middleware and then the route handler, the same order Cloudflare Pages uses.
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const load = (rel) => import(pathToFileURL(path.join(root, rel)).href);
+
+export function makeDb() {
+    const sql = new DatabaseSync(':memory:');
+    const dir = path.join(root, 'migrations');
+    for (const f of fs.readdirSync(dir).sort()) sql.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
+    const stmt = (q, args = []) => ({
+        bind: (...a) => stmt(q, a),
+        first: async () => sql.prepare(q).get(...args) ?? null,
+        all: async () => ({ results: sql.prepare(q).all(...args) }),
+        run: async () => { const r = sql.prepare(q).run(...args); return { meta: { changes: Number(r.changes) } }; },
+    });
+    return { sql, DB: { prepare: (q) => stmt(q), batch: async (list) => { for (const s of list) await s.run(); } } };
+}
+
+/** An environment with a fresh database. `email: true` adds a fake send binding that records messages in env.outbox. */
+export function makeEnv({ email = false, ai = null, extra = {} } = {}) {
+    const { sql, DB } = makeDb();
+    const env = { DB, sql, outbox: [], ...extra };
+    if (email) { env.EMAIL = { send: async (m) => { env.outbox.push(m); return { messageId: 'm' + env.outbox.length }; } }; env.EMAIL_FROM = 'noreply@example.com'; }
+    if (ai) env.AI = ai;
+    return env;
+}
+
+let ipCounter = 0;
+const handlers = {};
+
+/** Sends a request through middleware then the route. Returns { status, body, cookie }. */
+export async function api(env, route, method, { body, qs = '', cookie, headers = {}, formData } = {}) {
+    const mw = await load('functions/api/_middleware.js');
+    handlers[route] ??= await load(`functions/api/${route}.js`);
+    const h = handlers[route]['onRequest' + method[0] + method.slice(1).toLowerCase()];
+    if (!h) throw new Error(`no ${method} handler in ${route}`);
+    const init = { method, headers: { 'CF-Connecting-IP': `10.0.${Math.floor(++ipCounter / 250)}.${ipCounter % 250}`, 'X-Requested-With': 'fetch', ...headers } };
+    if (cookie) init.headers.Cookie = cookie;
+    if (formData) init.body = formData;
+    else if (body !== undefined) { init.body = JSON.stringify(body); init.headers['Content-Type'] = 'application/json'; }
+    const request = new Request(`https://app.example.com/api/${route}${qs}`, init);
+    const data = {};
+    const res = await mw.onRequest({ request, env, data, next: () => h({ request, env, data }) });
+    const set = res.headers.get('Set-Cookie');
+    let parsed = null;
+    try { parsed = await res.json(); } catch { /* empty */ }
+    return { status: res.status, body: parsed, cookie: set ? set.split(';')[0] : null };
+}
+
+let userCounter = 0;
+/** Signs up a new organisation owner and returns their session cookie. */
+export async function signUp(env, { email, orgName = 'Org', password = 'a-long-password-1' } = {}) {
+    email ??= `user${++userCounter}@example.com`;
+    const r = await api(env, 'auth/signup', 'POST', { body: { email, password, name: 'Test User', orgName } });
+    if (r.status !== 200) throw new Error('signup failed: ' + JSON.stringify(r.body));
+    return { email, password, cookie: r.cookie, org: r.body.org, res: r };
+}
+
+export const tokenFromLink = (text, param) => decodeURIComponent((text.match(new RegExp(`[?&]${param}=([^\\s"&<]+)`)) || [])[1] || '');

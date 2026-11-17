@@ -1,5 +1,6 @@
 import { SECTORS, AUDIENCES, METRICS, json } from '../_lib/intel.js';
 import { computeObjective } from '../_lib/measure.js';
+import { requireOwner } from '../_lib/roles.js';
 
 const MAX_OBJECTIVES = 50;
 
@@ -14,6 +15,8 @@ export async function onRequestGet({ env, data }) {
 // POST /api/objectives  { name, metric, comparator, target, sector?, audience?, days }
 export async function onRequestPost({ request, env, data }) {
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
+    const denied = requireOwner(data);
+    if (denied) return denied;
     let b;
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
 
@@ -42,6 +45,8 @@ export async function onRequestPost({ request, env, data }) {
 // DELETE /api/objectives?id=...
 export async function onRequestDelete({ request, env, data }) {
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
+    const denied = requireOwner(data);
+    if (denied) return denied;
     const id = new URL(request.url).searchParams.get('id');
     if (!id) return json({ error: 'Missing id.' }, 400);
     const res = await env.DB.prepare('DELETE FROM objectives WHERE id = ? AND org_id = ?').bind(id, data.auth.org.id).run();

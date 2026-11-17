@@ -1,0 +1,10 @@
+{
+  // A tiny scheduled Worker. Cloudflare Pages cannot run Cron Triggers, so this Worker calls the app's /api/cron/pull
+  // endpoint on a schedule. Deploy it separately:  cd cron-worker && npx wrangler deploy
+  // Then set the same secret on BOTH the Pages project and this Worker (see cron-worker/README.md).
+  "name": "commet-cron",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "triggers": { "crons": ["*/30 * * * *"] },
+  "vars": { "APP_URL": "https://commet-148.pages.dev" }
+}

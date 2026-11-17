@@ -2,6 +2,7 @@ import { json } from '../_lib/intel.js';
 import { onRequestGet as buildReport } from './report.js';
 import { track } from '../_lib/metrics.js';
 import { allowAttempt } from '../_lib/auth.js';
+import { requireOwner } from '../_lib/roles.js';
 
 const SNAPSHOTS_PER_ORG_PER_DAY = 24; // stops one tenant filling R2 or burning report queries
 
@@ -12,6 +13,8 @@ const SNAPSHOTS_PER_ORG_PER_DAY = 24; // stops one tenant filling R2 or burning 
 
 export async function onRequestPost(ctx) {
     const { env, data } = ctx;
+    const denied = requireOwner(data);
+    if (denied) return denied;
     if (!env.REPORTS) return json({ error: 'Report storage is not enabled.' }, 500);
     const orgId = data.auth.org.id;
     if (!(await allowAttempt(env, `snapshot:${orgId}`, SNAPSHOTS_PER_ORG_PER_DAY, 86400))) {

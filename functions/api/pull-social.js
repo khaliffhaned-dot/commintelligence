@@ -1,6 +1,7 @@
 import { json } from '../_lib/intel.js';
 import { classify } from '../_lib/classify.js';
 import { fetchYouTube, fetchReddit } from '../_lib/social.js';
+import { requireOwner } from '../_lib/roles.js';
 
 const COOLDOWN_SECONDS = 120;
 const RETENTION_DAYS = 14;        // data minimisation: social posts are deleted after this long
@@ -8,7 +9,11 @@ const MAX_CLASSIFY_PER_PULL = 48;
 const BATCH = 12;
 
 // POST /api/pull-social: collect from YouTube + Reddit (whichever are configured), store, tag.
-export async function onRequestPost({ env }) {
+export async function onRequestPost({ env, data }) {
+    if (!(data && data.cron)) {
+        const denied = requireOwner(data);
+        if (denied) return denied;
+    }
     if (!env.AI) return json({ error: 'Missing Workers AI binding.' }, 500);
     const now = Math.floor(Date.now() / 1000);
 

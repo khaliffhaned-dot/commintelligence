@@ -1057,3 +1057,5 @@ body.dark .stat__value, body.dark .section-kicker, body.dark .link-button,
 body.dark .client-card--add:hover, body.dark .client-switcher__item--empty:hover { color: #ff8a8a; }
 body.dark .btn--primary, body.dark .toggle-btn.active, body.dark .segment-tab.active, body.dark .how-step__num { background-color: #c53030; border-color: #c53030; }
 body.dark .btn--primary:hover { background-color: #a82727; border-color: #a82727; }
+
+.success-message { color: var(--success); background: var(--success-bg, transparent); border-radius: 6px; padding: 0.5rem 0.75rem; margin: 0.75rem 0; font-size: 0.9rem; }

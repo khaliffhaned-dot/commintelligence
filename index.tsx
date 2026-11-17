@@ -2067,6 +2067,104 @@ document.addEventListener('DOMContentLoaded', () => {
             }));
         }
 
+        // --- TEAM: members, invitations and one-time reset links (owners manage; members can see who is on the team) ---
+        let teamLinkBox: { title: string; note: string; link: string } | null = null; // a one-time link shown to the owner after it is created
+
+        async function renderTeamView() {
+            const container = document.getElementById('team-members-view');
+            if (!container) return;
+            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading team…</p></div>`;
+            let body: any;
+            try {
+                const res = await apiFetch('/api/team');
+                body = await res.json();
+                if (body.error) throw new Error(body.error);
+            } catch (e: any) {
+                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the team: ${escapeHtml(e.message)}</p></div>`;
+                return;
+            }
+            const owner = body.canManage;
+            const memberRows = body.members.map((m: any) => `
+                <tr>
+                    <td><strong>${escapeHtml(m.name || m.email)}</strong>${m.isYou ? ' <span class="text-secondary">(you)</span>' : ''}<div class="text-secondary">${escapeHtml(m.email)}</div></td>
+                    <td>${escapeHtml(m.role === 'owner' ? 'Owner' : 'Member')}</td>
+                    <td>${m.verified ? 'Confirmed' : '<span class="text-secondary">Not confirmed</span>'}</td>
+                    <td>${owner && !m.isYou ? `<button class="btn btn--secondary" data-reset-link="${escapeHtml(m.id)}">Reset link</button> <button class="btn btn--secondary" data-remove-member="${escapeHtml(m.id)}">Remove</button>` : ''}</td>
+                </tr>`).join('');
+            const inviteRows = body.invites.map((i: any) => `
+                <tr>
+                    <td>${escapeHtml(i.email)}</td><td>${escapeHtml(i.role === 'owner' ? 'Owner' : 'Member')}</td>
+                    <td class="text-secondary">expires ${new Date(i.expiresAt * 1000).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })}</td>
+                    <td><button class="btn btn--secondary" data-cancel-invite="${escapeHtml(i.id)}">Cancel</button></td>
+                </tr>`).join('');
+            const box = teamLinkBox ? `
+                <div class="card" style="margin-bottom:1.5rem;" role="status">
+                    <div class="card__header"><h3>${escapeHtml(teamLinkBox.title)}</h3></div>
+                    <div class="card__body">
+                        <p>${escapeHtml(teamLinkBox.note)}</p>
+                        <div style="display:flex; gap:0.5rem;"><input id="team-link-input" class="form-input" readonly value="${escapeHtml(teamLinkBox.link)}" aria-label="One-time link" /><button id="team-link-copy" class="btn btn--primary" type="button">Copy</button></div>
+                        <p class="text-secondary" style="margin-top:0.5rem;">Share it only with the person it is for. It works once and cannot be shown again.</p>
+                    </div>
+                </div>` : '';
+            container.innerHTML = `
+                <div class="view-header"><div>
+                    <h2>Team: Members &amp; Invites</h2>
+                    <p class="text-secondary">${owner ? 'Invite colleagues, remove people who have left, and create one-time password reset links.' : 'These are the people in your organisation. Only an owner can invite or remove people.'} Up to ${body.maxMembers} members.</p>
+                </div></div>
+                ${box}
+                ${owner ? `
+                <div class="card" style="margin-bottom:1.5rem;">
+                    <div class="card__header"><h3>Invite someone</h3></div>
+                    <div class="card__body">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0.75rem;">
+                            <div class="form-group"><label for="inv-email">Email</label><input id="inv-email" type="email" class="form-input" autocomplete="off" maxlength="254" /></div>
+                            <div class="form-group"><label for="inv-role">Role</label><select id="inv-role" class="form-select"><option value="member">Member: uses the app</option><option value="owner">Owner: also manages team, objectives and data pulls</option></select></div>
+                        </div>
+                        <button id="inv-send" class="btn btn--primary">Create invitation</button> <span id="inv-msg" class="error-message" role="alert"></span>
+                        <p class="text-secondary" style="margin-top:0.5rem;">${body.emailEnabled ? 'The invitation is emailed, and you also get a link to share yourself.' : 'Email is not set up yet, so you will get a link to send to them yourself.'}</p>
+                    </div>
+                </div>` : ''}
+                <div class="card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Members (${body.members.length})</h3></div>
+                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
+                ${owner ? `<div class="card"><div class="card__header"><h3>Pending invitations (${body.invites.length})</h3></div>
+                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}`;
+            teamLinkBox = null;
+
+            document.getElementById('team-link-copy')?.addEventListener('click', async () => {
+                const input = document.getElementById('team-link-input') as HTMLInputElement;
+                try { await navigator.clipboard.writeText(input.value); showToast('Link copied.'); } catch { input.select(); showToast('Press Ctrl+C to copy the link.'); }
+            });
+            document.getElementById('inv-send')?.addEventListener('click', async () => {
+                const msg = document.getElementById('inv-msg')!;
+                msg.textContent = '';
+                const res = await apiFetch('/api/team', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: (document.getElementById('inv-email') as HTMLInputElement).value, role: (document.getElementById('inv-role') as HTMLSelectElement).value }) });
+                const out = await res.json();
+                if (out.error) { msg.textContent = out.error; return; }
+                teamLinkBox = { title: 'Invitation created', note: out.emailed ? 'We emailed the invitation. You can also share this link yourself.' : 'Send this link to the person you are inviting.', link: out.link };
+                renderTeamView();
+            });
+            container.querySelectorAll('[data-cancel-invite]').forEach(btn => btn.addEventListener('click', async () => {
+                await apiFetch(`/api/team?inviteId=${encodeURIComponent((btn as HTMLElement).dataset.cancelInvite || '')}`, { method: 'DELETE' });
+                renderTeamView();
+            }));
+            container.querySelectorAll('[data-remove-member]').forEach(btn => btn.addEventListener('click', () => {
+                showConfirmationModal('Remove this person from your organisation? They will be signed out and lose access.', async () => {
+                    const res = await apiFetch(`/api/team?userId=${encodeURIComponent((btn as HTMLElement).dataset.removeMember || '')}`, { method: 'DELETE' });
+                    const out = await res.json();
+                    if (out.error) showToast(out.error, 'error');
+                    renderTeamView();
+                });
+            }));
+            container.querySelectorAll('[data-reset-link]').forEach(btn => btn.addEventListener('click', async () => {
+                const res = await apiFetch('/api/team', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resetFor: (btn as HTMLElement).dataset.resetLink }) });
+                const out = await res.json();
+                if (out.error) { showToast(out.error, 'error'); return; }
+                teamLinkBox = { title: 'Password reset link', note: `Give this to the person so they can choose a new password. It expires in ${out.expiresInMinutes} minutes.`, link: out.link };
+                renderTeamView();
+            }));
+        }
+
         async function renderMeasureObjectivesView() {
             const container = document.getElementById('measure-objectives-view');
             if (!container) return;
@@ -2165,7 +2263,8 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('measure-days')?.addEventListener('change', (e) => { measureDays = Number((e.target as HTMLSelectElement).value); renderMeasureObjectivesView(); });
             document.getElementById('export-measure-pdf-button')?.addEventListener('click', () => handleGenericPdfExport('measure-export-content', 'export-measure-pdf-button', 'Measurement Report (Barcelona Principles 4.0)'));
             document.querySelectorAll('[data-delete-objective]').forEach(btn => btn.addEventListener('click', async () => {
-                await apiFetch(`/api/objectives?id=${encodeURIComponent((btn as HTMLElement).dataset.deleteObjective || '')}`, { method: 'DELETE' });
+                const res = await apiFetch(`/api/objectives?id=${encodeURIComponent((btn as HTMLElement).dataset.deleteObjective || '')}`, { method: 'DELETE' });
+                if (!res.ok) { const out = await res.json().catch(() => ({})); showToast(out.error || 'Could not delete the objective.', 'error'); return; }
                 renderMeasureObjectivesView();
             }));
             document.getElementById('obj-add')?.addEventListener('click', async () => {
@@ -2571,12 +2670,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // --- ACCOUNTS: sign-in screen, session check, user menu ---
         let closeActiveAuth: (() => void) | null = null;
-        function showAuthOverlay(onSuccess: () => void) {
+        function showAuthOverlay(onSuccess: () => void, initial?: { mode: 'reset' | 'invite'; token: string }) {
             closeActiveAuth?.();
             document.getElementById('auth-overlay')?.remove();
             // The last mode used is remembered, so the site owner lands on the passcode box every time.
             const saved = (() => { try { return localStorage.getItem('authMode'); } catch { return null; } })();
-            let mode: 'login' | 'signup' | 'admin' = saved === 'admin' || saved === 'signup' ? saved : 'login';
+            let mode: 'login' | 'signup' | 'admin' | 'forgot' | 'reset' | 'invite' = initial ? initial.mode : saved === 'admin' || saved === 'signup' ? saved : 'login';
             const overlay = document.createElement('div');
             overlay.id = 'auth-overlay';
             document.body.appendChild(overlay);
@@ -2604,63 +2703,93 @@ document.addEventListener('DOMContentLoaded', () => {
             document.addEventListener('keydown', onKey, true);
             closeActiveAuth = () => closeOverlay(false);
 
-            const titles = { login: 'Sign in to PRVAIL', signup: 'Create your account', admin: 'Admin access' };
-            const blurbs = {
+            const titles: { [k: string]: string } = { login: 'Sign in to PRVAIL', signup: 'Create your account', admin: 'Admin access', forgot: 'Reset your password', reset: 'Choose a new password', invite: 'Join your team' };
+            const blurbs: { [k: string]: string } = {
                 login: 'Welcome back.',
                 signup: 'Your organisation gets its own private workspace.',
                 admin: 'Enter the admin passcode. This device will be remembered for 30 days.',
+                forgot: 'Enter your email address and we will send you a link to choose a new password.',
+                reset: 'Pick a new password. You will be signed out on your other devices.',
+                invite: '',
             };
+            let notice = '';                                   // a success or info message shown above the form
+            let inviteInfo: { email: string; orgName: string } | null = null;
+            const resetToken = initial?.mode === 'reset' ? initial.token : '';
+            const inviteToken = initial?.mode === 'invite' ? initial.token : '';
+
+            const field = (id: string, label: string, attrs: string, hint = '') =>
+                `<div class="form-group"><label for="${id}">${label}</label><input id="${id}" class="form-input" ${attrs}>${hint ? `<small class="text-secondary">${hint}</small>` : ''}</div>`;
 
             const render = () => {
-                const signup = mode === 'signup';
-                const admin = mode === 'admin';
+                const signup = mode === 'signup', admin = mode === 'admin', forgot = mode === 'forgot', reset = mode === 'reset', invite = mode === 'invite';
+                const fields =
+                    admin ? field('auth-passcode', 'Passcode', 'type="password" autocomplete="off" inputmode="numeric" required')
+                    : forgot ? field('auth-email', 'Email', 'type="email" autocomplete="email" required')
+                    : reset ? field('auth-password', 'New password', 'type="password" autocomplete="new-password" required', 'At least 10 characters.') + field('auth-password2', 'Confirm new password', 'type="password" autocomplete="new-password" required')
+                    : invite ? field('auth-name', 'Your name', 'autocomplete="name" maxlength="80"') + field('auth-password', 'Choose a password', 'type="password" autocomplete="new-password" required', 'At least 10 characters.')
+                    : (signup ? field('auth-name', 'Your name', 'autocomplete="name" maxlength="80"') + field('auth-org', 'Organisation', 'autocomplete="organization" maxlength="80" required') : '')
+                        + field('auth-email', 'Email', 'type="email" autocomplete="email" required')
+                        + field('auth-password', 'Password', `type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" required`, signup ? 'At least 10 characters.' : '')
+                        + (signup ? field('auth-code', 'Invite code <span class="text-secondary">(if you were given one)</span>', 'autocomplete="off"')
+                            + '<div class="form-group"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label></div>' : '');
+                const blurb = invite ? (inviteInfo ? `You were invited to join <strong>${escapeHtml(inviteInfo.orgName)}</strong> as ${escapeHtml(inviteInfo.email)}.` : 'Checking your invitation…') : escapeHtml(blurbs[mode] || '');
+                const submitLabel = admin ? 'Enter' : signup ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Save new password' : invite ? 'Join and sign in' : 'Sign in';
                 overlay.innerHTML = `
                     <div class="auth-card card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
                         <div class="card__body">
                             <h2 id="auth-title">${titles[mode]}</h2>
-                            <p class="text-secondary">${blurbs[mode]}</p>
+                            <p class="text-secondary">${blurb}</p>
+                            ${notice ? `<p class="success-message" role="status">${escapeHtml(notice)}</p>` : ''}
                             <form id="auth-form" novalidate>
-                                ${admin ? '<div class="form-group"><label for="auth-passcode">Passcode</label><input id="auth-passcode" type="password" class="form-input" autocomplete="off" inputmode="numeric" required></div>' : ''}
-                                ${signup ? '<div class="form-group"><label for="auth-name">Your name</label><input id="auth-name" class="form-input" autocomplete="name" maxlength="80"></div><div class="form-group"><label for="auth-org">Organisation</label><input id="auth-org" class="form-input" autocomplete="organization" maxlength="80" required></div>' : ''}
-                                ${admin ? '' : '<div class="form-group"><label for="auth-email">Email</label><input id="auth-email" type="email" class="form-input" autocomplete="email" required></div>'}
-                                ${admin ? '' : `<div class="form-group"><label for="auth-password">Password</label><input id="auth-password" type="password" class="form-input" autocomplete="${signup ? 'new-password' : 'current-password'}" required>${signup ? '<small class="text-secondary">At least 10 characters.</small>' : ''}</div>`}
-                                ${signup ? '<div class="form-group"><label for="auth-code">Invite code <span class="text-secondary">(if you were given one)</span></label><input id="auth-code" class="form-input" autocomplete="off"></div>' : ''}
+                                ${fields}
                                 <p id="auth-error" class="error-message" role="alert" style="min-height:1.2em;"></p>
-                                <button id="auth-submit" class="btn btn--primary" type="submit" style="width:100%;">${admin ? 'Enter' : signup ? 'Create account' : 'Sign in'}</button>
+                                <button id="auth-submit" class="btn btn--primary" type="submit" style="width:100%;" ${invite && !inviteInfo ? 'disabled' : ''}>${submitLabel}</button>
                             </form>
                             <p class="auth-links">
+                                ${mode === 'login' ? '<button type="button" class="link-button" data-mode="forgot">Forgot password?</button>' : ''}
                                 ${mode !== 'login' ? '<button type="button" class="link-button" data-mode="login">Sign in with email</button>' : ''}
-                                ${mode !== 'signup' ? '<button type="button" class="link-button" data-mode="signup">Create an account</button>' : ''}
-                                ${mode !== 'admin' ? '<button type="button" class="link-button" data-mode="admin">Admin passcode</button>' : ''}
+                                ${mode !== 'signup' && !invite && !reset ? '<button type="button" class="link-button" data-mode="signup">Create an account</button>' : ''}
+                                ${mode !== 'admin' && !invite && !reset && !forgot ? '<button type="button" class="link-button" data-mode="admin">Admin passcode</button>' : ''}
                             </p>
                         </div>
                     </div>`;
                 overlay.querySelectorAll('[data-mode]').forEach(a => a.addEventListener('click', (e) => {
                     e.preventDefault();
                     mode = (a as HTMLElement).dataset.mode as typeof mode;
-                    try { localStorage.setItem('authMode', mode); } catch { /* not remembered */ }
+                    notice = '';
+                    if (mode === 'login' || mode === 'signup' || mode === 'admin') { try { localStorage.setItem('authMode', mode); } catch { /* not remembered */ } }
                     render();
                 }));
-                (document.getElementById(admin ? 'auth-passcode' : signup ? 'auth-name' : 'auth-email') as HTMLInputElement | null)?.focus();
+                (document.getElementById(admin ? 'auth-passcode' : (signup || invite) ? 'auth-name' : reset ? 'auth-password' : 'auth-email') as HTMLInputElement | null)?.focus();
                 document.getElementById('auth-form')!.addEventListener('submit', async (e) => {
                     e.preventDefault();
                     const val = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value || '';
                     const err = document.getElementById('auth-error')!;
                     const btn = document.getElementById('auth-submit') as HTMLButtonElement;
                     err.textContent = '';
+                    if (signup && !(document.getElementById('auth-consent') as HTMLInputElement | null)?.checked) { err.textContent = 'Please accept the Terms of Service and Privacy Policy to continue.'; return; }
+                    if (reset && val('auth-password') !== val('auth-password2')) { err.textContent = 'The two passwords do not match.'; return; }
                     btn.disabled = true;
                     try {
-                        const url = admin ? '/api/auth/admin' : signup ? '/api/auth/signup' : '/api/auth/login';
+                        const url = admin ? '/api/auth/admin' : signup ? '/api/auth/signup' : forgot ? '/api/auth/forgot' : reset ? '/api/auth/reset' : invite ? '/api/auth/accept-invite' : '/api/auth/login';
                         const payload = admin
                             ? { passcode: val('auth-passcode') }
                             : signup
                                 ? { name: val('auth-name'), orgName: val('auth-org'), email: val('auth-email'), password: val('auth-password'), code: val('auth-code') }
+                                : forgot ? { email: val('auth-email') }
+                                : reset ? { token: resetToken, password: val('auth-password') }
+                                : invite ? { token: inviteToken, name: val('auth-name'), password: val('auth-password') }
                                 : { email: val('auth-email'), password: val('auth-password') };
                         const res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
                         const data = await res.json();
                         if (!res.ok || data.error) { err.textContent = data.error || 'Something went wrong. Try again.'; btn.disabled = false; return; }
+                        if (forgot) {
+                            notice = data.message + (data.emailEnabled === false ? ' Email is not set up for this app yet, so ask your organisation owner to create a reset link for you.' : '');
+                            btn.disabled = false; render(); return;
+                        }
+                        if (reset) { notice = data.message || 'Password updated. Sign in with your new password.'; mode = 'login'; render(); return; }
                         authState.user = data.user; authState.org = data.org; authState.role = data.role;
-                        try { localStorage.setItem('authMode', mode); } catch { /* not remembered */ }
+                        if (!invite) { try { localStorage.setItem('authMode', mode); } catch { /* not remembered */ } }
                         closeOverlay(false);
                         onSuccess();
                     } catch {
@@ -2670,21 +2799,65 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             };
             render();
+            if (invite_pending()) {
+                (async () => {
+                    try {
+                        const r = await apiFetch(`/api/auth/accept-invite?token=${encodeURIComponent(inviteToken)}`);
+                        const d = await r.json().catch(() => ({} as any));
+                        if (!r.ok || d.error || !d.email) throw new Error(d.error || 'invalid');
+                        inviteInfo = d;
+                    } catch (e: any) {
+                        notice = e?.message && e.message !== 'invalid' ? e.message : 'This invitation is invalid, expired or already used.';
+                        mode = 'login';
+                    }
+                    render();
+                })();
+            }
+            function invite_pending() { return mode === 'invite' && !!inviteToken; }
+        }
+
+        /** Reads one-time links from the address (?reset=, ?invite=, ?verify=), then removes them so tokens do not linger in history. */
+        function takeEmailLinks(): { reset?: string; invite?: string; verify?: string } {
+            const params = new URLSearchParams(location.search);
+            const out: { reset?: string; invite?: string; verify?: string } = {};
+            for (const k of ['reset', 'invite', 'verify'] as const) { const v = params.get(k); if (v) { out[k] = v; params.delete(k); } }
+            if (out.reset || out.invite || out.verify) {
+                const qs = params.toString();
+                try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch { /* ignore */ }
+            }
+            return out;
         }
 
         /** Resolves once the visitor has a valid session, showing the sign-in screen if they do not. */
         async function ensureSignedIn(): Promise<void> {
-            try {
-                const me = await (await apiFetch('/api/auth/me')).json();
-                if (me.authenticated) { authState.user = me.user; authState.org = me.org; authState.role = me.role; return; }
-            } catch { /* fall through to the sign-in screen */ }
-            await new Promise<void>(resolve => showAuthOverlay(resolve));
+            const links = takeEmailLinks();
+            if (links.verify) {
+                try {
+                    const r = await apiFetch('/api/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: links.verify }) });
+                    const d = await r.json();
+                    showToast(r.ok && !d.error ? 'Email confirmed. Thank you.' : (d.error || 'That confirmation link is not valid.'), r.ok && !d.error ? 'success' : 'error');
+                } catch { showToast('Could not confirm your email. Try the link again.', 'error'); }
+            }
+            const initial = links.reset ? { mode: 'reset' as const, token: links.reset } : links.invite ? { mode: 'invite' as const, token: links.invite } : undefined;
+            if (!initial) {
+                try {
+                    const me = await (await apiFetch('/api/auth/me')).json();
+                    if (me.authenticated) { authState.user = me.user; authState.org = me.org; authState.role = me.role; return; }
+                } catch { /* fall through to the sign-in screen */ }
+            }
+            await new Promise<void>(resolve => showAuthOverlay(resolve, initial));
         }
 
         function renderUserMenu() {
             const el = document.getElementById('user-menu-container');
             if (!el || !authState.user) return;
-            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}</span><button id="logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
+            const unverified = authState.user.emailVerified === false;
+            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}</span>${unverified ? '<button id="verify-resend-button" class="btn btn--secondary" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}<button id="logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
+            document.getElementById('verify-resend-button')?.addEventListener('click', async () => {
+                const r = await apiFetch('/api/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resend: true }) });
+                const d = await r.json();
+                showToast(r.ok && !d.error ? 'Confirmation email sent. Check your inbox.' : (d.error || 'Could not send the email.'), r.ok && !d.error ? 'success' : 'error');
+            });
             document.getElementById('logout-button')?.addEventListener('click', async () => {
                 try { await apiFetch('/api/auth/logout', { method: 'POST' }); } finally { location.reload(); }
             });
@@ -2712,6 +2885,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'veritas-deepfake-view': renderVeritasDeepfakeView,
             'aegis-scenario-view': renderAegisScenarioView,
             'amplify-campaign-view': renderAmplifyCampaignView,
+            'team-members-view': renderTeamView,
             'outreach-contacts-view': renderOutreachContactsView,
             'outreach-pitches-view': renderOutreachPitchesView,
             'measure-objectives-view': renderMeasureObjectivesView,
@@ -2969,6 +3143,18 @@ document.addEventListener('DOMContentLoaded', () => {
                             </ul>
                         </div>
                         <div class="nav-pillar">
+                            <div class="nav-item" data-parent="team">
+                                <div class="nav-item__content">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    <span class="nav-item__text">Team</span>
+                                </div>
+                                <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                            </div>
+                            <ul class="sub-nav-list">
+                                <li><a class="sub-nav-item" data-view="team-members-view">Members &amp; Invites</a></li>
+                            </ul>
+                        </div>
+                        <div class="nav-pillar">
                             <div class="nav-item" data-parent="outreach">
                                 <div class="nav-item__content">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
@@ -3026,6 +3212,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div id="veritas-deepfake-view" class="view view-hidden"></div>
                         <div id="aegis-scenario-view" class="view view-hidden"></div>
                         <div id="amplify-campaign-view" class="view view-hidden"></div>
+                        <div id="team-members-view" class="view view-hidden"></div>
                         <div id="outreach-contacts-view" class="view view-hidden"></div>
                         <div id="outreach-pitches-view" class="view view-hidden"></div>
                         <div id="measure-objectives-view" class="view view-hidden"></div>
@@ -3152,11 +3339,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             document.getElementById('terms-link')?.addEventListener('click', (e) => {
                 e.preventDefault();
-                showInfoModal('Terms of Service', '<p>Details about terms of service go here. This is a placeholder.</p>');
+                window.open('/terms.html', '_blank', 'noopener');
             });
              document.getElementById('privacy-link')?.addEventListener('click', (e) => {
                 e.preventDefault();
-                showInfoModal('Privacy Policy', '<p>Details about the privacy policy go here. This is a placeholder.</p>');
+                window.open('/privacy.html', '_blank', 'noopener');
             });
              document.getElementById('disclaimer-link')?.addEventListener('click', (e) => {
                 e.preventDefault();

@@ -3,12 +3,19 @@ import { classify } from '../_lib/classify.js';
 import { embedPending } from '../_lib/semantic.js';
 import { track } from '../_lib/metrics.js';
 import { gnewsConfigured, fetchGNews } from '../_lib/gnews.js';
+import { requireOwner } from '../_lib/roles.js';
 
 const COOLDOWN_SECONDS = 60;      // protects the AI/news quota from button-mashing
 const MAX_CLASSIFY_PER_PULL = 72; // 6 AI calls per pull; backlog is worked off over successive pulls
 const BATCH = 12;
 const GNEWS_COOLDOWN_SECONDS = 5400; // 90 minutes: keeps the free plan (100 requests/day) safe
 export async function onRequestPost({ env, data }) {
+    // The collected news is shared by every organisation and uses shared AI and news quotas, so only an owner (or the
+    // scheduled job) may trigger a pull. Authorisation comes before configuration checks.
+    if (!(data && data.cron)) {
+        const denied = requireOwner(data);
+        if (denied) return denied;
+    }
     if (!env.DB || !env.AI) return json({ error: 'Missing D1 (DB) or Workers AI (AI) binding.' }, 500);
 
     const now = Math.floor(Date.now() / 1000);
