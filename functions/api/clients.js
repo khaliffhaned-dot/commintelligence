@@ -1,5 +1,6 @@
 import { json } from '../_lib/intel.js';
 import { requireOwner } from '../_lib/roles.js';
+import { normalizeWatchlist, parseStored } from '../_lib/watchlist.js';
 
 const MAX_CLIENTS = 100;       // per organisation
 const MAX_LOGO_CHARS = 150000; // about 110 KB of image: logos are shrunk in the browser before upload
@@ -14,13 +15,14 @@ function cleanLogo(v) {
     return { value: v };
 }
 
-const row = (r) => ({ id: r.id, name: r.name, industry: r.industry || '', logoUrl: r.logo_data_url || undefined, createdAt: r.created_at });
+const row = (r) => ({ id: r.id, name: r.name, industry: r.industry || '', logoUrl: r.logo_data_url || undefined, watchlist: parseStored(r.watchlist), createdAt: r.created_at });
 
 // GET    /api/clients                    -> this organisation's clients
 // POST   /api/clients  { name, industry?, logoUrl? }            -> add one
 // POST   /api/clients  { import: [{ name, industry?, logoUrl? }] } -> add several (skips names already present); used to move
 //                                                                    clients saved in a browser into the organisation
-// PATCH  /api/clients?id=...  { name?, industry?, logoUrl? }    -> edit (logoUrl: null removes the logo)
+// PATCH  /api/clients?id=...  { name?, industry?, logoUrl?, watchlist? } -> edit (logoUrl: null removes the logo;
+//                                                                    watchlist: null clears it, see _lib/watchlist.js)
 // DELETE /api/clients?id=...                                    -> owner only
 export async function onRequestGet({ env, data }) {
     const { results } = await env.DB.prepare('SELECT * FROM clients WHERE org_id = ? ORDER BY name COLLATE NOCASE LIMIT ?').bind(data.auth.org.id, MAX_CLIENTS).all();
@@ -88,8 +90,14 @@ export async function onRequestPatch({ request, env, data }) {
         if (l.error) return json({ error: l.error }, 400);
         logo = l.value;
     }
-    await env.DB.prepare('UPDATE clients SET name = ?, industry = ?, logo_data_url = ?, updated_at = ? WHERE id = ? AND org_id = ?')
-        .bind(name, industry || null, logo, Math.floor(Date.now() / 1000), id, orgId).run();
+    let watchlist = cur.watchlist;
+    if (b.watchlist !== undefined) {
+        const w = normalizeWatchlist(b.watchlist); // null clears the watchlist
+        if (w.error) return json({ error: w.error }, 400);
+        watchlist = w.value ? JSON.stringify(w.value) : null;
+    }
+    await env.DB.prepare('UPDATE clients SET name = ?, industry = ?, logo_data_url = ?, watchlist = ?, updated_at = ? WHERE id = ? AND org_id = ?')
+        .bind(name, industry || null, logo, watchlist, Math.floor(Date.now() / 1000), id, orgId).run();
     return json({ ok: true });
 }
 

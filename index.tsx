@@ -2212,6 +2212,175 @@ document.addEventListener('DOMContentLoaded', () => {
             }));
         }
 
+        // --- CLIENT COVERAGE: what the stored news and social coverage says about one client, from that client's watchlist ---
+        let coverageDays = 30;
+        let coverageEditing = false;
+
+        /** Only web addresses become links. */
+        const httpUrl = (u: unknown) => /^https?:\/\//i.test(String(u || '')) ? String(u) : '#';
+        const splitTerms = (text: string) => text.split(/[\n,]/).map(t => t.trim()).filter(Boolean);
+        /** "CIMB: CIMB Bank, CIMB Group" per line -> competitors. A bare name uses itself as the term. */
+        const parseCompetitors = (text: string) => text.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+            const i = l.indexOf(':');
+            const name = (i < 0 ? l : l.slice(0, i)).trim();
+            return { name, terms: i < 0 ? [name] : splitTerms(l.slice(i + 1)) };
+        });
+        const watchlistToText = (wl: any) => ({
+            include: (wl?.include || []).join('\n'),
+            exclude: (wl?.exclude || []).join('\n'),
+            competitors: (wl?.competitors || []).map((c: any) => c.terms.length === 1 && c.terms[0] === c.name ? c.name : `${c.name}: ${c.terms.join(', ')}`).join('\n'),
+        });
+
+        async function renderClientCoverageView() {
+            const container = document.getElementById('client-coverage-view');
+            if (!container) return;
+            const client = appState.currentClient;
+            if (!client) {
+                container.innerHTML = `<div class="view-header"><div><h2>Client Coverage</h2><p class="text-secondary">What the coverage says about one client, and how it compares with competitors.</p></div></div>
+                    <div class="empty-state"><h4>Add a client first</h4><p>Client Coverage follows the brand names you give for a client.</p><button id="cc-go-clients" class="btn btn--primary" type="button">Go to Clients</button></div>`;
+                document.getElementById('cc-go-clients')?.addEventListener('click', () => switchView('clients-view'));
+                return;
+            }
+            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Reading coverage for ${escapeHtml(client.name)}…</p></div>`;
+            let r: any;
+            try {
+                const res = await apiFetch(`/api/client-coverage?clientId=${encodeURIComponent(client.id)}&days=${coverageDays}`);
+                r = await res.json();
+                if (r.error) throw new Error(r.error);
+            } catch (e: any) {
+                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load coverage: ${escapeHtml(e.message)}</p></div>`;
+                return;
+            }
+            const wl = r.watchlist, cov = r.coverage;
+            const showForm = !wl || coverageEditing;
+            const text = watchlistToText(wl);
+
+            const form = !showForm ? '' : `
+                <div class="card" style="margin-bottom:1.5rem;">
+                    <div class="card__header"><h3>${wl ? 'Edit watchlist' : 'Tell us what to look for'}</h3></div>
+                    <div class="card__body">
+                        <p class="text-secondary">Matching is on whole words, any capital letters, over headlines and social posts. Put one name per line. We can't see article body text, so a brand named only inside an article is missed.</p>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem;">
+                            <div class="form-group"><label for="wl-include">Brand names and aliases</label><textarea id="wl-include" class="form-input" rows="5" placeholder="Maybank&#10;Malayan Banking">${escapeHtml(text.include)}</textarea><small class="text-secondary">A story that contains any of these counts as a mention.</small></div>
+                            <div class="form-group"><label for="wl-exclude">Ignore stories containing <span class="text-secondary">(optional)</span></label><textarea id="wl-exclude" class="form-input" rows="5" placeholder="Maybank Foundation">${escapeHtml(text.exclude)}</textarea><small class="text-secondary">Removes look-alikes and noise.</small></div>
+                            <div class="form-group"><label for="wl-competitors">Competitors <span class="text-secondary">(optional, up to 5)</span></label><textarea id="wl-competitors" class="form-input" rows="5" placeholder="CIMB&#10;Public Bank: Public Bank, PBB">${escapeHtml(text.competitors)}</textarea><small class="text-secondary">One per line. Add aliases after a colon.</small></div>
+                        </div>
+                        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:0.5rem;">
+                            <button id="wl-preview" class="btn btn--secondary" type="button">Preview matches</button>
+                            <button id="wl-save" class="btn btn--primary" type="button">Save watchlist</button>
+                            ${wl ? '<button id="wl-cancel" class="btn btn--secondary" type="button">Cancel</button>' : ''}
+                            <span id="wl-msg" class="error-message" role="alert"></span>
+                        </div>
+                        <div id="wl-preview-out" aria-live="polite" style="margin-top:1rem;"></div>
+                    </div>
+                </div>`;
+
+            const kpi = (label: string, value: string, sub: string) => `<div class="card kpi"><div class="kpi__label">${label}</div><div class="kpi__value">${value}</div><div class="kpi__sub">${sub}</div></div>`;
+            const ownShare = cov?.shareOfVoice?.find((v: any) => v.isClient);
+            const hasRivals = (cov?.shareOfVoice?.length || 0) > 1;
+            const mentionsHtml = !cov ? '' : (cov.latest.map((m: any) => `
+                <li class="mention-card"><div class="mention-card__body">
+                    <div class="mention-card__source"><span class="trend-badge trend-badge--stable">${m.kind === 'social' ? 'Social' : 'News'}</span> ${escapeHtml(m.source)} <span class="text-secondary">· ${timeAgo(m.publishedAt)}</span></div>
+                    <p class="mention-card__content"><a href="${escapeHtml(httpUrl(m.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.title)}</a></p>
+                    <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(String(m.sentiment).toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
+                    ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}</div>
+                </div></li>`).join('') || '<li class="text-secondary">No mentions in this period.</li>');
+
+            container.innerHTML = `
+                <div class="view-header">
+                    <div>
+                        <h2>Client Coverage: ${escapeHtml(client.name)}</h2>
+                        <p class="text-secondary">Mentions in the news and social coverage we have stored, matched to this client's watchlist.</p>
+                    </div>
+                    ${wl ? `<div style="display:flex; gap:0.75rem;">
+                        <select id="cc-days" aria-label="Reporting period" class="form-select">${[7, 30, 90].map(d => `<option value="${d}" ${d === r.days ? 'selected' : ''}>Last ${d} days</option>`).join('')}</select>
+                        ${showForm ? '' : '<button id="cc-edit" class="btn btn--secondary" type="button">Edit watchlist</button>'}
+                    </div>` : ''}
+                </div>
+                ${form}
+                ${cov ? `
+                <div class="kpi-grid">
+                    ${kpi('Mentions', String(cov.mentions), `${cov.news} news · ${cov.social} social`)}
+                    ${kpi('Net sentiment', cov.netSentiment === null ? '—' : (cov.netSentiment > 0 ? '+' : '') + cov.netSentiment, cov.tagged ? `${cov.tagged} tagged mentions` : 'no tagged mentions yet')}
+                    ${kpi('Share of voice', hasRivals && ownShare?.share !== null ? ownShare.share + '%' : '—', hasRivals ? 'against your named competitors' : 'add competitors to compare')}
+                    ${kpi('Top source', cov.topSources[0] ? escapeHtml(cov.topSources[0].source) : '—', cov.topSources[0] ? `${cov.topSources[0].n} mentions` : 'no mentions yet')}
+                </div>
+                ${cov.mentions === 0 ? `<div class="card" style="margin:1rem 0;"><div class="card__body"><strong>No mentions found.</strong> Check the spelling, add aliases, or choose a longer period. Coverage is stored from ${escapeHtml(new Date((cov.byDay[0]?.day || '')).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' }))}.</div></div>` : ''}
+                <div class="dash-grid">
+                    <div class="card dash-wide"><div class="card__header"><h3>Mentions per day</h3></div><div class="card__body"><div id="cc-daily-chart"></div></div></div>
+                    <div class="card"><div class="card__header"><h3>Sentiment</h3></div><div class="card__body"><div id="cc-sentiment-chart"></div></div></div>
+                    ${hasRivals ? '<div class="card"><div class="card__header"><h3>Share of voice</h3></div><div class="card__body"><div id="cc-voice-chart"></div></div></div>' : ''}
+                    <div class="card dash-wide"><div class="card__header"><h3>Latest mentions</h3></div><div class="card__body"><ul class="mention-list" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul></div></div>
+                </div>` : ''}`;
+
+            // --- form behaviour ---
+            const read = () => ({
+                include: splitTerms((document.getElementById('wl-include') as HTMLTextAreaElement).value),
+                exclude: splitTerms((document.getElementById('wl-exclude') as HTMLTextAreaElement).value),
+                competitors: parseCompetitors((document.getElementById('wl-competitors') as HTMLTextAreaElement).value),
+            });
+            const msg = (t: string) => { const el = document.getElementById('wl-msg'); if (el) el.textContent = t; };
+            document.getElementById('cc-days')?.addEventListener('change', (e) => { coverageDays = Number((e.target as HTMLSelectElement).value); renderClientCoverageView(); });
+            document.getElementById('cc-edit')?.addEventListener('click', () => { coverageEditing = true; renderClientCoverageView(); });
+            document.getElementById('wl-cancel')?.addEventListener('click', () => { coverageEditing = false; renderClientCoverageView(); });
+            document.getElementById('wl-preview')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget as HTMLButtonElement; msg('');
+                const out = document.getElementById('wl-preview-out')!;
+                btn.disabled = true; out.innerHTML = '<div class="spinner"></div>';
+                try {
+                    const res = await apiFetch('/api/client-coverage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ watchlist: read(), days: 30 }) });
+                    const p = await res.json();
+                    if (p.error) { out.innerHTML = ''; msg(p.error); return; }
+                    const c = p.coverage;
+                    out.innerHTML = `<p><strong>${c.mentions} mention${c.mentions === 1 ? '' : 's'}</strong> in the last 30 days${c.mentions ? ' (' + c.news + ' news, ' + c.social + ' social)' : ''}. ${c.mentions === 0 ? 'Try other spellings or aliases.' : 'Check these look right before saving:'}</p>
+                        <ul class="dash-list">${c.latest.map((m: any) => `<li>${escapeHtml(m.title)} <span class="text-secondary">· ${escapeHtml(m.source)}${m.matchedTerm ? ' · matched “' + escapeHtml(m.matchedTerm) + '”' : ''}</span></li>`).join('')}</ul>`;
+                } catch { out.innerHTML = ''; msg('Could not preview. Try again.'); } finally { btn.disabled = false; }
+            });
+            document.getElementById('wl-save')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget as HTMLButtonElement; msg(''); btn.disabled = true;
+                const res = await apiFetch(`/api/clients?id=${encodeURIComponent(client.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ watchlist: read() }) });
+                const out = await res.json().catch(() => ({}));
+                if (!res.ok || out.error) { msg(out.error || 'Could not save the watchlist.'); btn.disabled = false; return; }
+                coverageEditing = false;
+                await fetchClients();
+                showToast('Watchlist saved.');
+                renderClientCoverageView();
+            });
+
+            // --- charts ---
+            if (!cov) return;
+            const theme = document.body.classList.contains('dark') ? 'dark' : 'light';
+            const axisStyle = { labels: { style: { colors: 'var(--text-secondary)' } } };
+            const make = (key: string, sel: string, opts: any) => {
+                if (appState.charts[key]) appState.charts[key].destroy();
+                const el = document.querySelector(sel);
+                if (!el) return;
+                appState.charts[key] = new ApexCharts(el, { ...opts, tooltip: { theme }, grid: { borderColor: 'var(--border-color)' } });
+                appState.charts[key].render();
+            };
+            make('ccDaily', '#cc-daily-chart', {
+                series: [{ name: 'Mentions', data: cov.byDay.map((d: any) => d.n) }],
+                chart: { type: 'bar', height: 260, toolbar: { show: false } }, dataLabels: { enabled: false }, plotOptions: { bar: { columnWidth: '70%' } },
+                xaxis: { categories: cov.byDay.map((d: any) => d.day.slice(5)), tickAmount: 10, ...axisStyle }, yaxis: { ...axisStyle, forceNiceScale: true, labels: { formatter: (v: number) => String(Math.round(v)), style: { colors: 'var(--text-secondary)' } } },
+                colors: ['var(--primary)'],
+            });
+            const mix = cov.sentiment;
+            if (mix.Positive + mix.Neutral + mix.Negative) {
+                make('ccSentiment', '#cc-sentiment-chart', {
+                    series: [mix.Positive, mix.Neutral, mix.Negative], labels: ['Positive', 'Neutral', 'Negative'], chart: { type: 'donut', height: 260 },
+                    colors: ['var(--success)', 'var(--warning)', 'var(--danger)'], legend: { position: 'bottom', labels: { colors: 'var(--text-secondary)' } },
+                });
+            } else { const el = document.querySelector('#cc-sentiment-chart'); if (el) el.innerHTML = '<p class="text-secondary">No tagged mentions yet.</p>'; }
+            if (hasRivals) {
+                make('ccVoice', '#cc-voice-chart', {
+                    series: [{ name: 'Mentions', data: cov.shareOfVoice.map((v: any) => v.mentions) }],
+                    chart: { type: 'bar', height: 260, toolbar: { show: false } }, plotOptions: { bar: { horizontal: true, distributed: true } }, dataLabels: { enabled: true }, legend: { show: false },
+                    xaxis: { categories: cov.shareOfVoice.map((v: any) => v.name), ...axisStyle }, yaxis: axisStyle,
+                    colors: cov.shareOfVoice.map((v: any) => v.isClient ? 'var(--primary)' : 'var(--chart-color-2)'),
+                });
+            }
+        }
+
         async function renderMeasureObjectivesView() {
             const container = document.getElementById('measure-objectives-view');
             if (!container) return;
@@ -2932,6 +3101,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'veritas-deepfake-view': renderVeritasDeepfakeView,
             'aegis-scenario-view': renderAegisScenarioView,
             'amplify-campaign-view': renderAmplifyCampaignView,
+            'client-coverage-view': renderClientCoverageView,
             'team-members-view': renderTeamView,
             'outreach-contacts-view': renderOutreachContactsView,
             'outreach-pitches-view': renderOutreachPitchesView,
@@ -3110,6 +3280,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             </div>
                             <ul class="sub-nav-list open">
                                 <li><a class="sub-nav-item active" data-view="dashboard-overview-view">Overview</a></li>
+                                <li><a class="sub-nav-item" data-view="client-coverage-view">Client Coverage</a></li>
                             </ul>
                         </div>
                         <div class="nav-pillar">
@@ -3259,6 +3430,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div id="veritas-deepfake-view" class="view view-hidden"></div>
                         <div id="aegis-scenario-view" class="view view-hidden"></div>
                         <div id="amplify-campaign-view" class="view view-hidden"></div>
+                        <div id="client-coverage-view" class="view view-hidden"></div>
                         <div id="team-members-view" class="view view-hidden"></div>
                         <div id="outreach-contacts-view" class="view view-hidden"></div>
                         <div id="outreach-pitches-view" class="view view-hidden"></div>
