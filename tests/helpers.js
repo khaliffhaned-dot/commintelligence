@@ -24,7 +24,7 @@ export function makeDb() {
         all: async () => { limits(q, args); return { results: sql.prepare(q).all(...args) }; },
         run: async () => { limits(q, args); const r = sql.prepare(q).run(...args); return { meta: { changes: Number(r.changes) } }; },
     });
-    return { sql, DB: { prepare: (q) => stmt(q), batch: async (list) => { for (const s of list) await s.run(); } } };
+    return { sql, DB: { prepare: (q) => stmt(q), batch: async (list) => { const out = []; for (const s of list) out.push(await s.run()); return out; } } };
 }
 
 /** An environment with a fresh database. `email: true` adds a fake send binding that records messages in env.outbox. */

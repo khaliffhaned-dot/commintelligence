@@ -3,7 +3,7 @@ import { cronAuthorized } from '../_lib/cron.js';
 import { emailConfigured } from '../_lib/email.js';
 
 // Features that cost money (AI, detection, embeddings, news collection) need a confirmed email address once email is set up.
-const VERIFIED_ONLY = ['/api/ai', '/api/detect', '/api/client-detect', '/api/semantic', '/api/pull', '/api/pull-social'];
+const VERIFIED_ONLY = ['/api/ai', '/api/detect', '/api/client-detect', '/api/semantic', '/api/pull', '/api/pull-social', '/api/backfill'];
 
 // Runs before every /api/* route.
 //  1. CSRF: state-changing requests must carry a custom header, which a cross-site form or image cannot send.

@@ -3251,17 +3251,180 @@ document.addEventListener('DOMContentLoaded', () => {
             if (container) renderCoverageSearch(container, 'Due Diligence: Entity Search', 'Find what Malaysian news the platform has stored about a person, company or topic. Every result links to its source.', '', false);
         }
 
-        /** Aegis: Reputation Monitor for the current client, from real stored coverage. */
-        function renderReputationMonitorView() {
+        /** Aegis: Reputation Monitor. Every stored mention of the current client over three years, grouped. */
+        let repGroupBy: 'month' | 'sentiment' | 'source' | 'sector' = 'month';
+        let repBackfillRunning = false, repBackfillCancel = false;
+        const REP_GROUPS: { [k: string]: string } = { month: 'Month', sentiment: 'Sentiment', source: 'Outlet', sector: 'Sector' };
+        const fullDate = (ts: number) => new Date(ts * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+        /** Splits mentions into labelled groups, in a sensible order for each way of grouping. */
+        function groupMentions(items: any[], by: string): { key: string; label: string; items: any[]; year?: string }[] {
+            const map = new Map<string, any[]>();
+            const keyOf = (i: any) => by === 'month' ? new Date(i.publishedAt * 1000).toISOString().slice(0, 7)
+                : by === 'sentiment' ? (i.sentiment || 'Untagged') : by === 'source' ? (i.source || 'Unknown') : (i.sector || 'Untagged');
+            for (const i of items) { const k = keyOf(i); (map.get(k) || map.set(k, []).get(k)!).push(i); }
+            let groups = [...map.entries()].map(([key, list]) => ({
+                key, items: list,
+                label: by === 'month' ? new Date(key + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : key,
+                year: by === 'month' ? key.slice(0, 4) : undefined,
+            }));
+            if (by === 'month') groups.sort((a, b) => b.key.localeCompare(a.key));
+            else if (by === 'sentiment') { const o = ['Negative', 'Neutral', 'Positive', 'Untagged']; groups.sort((a, b) => o.indexOf(a.key) - o.indexOf(b.key)); }
+            else groups.sort((a, b) => b.items.length - a.items.length || a.label.localeCompare(b.label));
+            return groups;
+        }
+
+        function sentimentBar(list: any[]) {
+            const c = { Positive: 0, Neutral: 0, Negative: 0, Untagged: 0 } as { [k: string]: number };
+            list.forEach(i => { c[i.sentiment && c[i.sentiment] !== undefined ? i.sentiment : 'Untagged']++; });
+            const n = list.length || 1;
+            const seg = (k: string, cls: string) => c[k] ? `<span class="rep-seg rep-seg--${cls}" style="width:${(c[k] / n) * 100}%"></span>` : '';
+            return `<span class="rep-bar" role="img" aria-label="${c.Positive} positive, ${c.Neutral} neutral, ${c.Negative} negative, ${c.Untagged} not yet tagged">${seg('Positive', 'pos')}${seg('Neutral', 'neu')}${seg('Negative', 'neg')}${seg('Untagged', 'unt')}</span>`;
+        }
+
+        function mentionLi(i: any) {
+            return `<li class="dash-headline"><a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
+                <div class="text-secondary">${escapeHtml(i.source)} · ${fullDate(i.publishedAt)}${i.sector ? ' · ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(String(i.sentiment).toLowerCase())}">${escapeHtml(i.sentiment)}${i.reviewed ? ' (reviewed)' : ''}</span>` : ' · <span class="text-secondary">not yet tagged</span>'}</div></li>`;
+        }
+
+        function renderTimeline(out: HTMLElement, d: any) {
+            const items: any[] = d.items;
+            if (!items.length) { out.innerHTML = `<div class="empty-state"><p>No stored coverage mentions ${escapeHtml(d.client.name)} yet. Load the 3-year history above, or pull the latest news.</p></div>`; return; }
+            const tagged = items.filter(i => i.sentiment).length;
+            const pos = items.filter(i => i.sentiment === 'Positive').length, neg = items.filter(i => i.sentiment === 'Negative').length;
+            const net = tagged ? Math.round(((pos - neg) / tagged) * 100) : null;
+            const groups = groupMentions(items, repGroupBy);
+            const PAGE = 25;
+            let lastYear = '';
+            const html = groups.map((g, gi) => {
+                const yearHead = g.year && g.year !== lastYear ? `<h3 class="rep-year">${g.year}</h3>` : '';
+                if (g.year) lastYear = g.year;
+                return `${yearHead}<details class="rep-group" ${gi < 2 ? 'open' : ''} data-group="${escapeHtml(g.key)}">
+                    <summary><span class="rep-group__label">${escapeHtml(g.label)}</span><span class="rep-group__count">${g.items.length} ${g.items.length === 1 ? 'article' : 'articles'}</span>${sentimentBar(g.items)}</summary>
+                    <ul class="dash-list">${g.items.slice(0, PAGE).map(mentionLi).join('')}</ul>
+                    ${g.items.length > PAGE ? `<button class="btn btn--secondary" data-more="${escapeHtml(g.key)}">Show all ${g.items.length}</button>` : ''}
+                </details>`;
+            }).join('');
+            out.innerHTML = `
+                <div class="kpi-grid">
+                    <div class="card kpi"><div class="kpi__label">Articles, last ${d.years} years</div><div class="kpi__value">${d.total}${d.truncated ? '+' : ''}</div><div class="kpi__sub">${d.truncated ? 'showing the newest ' + items.length : 'headlines naming ' + escapeHtml(d.client.name)}</div></div>
+                    <div class="card kpi"><div class="kpi__label">Net sentiment</div><div class="kpi__value">${net === null ? '—' : (net > 0 ? '+' : '') + net}</div><div class="kpi__sub">${pos} positive · ${neg} negative · ${items.length - tagged} not yet tagged</div></div>
+                    <div class="card kpi"><div class="kpi__label">Earliest article</div><div class="kpi__value" style="font-size:1.25rem;">${fullDate(d.oldest)}</div><div class="kpi__sub">latest ${fullDate(d.newest)}</div></div>
+                </div>
+                <div class="card" style="margin:1rem 0;"><div class="card__body" style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+                    <label for="rep-group-by"><strong>Group by</strong></label>
+                    <select id="rep-group-by" class="form-select" style="width:auto;">${Object.entries(REP_GROUPS).map(([k, v]) => `<option value="${k}" ${k === repGroupBy ? 'selected' : ''}>${v}</option>`).join('')}</select>
+                    <span class="text-secondary">${groups.length} ${groups.length === 1 ? 'group' : 'groups'}</span>
+                </div></div>
+                <div class="rep-groups">${html}</div>`;
+            out.querySelector('#rep-group-by')?.addEventListener('change', (e) => { repGroupBy = (e.target as HTMLSelectElement).value as typeof repGroupBy; renderTimeline(out, d); });
+            out.querySelectorAll<HTMLElement>('[data-more]').forEach(btn => btn.addEventListener('click', () => {
+                const g = groups.find(x => x.key === btn.dataset.more);
+                if (!g) return;
+                (btn.previousElementSibling as HTMLElement).innerHTML = g.items.map(mentionLi).join('');
+                btn.remove();
+            }));
+        }
+
+        /** Loads up to three years of history for the client, one quarter at a time, then tags it with AI. */
+        async function runHistoryBackfill(clientId: string, say: (msg: string, pct?: number) => void) {
+            const res = await apiFetch(`/api/backfill?clientId=${encodeURIComponent(clientId)}`);
+            const plan = await readApiJson(res);
+            if (plan.error) throw new Error(plan.error);
+            const todo = plan.windows.filter((w: any) => !w.done);
+            let found = 0, capped = 0, failed: string[] = [];
+            for (let n = 0; n < todo.length; n++) {
+                if (repBackfillCancel) return { stopped: true, found, capped, failed };
+                const w = todo[n];
+                say(`Searching ${w.label} (${n + 1} of ${todo.length})…`, (n / (todo.length + 1)) * 100);
+                let done = false;
+                for (let attempt = 0; attempt < 5 && !done; attempt++) {
+                    const r = await readApiJson(await apiFetch('/api/backfill', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId, action: 'fetch', window: w.index }) }));
+                    if (r.ok) { found += r.added || 0; if (r.capped) capped++; done = true; }
+                    else if (r.retry) await sleep(((r.retryAfter || 6) + 1) * 1000);
+                    else { if (r.error && !failed.includes(w.label)) failed.push(w.label); break; }
+                }
+                if (!done && !failed.includes(w.label)) failed.push(w.label);
+                await sleep(9000); // the history source allows one request every 5 seconds and is often slow
+            }
+            // Tag what was found, so sentiment is available for the old articles too.
+            for (let i = 0; i < 60; i++) {
+                if (repBackfillCancel) return { stopped: true, found, capped, failed };
+                const r = await readApiJson(await apiFetch('/api/backfill', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId, action: 'tag' }) }));
+                if (r.error) { failed.push('tagging'); break; }
+                say(r.untagged ? `Tagging sentiment… ${r.untagged} left` : 'Tagging done.', 85 + (i % 10));
+                if (!r.untagged || (!r.tagged && r.failures)) break;
+            }
+            return { stopped: false, found, capped, failed };
+        }
+
+        async function renderReputationMonitorView() {
             const container = document.getElementById('aegis-reputation-view');
             if (!container) return;
-            if (!appState.currentClient) {
+            const client = appState.currentClient;
+            if (!client) {
                 container.innerHTML = `<div class="view-header"><div><h2>Aegis: Reputation Monitor</h2></div></div>
                     <div class="empty-state"><p>Add a client to monitor how Malaysian news covers them.</p><button id="rep-add-client" class="btn btn--primary">Add a client</button></div>`;
                 document.getElementById('rep-add-client')?.addEventListener('click', () => switchView('clients-view'));
                 return;
             }
-            renderCoverageSearch(container, 'Aegis: Reputation Monitor', `Real news coverage mentioning ${escapeHtml(appState.currentClient.name)}, with sentiment from the platform's AI tagging.`, appState.currentClient.name, true);
+            container.innerHTML = `
+                <div class="view-header"><div>
+                    <h2>Aegis: Reputation Monitor</h2>
+                    <p class="text-secondary">Every stored news mention of ${escapeHtml(client.name)} from the last three years, grouped. Sentiment comes from the platform's AI tagging and your own corrections.</p>
+                </div></div>
+                <div class="card" style="margin-bottom:1rem;"><div class="card__body">
+                    <p><strong>Load the 3-year history.</strong> The live feeds only reach back a few weeks, so older coverage comes from the GDELT public news archive (Malaysian outlets only). It takes about five minutes (the archive is slow), you can keep using the app, and you can stop and resume. Only headlines that name ${escapeHtml(client.name)} are kept.</p>
+                    <p class="text-secondary">Dates are when the archive first saw each article. The archive reads article text but we keep headlines, so a story that names the brand only in its body is not listed. This is not a full background check.</p>
+                    <button id="rep-load-history" class="btn btn--primary">Load 3-year history</button>
+                    <button id="rep-cancel-history" class="btn btn--secondary" hidden>Stop</button>
+                    <div id="rep-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
+                </div></div>
+                <div id="rep-results">${loadingHtml('Loading coverage…')}</div>`;
+            const out = container.querySelector('#rep-results') as HTMLElement;
+            const progress = container.querySelector('#rep-progress') as HTMLElement;
+            const loadBtn = container.querySelector('#rep-load-history') as HTMLButtonElement;
+            const stopBtn = container.querySelector('#rep-cancel-history') as HTMLButtonElement;
+
+            const load = async () => {
+                try {
+                    const d = await readApiJson(await apiFetch(`/api/reputation?clientId=${encodeURIComponent(client.id)}&years=3`));
+                    if (d.error) throw new Error(d.error);
+                    if (d.watchlist === null) {
+                        out.innerHTML = `<div class="empty-state"><p>Set up ${escapeHtml(client.name)}'s brand names first so the monitor knows what to look for.</p><button id="rep-open-clients" class="btn btn--primary">Open Clients</button></div>`;
+                        loadBtn.disabled = true;
+                        document.getElementById('rep-open-clients')?.addEventListener('click', () => switchView('clients-view'));
+                        return;
+                    }
+                    renderTimeline(out, d);
+                } catch (e: any) { out.innerHTML = errorHtml('Could not load coverage: ' + e.message); }
+            };
+
+            loadBtn.addEventListener('click', async () => {
+                if (repBackfillRunning) return;
+                repBackfillRunning = true; repBackfillCancel = false;
+                loadBtn.disabled = true; stopBtn.hidden = false;
+                const say = (msg: string, pct?: number) => {
+                    const el = document.getElementById('rep-progress');
+                    if (el) el.innerHTML = `<div>${escapeHtml(msg)}</div>${pct !== undefined ? `<progress max="100" value="${Math.round(pct)}" style="width:100%;" aria-label="History progress"></progress>` : ''}`;
+                };
+                try {
+                    const r = await runHistoryBackfill(client.id, say);
+                    const el = document.getElementById('rep-progress');
+                    if (el) el.innerHTML = `<p class="${r.failed.length ? 'error-message' : 'success-message'}" role="status">${r.stopped ? 'Stopped. What was loaded is kept; run it again to continue. ' : ''}Added ${r.found} new articles.${r.capped ? ` ${r.capped} quarter${r.capped === 1 ? ' was' : 's were'} very busy and may have more articles than were loaded.` : ''}${r.failed.length ? ` Could not load: ${escapeHtml(r.failed.join(', '))}. Run it again to retry those.` : ''}</p>`;
+                    await load();
+                } catch (e: any) {
+                    const el = document.getElementById('rep-progress');
+                    if (el) el.innerHTML = `<p class="error-message" role="alert">${escapeHtml(e.message)}</p>`;
+                } finally {
+                    repBackfillRunning = false;
+                    const b = document.getElementById('rep-load-history') as HTMLButtonElement | null; if (b) b.disabled = false;
+                    const s = document.getElementById('rep-cancel-history') as HTMLButtonElement | null; if (s) s.hidden = true;
+                }
+            });
+            stopBtn.addEventListener('click', () => { repBackfillCancel = true; });
+            await load();
         }
 
         // --- ACCOUNTS: sign-in screen, session check, user menu ---

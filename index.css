@@ -1059,3 +1059,16 @@ body.dark .btn--primary, body.dark .toggle-btn.active, body.dark .segment-tab.ac
 body.dark .btn--primary:hover { background-color: #a82727; border-color: #a82727; }
 
 .success-message { color: var(--success); background: var(--success-bg, transparent); border-radius: 6px; padding: 0.5rem 0.75rem; margin: 0.75rem 0; font-size: 0.9rem; }
+
+/* Reputation Monitor: grouped timeline */
+.rep-year { margin: 1.5rem 0 0.5rem; font-size: 1.1rem; }
+.rep-group { border: 1px solid var(--border-color, rgba(128,128,128,0.3)); border-radius: 8px; margin-bottom: 0.5rem; padding: 0 1rem; }
+.rep-group > summary { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 0; cursor: pointer; flex-wrap: wrap; }
+.rep-group__label { font-weight: 600; min-width: 9rem; }
+.rep-group__count { color: var(--text-secondary, #888); min-width: 6rem; }
+.rep-group[open] > summary { border-bottom: 1px solid var(--border-color, rgba(128,128,128,0.3)); margin-bottom: 0.5rem; }
+.rep-group > .btn { margin: 0.5rem 0 1rem; }
+.rep-bar { display: inline-flex; width: 160px; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(128,128,128,0.25); flex: 0 0 auto; }
+.rep-seg--pos { background: #2e9e5b; } .rep-seg--neu { background: #8a8f98; } .rep-seg--neg { background: #d64545; } .rep-seg--unt { background: transparent; }
+
+.btn[hidden] { display: none; }
