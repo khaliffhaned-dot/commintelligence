@@ -86,25 +86,25 @@ export async function onRequestPost(context) {
 
     const callModel = async (extraUser) => {
         const messages = [{ role: 'system', content: system }, { role: 'user', content: prompt + (extraUser || '') }];
-        let out;
+        const input = { messages, max_tokens: 2048 };
         if (isVision) {
-            const img = imageParts[0]; // the vision model takes one image
-            out = await runAI(env, env.AI_VISION_MODEL || DEFAULT_VISION_MODEL, { messages, image: `data:${img.mimeType};base64,${img.data}`, max_tokens: 2048 });
-        } else {
-            out = await runAI(env, env.AI_TEXT_MODEL || DEFAULT_TEXT_MODEL, { messages, max_tokens: 2048 });
+            const img = imageParts[0];
+            input.image = `data:${img.mimeType};base64,${img.data}`;
+            return runAI(env, env.AI_VISION_MODEL || DEFAULT_VISION_MODEL, input);
         }
-        return out && out.response !== undefined ? out.response : out;
+        return runAI(env, env.AI_TEXT_MODEL || DEFAULT_TEXT_MODEL, input);
     };
 
     track(env, 'ai_request', [isVision ? 'vision' : 'text'], [grounding.length, prompt.length], orgId);
     try {
         let raw = await callModel();
+        // runAI already normalizes to string (or structured object for some models)
         if (raw && typeof raw === 'object') {
             track(env, 'ai_done', [isVision ? 'vision' : 'text'], [Date.now() - t0], orgId);
             return json({ result: raw, grounded: grounding.length });
         }
         try {
-            const parsed = extractJson(raw);
+            const parsed = extractJson(String(raw || ''));
             track(env, 'ai_done', [isVision ? 'vision' : 'text'], [Date.now() - t0], orgId);
             return json({ result: parsed, grounded: grounding.length });
         } catch {
@@ -114,7 +114,7 @@ export async function onRequestPost(context) {
                 track(env, 'ai_done', [isVision ? 'vision' : 'text'], [Date.now() - t0], orgId);
                 return json({ result: raw, grounded: grounding.length });
             }
-            const parsed = extractJson(raw);
+            const parsed = extractJson(String(raw || ''));
             track(env, 'ai_done', [isVision ? 'vision' : 'text'], [Date.now() - t0], orgId);
             return json({ result: parsed, grounded: grounding.length });
         }
