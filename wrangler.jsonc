@@ -3,7 +3,11 @@
   "name": "commet",
   "compatibility_date": "2026-10-01",
   "pages_build_output_dir": "./dist",
-  "ai": { "binding": "AI" },
+
+  "ai": {
+    "binding": "AI"
+  },
+
   "d1_databases": [
     {
       "binding": "DB",
@@ -11,13 +15,45 @@
       "database_id": "cc47c154-7607-47a5-b3b2-17ad89b26373"
     }
   ],
+
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "9be867d9fd5c4ee885e2e41f0098f9eb"
+    }
+  ],
+
   "vectorize": [
-    { "binding": "VECTORIZE", "index_name": "commet-news" }
+    {
+      "binding": "VECTORIZE",
+      "index_name": "commet-news"
+    }
   ],
+
   "r2_buckets": [
-    { "binding": "REPORTS", "bucket_name": "commet-reports" }
+    {
+      "binding": "REPORTS",
+      "bucket_name": "commet-reports"
+    }
   ],
+
   "analytics_engine_datasets": [
-    { "binding": "METRICS", "dataset": "commet_metrics" }
-  ]
+    {
+      "binding": "METRICS",
+      "dataset": "commet_metrics"
+    }
+  ],
+
+  "queues": {
+    "producers": [
+      {
+        "binding": "TASKS",
+        "queue": "commet-tasks"
+      }
+    ]
+  },
+
+  "limits": {
+    "cpu_ms": 30000
+  }
 }

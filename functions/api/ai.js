@@ -25,41 +25,53 @@ async function groundingHeadlines(env, prompt) {
     const rows = [];
     // Meaning-based matches first (works across English, Malay, Chinese and Tamil), then keyword matches, then the newest.
     if (semanticAvailable(env)) {
-        try { rows.push(...(await semanticSearch(env, prompt.slice(0, 500), 10)).map((r) => ({ title: r.title, source: r.source, published_at: r.publishedAt }))); } catch (e) { console.warn('semantic grounding skipped', e && e.message); }
+        try { rows.push(...(await semanticSearch(env, prompt.slice(0, 500), 10)).map((r) => ({ title: r.title, source: r.source, published_at: r.published_at }))); } catch (e) { console.warn('semantic grounding failed', e && e.message); }
     }
     if (words.length) {
-        const where = words.map(() => 'LOWER(title) LIKE ?').join(' OR ');
-        const r = await env.DB.prepare(`SELECT title, source, published_at FROM items WHERE ${where} ORDER BY published_at DESC LIMIT 10`)
-            .bind(...words.map((w) => `%${w}%`)).all();
-        rows.push(...r.results);
+        const like = words.map(() => 'title LIKE ?').join(' OR ');
+        const binds = words.map((w) => `%${w}%`);
+        try {
+            const { results } = await env.DB.prepare(`SELECT title, source, published_at FROM articles WHERE ${like} ORDER BY published_at DESC LIMIT 8`).bind(...binds).all();
+            if (results) rows.push(...results);
+        } catch (e) { console.warn('keyword grounding failed', e && e.message); }
     }
-    const latest = await env.DB.prepare('SELECT title, source, published_at FROM items ORDER BY published_at DESC LIMIT 10').all();
-    rows.push(...latest.results);
+    try {
+        const { results } = await env.DB.prepare('SELECT title, source, published_at FROM articles ORDER BY published_at DESC LIMIT 6').all();
+        if (results) rows.push(...results);
+    } catch (e) { console.warn('recent grounding failed', e && e.message); }
+    // Deduplicate by title, keep order, cap.
     const seen = new Set();
-    return rows.filter((r) => !seen.has(r.title) && seen.add(r.title)).slice(0, 16);
+    const out = [];
+    for (const r of rows) {
+        const k = (r.title || '').toLowerCase();
+        if (k && !seen.has(k)) { seen.add(k); out.push(r); }
+        if (out.length >= 12) break;
+    }
+    return out;
 }
 
-const ymd = (s) => new Date(s * 1000).toISOString().slice(0, 10);
+function ymd(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    return isNaN(d) ? String(ts).slice(0, 10) : d.toISOString().slice(0, 10);
+}
 
-/**
- * POST /api/ai
- * Request:  { prompt: string, imageParts?: { mimeType, data }[] }
- * Response: { result: object, grounded: number } or { error: string }
- */
-export async function onRequestPost({ request, env, data }) {
+export async function onRequestPost(context) {
+    const { request, env, data } = context;
     if (!env.AI) return json({ error: 'Workers AI is not bound. Check wrangler.jsonc (ai.binding = "AI").' }, 500);
 
     let payload;
     try { payload = await request.json(); } catch { return json({ error: 'Request body must be JSON.' }, 400); }
-    const { prompt, imageParts } = payload || {};
+    const prompt = payload.prompt;
     if (!prompt || typeof prompt !== 'string') return json({ error: 'Missing or invalid "prompt" in request.' }, 400);
     if (prompt.length > MAX_PROMPT_CHARS) return json({ error: 'That request is too long. Shorten the input and try again.' }, 413);
 
-    const isVision = Array.isArray(imageParts) && imageParts.length > 0;
+    const imageParts = Array.isArray(payload.imageParts) ? payload.imageParts : [];
+    const isVision = imageParts.length > 0 && imageParts[0] && imageParts[0].data;
     if (isVision && String(imageParts[0].data || '').length > MAX_IMAGE_BASE64_CHARS) return json({ error: 'That image is too large (limit about 4.5 MB).' }, 413);
 
-    // Protect the AI budget: a cap per organisation per hour.
-    const orgId = data && data.auth ? data.auth.org.id : 'anon';
+    const auth = data.auth || {};
+    const orgId = auth.org && auth.org.id ? auth.org.id : 'anon';
     if (!(await allowAttempt(env, `ai:${orgId}`, RATE_PER_ORG_PER_HOUR, 3600))) {
         return json({ error: `AI request limit reached (${RATE_PER_ORG_PER_HOUR} per hour). Try again later.` }, 429);
     }
@@ -74,31 +86,37 @@ export async function onRequestPost({ request, env, data }) {
 
     const callModel = async (extraUser) => {
         const messages = [{ role: 'system', content: system }, { role: 'user', content: prompt + (extraUser || '') }];
-        let out;
+        const input = { messages, max_tokens: 2048 };
         if (isVision) {
-            const img = imageParts[0]; // the vision model takes one image
-            out = await runAI(env, env.AI_VISION_MODEL || DEFAULT_VISION_MODEL, { messages, image: `data:${img.mimeType};base64,${img.data}`, max_tokens: 2048 });
-        } else {
-            out = await runAI(env, env.AI_TEXT_MODEL || DEFAULT_TEXT_MODEL, { messages, max_tokens: 2048 });
+            const img = imageParts[0];
+            input.image = `data:${img.mimeType};base64,${img.data}`;
+            return runAI(env, env.AI_VISION_MODEL || DEFAULT_VISION_MODEL, input);
         }
-        return out && out.response !== undefined ? out.response : out;
+        return runAI(env, env.AI_TEXT_MODEL || DEFAULT_TEXT_MODEL, input);
     };
 
     track(env, 'ai_request', [isVision ? 'vision' : 'text'], [grounding.length, prompt.length], orgId);
     try {
-        const done = (result) => {
-            track(env, 'ai_done', [isVision ? 'vision' : 'text'], [Date.now() - t0], orgId);
-            return json({ result, grounded: grounding.length });
-        };
         let raw = await callModel();
-        if (raw && typeof raw === 'object') return done(raw);
+        // runAI already normalizes to string (or structured object for some models)
+        if (raw && typeof raw === 'object') {
+            track(env, 'ai_done', [isVision ? 'vision' : 'text'], [Date.now() - t0], orgId);
+            return json({ result: raw, grounded: grounding.length });
+        }
         try {
-            return done(extractJson(raw));
+            const parsed = extractJson(String(raw || ''));
+            track(env, 'ai_done', [isVision ? 'vision' : 'text'], [Date.now() - t0], orgId);
+            return json({ result: parsed, grounded: grounding.length });
         } catch {
             // One automatic retry with a firmer instruction before giving up.
             raw = await callModel('\n\nYour previous reply was not valid JSON. Reply again with ONLY the JSON object.');
-            if (raw && typeof raw === 'object') return done(raw);
-            return done(extractJson(raw));
+            if (raw && typeof raw === 'object') {
+                track(env, 'ai_done', [isVision ? 'vision' : 'text'], [Date.now() - t0], orgId);
+                return json({ result: raw, grounded: grounding.length });
+            }
+            const parsed = extractJson(String(raw || ''));
+            track(env, 'ai_done', [isVision ? 'vision' : 'text'], [Date.now() - t0], orgId);
+            return json({ result: parsed, grounded: grounding.length });
         }
     } catch (e) {
         console.error('Workers AI error', e && e.message);
