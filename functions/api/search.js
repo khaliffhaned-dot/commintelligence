@@ -8,7 +8,7 @@ export async function onRequestGet({ request, env }) {
     const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
 
     const [news, social, span] = await Promise.all([
-        env.DB.prepare(`SELECT title, url, source, published_at AS publishedAt, sentiment, sector, party FROM items
+        env.DB.prepare(`SELECT title, url, source, published_at AS publishedAt, sentiment, sector FROM items
                         WHERE title LIKE ? ESCAPE '\\' ORDER BY published_at DESC LIMIT 60`).bind(like).all().then((r) => r.results),
         env.DB.prepare(`SELECT text, url, channel, label, published_at AS publishedAt, sentiment FROM social_posts
                         WHERE text LIKE ? ESCAPE '\\' ORDER BY published_at DESC LIMIT 20`).bind(like).all().then((r) => r.results),

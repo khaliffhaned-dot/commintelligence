@@ -4,9 +4,8 @@ export const SECTORS = [
     'Banking & Finance', 'Energy & Utilities', 'Plantation & Agriculture', 'Technology & Digital',
     'Telecom & Media', 'Property & Construction', 'Manufacturing & Trade', 'Healthcare',
     'Education', 'Transport & Logistics', 'Retail & Consumer', 'Tourism & Hospitality',
-    'Environment & Climate', 'Politics & Government', 'Other',
+    'Environment & Climate', 'Regulation & Policy', 'Other',
 ];
-export const PARTIES = ['BN', 'PH', 'PN', 'GPS', 'GRS', 'Other', 'None'];
 export const SENTIMENTS = ['Positive', 'Neutral', 'Negative'];
 // Barcelona Principle 2: the stakeholder audience a story chiefly concerns or addresses.
 export const AUDIENCES = ['Government & Regulators', 'Business & Industry', 'Investors & Markets', 'Consumers & Public', 'Civil Society & NGOs', 'Workforce & Unions', 'General public interest'];
@@ -19,7 +18,7 @@ export const METRICS = {
 };
 
 // Direct outlet feeds. Google News RSS is not used: Google refuses requests from Cloudflare (HTTP 503), so the licensed
-// GNews API (see gnews.js) is the Google-News-style source instead. Sector/party are AI-tagged.
+// GNews API (see gnews.js) is the Google-News-style source instead. Sector, sentiment and audience are AI-tagged.
 export const FEEDS = [
     { name: 'Free Malaysia Today', url: 'https://www.freemalaysiatoday.com/feed' },
     { name: 'Free Malaysia Today', url: 'https://www.freemalaysiatoday.com/category/nation/feed' },

@@ -39,7 +39,7 @@ export async function semanticSearch(env, query, topK = 20, minScore = MIN_SCORE
     if (!matches.length) return [];
     const ids = matches.map((m) => m.id);
     const { results } = await env.DB.prepare(
-        `SELECT id, title, url, source, published_at AS publishedAt, sentiment, sector, party FROM items WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+        `SELECT id, title, url, source, published_at AS publishedAt, sentiment, sector FROM items WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
     const byId = new Map(results.map((r) => [r.id, r]));
     return matches.filter((m) => byId.has(m.id)).map((m) => ({ ...byId.get(m.id), score: Math.round(m.score * 100) / 100 }));
 }

@@ -1,12 +1,9 @@
 // Metric computation for Barcelona-Principles-style objectives. Everything is derived from stored, tagged coverage.
-const POLITICAL_PARTIES = ['BN', 'PH', 'PN', 'GPS', 'GRS'];
-
 /** Counts coverage matching an objective's filters over its window, plus the denominator for share of voice. */
 export async function computeObjective(db, obj) {
     const since = Math.floor(Date.now() / 1000) - obj.days * 86400;
     const where = ['published_at >= ?', 'classified = 1'];
     const args = [since];
-    if (obj.party) { where.push('party = ?'); args.push(obj.party); }
     if (obj.sector) { where.push('sector = ?'); args.push(obj.sector); }
     if (obj.audience) { where.push('audience = ?'); args.push(obj.audience); }
 
@@ -18,12 +15,10 @@ export async function computeObjective(db, obj) {
     ).bind(...args).first();
     const n = row.n || 0, pos = row.pos || 0, neg = row.neg || 0;
 
-    // Share of voice: matching coverage vs all tagged coverage in the same scope.
+    // Share of voice: matching coverage vs all tagged coverage in the window.
     let denominator = n;
     if (obj.metric === 'share_of_voice') {
-        const scope = obj.party ? `AND party IN (${POLITICAL_PARTIES.map(() => '?').join(',')})` : '';
-        const d = await db.prepare(`SELECT COUNT(*) AS n FROM items WHERE published_at >= ? AND classified = 1 ${scope}`)
-            .bind(since, ...(obj.party ? POLITICAL_PARTIES : [])).first();
+        const d = await db.prepare('SELECT COUNT(*) AS n FROM items WHERE published_at >= ? AND classified = 1').bind(since).first();
         denominator = d.n || 0;
     }
 

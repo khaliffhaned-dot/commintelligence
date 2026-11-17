@@ -15,7 +15,7 @@ const CALLS = [
 const MY_OUTLETS = ['the star', 'the edge', 'new straits times', 'free malaysia today', 'malaysiakini', 'malay mail', 'bernama', 'sinar', 'the sun',
     'astro awani', 'the vibes', 'focus malaysia', 'lowyat', 'soyacincau', 'paul tan', 'berita harian', 'harian metro', 'utusan', 'kosmo', 'sin chew',
     'china press', 'oriental daily', 'nanban', 'tamil nesan', 'malaysian reserve', 'theedgemalaysia', 'thestar', 'dailyexpress', 'borneo post', 'new sarawak tribune'];
-const MY_TERMS = /\b(malaysia|malaysian|malaysians|kuala lumpur|putrajaya|selangor|johor|penang|sarawak|sabah|kelantan|terengganu|perak|pahang|kedah|melaka|negeri sembilan|labuan|petaling jaya|anwar ibrahim|umno|pkr|bersatu|dewan rakyat|dewan negara|ringgit|bursa malaysia|petronas|tenaga nasional|maybank|cimb|khazanah|proton|perodua|mcmc|bank negara|madani)\b/i;
+const MY_TERMS = /\b(malaysia|malaysian|malaysians|kuala lumpur|putrajaya|selangor|johor|penang|sarawak|sabah|kelantan|terengganu|perak|pahang|kedah|melaka|negeri sembilan|labuan|petaling jaya|ringgit|bursa malaysia|petronas|tenaga nasional|maybank|cimb|khazanah|proton|perodua|mcmc|bank negara)\b/i;
 
 export function isMalaysiaRelevant(article) {
     const source = String((article.source && article.source.name) || '').toLowerCase();

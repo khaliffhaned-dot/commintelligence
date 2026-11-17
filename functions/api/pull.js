@@ -72,12 +72,12 @@ export async function onRequestPost({ env, data }) {
     const { results: pending } = await env.DB.prepare(
         'SELECT id, title FROM items WHERE classified = 0 OR audience IS NULL ORDER BY published_at DESC LIMIT ?').bind(MAX_CLASSIFY_PER_PULL).all();
     let tagged = 0, aiFailures = 0;
-    const update = env.DB.prepare('UPDATE items SET sector = ?, party = ?, sentiment = ?, audience = ?, classified = 1 WHERE id = ?');
+    const update = env.DB.prepare('UPDATE items SET sector = ?, sentiment = ?, audience = ?, classified = 1 WHERE id = ?');
     for (let i = 0; i < pending.length; i += BATCH) {
         const batch = pending.slice(i, i + BATCH);
         try {
             const tags = await classify(env, batch.map((b) => ({ text: b.title })));
-            await env.DB.batch(batch.map((it, j) => update.bind(tags[j].sector, tags[j].party, tags[j].sentiment, tags[j].audience, it.id)));
+            await env.DB.batch(batch.map((it, j) => update.bind(tags[j].sector, tags[j].sentiment, tags[j].audience, it.id)));
             tagged += batch.length;
         } catch (e) {
             aiFailures++;

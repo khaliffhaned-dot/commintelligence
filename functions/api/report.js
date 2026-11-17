@@ -9,12 +9,11 @@ export async function onRequestGet({ request, env, data }) {
     const since = Math.floor(Date.now() / 1000) - days * 86400;
     const q = (sql, ...a) => env.DB.prepare(sql).bind(since, ...a).all().then((r) => r.results);
 
-    const [totals, bySource, bySentiment, byAudience, byParty, quality, objectivesRaw] = await Promise.all([
+    const [totals, bySource, bySentiment, byAudience, quality, objectivesRaw] = await Promise.all([
         q('SELECT COUNT(*) AS articles, COUNT(DISTINCT source) AS sources FROM items WHERE published_at >= ?'),
         q('SELECT source, COUNT(*) AS n FROM items WHERE published_at >= ? GROUP BY source ORDER BY n DESC'),
         q("SELECT sentiment, COUNT(*) AS n FROM items WHERE published_at >= ? AND classified = 1 GROUP BY sentiment"),
         q("SELECT audience, sentiment, COUNT(*) AS n FROM items WHERE published_at >= ? AND classified = 1 AND audience IS NOT NULL GROUP BY audience, sentiment"),
-        q("SELECT party, COUNT(*) AS n FROM items WHERE published_at >= ? AND classified = 1 AND party IN ('BN','PH','PN','GPS','GRS') GROUP BY party"),
         q('SELECT SUM(classified) AS tagged, COUNT(*) AS total, SUM(CASE WHEN audience IS NOT NULL THEN 1 ELSE 0 END) AS withAudience FROM items WHERE published_at >= ?'),
         env.DB.prepare('SELECT * FROM objectives WHERE org_id = ? ORDER BY created_at DESC').bind(data.auth.org.id).all().then((r) => r.results),
     ]);
@@ -40,7 +39,6 @@ export async function onRequestGet({ request, env, data }) {
             sentimentMix: mix,
             netSentiment: tagged ? Math.round(((mix.Positive - mix.Negative) / tagged) * 100) : null,
             byAudience: audienceRows,
-            shareOfVoiceByParty: byParty,
         },
         impact: {
             objectives,

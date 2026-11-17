@@ -85,16 +85,8 @@ const appState = {
     cache: {} as { [key: string]: any }, // Cache for API responses
     signalFeedIntervalId: null as any, // To manage the real-time feed simulation
     modalLogoDataUrl: null as string | null, // Temp storage for logo uploads
-    signalFeedFocus: 'all' as string, // Topic focus for the real-time feed: 'all', 'BN', 'PH', 'PN'
-    nusaPulseMode: 'brand' as 'brand' | 'political', // Regional Map mode: brand intelligence vs. political sentiment
-    nusaPulsePartyFocus: 'BN' as string, // Coalition focus when nusaPulseMode is 'political'
 };
 
-const COALITION_NAMES: { [key: string]: string } = {
-    BN: 'Barisan Nasional (BN)',
-    PH: 'Pakatan Harapan (PH)',
-    PN: 'Perikatan Nasional (PN)',
-};
 
 
 /**
@@ -169,52 +161,6 @@ function updatePropagationLines() {
     });
 }
 
-/**
- * Dynamically updates SVG lines for the Stakeholder Map.
- */
-function updateStakeholderLines() {
-    const container = document.querySelector('.stakeholder-map-container');
-    if (!container) return;
-
-    const nodes = {
-        center: document.getElementById('node-center-policy'),
-        gov: document.getElementById('node-stakeholder-gov'),
-        opp: document.getElementById('node-stakeholder-opp'),
-        ngo: document.getElementById('node-stakeholder-ngo'),
-        industry: document.getElementById('node-stakeholder-industry'),
-        media: document.getElementById('node-stakeholder-media')
-    };
-
-    const lines = {
-        'center-gov': document.getElementById('line-center-gov'),
-        'center-opp': document.getElementById('line-center-opp'),
-        'center-ngo': document.getElementById('line-center-ngo'),
-        'center-industry': document.getElementById('line-center-industry'),
-        'center-media': document.getElementById('line-center-media')
-    };
-    
-    const getCenter = (el: HTMLElement | null) => {
-        if (!el) return { x: 0, y: 0 };
-        const x = el.offsetLeft + el.offsetWidth / 2;
-        const y = el.offsetTop + el.offsetHeight / 2;
-        return { x, y };
-    };
-
-    const center = getCenter(nodes.center);
-    
-    Object.entries(nodes).forEach(([key, nodeEl]) => {
-        if (key !== 'center') {
-            const lineEl = lines[`center-${key.split('-')[2]}` as keyof typeof lines];
-            if (lineEl) {
-                const nodeCenter = getCenter(nodeEl);
-                lineEl.setAttribute('x1', String(center.x));
-                lineEl.setAttribute('y1', String(center.y));
-                lineEl.setAttribute('x2', String(nodeCenter.x));
-                lineEl.setAttribute('y2', String(nodeCenter.y));
-            }
-        }
-    });
-}
 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -252,7 +198,6 @@ document.addEventListener('DOMContentLoaded', () => {
         /**
          * Renders the NusaPulse (Market Intelligence) dashboard.
          */
-        /** Renders the toolbar for switching the Regional Map between Brand and Political modes. */
         /**
          * Initializes the Leaflet map and ApexCharts with API data.
          */
@@ -682,8 +627,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const INTEL_SECTORS = ['Banking & Finance', 'Energy & Utilities', 'Plantation & Agriculture', 'Technology & Digital',
             'Telecom & Media', 'Property & Construction', 'Manufacturing & Trade', 'Healthcare', 'Education',
             'Transport & Logistics', 'Retail & Consumer', 'Tourism & Hospitality', 'Environment & Climate',
-            'Politics & Government', 'Other'];
-        const INTEL_PARTIES: { [key: string]: string } = { BN: 'BN', PH: 'PH', PN: 'PN', GPS: 'GPS (Sarawak)', GRS: 'GRS (Sabah)', Other: 'Other political' };
+            'Regulation & Policy', 'Other'];
         const AUTO_PULL_STALE_SECONDS = 600; // pull on open if data is older than 10 minutes
         const FEED_POLL_MS = 60000;          // re-check every minute while the page is open (only when Auto-refresh is on)
 
@@ -703,7 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return `${Math.floor(diff / 86400)} d ago`;
         }
 
-        const feedFilters = { sector: '', party: '', sentiment: '', audience: '' };
+        const feedFilters = { sector: '', sentiment: '', audience: '' };
         let feedChannel: 'news' | 'social' = 'news';
 
         /** Asks the backend to fetch + tag new articles. Returns the API response (or null on failure). */
@@ -760,7 +704,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <p class="mention-card__content"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.text)}</a></p>
                             <div class="mention-card__footer">
                                 ${it.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(it.sentiment.toLowerCase())}">${escapeHtml(it.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
-                                <div class="mention-card__author">${escapeHtml([it.sector, it.party && it.party !== 'None' ? it.party : '', it.audience].filter(Boolean).join(' · '))}</div>
+                                <div class="mention-card__author">${escapeHtml([it.sector, it.audience].filter(Boolean).join(' · '))}</div>
                             </div>
                         </div>`).join('');
                 }
@@ -797,7 +741,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <p class="mention-card__content"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.title)}</a></p>
                             <div class="mention-card__footer">
                                 ${it.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(it.sentiment.toLowerCase())}">${escapeHtml(it.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
-                                <div class="mention-card__author">${escapeHtml([it.sector, it.party && it.party !== 'None' ? it.party : '', it.audience].filter(Boolean).join(' · '))}</div>
+                                <div class="mention-card__author">${escapeHtml([it.sector, it.audience].filter(Boolean).join(' · '))}</div>
                             </div>
                         </div>`).join('');
                 }
@@ -835,7 +779,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="view-header">
                     <div>
                         <h2>Signal: Live Malaysia Feed</h2>
-                        <p class="text-secondary">Real news across Malaysian sectors and party politics, AI-tagged for sector, coalition and sentiment.</p>
+                        <p class="text-secondary">Real Malaysian news and social coverage, AI-tagged by sector, sentiment and stakeholder audience.</p>
                         <p class="text-secondary" id="intel-feed-status">Loading…</p>
                     </div>
                     <div class="header-actions">
@@ -849,17 +793,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="form-group" style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
                     <select id="feed-filter-sector" aria-label="Filter by sector" class="form-select" style="max-width:260px;">${opt(INTEL_SECTORS, 'All sectors')}</select>
-                    <select id="feed-filter-party" aria-label="Filter by party" class="form-select" style="max-width:220px;">
-                        <option value="">All parties</option>
-                        ${Object.keys(INTEL_PARTIES).map(k => `<option value="${k}">${INTEL_PARTIES[k]}</option>`).join('')}
-                    </select>
                     <select id="feed-filter-sentiment" aria-label="Filter by sentiment" class="form-select" style="max-width:200px;">${opt(['Positive', 'Neutral', 'Negative'], 'Any sentiment')}</select>
                     <select id="feed-filter-audience" aria-label="Filter by stakeholder audience" class="form-select" style="max-width:240px;">${opt(INTEL_AUDIENCES, 'All stakeholder audiences')}</select>
                 </div>
                 <div class="signal-feed-column" id="intel-feed-list"></div>
             `;
 
-            (['sector', 'party', 'sentiment', 'audience'] as const).forEach(k => {
+            (['sector', 'sentiment', 'audience'] as const).forEach(k => {
                 const el = document.getElementById(`feed-filter-${k}`) as HTMLSelectElement;
                 el.value = feedFilters[k];
                 el.addEventListener('change', () => { feedFilters[k] = el.value; loadFeed(); });
@@ -906,59 +846,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-        async function renderNexusImpactAnalysis(policy: any) {
-            const container = document.getElementById('nexus-impact-panel');
-            if (!container) return;
-
-            const cacheKey = `nexus-impact-${policy.id}`;
-            if (appState.cache[cacheKey]) {
-                container.innerHTML = appState.cache[cacheKey];
-                return;
-            }
-
-            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Generating AI impact analysis for ${policy.name}...</p></div>`;
-            try {
-                const prompt = `
-                    Analyze the potential impact of the following Malaysian policy:
-                    Name: "${policy.name}"
-                    Details: "${policy.details}"
-                    Provide your analysis as a single valid JSON object with three keys:
-                    1. "impactScore": An integer from 1 to 10 representing the overall societal and economic impact.
-                    2. "summary": A concise paragraph summarizing the key implications of this policy.
-                    3. "stakeholders": A short paragraph listing the primary groups that will be most affected by this policy.
-                `;
-
-                const analysis = await generateJson(prompt);
-                
-                const impactColorClass = analysis.impactScore > 7
-                    ? 'impact-score__value--high'
-                    : analysis.impactScore > 4 ? 'impact-score__value--medium' : 'impact-score__value--low';
-                
-                const contentHtml = `
-                    <div class="card__header">
-                        <h3>Impact Analysis: ${policy.name}</h3>
-                    </div>
-                    <div class="card__body">
-                        <div class="impact-score">
-                            <div class="impact-score__value ${impactColorClass}">${analysis.impactScore}/10</div>
-                            <p class="text-secondary">Predicted Impact Score</p>
-                        </div>
-                        <div class="impact-summary">
-                            <h4>Key Summary</h4>
-                            <p>${analysis.summary}</p>
-                        </div>
-                        <div class="impact-summary">
-                            <h4>Affected Stakeholders</h4>
-                            <p>${analysis.stakeholders}</p>
-                        </div>
-                    </div>
-                `;
-                container.innerHTML = contentHtml;
-                appState.cache[cacheKey] = contentHtml;
-            } catch (e) {
-                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not generate analysis.</p></div>`;
-            }
-        }
 
         function renderAmplifyCommsView() {
             const container = document.getElementById('amplify-comms-view');
@@ -1718,93 +1605,7 @@ document.addEventListener('DOMContentLoaded', () => {
             initializeMapAndCharts(data, 'insights');
         }
 
-        /** Renders Nexus: Stakeholder Mapping View */
-        function renderNexusStakeholderView() {
-            const container = document.getElementById('nexus-stakeholder-view');
-            if (!container) return;
-            container.innerHTML = `
-                <div class="view-header">
-                    <div>
-                        <h2>Nexus: Stakeholder Mapping</h2>
-                        <p class="text-secondary">Visualize the key players and their influence on specific topics.</p>
-                    </div>
-                     <button id="export-stakeholder-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
-                </div>
-                 <div class="stakeholder-grid" id="stakeholder-export-content">
-                    <div class="card">
-                         <div class="card__header"><h3>Generate Map</h3></div>
-                         <div class="card__body">
-                            <div class="form-group">
-                                <label for="stakeholder-topic-input">Policy or Topic</label>
-                                <input type="text" id="stakeholder-topic-input" class="form-input" placeholder="e.g., National AI Framework">
-                            </div>
-                            <button id="generate-stakeholder-map-button" class="btn btn--primary">Generate Map</button>
-                        </div>
-                    </div>
-                    <div id="stakeholder-map-output">
-                         <div class="empty-state">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><path d="M6.5 8.5c0 4 6 6 6 6s6-2 6-6"/><path d="M12 11.5V17"/><path d="M12 17h-2.5"/><path d="M12 17h2.5"/></svg>
-                            <h4>Enter a Topic</h4>
-                            <p>Provide a policy or issue to generate a stakeholder influence map.</p>
-                        </div>
-                    </div>
-                </div>
-            `;
-             document.getElementById('generate-stakeholder-map-button')?.addEventListener('click', handleStakeholderMapGeneration);
-             document.getElementById('export-stakeholder-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
-                'stakeholder-map-output',
-                'export-stakeholder-pdf-button',
-                'Stakeholder Map Report'
-            ));
-        }
         
-        async function handleStakeholderMapGeneration() {
-            const topicInput = document.getElementById('stakeholder-topic-input') as HTMLInputElement;
-            const outputContainer = document.getElementById('stakeholder-map-output');
-            const button = document.getElementById('generate-stakeholder-map-button') as HTMLButtonElement;
-            const exportBtn = document.getElementById('export-stakeholder-pdf-button');
-            if (!topicInput?.value || !outputContainer || !button) return;
-            
-            button.disabled = true;
-            button.innerHTML = '<div class="spinner"></div> Generating...';
-            if (exportBtn) exportBtn.style.display = 'none';
-            outputContainer.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>AI is mapping the influence landscape...</p></div>`;
-
-            try {
-                const prompt = `
-                    For the policy topic "${topicInput.value}" in Malaysia, identify the stance of five key stakeholder groups: Government, Opposition, NGOs, Industry, and Media.
-                    Return a single valid JSON object with two keys:
-                    1. "stakes": An object where keys are "government", "opposition", "ngos", "industry", "media" and values are their stance ("For", "Against", "Neutral").
-                    2. "insights": A brief paragraph summarizing the overall stakeholder landscape and potential points of contention or alliance.
-                `;
-                const result = await generateJson(prompt);
-                
-                outputContainer.innerHTML = `
-                     <div class="stakeholder-map-container">
-                        <svg class="stakeholder-svg">
-                           <line id="line-center-gov"></line><line id="line-center-opp"></line><line id="line-center-ngo"></line><line id="line-center-industry"></line><line id="line-center-media"></line>
-                        </svg>
-                        <div id="node-center-policy" class="stakeholder-node" style="top: 45%; left: 45%;"><b>${topicInput.value}</b></div>
-                        <div id="node-stakeholder-gov" class="stakeholder-node stakeholder-node--${result.stakes.government.toLowerCase()}" style="top: 10%; left: 40%;"><div>Government</div><small>${result.stakes.government}</small></div>
-                        <div id="node-stakeholder-opp" class="stakeholder-node stakeholder-node--${result.stakes.opposition.toLowerCase()}" style="top: 45%; left: 5%;"><div>Opposition</div><small>${result.stakes.opposition}</small></div>
-                        <div id="node-stakeholder-ngo" class="stakeholder-node stakeholder-node--${result.stakes.ngos.toLowerCase()}" style="top: 80%; left: 20%;"><div>NGOs</div><small>${result.stakes.ngos}</small></div>
-                        <div id="node-stakeholder-industry" class="stakeholder-node stakeholder-node--${result.stakes.industry.toLowerCase()}" style="top: 45%; right: 5%;"><div>Industry</div><small>${result.stakes.industry}</small></div>
-                        <div id="node-stakeholder-media" class="stakeholder-node stakeholder-node--${result.stakes.media.toLowerCase()}" style="top: 80%; right: 20%;"><div>Media</div><small>${result.stakes.media}</small></div>
-                    </div>
-                    <div class="card" style="margin-top: 1.5rem">
-                        <div class="card__header"><h3>Key Insights</h3></div>
-                        <div class="card__body"><p>${result.insights}</p></div>
-                    </div>
-                `;
-                 if (exportBtn) exportBtn.style.display = 'inline-flex';
-                 requestAnimationFrame(updateStakeholderLines);
-            } catch(e) {
-                 outputContainer.innerHTML = `<div class="empty-state"><p class="error-message">Could not generate map.</p></div>`;
-            } finally {
-                button.disabled = false;
-                button.innerHTML = 'Generate Map';
-            }
-        }
 
         /** Renders Aegis: Scenario Planner View */
         function renderAegisScenarioView() {
@@ -2001,221 +1802,8 @@ document.addEventListener('DOMContentLoaded', () => {
         /**
          * Handles the entity due diligence process.
          */
-        /**
-         * Renders the results of the entity due diligence check.
-         */
-        function renderDueDiligenceResults(entityName: string, entityType: string, data: any) {
-            const container = document.getElementById('due-diligence-results-container');
-            if (!container) return;
 
-            const circumference = 2 * Math.PI * 45;
-            const offset = circumference - (data.overallRiskScore / 100) * circumference;
-            const scoreColor = data.overallRiskScore > 70 ? 'var(--danger)' : data.overallRiskScore > 40 ? 'var(--warning)' : 'var(--info)';
 
-            const riskLevelClass = (data.riskLevel || '').toLowerCase();
-            const bannerClass = riskLevelClass === 'low' ? 'proceed' : riskLevelClass === 'medium' ? 'caution' : 'enhanced';
-
-            const coalitionHtml = (data.politicalExposure?.coalitionAffiliations || []).map((c: any) => `
-                <span class="coalition-badge">${c.coalition} <span class="coalition-badge__strength">${c.strength}</span></span>
-            `).join('') || '<p class="text-secondary">No coalition affiliations identified.</p>';
-
-            const relationshipsHtml = (data.politicalExposure?.keyRelationships || []).map((r: any) => `
-                <div class="dd-relationship-item"><span>${r.name}</span><span class="text-secondary">${r.relationship}</span></div>
-            `).join('') || '<p class="text-secondary">No key relationships identified.</p>';
-
-            const sensitivityHtml = (data.sensitivityChecks || []).map((check: any) => `
-                <div class="compliance-card compliance-card--${(check.severity || 'low').toLowerCase()}">
-                    <div class="compliance-card__header">
-                        <span class="compliance-card__title">${check.area}</span>
-                        <span class="compliance-card__severity">${check.severity}</span>
-                    </div>
-                    <p>${check.details}</p>
-                </div>
-            `).join('');
-
-            const integrityHtml = (data.integrityFlags || []).length ? (data.integrityFlags || []).map((flag: any) => `
-                <div class="compliance-card compliance-card--${(flag.severity || 'low').toLowerCase()}">
-                    <div class="compliance-card__header">
-                        <span class="compliance-card__title">${flag.flag}</span>
-                        <span class="compliance-card__severity">${flag.severity}</span>
-                    </div>
-                    <p>${flag.details}</p>
-                </div>
-            `).join('') : '<p class="text-secondary">No significant integrity flags identified.</p>';
-
-            const stakeholderHtml = (data.stakeholderReactions || []).map((s: any) => `
-                <div class="dd-stakeholder-item"><span>${s.stakeholder}</span><span class="text-secondary">${s.reaction}</span></div>
-            `).join('');
-
-            const mitigationHtml = (data.mitigationStrategies || []).map((s: string) => `<li>${s}</li>`).join('');
-
-            container.innerHTML = `
-                <div class="ai-report-header">
-                    <h3>Due Diligence Report: ${entityName}</h3>
-                    <p class="text-secondary">${entityType} &middot; Confidence: ${data.confidenceLevel}%</p>
-                    <p class="text-secondary">${data.executiveSummary}</p>
-                </div>
-                <div class="dd-recommendation-banner dd-recommendation-banner--${bannerClass}">${data.recommendation}</div>
-                <div class="veritas-results-grid">
-                    <div class="card">
-                        <div class="card__header"><h4>Overall Risk Score</h4></div>
-                        <div class="card__body">
-                            <div class="score-dial-container">
-                                <svg viewBox="0 0 100 100">
-                                    <circle class="score-dial-track" cx="50" cy="50" r="45"></circle>
-                                    <circle class="score-dial-value" cx="50" cy="50" r="45"
-                                        stroke="${scoreColor}"
-                                        stroke-dasharray="${circumference}"
-                                        stroke-dashoffset="${offset}"
-                                    ></circle>
-                                </svg>
-                                <div class="score-text" style="color: ${scoreColor};">${data.overallRiskScore}</div>
-                            </div>
-                            <p class="score-justification">Risk Level: ${data.riskLevel}</p>
-                        </div>
-                    </div>
-                    <div class="card">
-                        <div class="card__header"><h4>Political Exposure</h4></div>
-                        <div class="card__body">
-                            <div class="propagation-metric"><span class="propagation-metric__label">Influence Score</span><span class="propagation-metric__value">${data.politicalExposure?.influenceScore ?? 'N/A'}</span></div>
-                            <div style="margin: 0.75rem 0;">${coalitionHtml}</div>
-                            <h5 class="text-secondary" style="margin-bottom: 0.5rem;">Key Relationships</h5>
-                            <div class="dd-relationship-list">${relationshipsHtml}</div>
-                        </div>
-                    </div>
-                    <div class="card">
-                        <div class="card__header"><h4>3R & Cultural Sensitivity Checks</h4></div>
-                        <div class="card__body">${sensitivityHtml}</div>
-                    </div>
-                    <div class="card">
-                        <div class="card__header"><h4>Integrity & Reputational Flags</h4></div>
-                        <div class="card__body">${integrityHtml}</div>
-                    </div>
-                    <div class="card">
-                        <div class="card__header"><h4>Stakeholder Reactions</h4></div>
-                        <div class="card__body"><div class="dd-stakeholder-list">${stakeholderHtml}</div></div>
-                    </div>
-                    <div class="card">
-                        <div class="card__header"><h4>Recommended Mitigation Strategies</h4></div>
-                        <div class="card__body"><ul class="dd-mitigation-list">${mitigationHtml}</ul></div>
-                    </div>
-                </div>
-            `;
-        }
-
-        /** Renders NusaPulse: Party Sentiment Tracker, built from real stored coverage (/api/stats). */
-        async function renderNusaPulsePartyTrackerView() {
-            const container = document.getElementById('nusapulse-party-tracker-view');
-            if (!container) return;
-            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading media sentiment…</p></div>`;
-            try {
-                const [statsRes, feedRes] = await Promise.all([apiFetch('/api/stats?days=7'), apiFetch('/api/feed?limit=200')]);
-                const stats = await statsRes.json();
-                const feed = await feedRes.json();
-                if (stats.error) throw new Error(stats.error);
-                renderPartyTrackerContent(stats, feed.items || []);
-            } catch (e: any) {
-                container.innerHTML = `<div class="empty-state"><h3>Could not load tracker</h3><p class="error-message">${escapeHtml(e.message)}</p></div>`;
-            }
-        }
-
-        function renderPartyTrackerContent(stats: any, items: any[]) {
-            const container = document.getElementById('nusapulse-party-tracker-view');
-            if (!container) return;
-            const codes = ['BN', 'PH', 'PN', 'GPS', 'GRS'];
-            const tally = (code: string, s: string) => (stats.byParty as any[]).filter(r => r.party === code && r.sentiment === s).reduce((a, r) => a + r.n, 0);
-            const rows = codes.map(code => {
-                const pos = tally(code, 'Positive'), neu = tally(code, 'Neutral'), neg = tally(code, 'Negative');
-                const total = pos + neu + neg;
-                return { code, pos, neu, neg, total, net: total ? Math.round(((pos - neg) / total) * 100) : 0 };
-            });
-            const grand = rows.reduce((a, r) => a + r.total, 0);
-
-            if (!grand) {
-                container.innerHTML = `
-                    <div class="view-header"><div><h2>NusaPulse: Party Sentiment Tracker</h2></div></div>
-                    <div class="empty-state"><p>No tagged political coverage yet. Open <strong>Signal → Live Malaysia Feed</strong> and click <strong>Pull latest</strong> first.</p></div>`;
-                return;
-            }
-
-            const headlines = (code: string) => items.filter(i => i.party === code).slice(0, 4).map(i =>
-                `<li><a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a> <span class="text-secondary">— ${escapeHtml(i.source)}</span></li>`).join('');
-
-            const cards = rows.filter(r => r.total).map(r => `
-                <div class="card">
-                    <div class="card__header coalition-detail-card__header"><h3>${escapeHtml(INTEL_PARTIES[r.code] || r.code)}</h3>
-                        <span class="trend-badge trend-badge--${r.net > 5 ? 'rising' : r.net < -5 ? 'declining' : 'stable'}">Net ${r.net > 0 ? '+' : ''}${r.net}</span></div>
-                    <div class="card__body">
-                        <div class="propagation-metric"><span class="propagation-metric__label">Articles (7 days)</span><span class="propagation-metric__value">${r.total}</span></div>
-                        <div class="ai-report-section"><h4>Latest headlines</h4><ul>${headlines(r.code) || '<li>None yet</li>'}</ul></div>
-                    </div>
-                </div>`).join('');
-
-            container.innerHTML = `
-                <div class="view-header">
-                    <div>
-                        <h2>NusaPulse: Party Sentiment Tracker</h2>
-                        <p class="text-secondary">Media sentiment from ${grand} tagged articles over the last ${stats.days} days. This reflects news coverage, not polling.</p>
-                    </div>
-                    <div style="display:flex; gap:0.75rem;">
-                        <button id="refresh-party-tracker-button" class="btn btn--secondary">Refresh</button>
-                        <button id="export-party-tracker-pdf-button" class="btn btn--secondary">Export as PDF</button>
-                    </div>
-                </div>
-                <div class="insights-grid" id="party-tracker-export-content">
-                    <div class="card"><div class="card__header"><h3>Coverage Volume by Party</h3></div><div id="party-volume-chart" class="card__body"></div></div>
-                    <div class="card"><div class="card__header"><h3>Sentiment Mix by Party</h3></div><div id="party-sentiment-comp-chart" class="card__body"></div></div>
-                    <div class="card" style="grid-column: 1 / -1;"><div class="card__header"><h3>Daily Net Sentiment</h3></div><div id="party-daily-chart" class="card__body"></div></div>
-                    <div style="grid-column: 1 / -1;" class="coalition-detail-grid">${cards}</div>
-                </div>`;
-
-            document.getElementById('refresh-party-tracker-button')?.addEventListener('click', renderNusaPulsePartyTrackerView);
-            document.getElementById('export-party-tracker-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
-                'party-tracker-export-content', 'export-party-tracker-pdf-button', 'Party Sentiment Tracker Report'));
-
-            const theme = document.body.classList.contains('dark') ? 'dark' : 'light';
-            const axis = { labels: { style: { colors: 'var(--text-secondary)' } } };
-            const make = (key: string, sel: string, opts: any) => {
-                if (appState.charts[key]) appState.charts[key].destroy();
-                appState.charts[key] = new ApexCharts(document.querySelector(sel), { ...opts, tooltip: { theme }, grid: { borderColor: 'var(--border-color)' } });
-                appState.charts[key].render();
-            };
-            const labels = rows.map(r => r.code);
-            make('partyVolume', '#party-volume-chart', {
-                series: [{ name: 'Articles', data: rows.map(r => r.total) }],
-                chart: { type: 'bar', height: 320, toolbar: { show: false } },
-                plotOptions: { bar: { borderRadius: 4, columnWidth: '50%' } }, dataLabels: { enabled: false },
-                xaxis: { categories: labels, ...axis }, yaxis: axis, colors: ['var(--primary)'],
-            });
-            make('partySentimentComp', '#party-sentiment-comp-chart', {
-                series: [
-                    { name: 'Positive', data: rows.map(r => r.pos) },
-                    { name: 'Neutral', data: rows.map(r => r.neu) },
-                    { name: 'Negative', data: rows.map(r => r.neg) },
-                ],
-                chart: { type: 'bar', height: 320, stacked: true, toolbar: { show: false } },
-                plotOptions: { bar: { columnWidth: '55%' } }, dataLabels: { enabled: false },
-                xaxis: { categories: labels, ...axis }, yaxis: axis, fill: { opacity: 1 },
-                colors: ['var(--success)', 'var(--warning)', 'var(--danger)'],
-                legend: { position: 'top', horizontalAlign: 'right', labels: { colors: 'var(--text-secondary)' } },
-            });
-            const days: string[] = [...new Set<string>((stats.partyDaily as any[]).map(r => r.day))].sort();
-            const net = (code: string, day: string) => {
-                const r = (stats.partyDaily as any[]).filter(x => x.party === code && x.day === day);
-                const t = r.reduce((a, x) => a + x.n, 0);
-                const p = r.filter(x => x.sentiment === 'Positive').reduce((a, x) => a + x.n, 0);
-                const n = r.filter(x => x.sentiment === 'Negative').reduce((a, x) => a + x.n, 0);
-                return t ? Math.round(((p - n) / t) * 100) : null;
-            };
-            make('partyDaily', '#party-daily-chart', {
-                series: rows.filter(r => r.total).map(r => ({ name: r.code, data: days.map(d => net(r.code, d)) })),
-                chart: { type: 'line', height: 320, toolbar: { show: false } },
-                stroke: { curve: 'smooth', width: 3 }, markers: { size: 4 },
-                xaxis: { categories: days, ...axis },
-                yaxis: { min: -100, max: 100, labels: { formatter: (v: number) => `${v}`, style: { colors: 'var(--text-secondary)' } } },
-                legend: { position: 'top', horizontalAlign: 'right', labels: { colors: 'var(--text-secondary)' } },
-            });
-        }
 
 
 
@@ -2273,7 +1861,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const scopeText = (o: any) => [o.party, o.sector, o.audience].filter(Boolean).join(' · ') || 'All coverage';
+            const scopeText = (o: any) => [o.sector, o.audience].filter(Boolean).join(' · ') || 'All coverage';
             const rowsHtml = report.impact.objectives.map((o: any) => `
                 <tr>
                     <td><strong>${escapeHtml(o.name)}</strong><div class="text-secondary">${escapeHtml(scopeText(o))} · last ${o.days} days</div></td>
@@ -2312,7 +1900,6 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="form-group"><label for="obj-comparator">Goal</label><select id="obj-comparator" class="form-select"><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
                                 <div class="form-group"><label for="obj-target">Target</label><input id="obj-target" type="number" class="form-input" value="50" /></div>
                                 <div class="form-group"><label for="obj-days">Window (days)</label><input id="obj-days" type="number" min="1" max="90" class="form-input" value="30" /></div>
-                                <div class="form-group"><label for="obj-party">Party (optional)</label><select id="obj-party" class="form-select">${optionList(Object.keys(INTEL_PARTIES), 'Any')}</select></div>
                                 <div class="form-group"><label for="obj-sector">Sector (optional)</label><select id="obj-sector" class="form-select">${optionList(INTEL_SECTORS, 'Any')}</select></div>
                                 <div class="form-group"><label for="obj-audience">Stakeholder audience (optional)</label><select id="obj-audience" class="form-select">${optionList(INTEL_AUDIENCES, 'Any')}</select></div>
                             </div>
@@ -2367,7 +1954,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const res = await apiFetch('/api/objectives', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ name: v('obj-name'), metric: v('obj-metric'), comparator: v('obj-comparator'), target: v('obj-target'),
-                        days: v('obj-days'), party: v('obj-party'), sector: v('obj-sector'), audience: v('obj-audience') }),
+                        days: v('obj-days'), sector: v('obj-sector'), audience: v('obj-audience') }),
                 });
                 const data = await res.json();
                 if (data.error) { msg.textContent = data.error; return; }
@@ -2419,7 +2006,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <li><strong>Sources:</strong> RSS feeds from Free Malaysia Today, New Straits Times, Malaysiakini and Google News Malaysia (English, Malay, Chinese and Tamil editions), each linked to the original article. Social: public YouTube comments and Reddit posts through their official APIs, when enabled. No author names are stored, and social posts are deleted after 14 days.</li>
                         <li><strong>GNews (optional):</strong> when enabled, Malaysian headlines in English, Chinese and Tamil (the service does not support Malay), delayed by up to 12 hours on its free plan. The free plan is for non-commercial use only.</li>
                         <li><strong>Pulling:</strong> on demand and while the Live Feed is open. There is no always-on collection yet, so gaps are possible.</li>
-                        <li><strong>AI tagging:</strong> a Cloudflare Workers AI model (Llama 3.3 70B) assigns sector, party, sentiment and audience from the headline only, not the full text.</li>
+                        <li><strong>AI tagging:</strong> a Cloudflare Workers AI model (Llama 3.3 70B) assigns sector, sentiment and audience from the headline only, not the full text.</li>
                         <li><strong>De-duplication:</strong> articles are matched by URL; the same story from different outlets counts separately.</li>
                     </ul></div></div></div>
                     <div class="card"><div class="card__header"><h3>Data quality (last 90 days)</h3></div><div class="card__body">
@@ -2462,15 +2049,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const hasPriorDay = !!d.collectingSince && d.collectingSince <= d.generatedAt - 2 * 86400;
             const delta = hasPriorDay && d.articlesPrev24h ? Math.round(((d.articles24h - d.articlesPrev24h) / d.articlesPrev24h) * 100) : null;
 
-            // Party roll-up
-            const partyRows = ['BN', 'PH', 'PN', 'GPS', 'GRS'].map(code => {
-                const rows = d.parties.filter((r: any) => r.party === code);
-                const g = (s: string) => rows.filter((r: any) => r.sentiment === s).reduce((a: number, r: any) => a + r.n, 0);
-                const pos = g('Positive'), neu = g('Neutral'), neg = g('Negative');
-                return { code, pos, neu, neg, total: pos + neu + neg };
-            });
-            const topParty = [...partyRows].sort((a, b) => b.total - a.total)[0];
-
             // Sector roll-up (top 8 by volume)
             const sectorMap: { [k: string]: { pos: number; neu: number; neg: number } } = {};
             d.sectors.forEach((r: any) => {
@@ -2508,7 +2086,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="kpi-grid">
                     ${kpi('Articles · last 24h', String(d.articles24h), delta === null ? 'comparison available after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs previous 24h`)}
                     ${kpi('Net sentiment · 7 days', net === null ? '—' : (net > 0 ? '+' : '') + net, `${tagged} tagged articles`, netTone)}
-                    ${kpi('Most covered party', topParty && topParty.total ? escapeHtml(topParty.code) : '—', topParty && topParty.total ? `${topParty.total} articles` : 'no political coverage yet')}
+                                        ${kpi('Sources · 7 days', String(d.sources.length), 'outlets with coverage')}
                     ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met}/${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'none behind target') : 'set one under Measure')}
                 </div>
 
@@ -2516,7 +2094,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card dash-wide"><div class="card__header"><h3>Coverage &amp; net sentiment by day</h3></div><div class="card__body"><div id="dash-trend-chart"></div></div></div>
                     <div class="card"><div class="card__header"><h3>Sentiment mix</h3></div><div class="card__body"><div id="dash-mix-chart"></div></div></div>
                     <div class="card dash-wide"><div class="card__header"><h3>Sectors · most covered</h3></div><div class="card__body"><div id="dash-sector-chart"></div></div></div>
-                    <div class="card"><div class="card__header"><h3>Party coverage</h3></div><div class="card__body"><div id="dash-party-chart"></div></div></div>
                     <div class="card dash-wide"><div class="card__header"><h3>Latest headlines</h3></div><div class="card__body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
                     <div class="card"><div class="card__header"><h3>Coverage &amp; trust</h3></div><div class="card__body">
                         <ul class="dash-list">
@@ -2581,17 +2158,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     legend: { position: 'top', horizontalAlign: 'right', labels: { colors: 'var(--text-secondary)' } },
                 });
             } else emptyNote('#dash-sector-chart', 'No sector data yet.');
-
-            if (partyRows.some(r => r.total)) {
-                make('dashParty', '#dash-party-chart', {
-                    series: [{ name: 'Positive', data: partyRows.map(r => r.pos) }, { name: 'Neutral', data: partyRows.map(r => r.neu) }, { name: 'Negative', data: partyRows.map(r => r.neg) }],
-                    chart: { type: 'bar', height: 300, stacked: true, toolbar: { show: false } },
-                    plotOptions: { bar: { columnWidth: '55%' } }, dataLabels: { enabled: false },
-                    xaxis: { categories: partyRows.map(r => r.code), ...axisStyle }, yaxis: axisStyle,
-                    colors: ['var(--success)', 'var(--warning)', 'var(--danger)'], fill: { opacity: 1 },
-                    legend: { position: 'top', labels: { colors: 'var(--text-secondary)' } },
-                });
-            } else emptyNote('#dash-party-chart', 'No political coverage tagged yet.');
 
             // Auto-refresh (off by default): if switched on and data is stale, pull once per visit. Otherwise it stays manual.
             document.getElementById('auto-pull-toggle')?.addEventListener('change', (e) => {
@@ -2924,10 +2490,8 @@ document.addEventListener('DOMContentLoaded', () => {
             'clients-view': renderClientsView,
             // --- NEW VIEWS ---
             'veritas-deepfake-view': renderVeritasDeepfakeView,
-            'nexus-stakeholder-view': renderNexusStakeholderView,
             'aegis-scenario-view': renderAegisScenarioView,
             'amplify-campaign-view': renderAmplifyCampaignView,
-            'nusapulse-party-tracker-view': renderNusaPulsePartyTrackerView,
             'measure-objectives-view': renderMeasureObjectivesView,
             'measure-methodology-view': renderMeasureMethodologyView,
         };
@@ -2951,9 +2515,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 if (viewId === 'veritas-propagation-view') {
                     requestAnimationFrame(updatePropagationLines);
-                }
-                if (viewId === 'nexus-stakeholder-view') {
-                    requestAnimationFrame(updateStakeholderLines);
                 }
             }
         }
@@ -3145,19 +2706,6 @@ document.addEventListener('DOMContentLoaded', () => {
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="nusapulse-map-view">Regional Map</a></li>
                                 <li><a class="sub-nav-item" data-view="nusapulse-insights-view">Industry Insights</a></li>
-                                <li><a class="sub-nav-item" data-view="nusapulse-party-tracker-view">Party Sentiment Tracker</a></li>
-                            </ul>
-                        </div>
-                         <div class="nav-pillar">
-                            <div class="nav-item" data-parent="nexus">
-                                <div class="nav-item__content">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>
-                                    <span class="nav-item__text">Nexus</span>
-                                </div>
-                                <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            </div>
-                             <ul class="sub-nav-list">
-                                <li><a class="sub-nav-item" data-view="nexus-stakeholder-view">Stakeholder Mapping</a></li>
                             </ul>
                         </div>
                          <div class="nav-pillar">
@@ -3241,12 +2789,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div id="clients-view" class="view view-hidden"></div>
                          <!-- NEW VIEWS -->
                         <div id="veritas-deepfake-view" class="view view-hidden"></div>
-                        <div id="nexus-stakeholder-view" class="view view-hidden"></div>
                         <div id="aegis-scenario-view" class="view view-hidden"></div>
                         <div id="amplify-campaign-view" class="view view-hidden"></div>
                         <div id="measure-objectives-view" class="view view-hidden"></div>
                         <div id="measure-methodology-view" class="view view-hidden"></div>
-                        <div id="nusapulse-party-tracker-view" class="view view-hidden"></div>
                     </main>
                 </div>
             `;
@@ -3408,7 +2954,6 @@ document.addEventListener('DOMContentLoaded', () => {
             // Global listeners
             window.addEventListener('resize', () => {
                 updatePropagationLines();
-                updateStakeholderLines();
             });
         }
         

@@ -44,12 +44,12 @@ export async function onRequestPost({ env }) {
     // Tag the newest untagged posts.
     const { results: pending } = await env.DB.prepare('SELECT id, text FROM social_posts WHERE classified = 0 ORDER BY published_at DESC LIMIT ?').bind(MAX_CLASSIFY_PER_PULL).all();
     let tagged = 0, aiFailures = 0;
-    const update = env.DB.prepare('UPDATE social_posts SET sector = ?, party = ?, sentiment = ?, audience = ?, classified = 1 WHERE id = ?');
+    const update = env.DB.prepare('UPDATE social_posts SET sector = ?, sentiment = ?, audience = ?, classified = 1 WHERE id = ?');
     for (let i = 0; i < pending.length; i += BATCH) {
         const batch = pending.slice(i, i + BATCH);
         try {
             const tags = await classify(env, batch, 'social media comments and posts');
-            await env.DB.batch(batch.map((it, j) => update.bind(tags[j].sector, tags[j].party, tags[j].sentiment, tags[j].audience, it.id)));
+            await env.DB.batch(batch.map((it, j) => update.bind(tags[j].sector, tags[j].sentiment, tags[j].audience, it.id)));
             tagged += batch.length;
         } catch (e) {
             aiFailures++;

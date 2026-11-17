@@ -7,11 +7,9 @@ export async function onRequestGet({ request, env }) {
     const since = Math.floor(Date.now() / 1000) - days * 86400;
 
     const q = (sql) => env.DB.prepare(sql).bind(since).all().then((r) => r.results);
-    const [byParty, bySector, partyDaily, topSources] = await Promise.all([
-        q(`SELECT party, sentiment, COUNT(*) AS n FROM items WHERE published_at >= ? AND classified = 1 AND party IN ('BN','PH','PN','GPS','GRS') GROUP BY party, sentiment`),
+    const [bySector, topSources] = await Promise.all([
         q(`SELECT sector, sentiment, COUNT(*) AS n FROM items WHERE published_at >= ? AND classified = 1 GROUP BY sector, sentiment`),
-        q(`SELECT date(published_at, 'unixepoch') AS day, party, sentiment, COUNT(*) AS n FROM items WHERE published_at >= ? AND classified = 1 AND party IN ('BN','PH','PN','GPS','GRS') GROUP BY day, party, sentiment ORDER BY day`),
         q(`SELECT source, COUNT(*) AS n FROM items WHERE published_at >= ? GROUP BY source ORDER BY n DESC LIMIT 10`),
     ]);
-    return json({ days, byParty, bySector, partyDaily, topSources }, 200, { 'Cache-Control': 'no-store' });
+    return json({ days, bySector, topSources }, 200, { 'Cache-Control': 'no-store' });
 }

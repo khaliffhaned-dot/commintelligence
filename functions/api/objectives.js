@@ -1,4 +1,4 @@
-import { SECTORS, PARTIES, AUDIENCES, METRICS, json } from '../_lib/intel.js';
+import { SECTORS, AUDIENCES, METRICS, json } from '../_lib/intel.js';
 import { computeObjective } from '../_lib/measure.js';
 
 const MAX_OBJECTIVES = 50;
@@ -11,7 +11,7 @@ export async function onRequestGet({ env, data }) {
     return json({ objectives: withValues }, 200, { 'Cache-Control': 'no-store' });
 }
 
-// POST /api/objectives  { name, metric, comparator, target, party?, sector?, audience?, days }
+// POST /api/objectives  { name, metric, comparator, target, sector?, audience?, days }
 export async function onRequestPost({ request, env, data }) {
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
     let b;
@@ -20,13 +20,12 @@ export async function onRequestPost({ request, env, data }) {
     const name = String(b.name || '').trim().slice(0, 120);
     const target = Number(b.target);
     const days = Math.round(Number(b.days));
-    const party = b.party || null, sector = b.sector || null, audience = b.audience || null;
+    const sector = b.sector || null, audience = b.audience || null;
     if (!name) return json({ error: 'Give the objective a name.' }, 400);
     if (!Object.keys(METRICS).includes(b.metric)) return json({ error: 'Unknown metric.' }, 400);
     if (!['atleast', 'atmost'].includes(b.comparator)) return json({ error: 'Comparator must be atleast or atmost.' }, 400);
     if (!Number.isFinite(target)) return json({ error: 'Target must be a number.' }, 400);
     if (!(days >= 1 && days <= 90)) return json({ error: 'Window must be 1-90 days.' }, 400);
-    if (party && !PARTIES.includes(party)) return json({ error: 'Unknown party.' }, 400);
     if (sector && !SECTORS.includes(sector)) return json({ error: 'Unknown sector.' }, 400);
     if (audience && !AUDIENCES.includes(audience)) return json({ error: 'Unknown audience.' }, 400);
 
@@ -35,8 +34,8 @@ export async function onRequestPost({ request, env, data }) {
 
     const id = crypto.randomUUID();
     await env.DB.prepare(
-        'INSERT INTO objectives (id, org_id, name, metric, comparator, target, party, sector, audience, days, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-    ).bind(id, data.auth.org.id, name, b.metric, b.comparator, target, party, sector, audience, days, Math.floor(Date.now() / 1000)).run();
+        'INSERT INTO objectives (id, org_id, name, metric, comparator, target, sector, audience, days, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+    ).bind(id, data.auth.org.id, name, b.metric, b.comparator, target, sector, audience, days, Math.floor(Date.now() / 1000)).run();
     return json({ ok: true, id });
 }
 
@@ -45,6 +44,8 @@ export async function onRequestDelete({ request, env, data }) {
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
     const id = new URL(request.url).searchParams.get('id');
     if (!id) return json({ error: 'Missing id.' }, 400);
-    await env.DB.prepare('DELETE FROM objectives WHERE id = ? AND org_id = ?').bind(id, data.auth.org.id).run();
+    const res = await env.DB.prepare('DELETE FROM objectives WHERE id = ? AND org_id = ?').bind(id, data.auth.org.id).run();
+    // Same answer whether the id never existed or belongs to another organisation, so ids cannot be probed across tenants.
+    if (!res.meta || !res.meta.changes) return json({ error: 'Not found.' }, 404);
     return json({ ok: true });
 }

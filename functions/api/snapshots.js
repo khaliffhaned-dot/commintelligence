@@ -1,6 +1,9 @@
 import { json } from '../_lib/intel.js';
 import { onRequestGet as buildReport } from './report.js';
 import { track } from '../_lib/metrics.js';
+import { allowAttempt } from '../_lib/auth.js';
+
+const SNAPSHOTS_PER_ORG_PER_DAY = 24; // stops one tenant filling R2 or burning report queries
 
 // Barcelona Principle 7 (transparency): keep a dated, tamper-evident record of each report in R2, per organisation.
 //   POST /api/snapshots            -> saves today's measurement report (built on the server, not supplied by the browser)
@@ -11,6 +14,9 @@ export async function onRequestPost(ctx) {
     const { env, data } = ctx;
     if (!env.REPORTS) return json({ error: 'Report storage is not enabled.' }, 500);
     const orgId = data.auth.org.id;
+    if (!(await allowAttempt(env, `snapshot:${orgId}`, SNAPSHOTS_PER_ORG_PER_DAY, 86400))) {
+        return json({ error: `Snapshot limit reached (${SNAPSHOTS_PER_ORG_PER_DAY} per day). Try again tomorrow.` }, 429);
+    }
 
     const res = await buildReport({ request: new Request('https://internal/api/report?days=30'), env, data });
     const report = await res.json();
