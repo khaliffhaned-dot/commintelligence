@@ -86,16 +86,19 @@ export async function onRequestPost({ request, env, data }) {
 
     track(env, 'ai_request', [isVision ? 'vision' : 'text'], [grounding.length, prompt.length], orgId);
     try {
+        const done = (result) => {
+            track(env, 'ai_done', [isVision ? 'vision' : 'text'], [Date.now() - t0], orgId);
+            return json({ result, grounded: grounding.length });
+        };
         let raw = await callModel();
-        if (raw && typeof raw === 'object') track(env, 'ai_done', [isVision ? 'vision' : 'text'], [Date.now() - t0], orgId);
-        return json({ result: raw, grounded: grounding.length });
+        if (raw && typeof raw === 'object') return done(raw);
         try {
-            return json({ result: extractJson(raw), grounded: grounding.length });
+            return done(extractJson(raw));
         } catch {
             // One automatic retry with a firmer instruction before giving up.
             raw = await callModel('\n\nYour previous reply was not valid JSON. Reply again with ONLY the JSON object.');
-            if (raw && typeof raw === 'object') return json({ result: raw, grounded: grounding.length });
-            return json({ result: extractJson(raw), grounded: grounding.length });
+            if (raw && typeof raw === 'object') return done(raw);
+            return done(extractJson(raw));
         }
     } catch (e) {
         console.error('Workers AI error', e && e.message);

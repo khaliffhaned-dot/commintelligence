@@ -18,8 +18,8 @@ async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> 
 const aiNotice: { handler: ((grounded: number) => void) | null } = { handler: null };
 
 /**
- * Calls the Cloudflare Pages Function at /api/ai, which holds HUNYUAN_API_KEY
- * server-side, forwards the request to Hunyuan and returns the parsed JSON object.
+ * Calls the Cloudflare Pages Function at /api/ai, which runs Cloudflare Workers AI
+ * server-side, forwards the request to the model and returns the parsed JSON object.
  */
 async function generateJson(prompt: string, imageParts?: { mimeType: string, data: string }[]): Promise<any> {
     let response: Response;
@@ -46,7 +46,18 @@ async function generateJson(prompt: string, imageParts?: { mimeType: string, dat
         throw new Error(body.error);
     }
     aiNotice.handler?.(typeof body.grounded === 'number' ? body.grounded : 0);
-    return body.result;
+    return escapeAiStrings(body.result);
+}
+
+/**
+ * Model output is untrusted (prompts are grounded in scraped headlines and user-pasted text), and the modules
+ * interpolate it into innerHTML templates. HTML-escape every string once here so no module can inject markup.
+ */
+function escapeAiStrings(v: any): any {
+    if (typeof v === 'string') return v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+    if (Array.isArray(v)) return v.map(escapeAiStrings);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, escapeAiStrings(x)]));
+    return v;
 }
 
 declare var L: any;
