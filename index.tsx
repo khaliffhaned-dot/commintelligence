@@ -1847,6 +1847,167 @@ document.addEventListener('DOMContentLoaded', () => {
             load();
         }
 
+        // --- OUTREACH: media list and pitch tracker (per organisation), linked to stored coverage ---
+        const fmtDay = (unix: number | null) => unix ? new Date(unix * 1000).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+        const dayInput = (unix: number | null) => unix ? new Date(unix * 1000).toISOString().slice(0, 10) : '';
+        const PITCH_TONE: { [k: string]: string } = { Drafted: 'stable', Sent: 'stable', Replied: 'rising', Covered: 'rising', Declined: 'declining' };
+
+        async function renderOutreachContactsView() {
+            const container = document.getElementById('outreach-contacts-view');
+            if (!container) return;
+            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading media list…</p></div>`;
+            let contacts: any[];
+            try {
+                const res = await apiFetch('/api/contacts');
+                const body = await res.json();
+                if (body.error) throw new Error(body.error);
+                contacts = body.contacts;
+            } catch (e: any) {
+                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the media list: ${escapeHtml(e.message)}</p></div>`;
+                return;
+            }
+            const rows = contacts.map((c: any) => `
+                <tr>
+                    <td><strong>${escapeHtml(c.name)}</strong><div class="text-secondary">${escapeHtml(c.outlet || '')}</div></td>
+                    <td>${escapeHtml(c.beat || '—')}</td>
+                    <td>${c.email ? `<a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>` : '—'}</td>
+                    <td>${c.pitches} <span class="text-secondary">(${c.covered} covered)</span></td>
+                    <td><button class="btn btn--secondary" data-delete-contact="${escapeHtml(c.id)}">Delete</button></td>
+                </tr>`).join('') || `<tr><td colspan="5" class="text-secondary">No contacts yet. Add the journalists and editors you work with.</td></tr>`;
+            container.innerHTML = `
+                <div class="view-header"><div>
+                    <h2>Outreach: Media List</h2>
+                    <p class="text-secondary">Your organisation's private list of journalists and editors. Only your team can see it. Keep to business details and delete anyone who asks to be removed.</p>
+                </div></div>
+                <div class="card" style="margin-bottom:1.5rem;">
+                    <div class="card__header"><h3>Add a contact</h3></div>
+                    <div class="card__body">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0.75rem;">
+                            <div class="form-group"><label for="ct-name">Name</label><input id="ct-name" class="form-input" maxlength="120" /></div>
+                            <div class="form-group"><label for="ct-outlet">Outlet</label><input id="ct-outlet" class="form-input" maxlength="120" placeholder="e.g. The Edge" /></div>
+                            <div class="form-group"><label for="ct-beat">Beat</label><input id="ct-beat" class="form-input" maxlength="120" placeholder="e.g. Banking &amp; Finance" /></div>
+                            <div class="form-group"><label for="ct-email">Email (optional)</label><input id="ct-email" type="email" class="form-input" maxlength="254" /></div>
+                        </div>
+                        <div class="form-group"><label for="ct-notes">Notes (optional)</label><input id="ct-notes" class="form-input" maxlength="1000" placeholder="Preferred format, best time to call" /></div>
+                        <button id="ct-add" class="btn btn--primary">Add contact</button> <span id="ct-msg" class="error-message" role="alert"></span>
+                    </div>
+                </div>
+                <div class="card"><div class="card__header"><h3>Contacts (${contacts.length})</h3></div>
+                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Contact</th><th>Beat</th><th>Email</th><th>Pitches</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+                </div>`;
+            document.getElementById('ct-add')?.addEventListener('click', async () => {
+                const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+                const res = await apiFetch('/api/contacts', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: v('ct-name'), outlet: v('ct-outlet'), beat: v('ct-beat'), email: v('ct-email'), notes: v('ct-notes') }) });
+                const body = await res.json();
+                if (body.error) { document.getElementById('ct-msg')!.textContent = body.error; return; }
+                renderOutreachContactsView();
+            });
+            container.querySelectorAll('[data-delete-contact]').forEach(btn => btn.addEventListener('click', () => {
+                showConfirmationModal('Delete this contact? Their pitches stay in the tracker without a contact.', async () => {
+                    await apiFetch(`/api/contacts?id=${encodeURIComponent((btn as HTMLElement).dataset.deleteContact || '')}`, { method: 'DELETE' });
+                    renderOutreachContactsView();
+                });
+            }));
+        }
+
+        async function renderOutreachPitchesView() {
+            const container = document.getElementById('outreach-pitches-view');
+            if (!container) return;
+            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading pitches…</p></div>`;
+            let body: any, contacts: any[];
+            try {
+                const [pr, cr] = await Promise.all([apiFetch('/api/pitches'), apiFetch('/api/contacts')]);
+                body = await pr.json();
+                if (body.error) throw new Error(body.error);
+                contacts = (await cr.json()).contacts || [];
+            } catch (e: any) {
+                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load pitches: ${escapeHtml(e.message)}</p></div>`;
+                return;
+            }
+            const s = body.summary, now = Date.now() / 1000;
+            const kpi = (label: string, value: string, sub: string) => `<div class="card kpi"><div class="kpi__label">${label}</div><div class="kpi__value">${value}</div><div class="kpi__sub">${sub}</div></div>`;
+            const pct = (v: number | null) => v === null ? '—' : `${v}%`;
+            const statusOptions = (cur: string) => body.statuses.filter((x: string) => x !== 'Covered' || cur === 'Covered')
+                .map((x: string) => `<option value="${x}" ${x === cur ? 'selected' : ''}>${x}</option>`).join('');
+            const rows = body.pitches.map((p: any) => {
+                const due = p.status === 'Sent' && p.followupAt && p.followupAt <= now;
+                const coverage = p.coverageUrl
+                    ? `<a href="${escapeHtml(p.coverageUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.coverageTitle || 'View article')}</a>
+                       <div class="text-secondary">${escapeHtml([p.coverageSource, p.coverageSentiment].filter(Boolean).join(' · ') || 'Not in the collected feed')}</div>`
+                    : `<input class="form-input" data-cov-input="${escapeHtml(p.id)}" placeholder="Paste article link" aria-label="Published article link" />
+                       <button class="btn btn--secondary" data-cov-save="${escapeHtml(p.id)}">Link</button>`;
+                return `<tr>
+                    <td><strong>${escapeHtml(p.subject)}</strong><div class="text-secondary">${escapeHtml([p.campaign, p.contactName ? `${p.contactName}${p.contactOutlet ? ' · ' + p.contactOutlet : ''}` : 'No contact'].filter(Boolean).join(' · '))}</div></td>
+                    <td><select class="form-select" data-status="${escapeHtml(p.id)}" aria-label="Status">${statusOptions(p.status)}</select>
+                        <span class="trend-badge trend-badge--${PITCH_TONE[p.status] || 'stable'}">${escapeHtml(p.status)}</span></td>
+                    <td><input type="date" class="form-input" data-followup="${escapeHtml(p.id)}" value="${dayInput(p.followupAt)}" aria-label="Follow-up date" />${due ? '<div class="error-message">Follow-up due</div>' : ''}</td>
+                    <td>${coverage}</td>
+                    <td><button class="btn btn--secondary" data-delete-pitch="${escapeHtml(p.id)}">Delete</button></td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="5" class="text-secondary">No pitches yet. Log one above, then link the article when it is published.</td></tr>`;
+
+            container.innerHTML = `
+                <div class="view-header"><div>
+                    <h2>Outreach: Pitch Tracker</h2>
+                    <p class="text-secondary">Log each pitch, follow up on time, and link the published article. Linked articles that were collected in the feed show their source and sentiment, and the figures feed the Measure report.</p>
+                </div></div>
+                <div class="kpi-grid">
+                    ${kpi('Pitches sent', String(s.sent), `${s.byStatus.Drafted} still in draft`)}
+                    ${kpi('Reply rate', pct(s.replyRate), 'replied or covered')}
+                    ${kpi('Coverage rate', pct(s.coverageRate), `${s.byStatus.Covered} pitches led to coverage`)}
+                    ${kpi('Follow-ups due', String(s.followupsDue), s.followupsDue ? 'sent pitches past their follow-up date' : 'nothing overdue')}
+                </div>
+                <div class="card" style="margin:1.5rem 0;">
+                    <div class="card__header"><h3>Log a pitch</h3></div>
+                    <div class="card__body">
+                        <div class="form-group"><label for="pt-subject">Subject</label><input id="pt-subject" class="form-input" maxlength="200" placeholder="e.g. Exclusive: new SME financing report" /></div>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0.75rem;">
+                            <div class="form-group"><label for="pt-contact">Contact</label><select id="pt-contact" class="form-select"><option value="">None</option>${contacts.map((c: any) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${c.outlet ? ' · ' + escapeHtml(c.outlet) : ''}</option>`).join('')}</select></div>
+                            <div class="form-group"><label for="pt-campaign">Campaign (optional)</label><input id="pt-campaign" class="form-input" maxlength="120" /></div>
+                            <div class="form-group"><label for="pt-status">Status</label><select id="pt-status" class="form-select">${['Drafted', 'Sent', 'Replied', 'Declined'].map(x => `<option>${x}</option>`).join('')}</select></div>
+                            <div class="form-group"><label for="pt-followup">Follow up on</label><input id="pt-followup" type="date" class="form-input" /></div>
+                        </div>
+                        <button id="pt-add" class="btn btn--primary">Add pitch</button> <span id="pt-msg" class="error-message" role="alert"></span>
+                    </div>
+                </div>
+                <div class="card"><div class="card__header"><h3>Pitches (${body.pitches.length})</h3></div>
+                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Pitch</th><th>Status</th><th>Follow-up</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+                </div>`;
+
+            const patch = async (id: string, payload: any) => {
+                const res = await apiFetch(`/api/pitches?id=${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const out = await res.json();
+                if (out.error) { showToast(out.error, 'error'); return false; }
+                return true;
+            };
+            document.getElementById('pt-add')?.addEventListener('click', async () => {
+                const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+                const res = await apiFetch('/api/pitches', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ subject: v('pt-subject'), contactId: v('pt-contact'), campaign: v('pt-campaign'), status: v('pt-status'), followupDate: v('pt-followup') }) });
+                const out = await res.json();
+                if (out.error) { document.getElementById('pt-msg')!.textContent = out.error; return; }
+                renderOutreachPitchesView();
+            });
+            container.querySelectorAll<HTMLSelectElement>('[data-status]').forEach(el => el.addEventListener('change', async () => {
+                if (await patch(el.dataset.status!, { status: el.value })) renderOutreachPitchesView();
+            }));
+            container.querySelectorAll<HTMLInputElement>('[data-followup]').forEach(el => el.addEventListener('change', async () => {
+                if (await patch(el.dataset.followup!, { followupDate: el.value })) renderOutreachPitchesView();
+            }));
+            container.querySelectorAll('[data-cov-save]').forEach(btn => btn.addEventListener('click', async () => {
+                const id = (btn as HTMLElement).dataset.covSave!;
+                const input = container.querySelector<HTMLInputElement>(`[data-cov-input="${id}"]`);
+                if (input && await patch(id, { coverageUrl: input.value })) renderOutreachPitchesView();
+            }));
+            container.querySelectorAll('[data-delete-pitch]').forEach(btn => btn.addEventListener('click', () => {
+                showConfirmationModal('Delete this pitch?', async () => {
+                    await apiFetch(`/api/pitches?id=${encodeURIComponent((btn as HTMLElement).dataset.deletePitch || '')}`, { method: 'DELETE' });
+                    renderOutreachPitchesView();
+                });
+            }));
+        }
+
         async function renderMeasureObjectivesView() {
             const container = document.getElementById('measure-objectives-view');
             if (!container) return;
@@ -1894,7 +2055,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card" style="margin-bottom:1.5rem;">
                         <div class="card__header"><h3>1 · Set a measurable objective</h3></div>
                         <div class="card__body">
-                            <div class="form-group"><label for="obj-name">Objective name</label><input id="obj-name" class="form-input" maxlength="120" placeholder="e.g. Keep PH net sentiment above 0 among investors" /></div>
+                            <div class="form-group"><label for="obj-name">Objective name</label><input id="obj-name" class="form-input" maxlength="120" placeholder="e.g. Keep net sentiment above 0 among investors" /></div>
                             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:0.75rem;">
                                 <div class="form-group"><label for="obj-metric">Metric</label><select id="obj-metric" class="form-select">${Object.keys(MEASURE_METRICS).map(k => `<option value="${k}">${MEASURE_METRICS[k]}</option>`).join('')}</select></div>
                                 <div class="form-group"><label for="obj-comparator">Goal</label><select id="obj-comparator" class="form-select"><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
@@ -2492,6 +2653,8 @@ document.addEventListener('DOMContentLoaded', () => {
             'veritas-deepfake-view': renderVeritasDeepfakeView,
             'aegis-scenario-view': renderAegisScenarioView,
             'amplify-campaign-view': renderAmplifyCampaignView,
+            'outreach-contacts-view': renderOutreachContactsView,
+            'outreach-pitches-view': renderOutreachPitchesView,
             'measure-objectives-view': renderMeasureObjectivesView,
             'measure-methodology-view': renderMeasureMethodologyView,
         };
@@ -2747,6 +2910,19 @@ document.addEventListener('DOMContentLoaded', () => {
                             </ul>
                         </div>
                         <div class="nav-pillar">
+                            <div class="nav-item" data-parent="outreach">
+                                <div class="nav-item__content">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                                    <span class="nav-item__text">Outreach</span>
+                                </div>
+                                <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                            </div>
+                            <ul class="sub-nav-list">
+                                <li><a class="sub-nav-item" data-view="outreach-pitches-view">Pitch Tracker</a></li>
+                                <li><a class="sub-nav-item" data-view="outreach-contacts-view">Media List</a></li>
+                            </ul>
+                        </div>
+                        <div class="nav-pillar">
                             <div class="nav-item" data-parent="measure">
                                 <div class="nav-item__content">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>
@@ -2791,6 +2967,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div id="veritas-deepfake-view" class="view view-hidden"></div>
                         <div id="aegis-scenario-view" class="view view-hidden"></div>
                         <div id="amplify-campaign-view" class="view view-hidden"></div>
+                        <div id="outreach-contacts-view" class="view view-hidden"></div>
+                        <div id="outreach-pitches-view" class="view view-hidden"></div>
                         <div id="measure-objectives-view" class="view view-hidden"></div>
                         <div id="measure-methodology-view" class="view view-hidden"></div>
                     </main>

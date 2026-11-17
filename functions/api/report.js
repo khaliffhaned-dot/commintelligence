@@ -1,5 +1,6 @@
 import { AUDIENCES, json } from '../_lib/intel.js';
 import { computeObjective } from '../_lib/measure.js';
+import { outreachSummary } from './pitches.js';
 
 // GET /api/report?days=30
 // Barcelona Principle 6: report outputs, outcomes and impact. No advertising value equivalents (AVEs) anywhere.
@@ -32,8 +33,12 @@ export async function onRequestGet({ request, env, data }) {
         return { audience: a, articles: n, netSentiment: n ? Math.round(((pos - neg) / n) * 100) : null };
     }).filter((r) => r.articles);
 
+    // Outputs of the team's own outreach, in the same window: pitches sent and the coverage they earned (Barcelona Principle 6).
+    const outreach = await outreachSummary(env.DB, data.auth.org.id, since);
+
     return json({
         days,
+        outreach,
         outputs: { articles: totals[0].articles, sources: totals[0].sources, bySource: bySource.slice(0, 8), channels },
         outcomes: {
             sentimentMix: mix,
