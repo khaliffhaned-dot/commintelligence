@@ -1553,36 +1553,39 @@ document.addEventListener('DOMContentLoaded', () => {
             button.disabled = true;
             button.innerHTML = '<div class="spinner"></div> Checking...';
             if (exportBtn) exportBtn.style.display = 'none';
-            resultsContainer.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Checking the image with the detector and reading its metadata…</p></div>`;
+            resultsContainer.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Reviewing the image and reading its metadata…</p></div>`;
 
             try {
                 const fd = new FormData();
-                fd.append('file', file);
+                fd.append('file', file); // original: its metadata is read as-is
+                try {
+                    // A smaller copy for the vision model, which is slow and size-limited on full photos.
+                    const prepared = await prepareImage(file);
+                    fd.append('review', await (await fetch(prepared.url)).blob(), 'review.jpg');
+                } catch { /* the check still runs on metadata alone */ }
                 const res = await apiFetch('/api/detect', { method: 'POST', body: fd });
                 const r = await res.json();
                 if (r.error) throw new Error(r.error);
 
                 const VERDICTS: { [k: string]: { tone: string; title: string; text: string } } = {
-                    likely_ai: { tone: 'high-risk', title: 'Strong signs of AI generation or manipulation', text: 'The detector scored this image high. Verify the source before relying on it.' },
+                    likely_ai: { tone: 'high-risk', title: 'The AI review sees strong signs of AI generation or manipulation', text: 'Verify the source before relying on this image.' },
                     declared_ai: { tone: 'high-risk', title: 'The file says AI was involved', text: 'Metadata in the file declares generative AI involvement.' },
-                    inconclusive: { tone: 'neutral', title: 'Inconclusive', text: 'Some signals are present but not strong enough to call. Check the source.' },
-                    no_strong_signals: { tone: 'safe', title: 'No strong AI signals found', text: 'This is not proof the image is authentic.' },
-                    not_checked: { tone: 'neutral', title: r.configured ? 'The detector could not check this image' : 'Detector not connected', text: r.configured ? '' : 'Only the file\'s metadata was read. Add the SIGHTENGINE_API_USER and SIGHTENGINE_API_SECRET secrets to the Cloudflare Pages project to turn on the detector.' },
+                    inconclusive: { tone: 'neutral', title: 'Inconclusive', text: 'Some signs are present but not strong enough to call. Check the source.' },
+                    no_strong_signals: { tone: 'neutral', title: 'The AI review found no visible signs', text: 'This is an opinion, not proof the image is authentic. Modern AI images often look real.' },
+                    not_checked: { tone: 'neutral', title: 'The image could not be reviewed', text: r.reviewError || '' },
                 };
                 const v = VERDICTS[r.verdict] || VERDICTS.not_checked;
-                const pct = (x: number | null) => x === null || x === undefined ? null : Math.round(x * 100);
-                const meter = (label: string, value: number | null, note: string) => {
-                    const p = pct(value);
-                    const color = p === null ? 'var(--border-color)' : p >= 80 ? 'var(--danger)' : p >= 30 ? 'var(--warning)' : 'var(--success)';
-                    return `<div style="margin-bottom:1rem;">
-                        <div class="propagation-metric"><span class="propagation-metric__label">${label}</span><span class="propagation-metric__value">${p === null ? 'not checked' : p + '%'}</span></div>
-                        <div style="height:8px; border-radius:4px; background:var(--border-color); overflow:hidden;" role="img" aria-label="${label}: ${p === null ? 'not checked' : p + ' percent'}"><div style="height:100%; width:${p ?? 0}%; background:${color};"></div></div>
-                        <small class="text-secondary">${note}</small></div>`;
-                };
-                const p = r.provenance || {};
+                const ai = r.review?.aiLikelihood;
+                const p = ai === null || ai === undefined ? null : Math.round(ai * 100);
+                const barColor = p === null ? 'var(--border-color)' : p >= 80 ? 'var(--danger)' : p >= 30 ? 'var(--warning)' : 'var(--info)';
+                const meter = `<div style="margin-bottom:1rem;">
+                        <div class="propagation-metric"><span class="propagation-metric__label">AI-generated likelihood (AI review)</span><span class="propagation-metric__value">${p === null ? 'not available' : p + '%'}</span></div>
+                        <div style="height:8px; border-radius:4px; background:var(--border-color); overflow:hidden;" role="img" aria-label="AI-generated likelihood: ${p === null ? 'not available' : p + ' percent'}"><div style="height:100%; width:${p ?? 0}%; background:${barColor};"></div></div>
+                        <small class="text-secondary">An opinion from a general-purpose AI model, not a measurement.</small></div>`;
+                const pv = r.provenance || {};
                 const signal = (label: string, found: boolean | string | null, note: string) =>
                     `<li><strong>${label}:</strong> ${found ? 'found' : 'not found'}${typeof found === 'string' && found ? ' (' + escapeHtml(found) + ')' : ''}<div class="text-secondary">${note}</div></li>`;
-                const generators = (r.scores?.topGenerators || []).map((g: any) => `<li>${escapeHtml(g.name)} <span class="text-secondary">${Math.round(g.score * 100)}%</span></li>`).join('');
+                const indicators = (r.review?.indicators || []).map((s: string) => `<li>${escapeHtml(s)}</li>`).join('');
 
                 resultsContainer.innerHTML = `
                     <div class="card">
@@ -1592,25 +1595,26 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="compliance-card__header"><span class="compliance-card__title">${escapeHtml(v.title)}</span></div>
                                 ${v.text ? `<p>${escapeHtml(v.text)}</p>` : ''}
                             </div>
-                            ${r.detectorError ? `<p class="error-message" role="alert">${escapeHtml(r.detectorError)}</p>` : ''}
+                            <p class="text-secondary" role="note"><strong>How much to trust this:</strong> the visual review is done by a general AI model, not a forensic detector, and it has judged AI-generated images to be real. Use it as a prompt to check the source, not as a verdict.</p>
+                            ${r.reviewError && r.verdict !== 'not_checked' ? `<p class="error-message" role="alert">${escapeHtml(r.reviewError)}</p>` : ''}
                         </div>
                     </div>
                     <div class="card">
-                        <div class="card__header"><h4>Detector scores</h4></div>
+                        <div class="card__header"><h4>AI visual review</h4></div>
                         <div class="card__body">
-                            ${meter('AI-generated likelihood', r.scores?.aiGenerated ?? null, 'How likely the whole image was produced by a generative model.')}
-                            ${meter('Face deepfake likelihood', r.scores?.deepfake ?? null, 'How likely a face in the image was swapped or synthesised. Shown only when the detector plan includes it.')}
-                            ${generators ? `<h5 class="text-secondary" style="margin-bottom:0.5rem;">Closest generators</h5><ul class="dash-list">${generators}</ul>` : ''}
+                            ${meter}
+                            ${indicators ? `<h5 class="text-secondary" style="margin-bottom:0.5rem;">Signs the model pointed to</h5><ul class="dash-list">${indicators}</ul>` : ''}
+                            ${r.review?.reasoning ? `<p>${escapeHtml(r.review.reasoning)}</p>` : ''}
                         </div>
                     </div>
                     <div class="card">
                         <div class="card__header"><h4>File provenance</h4></div>
                         <div class="card__body">
                             <ul class="dash-list">
-                                ${signal('Content Credentials (C2PA)', p.c2pa, 'A provenance record some cameras and AI tools embed. Found here means present, not verified. Its absence proves nothing, since it is easily stripped.')}
-                                ${signal('AI-generated marker', p.aiDeclared, 'An IPTC "algorithmic media" tag that declares generative AI.')}
-                                ${signal('Generator named in metadata', p.generator || false, 'A known image generator written into the file.')}
-                                ${signal('Camera metadata (EXIF)', p.camera || p.exif, 'Real photos usually carry it. Social platforms and screenshots strip it, so its absence means little.')}
+                                ${signal('Content Credentials (C2PA)', pv.c2pa, 'A provenance record some cameras and AI tools embed. Found here means present, not verified. Its absence proves nothing, since it is easily stripped.')}
+                                ${signal('AI-generated marker', pv.aiDeclared, 'An IPTC "algorithmic media" tag that declares generative AI.')}
+                                ${signal('Generator named in metadata', pv.generator || false, 'A known image generator written into the file.')}
+                                ${signal('Camera metadata (EXIF)', pv.camera || pv.exif, 'Real photos usually carry it. Social platforms and screenshots strip it, so its absence means little.')}
                             </ul>
                         </div>
                     </div>

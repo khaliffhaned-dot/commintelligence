@@ -1,19 +1,22 @@
-// Image authenticity checks. Two independent kinds of evidence, never merged into a false certainty:
-//   1. a dedicated detector service (Sightengine) that scores how likely an image is AI-generated or a face deepfake;
+// Image authenticity checks. Two kinds of evidence, never merged into a false certainty:
+//   1. an AI visual review by the Workers AI vision model (Llama). It reads what the picture looks like. It is NOT a forensic
+//      detector and has rated AI-generated images as authentic, so it is shown as an opinion and never as proof;
 //   2. provenance metadata found in the file itself (C2PA Content Credentials, EXIF, IPTC "AI generated" markers).
 // Neither proves an image is authentic. A clean result only means "no strong signals found".
+import { runAI } from './airun.js';
+import { extractJson } from './intel.js';
 
-export const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // under Sightengine's 12 MB image limit
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+export const MAX_REVIEW_BYTES = 3 * 1024 * 1024; // the downscaled copy sent to the vision model
 export const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
-
-export const detectorConfigured = (env) => !!(env.SIGHTENGINE_API_USER && env.SIGHTENGINE_API_SECRET);
+const VISION_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
 
 /** Scores -> a cautious verdict. Thresholds are deliberately conservative about claiming "no signals". */
-export function verdictFor({ ai, deepfake }, provenance) {
+export function verdictFor({ ai }, provenance) {
     if (provenance && provenance.aiDeclared) return 'declared_ai';
-    if (ai === null && deepfake === null) return 'not_checked';
-    if ((ai !== null && ai >= 0.8) || (deepfake !== null && deepfake >= 0.5)) return 'likely_ai';
-    if ((ai !== null && ai >= 0.3) || (deepfake !== null && deepfake >= 0.25)) return 'inconclusive';
+    if (ai === null || ai === undefined) return 'not_checked';
+    if (ai >= 0.8) return 'likely_ai';
+    if (ai >= 0.3) return 'inconclusive';
     return 'no_strong_signals';
 }
 
@@ -31,52 +34,25 @@ export function sniffProvenance(bytes) {
     return { c2pa, aiDeclared, exif, camera, generator };
 }
 
-/**
- * Calls Sightengine. Requests both models; if the plan does not include deepfake detection, retries with the AI-generated
- * model alone so the check still returns something useful.
- */
-export async function runDetector(env, blob, filename) {
-    const call = async (models) => {
-        const form = new FormData();
-        form.append('media', blob, filename || 'image');
-        form.append('models', models);
-        form.append('api_user', env.SIGHTENGINE_API_USER);
-        form.append('api_secret', env.SIGHTENGINE_API_SECRET);
-        const res = await fetch('https://api.sightengine.com/1.0/check.json', { method: 'POST', body: form });
-        let body = null;
-        try { body = await res.json(); } catch { /* handled below */ }
-        return { res, body };
-    };
+const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-    let { res, body } = await call('genai,deepfake');
-    let models = ['genai', 'deepfake'];
-    if (body && body.status === 'failure' && body.error && (body.error.type === 'plan_error' || body.error.code === 50)) {
-        ({ res, body } = await call('genai'));
-        models = ['genai'];
-    }
-    if (!body || body.status !== 'success') {
-        const e = new Error(describeError(body, res && res.status));
-        e.code = body && body.error ? body.error.code : null;
-        e.type = body && body.error ? body.error.type : 'upstream_error';
-        throw e;
-    }
-    const t = body.type || {};
-    const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : null);
-    const generators = t.ai_generators && typeof t.ai_generators === 'object'
-        ? Object.entries(t.ai_generators).filter(([, v]) => typeof v === 'number').sort((a, b) => b[1] - a[1]).slice(0, 3)
-            .map(([name, score]) => ({ name, score: Math.round(score * 1000) / 1000 }))
-        : [];
-    return { provider: 'sightengine', models, ai: num(t.ai_generated), deepfake: num(t.deepfake), generators };
-}
-
-/** A short message for the screen. Never includes credentials. */
-function describeError(body, status) {
-    const err = body && body.error;
-    if (!err) return `The detection service returned an unexpected response (HTTP ${status || '?'}).`;
-    switch (err.type) {
-        case 'credentials_error': return 'The detection service rejected the API credentials. Check the SIGHTENGINE_API_USER and SIGHTENGINE_API_SECRET secrets.';
-        case 'usage_limit': return 'The detection service usage limit has been reached. Try again later or upgrade the plan.';
-        case 'media_error': return `The detection service could not read this image (${String(err.message || 'unsupported file').slice(0, 100)}).`;
-        default: return `The detection service reported an error (${String(err.type || 'unknown')}).`;
-    }
+/** Asks the vision model for a cautious visual review. Returns { ai: 0..1, indicators: string[], reasoning: string }. */
+export async function runVisualReview(env, base64, mimeType) {
+    const mime = /^image\/(png|jpe?g|webp|gif)$/i.test(String(mimeType)) ? mimeType : 'image/jpeg';
+    const prompt = `Review this image for visible signs that it was AI-generated or manipulated: unnatural skin or hair, distorted hands or text, inconsistent lighting or shadows, warped backgrounds, repeated patterns, over-smooth textures.
+Be honest about uncertainty: you cannot see file data and modern generators are very realistic, so use 50 when you cannot tell.
+Return a single valid JSON object with:
+1. "aiLikelihood": integer 0 to 100 (how likely the image is AI-generated or manipulated; 50 = cannot tell).
+2. "indicators": array of up to 5 short strings, each a specific visible sign you noticed (empty array if none).
+3. "reasoning": one short paragraph.`;
+    const messages = [
+        { role: 'system', content: 'You are a careful image reviewer. Reply with a single valid JSON object only: no markdown, no commentary.' },
+        { role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: `data:${mime};base64,${base64}` } }] },
+    ];
+    let raw = await runAI(env, env.AI_VISION_MODEL || VISION_MODEL, { messages, max_tokens: 700 });
+    const parsed = raw && typeof raw === 'object' ? raw : extractJson(String(raw || ''));
+    const score = Number(parsed.aiLikelihood ?? parsed.ai_likelihood ?? parsed.score);
+    if (!Number.isFinite(score)) throw new Error('The AI review did not return a score.');
+    const indicators = (Array.isArray(parsed.indicators) ? parsed.indicators : []).map((s) => clip(s, 160)).filter(Boolean).slice(0, 5);
+    return { ai: Math.min(1, Math.max(0, score / 100)), indicators, reasoning: clip(parsed.reasoning, 600) };
 }

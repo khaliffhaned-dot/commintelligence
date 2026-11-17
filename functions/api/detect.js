@@ -1,15 +1,16 @@
 import { json } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { track } from '../_lib/metrics.js';
-import { ALLOWED_TYPES, MAX_IMAGE_BYTES, detectorConfigured, runDetector, sniffProvenance, verdictFor } from '../_lib/detector.js';
+import { ALLOWED_TYPES, MAX_IMAGE_BYTES, MAX_REVIEW_BYTES, runVisualReview, sniffProvenance, verdictFor } from '../_lib/detector.js';
 
 const PER_ORG_PER_HOUR = 30;
-const PER_ORG_PER_DAY = 150; // keeps one organisation from using up the shared detector allowance
+const PER_ORG_PER_DAY = 150; // protects the shared AI allowance
 
-const LIMITATIONS = 'No detector is perfectly accurate. New image generators, heavy compression and edits can fool it in both directions, and a clean result is not proof an image is authentic. Treat this as one input to your own judgement.';
+const LIMITATIONS = 'The AI visual review is a general-purpose model giving an opinion from how the picture looks. It cannot see the traces forensic detectors use, new image generators and edits can fool it in both directions, and it has rated AI-generated images as authentic. A clean result is not proof an image is real. Verify the source before relying on it.';
 
-// POST /api/detect   multipart/form-data with a `file` field (the ORIGINAL file: re-encoding destroys the traces detectors read)
-// GET  /api/detect   -> this organisation's recent checks
+// POST /api/detect   multipart/form-data:
+//   file    the ORIGINAL upload; read for provenance metadata (C2PA, IPTC, EXIF), never re-encoded
+//   review  optional downscaled JPEG copy that is sent to the vision model
 export async function onRequestPost({ request, env, data }) {
     const orgId = data.auth.org.id;
     let form;
@@ -19,47 +20,36 @@ export async function onRequestPost({ request, env, data }) {
     if (!ALLOWED_TYPES.includes(file.type)) return json({ error: 'Unsupported file type. Use JPEG, PNG, WebP, GIF or AVIF.' }, 415);
     if (file.size > MAX_IMAGE_BYTES) return json({ error: `That image is too large (limit ${MAX_IMAGE_BYTES / 1048576} MB).` }, 413);
     if (file.size < 1) return json({ error: 'That file is empty.' }, 400);
+    const review = form.get('review');
+    if (review && typeof review !== 'string' && review.size > MAX_REVIEW_BYTES) return json({ error: 'The review copy of the image is too large.' }, 413);
 
     if (!(await allowAttempt(env, `detect-h:${orgId}`, PER_ORG_PER_HOUR, 3600)) || !(await allowAttempt(env, `detect-d:${orgId}`, PER_ORG_PER_DAY, 86400))) {
         return json({ error: 'Check limit reached for your organisation. Try again later.' }, 429);
     }
 
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const provenance = sniffProvenance(bytes);
-    const configured = detectorConfigured(env);
+    const provenance = sniffProvenance(new Uint8Array(await file.arrayBuffer()));
 
-    let result = { provider: null, models: [], ai: null, deepfake: null, generators: [] };
-    let detectorError = null;
-    if (configured) {
-        try { result = await runDetector(env, new Blob([bytes], { type: file.type }), 'upload'); }
-        catch (e) { detectorError = e.message; console.error('detector failed', e.type, e.code); }
+    let result = { ai: null, indicators: [], reasoning: '' };
+    let reviewError = null;
+    if (!env.AI) reviewError = 'Workers AI is not bound, so only the file metadata was checked.';
+    else if (!review || typeof review === 'string') reviewError = 'No review copy of the image was provided, so only the file metadata was checked.';
+    else {
+        try {
+            const bytes = new Uint8Array(await review.arrayBuffer());
+            let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+            result = await runVisualReview(env, btoa(bin), review.type);
+        } catch (e) {
+            console.error('visual review failed', e && e.message);
+            reviewError = 'The AI visual review could not be completed. The file metadata was still checked.';
+        }
     }
 
-    const verdict = verdictFor({ ai: result.ai, deepfake: result.deepfake }, provenance);
-    const id = crypto.randomUUID();
-    const now = Math.floor(Date.now() / 1000);
-    await env.DB.prepare(
-        'INSERT INTO detections (id, org_id, user_id, provider, file_sha256, file_bytes, ai_score, deepfake_score, verdict, c2pa, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-    ).bind(id, orgId, data.auth.user.id, result.provider, await hashBytes(bytes),
-        bytes.length, result.ai, result.deepfake, verdict, provenance.c2pa ? 1 : 0, now).run();
-    track(env, 'image_check', [verdict, configured ? 'detector' : 'metadata_only'], [bytes.length], orgId);
+    const verdict = verdictFor({ ai: result.ai }, provenance);
+    track(env, 'image_check', [verdict], [file.size], orgId);
 
     return json({
-        id, configured, detectorError, verdict, limitations: LIMITATIONS,
-        scores: { aiGenerated: result.ai, deepfake: result.deepfake, models: result.models, topGenerators: result.generators },
+        verdict, reviewError, limitations: LIMITATIONS,
+        review: { aiLikelihood: result.ai, indicators: result.indicators, reasoning: result.reasoning },
         provenance,
     }, 200, { 'Cache-Control': 'no-store' });
-}
-
-export async function onRequestGet({ env, data }) {
-    const { results } = await env.DB.prepare(
-        'SELECT id, provider, file_bytes AS fileBytes, ai_score AS aiScore, deepfake_score AS deepfakeScore, verdict, c2pa, created_at AS createdAt FROM detections WHERE org_id = ? ORDER BY created_at DESC LIMIT 20',
-    ).bind(data.auth.org.id).all();
-    return json({ checks: results, configured: detectorConfigured(env) }, 200, { 'Cache-Control': 'no-store' });
-}
-
-/** SHA-256 of the raw bytes as hex (the shared sha256 helper hashes text, not bytes). */
-async function hashBytes(bytes) {
-    const buf = await crypto.subtle.digest('SHA-256', bytes);
-    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
