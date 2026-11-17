@@ -1,6 +1,7 @@
 // Scheduled collection for the app. A Cron Trigger starts a Workflow run; the Workflow asks the app to pull and tag coverage,
 // retrying with back-off, and keeps going until the tagging backlog is cleared. The app does the actual work (see rounds.js).
-import { WorkflowEntrypoint, NonRetryableError } from 'cloudflare:workers';
+import { WorkflowEntrypoint } from 'cloudflare:workers';
+import { NonRetryableError } from 'cloudflare:workflows';
 import { runPullRounds } from './rounds.js';
 
 export class NewsWorkflow extends WorkflowEntrypoint {
