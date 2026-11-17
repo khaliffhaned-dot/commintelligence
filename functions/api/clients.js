@@ -1,5 +1,6 @@
 import { json } from '../_lib/intel.js';
 import { requireOwner } from '../_lib/roles.js';
+import { auditAs } from '../_lib/audit.js';
 import { normalizeWatchlist, parseStored } from '../_lib/watchlist.js';
 import { normalizeWebsite } from '../_lib/site.js';
 
@@ -142,8 +143,10 @@ export async function onRequestDelete({ request, env, data }) {
     const id = new URL(request.url).searchParams.get('id');
     if (!id) return json({ error: 'Missing id.' }, 400);
     const orgId = data.auth.org.id;
+    const gone = await env.DB.prepare('SELECT name FROM clients WHERE id = ? AND org_id = ?').bind(id, orgId).first();
     const res = await env.DB.prepare('DELETE FROM clients WHERE id = ? AND org_id = ?').bind(id, orgId).run();
     if (!res.meta || !res.meta.changes) return json({ error: 'Not found.' }, 404);
+    await auditAs(env, data, request, 'client.delete', gone && gone.name);
     // Its objectives and indicators (with their values) go with it; pitches stay, just no longer tied to a client.
     await env.DB.batch([
         env.DB.prepare('DELETE FROM indicator_values WHERE org_id = ? AND indicator_id IN (SELECT id FROM indicators WHERE org_id = ? AND client_id = ?)').bind(orgId, orgId, id),

@@ -2304,6 +2304,79 @@ document.addEventListener('DOMContentLoaded', () => {
         // --- TEAM: members, invitations and one-time reset links (owners manage; members can see who is on the team) ---
         let teamLinkBox: { title: string; note: string; link: string } | null = null; // a one-time link shown to the owner after it is created
 
+        const fmtWhen = (ts: number) => new Date(ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const AUDIT_LABELS: { [k: string]: string } = {
+            'login.success': 'Signed in', 'login.failed': 'Failed sign-in attempt', 'account.created': 'Account created', 'password.reset': 'Password reset',
+            'session.revoked': 'Signed out', 'team.invite': 'Invited', 'team.invite_cancelled': 'Cancelled an invitation', 'team.joined': 'Joined the team',
+            'team.remove': 'Removed from the team', 'team.reset_link': 'Created a password reset link for', 'client.delete': 'Deleted client',
+            'contacts.import': 'Imported contacts', 'history.load': 'Loaded history for', 'news.pull': 'Pulled the latest news', 'admin.login': 'Admin sign-in',
+        };
+
+        /** Your own signed-in devices, with sign-out. */
+        async function renderSessionsCard(el: HTMLElement) {
+            el.innerHTML = `<div class="card"><div class="card__header"><h3>Your devices</h3></div><div class="card__body"><div class="spinner"></div></div></div>`;
+            let list: any[];
+            try {
+                const out = await readApiJson(await apiFetch('/api/sessions'));
+                if (out.error) throw new Error(out.error);
+                list = out.sessions;
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card__body"><p class="error-message">Could not load your devices: ${escapeHtml(e.message)}</p></div></div>`; return; }
+            const rows = list.map((s: any) => `<tr>
+                <td><strong>${escapeHtml(s.device)}</strong>${s.current ? ' <span class="trend-badge trend-badge--rising">This device</span>' : ''}</td>
+                <td class="text-secondary">${escapeHtml(s.ip || '—')}</td>
+                <td>${fmtWhen(s.lastUsedAt)}</td>
+                <td class="text-secondary">${fmtWhen(s.createdAt)}</td>
+                <td><button class="btn btn--secondary" data-end-session="${escapeHtml(s.id)}" data-current="${s.current ? '1' : ''}">Sign out</button></td></tr>`).join('');
+            el.innerHTML = `<div class="card"><div class="card__header"><h3>Your devices (${list.length})</h3></div>
+                <div class="card__body" style="overflow-x:auto;">
+                    <p class="text-secondary">Everywhere you are signed in. If you do not recognise one, sign it out and change your password. Sessions end after 30 days without use, and always after 90 days.</p>
+                    <table class="measure-table"><thead><tr><th>Device</th><th>Network</th><th>Last active</th><th>Signed in</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+                    ${list.length > 1 ? '<button id="end-other-sessions" class="btn btn--secondary" style="margin-top:0.75rem;">Sign out all other devices</button>' : ''}
+                </div></div>`;
+            el.querySelectorAll<HTMLElement>('[data-end-session]').forEach(btn => btn.addEventListener('click', async () => {
+                const res = await readApiJson(await apiFetch(`/api/sessions?id=${encodeURIComponent(btn.dataset.endSession || '')}`, { method: 'DELETE' }));
+                if (res.error) { showToast(res.error, 'error'); return; }
+                if (btn.dataset.current) { window.location.reload(); return; }
+                showToast('Signed out.');
+                renderSessionsCard(el);
+            }));
+            document.getElementById('end-other-sessions')?.addEventListener('click', async () => {
+                const res = await readApiJson(await apiFetch('/api/sessions?others=1', { method: 'DELETE' }));
+                if (res.error) { showToast(res.error, 'error'); return; }
+                showToast(`Signed out ${res.ended} other device${res.ended === 1 ? '' : 's'}.`);
+                renderSessionsCard(el);
+            });
+        }
+
+        /** Owners only: the organisation's recent security-relevant actions. */
+        async function renderAuditCard(el: HTMLElement) {
+            el.innerHTML = `<div class="card"><div class="card__header"><h3>Activity log</h3></div><div class="card__body"><div class="spinner"></div></div></div>`;
+            const entries: any[] = [];
+            let hasMore = false;
+            const load = async (before?: number) => {
+                const out = await readApiJson(await apiFetch('/api/audit' + (before ? `?before=${before}` : '')));
+                if (out.error) throw new Error(out.error);
+                entries.push(...out.entries); hasMore = out.hasMore;
+            };
+            const draw = () => {
+                const rows = entries.map((e: any) => `<tr>
+                    <td class="text-secondary" style="white-space:nowrap;">${fmtWhen(e.createdAt)}</td>
+                    <td>${escapeHtml(e.actor || '—')}</td>
+                    <td>${escapeHtml(AUDIT_LABELS[e.action] || e.action)}${e.target ? ' <strong>' + escapeHtml(e.target) + '</strong>' : ''}${e.detail ? '<div class="text-secondary">' + escapeHtml(e.detail) + '</div>' : ''}</td>
+                    <td class="text-secondary">${escapeHtml(e.ip || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">Nothing recorded yet.</td></tr>';
+                el.innerHTML = `<div class="card"><div class="card__header"><h3>Activity log</h3></div>
+                    <div class="card__body" style="overflow-x:auto;">
+                        <p class="text-secondary">Who signed in, who was invited or removed, and other sensitive actions in your organisation. Kept for 13 months. Network addresses are partly hidden.</p>
+                        <table class="measure-table"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Network</th></tr></thead><tbody>${rows}</tbody></table>
+                        ${hasMore ? '<button id="audit-more" class="btn btn--secondary" style="margin-top:0.75rem;">Show older</button>' : ''}
+                    </div></div>`;
+                document.getElementById('audit-more')?.addEventListener('click', async () => {
+                    try { await load(entries[entries.length - 1].createdAt); draw(); } catch (e: any) { showToast(e.message, 'error'); }
+                });
+            };
+            try { await load(); draw(); } catch (e: any) { el.innerHTML = `<div class="card"><div class="card__body"><p class="error-message">Could not load the activity log: ${escapeHtml(e.message)}</p></div></div>`; }
+        }
+
         async function renderTeamView() {
             const container = document.getElementById('team-members-view');
             if (!container) return;
@@ -2361,8 +2434,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Members (${body.members.length})</h3></div>
                     <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
                 ${owner ? `<div class="card"><div class="card__header"><h3>Pending invitations (${body.invites.length})</h3></div>
-                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}`;
+                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
+                <div id="team-sessions" style="margin-top:1.5rem;"></div>
+                ${owner ? '<div id="team-audit" style="margin-top:1.5rem;"></div>' : ''}`;
             teamLinkBox = null;
+            renderSessionsCard(container.querySelector('#team-sessions') as HTMLElement);
+            if (owner) renderAuditCard(container.querySelector('#team-audit') as HTMLElement);
 
             document.getElementById('team-link-copy')?.addEventListener('click', async () => {
                 const input = document.getElementById('team-link-input') as HTMLInputElement;
@@ -2487,7 +2564,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${form}
                 ${cov && r.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body">
                     <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load up to three years of Malaysian news coverage for ${escapeHtml(client.name)} from the GDELT public archive. It takes about five minutes, can be stopped and resumed, and keeps only headlines that name the client.</p>
-                    <button id="cc-load-history" class="btn btn--primary" type="button">Load 3-year history</button>
+                    ${authState.role === 'owner' ? '<button id="cc-load-history" class="btn btn--primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">Ask an organisation owner to load the history.</p>'}
                     <div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
                 </div></div>` : ''}
                 ${cov ? `
@@ -2805,7 +2882,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 ${report.scope.type === 'client' && report.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body">
                     <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load up to three years of Malaysian news coverage for ${escapeHtml(report.scope.name)} from the GDELT public archive (about five minutes, can be stopped and resumed). Only headlines that name the client are kept.</p>
-                    <button id="measure-load-history" class="btn btn--primary" type="button">Load 3-year history</button>
+                    ${authState.role === 'owner' ? '<button id="measure-load-history" class="btn btn--primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">Ask an organisation owner to load the history.</p>'}
                     <div id="measure-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
                 </div></div>` : ''}
                 <div id="measure-export-content">
@@ -3415,15 +3492,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="card" style="margin-bottom:1rem;"><div class="card__body">
                     <p><strong>Load the 3-year history.</strong> The live feeds only reach back a few weeks, so older coverage comes from the GDELT public news archive (Malaysian outlets only). It takes about five minutes (the archive is slow), you can keep using the app, and you can stop and resume. Only headlines that name ${escapeHtml(client.name)} are kept.</p>
                     <p class="text-secondary">Dates are when the archive first saw each article. The archive reads article text but we keep headlines, so a story that names the brand only in its body is not listed. This is not a full background check.</p>
-                    <button id="rep-load-history" class="btn btn--primary">Load 3-year history</button>
-                    <button id="rep-cancel-history" class="btn btn--secondary" hidden>Stop</button>
+                    ${authState.role === 'owner' ? '<button id="rep-load-history" class="btn btn--primary">Load 3-year history</button>' : '<p class="text-secondary">Ask an organisation owner to load the history.</p>'}
+                    ${authState.role === 'owner' ? '<button id="rep-cancel-history" class="btn btn--secondary" hidden>Stop</button>' : ''}
                     <div id="rep-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
                 </div></div>
                 <div id="rep-results">${loadingHtml('Loading coverage…')}</div>`;
             const out = container.querySelector('#rep-results') as HTMLElement;
             const progress = container.querySelector('#rep-progress') as HTMLElement;
-            const loadBtn = container.querySelector('#rep-load-history') as HTMLButtonElement;
-            const stopBtn = container.querySelector('#rep-cancel-history') as HTMLButtonElement;
+            const loadBtn = container.querySelector('#rep-load-history') as HTMLButtonElement | null; // absent for members
+            const stopBtn = container.querySelector('#rep-cancel-history') as HTMLButtonElement | null;
 
             const load = async () => {
                 try {
@@ -3431,7 +3508,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (d.error) throw new Error(d.error);
                     if (d.watchlist === null) {
                         out.innerHTML = `<div class="empty-state"><p>Set up ${escapeHtml(client.name)}'s brand names first so the monitor knows what to look for.</p><button id="rep-open-clients" class="btn btn--primary">Open Clients</button></div>`;
-                        loadBtn.disabled = true;
+                        if (loadBtn) loadBtn.disabled = true;
                         document.getElementById('rep-open-clients')?.addEventListener('click', () => switchView('clients-view'));
                         return;
                     }
@@ -3439,10 +3516,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 } catch (e: any) { out.innerHTML = errorHtml('Could not load coverage: ' + e.message); }
             };
 
-            loadBtn.addEventListener('click', async () => {
+            loadBtn?.addEventListener('click', async () => {
                 if (repBackfillRunning) return;
                 repBackfillRunning = true; repBackfillCancel = false;
-                loadBtn.disabled = true; stopBtn.hidden = false;
+                if (loadBtn) loadBtn.disabled = true; if (stopBtn) stopBtn.hidden = false;
                 const say = (msg: string, pct?: number) => {
                     const el = document.getElementById('rep-progress');
                     if (el) el.innerHTML = `<div>${escapeHtml(msg)}</div>${pct !== undefined ? `<progress max="100" value="${Math.round(pct)}" style="width:100%;" aria-label="History progress"></progress>` : ''}`;
@@ -3461,7 +3538,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const s = document.getElementById('rep-cancel-history') as HTMLButtonElement | null; if (s) s.hidden = true;
                 }
             });
-            stopBtn.addEventListener('click', () => { repBackfillCancel = true; });
+            stopBtn?.addEventListener('click', () => { repBackfillCancel = true; });
             await load();
         }
 

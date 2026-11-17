@@ -1,5 +1,6 @@
 import { json, validEmailOrEmpty } from '../_lib/outreach.js';
 import { allowAttempt } from '../_lib/auth.js';
+import { auditAs } from '../_lib/audit.js';
 import { MAX_CSV_CHARS, parseCsv, rowsToContacts } from '../_lib/csv.js';
 
 const MAX_CONTACTS = 1000; // per organisation
@@ -25,7 +26,7 @@ export async function onRequestGet({ env, data }) {
 }
 
 /** CSV import: reads the file, decides row by row what would be added or skipped (and why), and writes only when not a dry run. */
-async function importCsv({ env, data, b }) {
+async function importCsv({ request, env, data, b }) {
     const orgId = data.auth.org.id;
     if (typeof b.csv !== 'string') return json({ error: 'Send the CSV text in "csv".' }, 400);
     if (b.csv.length > MAX_CSV_CHARS) return json({ error: 'That file is too large (limit about 500 KB).' }, 413);
@@ -61,13 +62,14 @@ async function importCsv({ env, data, b }) {
     for (let i = 0; i < toAdd.length; i += 50) {
         await env.DB.batch(toAdd.slice(i, i + 50).map((c) => stmt.bind(crypto.randomUUID(), orgId, c.name, c.outlet || null, c.email || null, c.beat || null, c.notes || null, now)));
     }
+    await auditAs(env, data, request, 'contacts.import', 'media list', `${toAdd.length} contacts added`);
     return json({ ok: true, dryRun: false, added: toAdd.length, ...summary, rows: undefined });
 }
 
 export async function onRequestPost({ request, env, data }) {
     let b;
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
-    if (b.csv !== undefined) return importCsv({ env, data, b });
+    if (b.csv !== undefined) return importCsv({ request, env, data, b });
 
     const { name, outlet, email, beat, notes } = fields(b);
     if (!name) return json({ error: 'Enter the contact\'s name.' }, 400);

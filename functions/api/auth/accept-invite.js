@@ -1,3 +1,4 @@
+import { audit } from '../../_lib/audit.js';
 import { allowAttempt, clientIp, createSession, hashPassword, passwordProblem, sessionCookie, SESSION_DAYS, json } from '../../_lib/auth.js';
 import { sha256 } from '../../_lib/intel.js';
 
@@ -42,16 +43,17 @@ export async function onRequestPost({ request, env }) {
 
     const now = Math.floor(Date.now() / 1000);
     const userId = crypto.randomUUID();
-    const { hash, salt } = await hashPassword(b.password);
+    const { hash, salt, version } = await hashPassword(b.password, null, env);
     // The invite link was sent to this address, so opening it counts as confirming the email.
     const claimed = await env.DB.prepare('UPDATE invites SET accepted_at = ? WHERE id = ? AND accepted_at IS NULL AND revoked_at IS NULL').bind(now, invite.id).run();
     if (!claimed.meta || claimed.meta.changes !== 1) return json({ error: 'This invitation is invalid, expired or already used.' }, 404);
     await env.DB.batch([
-        env.DB.prepare('INSERT INTO users (id, email, name, password_hash, salt, created_at, email_verified_at) VALUES (?,?,?,?,?,?,?)').bind(userId, invite.email, name, hash, salt, now, now),
+        env.DB.prepare('INSERT INTO users (id, email, name, password_hash, salt, created_at, email_verified_at, hash_version) VALUES (?,?,?,?,?,?,?,?)').bind(userId, invite.email, name, hash, salt, now, now, version),
         env.DB.prepare('INSERT INTO memberships (user_id, org_id, role) VALUES (?,?,?)').bind(userId, invite.orgId, invite.role),
     ]);
 
-    const token = await createSession(env, userId, invite.orgId);
+    const token = await createSession(env, userId, invite.orgId, request);
+    await audit(env, { orgId: invite.orgId, userId, actor: invite.email, action: 'team.joined', detail: 'role: ' + invite.role, request });
     return json({ ok: true, user: { email: invite.email, name }, org: { id: invite.orgId, name: invite.orgName }, role: invite.role }, 200,
         { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400) });
 }

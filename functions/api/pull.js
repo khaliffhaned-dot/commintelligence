@@ -4,12 +4,13 @@ import { embedPending } from '../_lib/semantic.js';
 import { track } from '../_lib/metrics.js';
 import { gnewsConfigured, fetchGNews } from '../_lib/gnews.js';
 import { requireOwner } from '../_lib/roles.js';
+import { auditAs } from '../_lib/audit.js';
 
 const COOLDOWN_SECONDS = 60;      // protects the AI/news quota from button-mashing
 const MAX_CLASSIFY_PER_PULL = 72; // 6 AI calls per pull; backlog is worked off over successive pulls
 const BATCH = 12;
 const GNEWS_COOLDOWN_SECONDS = 5400; // 90 minutes: keeps the free plan (100 requests/day) safe
-export async function onRequestPost({ env, data }) {
+export async function onRequestPost({ request, env, data }) {
     // The collected news is shared by every organisation and uses shared AI and news quotas, so only an owner (or the
     // scheduled job) may trigger a pull. Authorisation comes before configuration checks.
     if (!(data && data.cron)) {
@@ -97,6 +98,7 @@ export async function onRequestPost({ env, data }) {
     let embedded = 0, embedError = null;
     try { embedded = await embedPending(env); } catch (e) { embedError = String((e && e.message) || e).slice(0, 120); console.error('embedding failed', embedError); }
     track(env, 'pull', [], [fresh.length, tagged, embedded, failed.length, aiFailures], data && data.auth ? data.auth.org.id : 'system');
+    if (data && data.auth) await auditAs(env, data, request, 'news.pull', null, `${fresh.length} new articles`);
 
     return json({
         ok: true,

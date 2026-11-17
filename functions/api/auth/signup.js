@@ -1,3 +1,4 @@
+import { audit } from '../../_lib/audit.js';
 import { hashPassword, createSession, sessionCookie, SESSION_DAYS, allowAttempt, clientIp, validEmail, pruneExpired, json } from '../../_lib/auth.js';
 import { createToken } from '../../_lib/tokens.js';
 import { appOrigin, emailConfigured, linkEmail, sendEmail } from '../../_lib/email.js';
@@ -28,12 +29,12 @@ export async function onRequestPost({ request, env }) {
 
     const now = Math.floor(Date.now() / 1000);
     const userId = crypto.randomUUID(), orgId = crypto.randomUUID();
-    const { hash, salt } = await hashPassword(password);
+    const { hash, salt, version } = await hashPassword(password, null, env);
     // With email set up, the address must be confirmed before cost-bearing features work. Without it there is no way to
     // confirm, so the account starts verified rather than being locked out.
     const mustVerify = emailConfigured(env);
     await env.DB.batch([
-        env.DB.prepare('INSERT INTO users (id, email, name, password_hash, salt, created_at, email_verified_at) VALUES (?,?,?,?,?,?,?)').bind(userId, email, name, hash, salt, now, mustVerify ? null : now),
+        env.DB.prepare('INSERT INTO users (id, email, name, password_hash, salt, created_at, email_verified_at, hash_version) VALUES (?,?,?,?,?,?,?,?)').bind(userId, email, name, hash, salt, now, mustVerify ? null : now, version),
         env.DB.prepare('INSERT INTO orgs (id, name, created_at) VALUES (?,?,?)').bind(orgId, orgName, now),
         env.DB.prepare("INSERT INTO memberships (user_id, org_id, role) VALUES (?,?,'owner')").bind(userId, orgId),
     ]);
@@ -48,7 +49,8 @@ export async function onRequestPost({ request, env }) {
         await sendEmail(env, { to: email, subject: 'Confirm your PRVAIL email address', text, html });
     }
 
-    const token = await createSession(env, userId, orgId);
+    const token = await createSession(env, userId, orgId, request);
+    await audit(env, { orgId, userId, actor: email, action: 'account.created', request });
     await pruneExpired(env);
     return json({ ok: true, user: { email, name, emailVerified: !mustVerify }, org: { id: orgId, name: orgName }, role: 'owner' }, 200,
         { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400) });

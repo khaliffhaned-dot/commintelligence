@@ -1,5 +1,7 @@
 import { json, sha256 } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
+import { requireOwner } from '../_lib/roles.js';
+import { auditAs } from '../_lib/audit.js';
 import { classify } from '../_lib/classify.js';
 import { containsAny } from '../_lib/sqltext.js';
 import { compile, parseStored } from '../_lib/watchlist.js';
@@ -30,7 +32,7 @@ const untaggedFor = (watchlist) => {
 };
 
 // GET  /api/backfill?clientId=...   -> the plan (one window per quarter for three years) and which windows are done
-// POST /api/backfill { clientId, action: 'fetch', window: n }  -> fetches one window from the history source and stores matching headlines
+// POST /api/backfill { clientId, action: 'fetch', window: n }  (owner only) -> fetches one window from the history source and stores matching headlines
 // POST /api/backfill { clientId, action: 'tag' }               -> tags a few of this client's untagged headlines with AI
 export async function onRequestGet({ request, env, data }) {
     const { error, client, watchlist } = await loadClient(env, data.auth.org.id, new URL(request.url).searchParams.get('clientId'));
@@ -43,6 +45,9 @@ export async function onRequestGet({ request, env, data }) {
 }
 
 export async function onRequestPost({ request, env, data }) {
+    // Shared resources are spent here (the AI quota, the history source's rate limit, the shared news table), so, like /api/pull, only an owner may run it.
+    const denied = requireOwner(data);
+    if (denied) return denied;
     let b;
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
     const orgId = data.auth.org.id;
@@ -99,5 +104,6 @@ export async function onRequestPost({ request, env, data }) {
     const st = await loadState(env.DB, client.id);
     st.windows[w.index] = { at: now, found: got.rawCount, matched: keep.length, added, capped: got.capped };
     await saveState(env.DB, client.id, st);
+    await auditAs(env, data, request, 'history.load', client.name, `${w.label}: ${added} added`);
     return json({ ok: true, window: w.index, label: w.label, found: got.rawCount, matched: keep.length, added, capped: got.capped });
 }

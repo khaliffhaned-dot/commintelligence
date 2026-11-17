@@ -1,4 +1,4 @@
-import { getAuth, json } from '../_lib/auth.js';
+import { getAuth, json, sessionCookie } from '../_lib/auth.js';
 import { cronAuthorized } from '../_lib/cron.js';
 import { emailConfigured } from '../_lib/email.js';
 
@@ -33,5 +33,12 @@ export async function onRequest(context) {
     if (emailConfigured(env) && !auth.user.emailVerified && VERIFIED_ONLY.some((p) => path === p || path.startsWith(p + '/'))) {
         return json({ error: 'Confirm your email address first. Check your inbox for the link.', code: 'email_unverified' }, 403);
     }
-    return next();
+    const res = await next();
+    // The session slid forward: refresh the cookie's lifetime too, so staying active keeps you signed in (up to the absolute limit).
+    if (auth.session && auth.session.renewCookieSeconds) {
+        const out = new Response(res.body, res);
+        out.headers.append('Set-Cookie', sessionCookie(auth._token, auth.session.renewCookieSeconds));
+        return out;
+    }
+    return res;
 }

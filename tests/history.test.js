@@ -237,3 +237,22 @@ test('measure: reports and objectives can span three years', async () => {
     const made = (o.objectives || o).find((x) => x.days === 1095);
     assert.deepEqual([made.value, made.status], [1, 'Met'], 'the objective is measured over its full window');
 });
+
+test('backfill: only an organisation owner can run it (it spends shared quotas); members can still read the plan and the timeline', async () => {
+    const env = makeEnv({ ai: { run: async () => ({ response: '{"results":[]}' }) } });
+    const owner = await signUp(env, { orgName: 'Agency A' });
+    const clientId = await setup(env, owner.cookie);
+    const { tokenFromLink } = await import('./helpers.js');
+    const inv = await api(env, 'team', 'POST', { cookie: owner.cookie, body: { email: 'mia@example.com', role: 'member' } });
+    const accepted = await api(env, 'auth/accept-invite', 'POST', { body: { token: tokenFromLink(inv.body.link, 'invite'), name: 'Mia', password: 'member-password-1' } });
+    const member = accepted.cookie;
+
+    for (const body of [{ clientId, action: 'fetch', window: 0 }, { clientId, action: 'tag' }]) {
+        const r = await api(env, 'backfill', 'POST', { cookie: member, body });
+        assert.equal(r.status, 403, JSON.stringify(body));
+    }
+    assert.equal(env.sql.prepare("SELECT COUNT(*) n FROM meta WHERE key = 'last_gdelt'").get().n, 0, 'a refused member request spends nothing');
+    assert.equal((await api(env, 'backfill', 'GET', { cookie: member, qs: '?clientId=' + clientId })).status, 200, 'reading the plan is fine');
+    assert.equal((await api(env, 'reputation', 'GET', { cookie: member, qs: '?clientId=' + clientId })).status, 200, 'so is the timeline');
+    assert.equal((await api(env, 'backfill', 'POST', { cookie: owner.cookie, body: { clientId, action: 'tag' } })).status, 200, 'the owner can run it');
+});

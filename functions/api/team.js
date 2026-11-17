@@ -4,6 +4,7 @@ import { newToken } from '../_lib/auth.js';
 import { sha256 } from '../_lib/intel.js';
 import { appOrigin, emailConfigured, linkEmail, sendEmail } from '../_lib/email.js';
 import { requireOwner } from '../_lib/roles.js';
+import { auditAs } from '../_lib/audit.js';
 import { MAX_MEMBERS } from './auth/accept-invite.js';
 
 const INVITE_DAYS = 7;
@@ -45,6 +46,7 @@ export async function onRequestPost({ request, env, data }) {
         if (!member) return json({ error: 'Not found.' }, 404);
         if (member.id === data.auth.user.id) return json({ error: 'Change your own password from the sign-in screen with "Forgot password".' }, 400);
         const token = await createToken(env, member.id, 'reset');
+        await auditAs(env, data, request, 'team.reset_link', member.email);
         return json({ ok: true, link: `${appOrigin(request)}/?reset=${encodeURIComponent(token)}`, expiresInMinutes: 60 });
     }
 
@@ -69,6 +71,7 @@ export async function onRequestPost({ request, env, data }) {
     await env.DB.prepare('INSERT INTO invites (id, org_id, email, role, token_hash, invited_by, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?)')
         .bind(id, orgId, email, role, await sha256(raw), data.auth.user.id, now, now + INVITE_DAYS * 86400).run();
     const link = `${appOrigin(request)}/?invite=${encodeURIComponent(raw)}`;
+    await auditAs(env, data, request, 'team.invite', email, `role: ${role}`);
 
     const { text, html } = linkEmail({
         heading: `Join ${data.auth.org.name} on PRVAIL`,
@@ -90,11 +93,12 @@ export async function onRequestDelete({ request, env, data }) {
     if (inviteId) {
         const res = await env.DB.prepare('UPDATE invites SET revoked_at = ? WHERE id = ? AND org_id = ? AND accepted_at IS NULL AND revoked_at IS NULL').bind(Math.floor(Date.now() / 1000), inviteId, orgId).run();
         if (!res.meta || !res.meta.changes) return json({ error: 'Not found.' }, 404);
+        await auditAs(env, data, request, 'team.invite_cancelled', null);
         return json({ ok: true });
     }
     if (!userId) return json({ error: 'Missing userId or inviteId.' }, 400);
 
-    const target = await env.DB.prepare('SELECT role FROM memberships WHERE org_id = ? AND user_id = ?').bind(orgId, userId).first();
+    const target = await env.DB.prepare('SELECT m.role, u.email FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.org_id = ? AND m.user_id = ?').bind(orgId, userId).first();
     if (!target) return json({ error: 'Not found.' }, 404);
     if (target.role === 'owner') {
         const owners = await env.DB.prepare("SELECT COUNT(*) AS n FROM memberships WHERE org_id = ? AND role = 'owner'").bind(orgId).first();
@@ -102,5 +106,6 @@ export async function onRequestDelete({ request, env, data }) {
     }
     await env.DB.prepare('DELETE FROM memberships WHERE org_id = ? AND user_id = ?').bind(orgId, userId).run();
     await endUserSessions(env, userId, orgId);
+    await auditAs(env, data, request, 'team.remove', target.email, `role: ${target.role}`);
     return json({ ok: true });
 }
