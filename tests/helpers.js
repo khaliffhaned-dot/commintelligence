@@ -12,11 +12,17 @@ export function makeDb() {
     const sql = new DatabaseSync(':memory:');
     const dir = path.join(root, 'migrations');
     for (const f of fs.readdirSync(dir).sort()) sql.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
+    // Limits that Cloudflare D1 enforces and plain SQLite does not. Without them tests pass on queries that fail in production
+    // (a client with a 50-character name broke Client Coverage that way).
+    const limits = (q, args) => {
+        if (args.length > 100) throw new Error(`D1_ERROR: too many SQL variables (${args.length}, the limit is 100)`);
+        if (/\b(LIKE|GLOB)\b/i.test(q) && args.some((a) => typeof a === 'string' && Buffer.byteLength(a) > 50)) throw new Error('D1_ERROR: LIKE or GLOB pattern too complex: SQLITE_ERROR');
+    };
     const stmt = (q, args = []) => ({
         bind: (...a) => stmt(q, a),
-        first: async () => sql.prepare(q).get(...args) ?? null,
-        all: async () => ({ results: sql.prepare(q).all(...args) }),
-        run: async () => { const r = sql.prepare(q).run(...args); return { meta: { changes: Number(r.changes) } }; },
+        first: async () => { limits(q, args); return sql.prepare(q).get(...args) ?? null; },
+        all: async () => { limits(q, args); return { results: sql.prepare(q).all(...args) }; },
+        run: async () => { limits(q, args); const r = sql.prepare(q).run(...args); return { meta: { changes: Number(r.changes) } }; },
     });
     return { sql, DB: { prepare: (q) => stmt(q), batch: async (list) => { for (const s of list) await s.run(); } } };
 }

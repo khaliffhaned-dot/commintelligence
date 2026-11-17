@@ -1,17 +1,19 @@
 import { json } from '../_lib/intel.js';
+import { containsAny } from '../_lib/sqltext.js';
 
 // GET /api/search?q=name -> real stored coverage that mentions the name (news headlines, plus social posts if collected).
 // This only searches what the platform has stored. It invents nothing.
 export async function onRequestGet({ request, env }) {
     const q = String(new URL(request.url).searchParams.get('q') || '').trim().slice(0, 80);
     if (q.length < 2) return json({ error: 'Enter at least 2 characters.' }, 400);
-    const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+    // INSTR rather than LIKE: D1 refuses LIKE patterns over 50 bytes, which would break searches for long names.
+    const t = containsAny('title', [q]), x = containsAny('text', [q]);
 
     const [news, social, span] = await Promise.all([
         env.DB.prepare(`SELECT title, url, source, published_at AS publishedAt, sentiment, sector FROM items
-                        WHERE title LIKE ? ESCAPE '\\' ORDER BY published_at DESC LIMIT 60`).bind(like).all().then((r) => r.results),
+                        WHERE ${t.clause} ORDER BY published_at DESC LIMIT 60`).bind(...t.args).all().then((r) => r.results),
         env.DB.prepare(`SELECT text, url, channel, label, published_at AS publishedAt, sentiment FROM social_posts
-                        WHERE text LIKE ? ESCAPE '\\' ORDER BY published_at DESC LIMIT 20`).bind(like).all().then((r) => r.results),
+                        WHERE ${x.clause} ORDER BY published_at DESC LIMIT 20`).bind(...x.args).all().then((r) => r.results),
         env.DB.prepare('SELECT COUNT(*) AS total, MIN(published_at) AS oldest FROM items').first(),
     ]);
 

@@ -7,6 +7,8 @@
 // Matching is on whole words, case-insensitive, over the headline (news) or the text (social posts). It cannot see article
 // bodies: the feeds only give headlines, so a brand named only in the body text is missed.
 
+import { containsAny } from './sqltext.js';
+
 export const LIMITS = { include: 20, exclude: 10, competitors: 5, competitorTerms: 5, termMin: 2, termMax: 60, nameMax: 60 };
 const MAX_CANDIDATES = 5000; // rows examined per source in one request
 
@@ -72,11 +74,12 @@ export function compile(wl) {
     };
 }
 
-/** A cheap SQL pre-filter (substring, case-insensitive for ASCII) so the exact word matching only runs on likely rows. */
+/**
+ * A cheap SQL pre-filter (substring, case-insensitive for ASCII) so the exact word matching only runs on likely rows.
+ * Uses INSTR, not LIKE: Cloudflare D1 rejects LIKE patterns over 50 bytes, and watchlist terms can be 60 characters.
+ */
 function prefilter(column, wl) {
-    const terms = [...wl.include, ...(wl.competitors || []).flatMap((c) => c.terms)];
-    const args = terms.map((t) => `%${t.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`);
-    return { clause: `(${terms.map(() => `LOWER(${column}) LIKE ? ESCAPE '\\'`).join(' OR ')})`, args };
+    return containsAny(column, [...wl.include, ...(wl.competitors || []).flatMap((c) => c.terms)]);
 }
 
 /** Joins that apply this organisation's reviewed tags (see tag_reviews) over the AI's tags, for one source table. */

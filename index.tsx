@@ -49,6 +49,12 @@ function prepareImage(file: File, maxSide = 1280): Promise<{ mimeType: string; d
     });
 }
 
+/** Reads an API response as JSON. If the server sent something else (an error page), returns an error message a person can act on. */
+async function readApiJson(res: Response): Promise<any> {
+    try { return await res.json(); }
+    catch { return { error: res.status >= 500 ? 'The server had a problem with that request. Please try again in a moment.' : 'The server sent an unexpected reply. Please reload the page and try again.' }; }
+}
+
 // Lets the UI tell the user how many real headlines an AI draft was grounded in.
 const aiNotice: { handler: ((grounded: number) => void) | null } = { handler: null };
 
@@ -1675,7 +1681,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     fd.append('review', await (await fetch(prepared.url)).blob(), 'review.jpg');
                 } catch { /* the check still runs on metadata alone */ }
                 const res = await apiFetch('/api/detect', { method: 'POST', body: fd });
-                const r = await res.json();
+                const r = await readApiJson(res);
                 if (r.error) throw new Error(r.error);
 
                 const VERDICTS: { [k: string]: { tone: string; title: string; text: string } } = {
@@ -2029,7 +2035,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let contacts: any[];
             try {
                 const res = await apiFetch('/api/contacts');
-                const body = await res.json();
+                const body = await readApiJson(res);
                 if (body.error) throw new Error(body.error);
                 contacts = body.contacts;
             } catch (e: any) {
@@ -2088,7 +2094,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let body: any, contacts: any[];
             try {
                 const [pr, cr] = await Promise.all([apiFetch('/api/pitches'), apiFetch('/api/contacts')]);
-                body = await pr.json();
+                body = await readApiJson(pr);
                 if (body.error) throw new Error(body.error);
                 contacts = (await cr.json()).contacts || [];
             } catch (e: any) {
@@ -2189,7 +2195,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let body: any;
             try {
                 const res = await apiFetch('/api/team');
-                body = await res.json();
+                body = await readApiJson(res);
                 if (body.error) throw new Error(body.error);
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the team: ${escapeHtml(e.message)}</p></div>`;
@@ -2310,7 +2316,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let r: any;
             try {
                 const res = await apiFetch(`/api/client-coverage?clientId=${encodeURIComponent(client.id)}&days=${coverageDays}`);
-                r = await res.json();
+                r = await readApiJson(res);
                 if (r.error) throw new Error(r.error);
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load coverage: ${escapeHtml(e.message)}</p></div>`;
@@ -2522,7 +2528,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let body: any;
             try {
                 const res = await apiFetch(`/api/indicators${measureClientId ? `?clientId=${encodeURIComponent(measureClientId)}` : ''}`);
-                body = await res.json();
+                body = await readApiJson(res);
                 if (body.error) throw new Error(body.error);
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load indicators: ${escapeHtml(e.message)}</p></div>`;
@@ -2618,7 +2624,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let report: any;
             try {
                 const res = await apiFetch(`/api/report?days=${measureDays}${measureClientId ? '&clientId=' + encodeURIComponent(measureClientId) : ''}`);
-                report = await res.json();
+                report = await readApiJson(res);
                 if (report.error) throw new Error(report.error);
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the report: ${escapeHtml(e.message)}</p></div>`;

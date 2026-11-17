@@ -6,6 +6,7 @@ import { allowAttempt } from '../_lib/auth.js';
 import { runAI } from '../_lib/airun.js';
 import { semanticSearch, semanticAvailable } from '../_lib/semantic.js';
 import { track } from '../_lib/metrics.js';
+import { containsAny } from '../_lib/sqltext.js';
 
 const DEFAULT_TEXT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const DEFAULT_VISION_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
@@ -28,15 +29,14 @@ async function groundingHeadlines(env, prompt) {
         try { rows.push(...(await semanticSearch(env, prompt.slice(0, 500), 10)).map((r) => ({ title: r.title, source: r.source, published_at: r.published_at }))); } catch (e) { console.warn('semantic grounding failed', e && e.message); }
     }
     if (words.length) {
-        const like = words.map(() => 'title LIKE ?').join(' OR ');
-        const binds = words.map((w) => `%${w}%`);
+        const m = containsAny('title', words);
         try {
-            const { results } = await env.DB.prepare(`SELECT title, source, published_at FROM articles WHERE ${like} ORDER BY published_at DESC LIMIT 8`).bind(...binds).all();
+            const { results } = await env.DB.prepare(`SELECT title, source, published_at FROM items WHERE ${m.clause} ORDER BY published_at DESC LIMIT 8`).bind(...m.args).all();
             if (results) rows.push(...results);
         } catch (e) { console.warn('keyword grounding failed', e && e.message); }
     }
     try {
-        const { results } = await env.DB.prepare('SELECT title, source, published_at FROM articles ORDER BY published_at DESC LIMIT 6').all();
+        const { results } = await env.DB.prepare('SELECT title, source, published_at FROM items ORDER BY published_at DESC LIMIT 6').all();
         if (results) rows.push(...results);
     } catch (e) { console.warn('recent grounding failed', e && e.message); }
     // Deduplicate by title, keep order, cap.
