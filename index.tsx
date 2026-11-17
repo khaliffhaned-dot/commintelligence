@@ -116,6 +116,7 @@ const appState = {
     charts: {} as { [key: string]: any },
     mapInstance: null as any,
     uploadedImageData: null as { mimeType: string, data: string, url: string } | null,
+    deepfakeFile: null as File | null, // original file for the authenticity check (never re-encoded)
     isInitialized: false,
     cache: {} as { [key: string]: any }, // Cache for API responses
     signalFeedIntervalId: null as any, // To manage the real-time feed simulation
@@ -1480,7 +1481,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="view-header">
                     <div>
                         <h2>Veritas: Deepfake Detection</h2>
-                        <p class="text-secondary">Assess the authenticity of images with AI-powered analysis.</p>
+                        <p class="text-secondary">Check an image for signs of AI generation or face manipulation, using a dedicated detector and the file's own provenance data. Results are signals to weigh, not proof.</p>
                     </div>
                      <button id="export-deepfake-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
                 </div>
@@ -1521,14 +1522,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const handleFile = (file: File) => {
                  if (file && file.type.startsWith('image/')) {
-                    prepareImage(file).then((prepared) => {
-                        // Store it temporarily for this view
-                        analyzeButton.dataset.imageData = JSON.stringify({ mimeType: prepared.mimeType, data: prepared.data });
-                        previewElement.src = prepared.url;
-                        dropzone?.classList.add('hidden');
-                        previewContainer?.classList.remove('hidden');
-                        analyzeButton.disabled = false;
-                    }).catch((err) => showToast(err.message || 'Could not read that image.', 'error'));
+                    // Keep the ORIGINAL file for the check: shrinking or re-encoding would erase the traces detectors read.
+                    if (file.size > 10 * 1024 * 1024) { showToast('That image is over 10 MB. Use the original file under 10 MB.', 'error'); return; }
+                    appState.deepfakeFile = file;
+                    previewElement.src = URL.createObjectURL(file);
+                    dropzone?.classList.add('hidden');
+                    previewContainer?.classList.remove('hidden');
+                    analyzeButton.disabled = false;
                 }
             };
             dropzone?.addEventListener('click', () => fileInput.click());
@@ -1546,55 +1546,79 @@ document.addEventListener('DOMContentLoaded', () => {
             const button = document.getElementById('analyze-deepfake-button') as HTMLButtonElement;
             const resultsContainer = document.getElementById('deepfake-results-container');
             const exportBtn = document.getElementById('export-deepfake-pdf-button');
-            const imageData = button.dataset.imageData;
+            const file = appState.deepfakeFile;
 
-            if (!imageData || !resultsContainer) return;
-            
+            if (!file || !resultsContainer) return;
+
             button.disabled = true;
-            button.innerHTML = '<div class="spinner"></div> Analyzing...';
+            button.innerHTML = '<div class="spinner"></div> Checking...';
             if (exportBtn) exportBtn.style.display = 'none';
-            resultsContainer.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>AI is checking for manipulation...</p></div>`;
+            resultsContainer.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Checking the image with the detector and reading its metadata…</p></div>`;
 
             try {
-                const prompt = `
-                    Analyze this image for signs of AI generation, manipulation, or deepfake characteristics.
-                    Look for visual artifacts, inconsistencies in lighting, and other subtle clues.
-                    Return a single valid JSON object with two keys:
-                    1. "authenticityScore": An integer from 0 (likely manipulated) to 100 (likely authentic).
-                    2. "assessment": A brief paragraph explaining your reasoning for the score.
-                `;
-                const imagePart = JSON.parse(imageData);
+                const fd = new FormData();
+                fd.append('file', file);
+                const res = await apiFetch('/api/detect', { method: 'POST', body: fd });
+                const r = await res.json();
+                if (r.error) throw new Error(r.error);
 
-                const result = await generateJson(prompt, [imagePart]);
-                
-                const circumference = 2 * Math.PI * 45;
-                const offset = circumference - (result.authenticityScore / 100) * circumference;
-                const scoreColor = result.authenticityScore > 70 ? 'var(--success)' : result.authenticityScore > 40 ? 'var(--warning)' : 'var(--danger)';
-                const scoreLabel = result.authenticityScore > 70 ? 'Likely Authentic' : result.authenticityScore > 40 ? 'Potentially Manipulated' : 'Likely Manipulated';
+                const VERDICTS: { [k: string]: { tone: string; title: string; text: string } } = {
+                    likely_ai: { tone: 'high-risk', title: 'Strong signs of AI generation or manipulation', text: 'The detector scored this image high. Verify the source before relying on it.' },
+                    declared_ai: { tone: 'high-risk', title: 'The file says AI was involved', text: 'Metadata in the file declares generative AI involvement.' },
+                    inconclusive: { tone: 'neutral', title: 'Inconclusive', text: 'Some signals are present but not strong enough to call. Check the source.' },
+                    no_strong_signals: { tone: 'safe', title: 'No strong AI signals found', text: 'This is not proof the image is authentic.' },
+                    not_checked: { tone: 'neutral', title: r.configured ? 'The detector could not check this image' : 'Detector not connected', text: r.configured ? '' : 'Only the file\'s metadata was read. Add the SIGHTENGINE_API_USER and SIGHTENGINE_API_SECRET secrets to the Cloudflare Pages project to turn on the detector.' },
+                };
+                const v = VERDICTS[r.verdict] || VERDICTS.not_checked;
+                const pct = (x: number | null) => x === null || x === undefined ? null : Math.round(x * 100);
+                const meter = (label: string, value: number | null, note: string) => {
+                    const p = pct(value);
+                    const color = p === null ? 'var(--border-color)' : p >= 80 ? 'var(--danger)' : p >= 30 ? 'var(--warning)' : 'var(--success)';
+                    return `<div style="margin-bottom:1rem;">
+                        <div class="propagation-metric"><span class="propagation-metric__label">${label}</span><span class="propagation-metric__value">${p === null ? 'not checked' : p + '%'}</span></div>
+                        <div style="height:8px; border-radius:4px; background:var(--border-color); overflow:hidden;" role="img" aria-label="${label}: ${p === null ? 'not checked' : p + ' percent'}"><div style="height:100%; width:${p ?? 0}%; background:${color};"></div></div>
+                        <small class="text-secondary">${note}</small></div>`;
+                };
+                const p = r.provenance || {};
+                const signal = (label: string, found: boolean | string | null, note: string) =>
+                    `<li><strong>${label}:</strong> ${found ? 'found' : 'not found'}${typeof found === 'string' && found ? ' (' + escapeHtml(found) + ')' : ''}<div class="text-secondary">${note}</div></li>`;
+                const generators = (r.scores?.topGenerators || []).map((g: any) => `<li>${escapeHtml(g.name)} <span class="text-secondary">${Math.round(g.score * 100)}%</span></li>`).join('');
 
                 resultsContainer.innerHTML = `
                     <div class="card">
-                         <div class="card__header"><h4>Authenticity Score</h4></div>
-                         <div class="card__body">
-                            <div class="score-dial-container">
-                                <svg viewBox="0 0 100 100">
-                                    <circle class="score-dial-track" cx="50" cy="50" r="45"></circle>
-                                    <circle class="score-dial-value" cx="50" cy="50" r="45"
-                                        stroke="${scoreColor}" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"></circle>
-                                </svg>
-                                <div class="score-text" style="color: ${scoreColor};">${result.authenticityScore}%</div>
+                        <div class="card__header"><h4>Result</h4></div>
+                        <div class="card__body">
+                            <div class="compliance-card compliance-card--${v.tone}">
+                                <div class="compliance-card__header"><span class="compliance-card__title">${escapeHtml(v.title)}</span></div>
+                                ${v.text ? `<p>${escapeHtml(v.text)}</p>` : ''}
                             </div>
-                            <p class="score-justification">${scoreLabel}</p>
+                            ${r.detectorError ? `<p class="error-message" role="alert">${escapeHtml(r.detectorError)}</p>` : ''}
                         </div>
                     </div>
-                     <div class="card">
-                        <div class="card__header"><h4>AI Assessment</h4></div>
-                        <div class="card__body"><p>${result.assessment}</p></div>
+                    <div class="card">
+                        <div class="card__header"><h4>Detector scores</h4></div>
+                        <div class="card__body">
+                            ${meter('AI-generated likelihood', r.scores?.aiGenerated ?? null, 'How likely the whole image was produced by a generative model.')}
+                            ${meter('Face deepfake likelihood', r.scores?.deepfake ?? null, 'How likely a face in the image was swapped or synthesised. Shown only when the detector plan includes it.')}
+                            ${generators ? `<h5 class="text-secondary" style="margin-bottom:0.5rem;">Closest generators</h5><ul class="dash-list">${generators}</ul>` : ''}
+                        </div>
                     </div>
+                    <div class="card">
+                        <div class="card__header"><h4>File provenance</h4></div>
+                        <div class="card__body">
+                            <ul class="dash-list">
+                                ${signal('Content Credentials (C2PA)', p.c2pa, 'A provenance record some cameras and AI tools embed. Found here means present, not verified. Its absence proves nothing, since it is easily stripped.')}
+                                ${signal('AI-generated marker', p.aiDeclared, 'An IPTC "algorithmic media" tag that declares generative AI.')}
+                                ${signal('Generator named in metadata', p.generator || false, 'A known image generator written into the file.')}
+                                ${signal('Camera metadata (EXIF)', p.camera || p.exif, 'Real photos usually carry it. Social platforms and screenshots strip it, so its absence means little.')}
+                            </ul>
+                        </div>
+                    </div>
+                    <p class="text-secondary" style="margin-top:0.5rem;">${escapeHtml(r.limitations || '')}</p>
                 `;
-                 if (exportBtn) exportBtn.style.display = 'inline-flex';
-            } catch(e) {
-                resultsContainer.innerHTML = `<div class="empty-state"><p class="error-message">Analysis failed.</p></div>`;
+                if (exportBtn) exportBtn.style.display = 'inline-flex';
+            } catch (e: any) {
+                resultsContainer.innerHTML = `<div class="empty-state"><p class="error-message">The check failed: ${escapeHtml(e?.message || 'the service is unavailable')}</p></div>`;
             } finally {
                 button.disabled = false;
                 button.innerHTML = 'Check Authenticity';
