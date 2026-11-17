@@ -111,6 +111,7 @@ interface Client {
 const appState = {
     clients: [] as Client[], // Clients will be loaded from persistent storage.
     currentClientId: null as string | null,
+    canDeleteClients: false, // only organisation owners can delete clients
     currentClient: null as Client | null,
     latestVerificationResult: null as any | null,
     charts: {} as { [key: string]: any },
@@ -556,6 +557,32 @@ document.addEventListener('DOMContentLoaded', () => {
             const searchInput = document.getElementById('client-search-input') as HTMLInputElement;
             const gridContainer = document.getElementById('clients-grid-container');
 
+            // Clients saved only in this browser by an earlier version: offer to move them to the organisation.
+            const leftovers = localClientsToImport();
+            if (leftovers.length && !getFlag(orgKey('prvail_clients_dismissed'))) {
+                const note = document.createElement('div');
+                note.className = 'card';
+                note.setAttribute('role', 'status');
+                note.style.cssText = 'margin-bottom:1rem;';
+                note.innerHTML = `<div class="card__body" style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+                    <span style="flex:1; min-width:240px;"><strong>${leftovers.length} client${leftovers.length === 1 ? ' is' : 's are'} saved only in this browser.</strong> Move ${leftovers.length === 1 ? 'it' : 'them'} to your organisation so your team can see ${leftovers.length === 1 ? 'it' : 'them'}.</span>
+                    <button id="clients-import-button" class="btn btn--primary" type="button">Move to organisation</button>
+                    <button id="clients-import-dismiss" class="btn btn--secondary" type="button">Not now</button></div>`;
+                gridContainer?.parentElement?.insertBefore(note, gridContainer);
+                document.getElementById('clients-import-button')?.addEventListener('click', async (e) => {
+                    const btn = e.currentTarget as HTMLButtonElement;
+                    btn.disabled = true;
+                    const r = await importLocalClients(leftovers);
+                    if (!r) { showToast('Could not move the clients. Try again.', 'error'); btn.disabled = false; return; }
+                    setFlag(orgKey('prvail_clients_imported'));
+                    showToast(`${r.added} added${r.skipped ? `, ${r.skipped} skipped (already there or invalid)` : ''}.`);
+                    await fetchClients();
+                    renderClientsView();
+                    updateClientSwitcher();
+                });
+                document.getElementById('clients-import-dismiss')?.addEventListener('click', () => { setFlag(orgKey('prvail_clients_dismissed')); note.remove(); });
+            }
+
             const updateClientList = (filter: string) => {
                 if (!gridContainer) return;
 
@@ -567,24 +594,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 if (filteredClients.length > 0) {
                     const clientsHtml = filteredClients.map(client => {
-                        const logoContent = client.logoUrl 
-                            ? `<img src="${client.logoUrl}" alt="${client.name} logo">`
-                            : getInitials(client.name);
+                        const logoContent = safeLogo(client.logoUrl) 
+                            ? `<img src="${safeLogo(client.logoUrl)}" alt="${escapeHtml(client.name)} logo">`
+                            : escapeHtml(getInitials(client.name));
 
                         return `
                         <div class="card client-card">
                             <div class="client-card__header">
                                 <div class="client-card__logo">${logoContent}</div>
                                 <div>
-                                    <div class="client-card__name">${client.name}</div>
-                                    <div class="client-card__industry">${client.industry}</div>
+                                    <div class="client-card__name">${escapeHtml(client.name)}</div>
+                                    <div class="client-card__industry">${escapeHtml(client.industry)}</div>
                                 </div>
                             </div>
                             <div class="client-card__actions">
-                                <button class="btn btn--icon client-card__edit-btn" data-client-id="${client.id}" aria-label="Edit client">
+                                <button class="btn btn--icon client-card__edit-btn" data-client-id="${escapeHtml(client.id)}" aria-label="Edit client">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                                 </button>
-                                <button class="btn btn--icon client-card__delete-btn" data-client-id="${client.id}" aria-label="Delete client">
+                                <button class="btn btn--icon client-card__delete-btn" data-client-id="${escapeHtml(client.id)}" aria-label="Delete client">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                                 </button>
                             </div>
@@ -599,7 +626,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (searchTerm) {
                     gridContainer.innerHTML = `<div class="no-clients-found">
                         <h4>No Results Found</h4>
-                        <p>Your search for "${filter}" did not match any clients.</p>
+                        <p>Your search for "${escapeHtml(filter)}" did not match any clients.</p>
                     </div>`;
                 } else { // No search term, and no clients exist
                      gridContainer.innerHTML = `
@@ -615,6 +642,7 @@ document.addEventListener('DOMContentLoaded', () => {
                      document.getElementById('add-client-modal-overlay')?.classList.add('visible');
                 });
                 
+                if (!appState.canDeleteClients) document.querySelectorAll('.client-card__delete-btn').forEach(b => b.remove());
                 document.querySelectorAll('.client-card__delete-btn').forEach(button => {
                     button.addEventListener('click', (e) => {
                         e.stopPropagation();
@@ -1294,15 +1322,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const handleFile = (file: File) => {
                 if (file && file.type.startsWith('image/')) {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const dataUrl = e.target?.result as string;
-                        appState.modalLogoDataUrl = dataUrl;
-                        previewImg.src = dataUrl;
+                    prepareImage(file, 256).then((prepared) => {
+                        appState.modalLogoDataUrl = prepared.url;
+                        previewImg.src = prepared.url;
                         dropzone.classList.add('hidden');
                         preview.classList.remove('hidden');
-                    };
-                    reader.readAsDataURL(file);
+                    }).catch(() => showToast('Could not read that image.', 'error'));
                 }
             };
             
@@ -1373,100 +1398,122 @@ document.addEventListener('DOMContentLoaded', () => {
             overlay.classList.add('visible');
         }
 
-        // --- Client Data Handlers (Using localStorage as a persistent backend simulation) ---
-        const CLIENTS_STORAGE_KEY = 'prvail_clients';
+        // --- Client data: clients belong to the organisation and live in the database (/api/clients), so the whole team shares them ---
+        const CLIENTS_STORAGE_KEY = 'prvail_clients'; // the old browser-only list. It is never written again, only read once to offer an import.
+        const orgKey = (name: string) => `${name}:${authState.org?.id || ''}`;
+        const getFlag = (k: string) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
+        const setFlag = (k: string) => { try { localStorage.setItem(k, '1'); } catch { /* not remembered */ } };
+
+        /** A logo is shown only if it is a small inline image. Anything else renders as nothing, never as markup or a remote address. */
+        const safeLogo = (u?: string | null) => /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(u || '') ? escapeHtml(u) : '';
+
+        /** Clients saved in this browser by earlier versions (without the old demo client). */
+        function readLocalClients(): Client[] {
+            try {
+                const arr = JSON.parse(localStorage.getItem(CLIENTS_STORAGE_KEY) || '[]');
+                return (Array.isArray(arr) ? arr : []).filter((c: any) => c && typeof c.name === 'string' && c.name.trim()
+                    && !(c.id === 'prsm-01' && c.name === 'Public Relations Practitioners Society of Malaysia'))
+                    .map((c: any) => ({ id: String(c.id || ''), name: String(c.name), industry: String(c.industry || ''), logoUrl: typeof c.logoUrl === 'string' ? c.logoUrl : undefined }));
+            } catch { return []; }
+        }
+        /** Browser-saved clients whose names are not yet in the organisation. */
+        const localClientsToImport = () => {
+            const have = new Set(appState.clients.map(c => c.name.trim().toLowerCase()));
+            return readLocalClients().filter(c => !have.has(c.name.trim().toLowerCase()));
+        };
+
+        /** Moves browser-saved clients into the organisation. Old logos can be large, so each is shrunk first. */
+        async function importLocalClients(list: Client[]): Promise<{ added: number; skipped: number } | null> {
+            const items = [];
+            for (const c of list) {
+                let logoUrl: string | undefined;
+                if (c.logoUrl) {
+                    try { logoUrl = (await prepareImage(new File([await (await fetch(c.logoUrl)).blob()], 'logo'), 256)).url; } catch { logoUrl = undefined; }
+                }
+                items.push({ name: c.name, industry: c.industry, logoUrl });
+            }
+            const res = await apiFetch('/api/clients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ import: items }) });
+            const out = await res.json().catch(() => ({}));
+            return res.ok && !out.error ? out : null;
+        }
 
         async function fetchClients() {
             try {
-                const clientsJson = localStorage.getItem(CLIENTS_STORAGE_KEY);
-                let clients: Client[] = clientsJson ? JSON.parse(clientsJson) : [];
+                const load = async () => {
+                    const res = await apiFetch('/api/clients');
+                    const body = await res.json();
+                    if (body.error) throw new Error(body.error);
+                    appState.clients = body.clients;
+                    appState.canDeleteClients = !!body.canDelete;
+                };
+                await load();
 
-                // One-time cleanup: earlier versions pre-filled a demo client that is still saved in some browsers.
-                const before = clients.length;
-                clients = clients.filter(c => !(c.id === 'prsm-01' && c.name === 'Public Relations Practitioners Society of Malaysia' && c.industry === 'Professional Association'));
-                if (clients.length !== before) localStorage.setItem(CLIENTS_STORAGE_KEY, JSON.stringify(clients));
+                // The first person to open the app after this update brings their browser's clients across automatically.
+                if (!appState.clients.length && !getFlag(orgKey('prvail_clients_imported'))) {
+                    const local = readLocalClients();
+                    if (local.length) {
+                        const r = await importLocalClients(local);
+                        if (r) { setFlag(orgKey('prvail_clients_imported')); await load(); showToast(`${r.added} client${r.added === 1 ? '' : 's'} moved from this browser to your organisation.`); }
+                    }
+                }
 
-                appState.clients = clients;
-
-                if (appState.clients.length > 0 && !appState.currentClientId) {
-                    appState.currentClientId = appState.clients[0].id;
+                let saved: string | null = null;
+                try { saved = localStorage.getItem(orgKey('prvail_current_client')); } catch { /* ignore */ }
+                if (!appState.clients.some(c => c.id === appState.currentClientId)) {
+                    appState.currentClientId = (saved && appState.clients.some(c => c.id === saved) ? saved : appState.clients[0]?.id) || null;
                 }
                 updateCurrentClient();
             } catch (error) {
-                console.error("Error loading clients from localStorage:", error);
+                console.error("Error loading clients:", error);
                 showToast("Could not load client data.", "error");
-                // Fallback to empty state
                 appState.clients = [];
             }
         }
 
-        async function handleAddClient(name: string, industry: string, logoUrl: string | null) {
+        /** Runs a clients request; shows the server's message on failure. Returns true on success. */
+        async function clientRequest(url: string, method: string, body?: any, failure = 'Something went wrong.'): Promise<{ ok: boolean; data: any }> {
             try {
-                const newClient: Client = {
-                    id: `client-${Date.now()}`,
-                    name,
-                    industry,
-                    logoUrl: logoUrl || undefined,
-                };
-                
-                const updatedClients = [...appState.clients, newClient];
-                localStorage.setItem(CLIENTS_STORAGE_KEY, JSON.stringify(updatedClients));
-                appState.clients = updatedClients;
+                const res = await apiFetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.error) { showToast(data.error || failure, 'error'); return { ok: false, data }; }
+                return { ok: true, data };
+            } catch { showToast(failure, 'error'); return { ok: false, data: {} }; }
+        }
 
-                if (!appState.currentClientId) {
-                    appState.currentClientId = newClient.id;
-                    updateCurrentClient();
-                }
-
-                showToast("Client added successfully.", "success");
-                renderClientsView();
-                updateClientSwitcher();
-            } catch (error) {
-                 showToast("Failed to add client.", "error");
-            }
+        async function handleAddClient(name: string, industry: string, logoUrl: string | null) {
+            const r = await clientRequest('/api/clients', 'POST', { name, industry, logoUrl }, 'Failed to add client.');
+            if (!r.ok) return;
+            await fetchClients();
+            if (!appState.currentClientId) { appState.currentClientId = r.data.id; updateCurrentClient(); }
+            showToast("Client added successfully.", "success");
+            renderClientsView();
+            updateClientSwitcher();
         }
 
         async function handleEditClient(id: string, name: string, industry: string, logoUrl: string | null) {
-             try {
-                const updatedClients = appState.clients.map(c => 
-                    c.id === id ? { ...c, name, industry, logoUrl: logoUrl || undefined } : c
-                );
-                localStorage.setItem(CLIENTS_STORAGE_KEY, JSON.stringify(updatedClients));
-                appState.clients = updatedClients;
-                
-                updateCurrentClient(); // This will re-sync currentClient if it was the one edited
-                showToast("Client updated successfully.", "success");
-                renderClientsView();
-                updateClientSwitcher();
-            } catch (error) {
-                 showToast("Failed to update client.", "error");
-            }
+            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'PATCH', { name, industry, logoUrl }, 'Failed to update client.');
+            if (!r.ok) return;
+            await fetchClients();
+            showToast("Client updated successfully.", "success");
+            renderClientsView();
+            updateClientSwitcher();
         }
 
         async function handleDeleteClient(id: string) {
-            try {
-                const wasCurrentClient = appState.currentClientId === id;
-                const updatedClients = appState.clients.filter(c => c.id !== id);
-                localStorage.setItem(CLIENTS_STORAGE_KEY, JSON.stringify(updatedClients));
-                appState.clients = updatedClients;
-                
-                if (wasCurrentClient) {
-                    appState.currentClientId = appState.clients.length > 0 ? appState.clients[0].id : null;
-                    updateCurrentClient();
-                    // Refresh current view with new client data (or empty state)
-                    switchView(getActiveView());
-                }
-                
-                showToast("Client deleted successfully.", "success");
-                renderClientsView();
-                updateClientSwitcher();
-            } catch (error) {
-                showToast("Failed to delete client.", "error");
-            }
+            const wasCurrentClient = appState.currentClientId === id;
+            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'DELETE', undefined, 'Failed to delete client.');
+            if (!r.ok) return;
+            if (wasCurrentClient) appState.currentClientId = null;
+            await fetchClients();
+            if (wasCurrentClient) switchView(getActiveView()); // refresh with the next client, or the empty state
+            showToast("Client deleted successfully.", "success");
+            renderClientsView();
+            updateClientSwitcher();
         }
-        
+
         function updateCurrentClient() {
             appState.currentClient = appState.clients.find(c => c.id === appState.currentClientId) || null;
+            if (appState.currentClientId) { try { localStorage.setItem(orgKey('prvail_current_client'), appState.currentClientId); } catch { /* not remembered */ } }
         }
 
         // --- NEW MODULES ---
@@ -1637,7 +1684,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="view-header">
                     <div>
                         <h2>NusaPulse: Industry Insights</h2>
-                        <p class="text-secondary">Competitive intelligence for ${appState.currentClient.name}.</p>
+                        <p class="text-secondary">Competitive intelligence for ${escapeHtml(appState.currentClient.name)}.</p>
                     </div>
                     <button id="export-insights-pdf-button" class="btn btn--secondary">Export as PDF</button>
                 </div>
@@ -2976,26 +3023,26 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const listItems = appState.clients.map(client => {
-                const logoContent = client.logoUrl
-                    ? `<img src="${client.logoUrl}" alt="${client.name} logo">`
-                    : getInitials(client.name);
+                const logoContent = safeLogo(client.logoUrl)
+                    ? `<img src="${safeLogo(client.logoUrl)}" alt="${escapeHtml(client.name)} logo">`
+                    : escapeHtml(getInitials(client.name));
                 return `
-                <li class="client-switcher__item ${client.id === appState.currentClientId ? 'active' : ''}" data-client-id="${client.id}">
+                <li class="client-switcher__item ${client.id === appState.currentClientId ? 'active' : ''}" data-client-id="${escapeHtml(client.id)}">
                     <div class="client-switcher__logo">${logoContent}</div>
-                    <span>${client.name}</span>
+                    <span>${escapeHtml(client.name)}</span>
                 </li>
             `}).join('');
             
-            const currentClientLogo = appState.currentClient.logoUrl
-                ? `<img src="${appState.currentClient.logoUrl}" alt="${appState.currentClient.name} logo">`
-                : getInitials(appState.currentClient.name);
+            const currentClientLogo = safeLogo(appState.currentClient.logoUrl)
+                ? `<img src="${safeLogo(appState.currentClient.logoUrl)}" alt="${escapeHtml(appState.currentClient.name)} logo">`
+                : escapeHtml(getInitials(appState.currentClient.name));
 
             container.innerHTML = `
                 <div class="client-switcher" id="client-switcher">
                     <div class="client-switcher__display" id="client-switcher-display">
                         <div class="client-switcher__logo">${currentClientLogo}</div>
                         <div class="client-switcher__info">
-                            <div class="client-switcher__name">${appState.currentClient.name}</div>
+                            <div class="client-switcher__name">${escapeHtml(appState.currentClient.name)}</div>
                             <div class="client-switcher__label">Current Client</div>
                         </div>
                          <svg class="client-switcher__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
