@@ -1,18 +1,19 @@
-// Calls the app's scheduled-job endpoint. The shared secret is a Worker secret named CRON_SECRET.
-async function runPull(env) {
-    if (!env.CRON_SECRET) throw new Error('CRON_SECRET is not set on the cron Worker.');
-    const res = await fetch(`${env.APP_URL}/api/cron/pull`, {
-        method: 'POST',
-        headers: { 'X-Cron-Secret': env.CRON_SECRET, 'X-Requested-With': 'fetch' },
-    });
-    const body = await res.text();
-    // Log the outcome only (counts and errors); the response never contains secrets or user data.
-    console.log('cron pull', res.status, body.slice(0, 400));
-    if (!res.ok) throw new Error(`Pull failed with HTTP ${res.status}`);
+// Scheduled collection for the app. A Cron Trigger starts a Workflow run; the Workflow asks the app to pull and tag coverage,
+// retrying with back-off, and keeps going until the tagging backlog is cleared. The app does the actual work (see rounds.js).
+import { WorkflowEntrypoint, NonRetryableError } from 'cloudflare:workers';
+import { runPullRounds } from './rounds.js';
+
+export class NewsWorkflow extends WorkflowEntrypoint {
+    async run(_event, step) {
+        return runPullRounds({ env: this.env, step, fatal: (m) => new NonRetryableError(m) });
+    }
 }
 
 export default {
-    async scheduled(_event, env, ctx) { ctx.waitUntil(runPull(env)); },
-    // Visiting the Worker's URL does nothing; it only runs on its schedule.
-    async fetch() { return new Response('Scheduled worker. Nothing to see here.', { status: 404 }); },
+    // Fires on the schedule in wrangler.jsonc.
+    async scheduled(_controller, env, ctx) {
+        ctx.waitUntil(env.NEWS_WORKFLOW.create({ params: { trigger: 'cron' } }));
+    },
+    // No public endpoints: the old /create route let anyone start runs and spend quota, so it is gone.
+    async fetch() { return new Response('Not found.', { status: 404 }); },
 };

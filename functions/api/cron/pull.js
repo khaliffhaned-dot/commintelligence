@@ -15,7 +15,7 @@ export async function onRequestPost({ env }) {
     try { await pruneExpired(env); } catch (e) { pruned = false; console.error('prune failed', e && e.message); }
     return json({
         ok: !news.error && !social.error,
-        news: news.error ? { error: String(news.error).slice(0, 160) } : { skipped: !!news.skipped, newItems: news.newItems ?? 0, tagged: news.tagged ?? 0 },
+        news: news.error ? { error: String(news.error).slice(0, 160) } : { skipped: !!news.skipped, nextPullInSeconds: news.nextPullInSeconds ?? 0, newItems: news.newItems ?? 0, tagged: news.tagged ?? 0, untaggedRemaining: news.untaggedRemaining ?? 0 },
         social: social.error ? { error: String(social.error).slice(0, 160) } : { skipped: !!social.skipped, configured: social.configured !== false, newPosts: social.newPosts ?? 0 },
         pruned,
     });

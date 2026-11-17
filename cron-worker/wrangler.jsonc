@@ -1,10 +1,16 @@
 {
-  // A tiny scheduled Worker. Cloudflare Pages cannot run Cron Triggers, so this Worker calls the app's /api/cron/pull
-  // endpoint on a schedule. Deploy it separately:  cd cron-worker && npx wrangler deploy
-  // Then set the same secret on BOTH the Pages project and this Worker (see cron-worker/README.md).
-  "name": "commet-cron",
+  // Scheduled collection. The Cron Trigger starts the NewsWorkflow, which calls the app's /api/cron/pull.
+  // Deploy:  cd cron-worker && npx wrangler deploy      (see README.md first: the secret must be set on BOTH sides)
+  "name": "commet-workflow",
   "main": "src/index.js",
   "compatibility_date": "2026-10-01",
+  // Nothing needs to reach this Worker over HTTP, so it has no public address.
+  "workers_dev": false,
+  "preview_urls": false,
   "triggers": { "crons": ["*/30 * * * *"] },
-  "vars": { "APP_URL": "https://commet-148.pages.dev" }
+  "workflows": [
+    { "name": "commet-news-workflow", "binding": "NEWS_WORKFLOW", "class_name": "NewsWorkflow" }
+  ],
+  "vars": { "APP_URL": "https://commet-148.pages.dev" },
+  "observability": { "enabled": true }
 }
