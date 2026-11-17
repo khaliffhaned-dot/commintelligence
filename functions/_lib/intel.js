@@ -26,6 +26,18 @@ export const FEEDS = [
     { name: 'Free Malaysia Today', url: 'https://www.freemalaysiatoday.com/category/highlight/feed' },
     { name: 'New Straits Times', url: 'https://www.nst.com.my/feed' },
     { name: 'Malaysiakini', url: 'https://www.malaysiakini.com/rss/en/news.rss' },
+    // Added after testing each feed live. English business and general news:
+    { name: 'Malay Mail', url: 'https://www.malaymail.com/feed/rss/money' },
+    { name: 'The Malaysian Reserve', url: 'https://themalaysianreserve.com/feed/' },
+    { name: 'Business Today', url: 'https://www.businesstoday.com.my/feed/' },
+    { name: 'Focus Malaysia', url: 'https://focusmalaysia.my/feed/' },
+    { name: 'Malaysia Now', url: 'https://www.malaysianow.com/feed' },
+    { name: 'CodeBlue', url: 'https://codeblue.galencentre.org/feed/' },
+    { name: 'The Borneo Post', url: 'https://www.theborneopost.com/feed/' },
+    // Malay-language outlets (the AI tagger reads Malay headlines):
+    { name: 'Harian Metro', url: 'https://www.hmetro.com.my/feed' },
+    { name: 'Berita Harian', url: 'https://www.bharian.com.my/feed' },
+    { name: 'Utusan Malaysia', url: 'https://www.utusan.com.my/feed/' },
 ];
 
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'" };
