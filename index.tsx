@@ -2,6 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
 */
+import { verifyCredentials } from './c2pa-verify';
 
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
@@ -1860,6 +1861,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const r = await readApiJson(res);
                 if (r.error) throw new Error(r.error);
 
+                const cred = await verifyCredentials(file); // signature check of Content Credentials, in this browser
                 const VERDICTS: { [k: string]: { tone: string; title: string; text: string } } = {
                     likely_ai: { tone: 'high-risk', title: 'The AI review sees strong signs of AI generation or manipulation', text: 'Verify the source before relying on this image.' },
                     declared_ai: { tone: 'high-risk', title: 'The file says AI was involved', text: 'Metadata in the file declares generative AI involvement.' },
@@ -1868,7 +1870,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     no_strong_signals: { tone: 'neutral', title: 'The AI review found no visible signs', text: 'This is an opinion, not proof the image is authentic. Modern AI images often look real.' },
                     not_checked: { tone: 'neutral', title: 'The image could not be reviewed', text: r.reviewError || '' },
                 };
-                const v = VERDICTS[r.verdict] || VERDICTS.not_checked;
+                let v = VERDICTS[r.verdict] || VERDICTS.not_checked;
+                if (cred.status === 'valid' && cred.aiGenerated) {
+                    v = { tone: 'high-risk', title: 'A signed Content Credential says this image was AI-generated', text: `Signed by ${cred.issuer || 'an unnamed signer'}${cred.generator ? ' using ' + cred.generator : ''}. The signature is intact and the file has not been changed since.` };
+                } else if (cred.status === 'invalid') {
+                    v = { tone: 'high-risk', title: 'This image carries a Content Credential that no longer checks out', text: 'The file was altered after it was signed, or the signature is damaged. Treat the image as modified and check the source.' };
+                }
+                const credRow = cred.status === 'error' ? 'could not be checked in this browser' : cred.status === 'none' ? 'none found' : cred.status === 'valid' ? `signature intact${cred.issuer ? ', signed by ' + cred.issuer : ''}${cred.aiGenerated ? ', declares AI generation' : ''}` : 'present but does not verify' + (cred.problems.length ? ' (' + cred.problems.join(', ') + ')' : '');
                 const ai = r.review?.aiLikelihood;
                 const p = ai === null || ai === undefined ? null : Math.round(ai * 100);
                 const barColor = p === null ? 'var(--border-color)' : p >= 80 ? 'var(--danger)' : p >= 30 ? 'var(--warning)' : 'var(--info)';
@@ -1905,7 +1913,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="card__header"><h4>File provenance</h4></div>
                         <div class="card__body">
                             <ul class="dash-list">
-                                ${signal('Content Credentials (C2PA)', pv.c2pa, 'A provenance record some cameras and AI tools embed. Found here means present, not verified. Its absence proves nothing, since it is easily stripped.')}
+                                <li><strong>Content Credentials signature check:</strong> ${escapeHtml(credRow)}<div class="text-secondary">Done in your browser; the image is not uploaded for this step. A valid signature shows who signed the file and that it is unchanged, not that the picture is true or the signer trusted. No credential proves nothing: screenshots and re-shares strip it.</div></li>
+                                ${signal('Content Credentials (C2PA) marker', pv.c2pa, 'A provenance record some cameras and AI tools embed. Found here means present, not verified. Its absence proves nothing, since it is easily stripped.')}
                                 ${signal('AI-generated marker', pv.aiDeclared, 'An IPTC "algorithmic media" tag that declares generative AI.')}
                                 ${signal('Generator named in metadata', pv.generator || false, 'A known image generator written into the file.')}
                                 ${signal('Camera metadata (EXIF)', pv.camera || pv.exif, 'Real photos usually carry it. Social platforms and screenshots strip it, so its absence means little.')}

@@ -11,8 +11,11 @@
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings --test \"tests/*.test.js\""
   },
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "dependencies": {
+    "@contentauth/c2pa-web": "0.17.1",
     "html2canvas": "^1.4.1"
   },
   "devDependencies": {
