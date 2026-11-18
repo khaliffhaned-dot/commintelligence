@@ -34,6 +34,10 @@ export const FEEDS = [
     { name: 'Malaysia Now', url: 'https://www.malaysianow.com/feed' },
     { name: 'CodeBlue', url: 'https://codeblue.galencentre.org/feed/' },
     { name: 'The Borneo Post', url: 'https://www.theborneopost.com/feed/' },
+    // East Malaysia, Chinese and Tamil (each checked live: valid RSS, current items, parsed by parseRss):
+    { name: 'Sarawak Tribune', url: 'https://www.sarawaktribune.com/feed/' },
+    { name: 'Malaysiakini 中文', url: 'https://www.malaysiakini.com/rss/zh/news.rss' },
+    { name: 'Makkal Osai', url: 'https://makkalosai.com.my/feed/' },
     // Malay-language outlets (the AI tagger reads Malay headlines):
     { name: 'Harian Metro', url: 'https://www.hmetro.com.my/feed' },
     { name: 'Berita Harian', url: 'https://www.bharian.com.my/feed' },

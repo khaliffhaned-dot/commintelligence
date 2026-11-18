@@ -59,13 +59,13 @@ export async function onRequestPost({ request, env, data }) {
         if (!env.AI) return json({ error: 'AI tagging is not available.' }, 500);
         const u = untaggedFor(watchlist);
         const { results } = await env.DB.prepare(`SELECT id, title FROM items WHERE ${u.clause} ORDER BY published_at DESC LIMIT ?`).bind(...u.args, TAG_BATCH * TAG_BATCHES_PER_STEP).all();
-        const update = env.DB.prepare('UPDATE items SET sector = ?, sentiment = ?, audience = ?, classified = 1 WHERE id = ?');
+        const update = env.DB.prepare('UPDATE items SET sector = ?, sentiment = ?, audience = ?, risk = ?, risk_conf = ?, classified = 1 WHERE id = ?');
         let tagged = 0, failures = 0;
         for (let i = 0; i < results.length; i += TAG_BATCH) {
             const batch = results.slice(i, i + TAG_BATCH);
             try {
                 const tags = await classify(env, batch.map((x) => ({ text: x.title })));
-                await env.DB.batch(batch.map((it, j) => update.bind(tags[j].sector, tags[j].sentiment, tags[j].audience, it.id)));
+                await env.DB.batch(batch.map((it, j) => update.bind(tags[j].sector, tags[j].sentiment, tags[j].audience, tags[j].risk, tags[j].riskConf, it.id)));
                 tagged += batch.length;
             } catch (e) { failures++; console.error('backfill classify failed', e && e.message); }
         }

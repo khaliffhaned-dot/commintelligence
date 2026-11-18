@@ -164,7 +164,7 @@ test('reputation: every stored mention for three years, tenant-scoped, with corr
     assert.deepEqual(r.body.items.map((x) => x.id), ['n1', 'n2'], 'three years of mentions, newest first; the exclusion and the 3.5-year-old story are out');
     assert.equal(r.body.total, 2);
     assert.equal(r.body.oldest, now - 2 * yr);
-    assert.deepEqual(Object.keys(r.body.items[0]).sort(), ['id', 'kind', 'publishedAt', 'reviewed', 'sector', 'sentiment', 'source', 'title', 'url']);
+    assert.deepEqual(Object.keys(r.body.items[0]).sort(), ['id', 'kind', 'publishedAt', 'reviewed', 'risk', 'riskConf', 'sector', 'sentiment', 'source', 'title', 'url']);
     assert.equal((await get(a.cookie, clientId, '&years=5')).body.total, 3, 'a longer period finds the older story');
 
     assert.equal((await get(b.cookie, clientId)).status, 404);

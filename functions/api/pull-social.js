@@ -2,6 +2,7 @@ import { json } from '../_lib/intel.js';
 import { classify } from '../_lib/classify.js';
 import { fetchYouTube, fetchReddit } from '../_lib/social.js';
 import { requireOwner } from '../_lib/roles.js';
+import { purgeWhatsApp, tagWhatsApp } from '../_lib/whatsapp.js';
 
 const COOLDOWN_SECONDS = 120;
 const RETENTION_DAYS = 14;        // data minimisation: social posts are deleted after this long
@@ -22,9 +23,13 @@ export async function onRequestPost({ env, data }) {
     if (age < COOLDOWN_SECONDS) return json({ skipped: true, nextPullInSeconds: Math.ceil(COOLDOWN_SECONDS - age) });
     await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('last_pull_social', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(String(now)).run();
 
+    // Client WhatsApp messages arrive by webhook, not by pulling: here they are tagged and the expired ones deleted.
+    let whatsapp = { tagged: 0 };
+    try { await purgeWhatsApp(env); whatsapp = await tagWhatsApp(env); } catch (e) { console.error('whatsapp tagging failed', e && e.message); }
+
     const [yt, rd] = await Promise.all([fetchYouTube(env), fetchReddit(env)]);
     const status = { youtube: { configured: yt.configured, found: yt.posts.length, errors: yt.errors }, reddit: { configured: rd.configured, found: rd.posts.length, errors: rd.errors } };
-    if (!yt.configured && !rd.configured) return json({ ok: true, configured: false, status, newPosts: 0 });
+    if (!yt.configured && !rd.configured) return json({ ok: true, configured: false, status, newPosts: 0, whatsapp });
 
     // Only keep posts inside the retention window, de-duplicated by id.
     const cutoff = now - RETENTION_DAYS * 86400;
@@ -49,12 +54,12 @@ export async function onRequestPost({ env, data }) {
     // Tag the newest untagged posts.
     const { results: pending } = await env.DB.prepare('SELECT id, text FROM social_posts WHERE classified = 0 ORDER BY published_at DESC LIMIT ?').bind(MAX_CLASSIFY_PER_PULL).all();
     let tagged = 0, aiFailures = 0;
-    const update = env.DB.prepare('UPDATE social_posts SET sector = ?, sentiment = ?, audience = ?, classified = 1 WHERE id = ?');
+    const update = env.DB.prepare('UPDATE social_posts SET sector = ?, sentiment = ?, audience = ?, risk = ?, risk_conf = ?, classified = 1 WHERE id = ?');
     for (let i = 0; i < pending.length; i += BATCH) {
         const batch = pending.slice(i, i + BATCH);
         try {
             const tags = await classify(env, batch, 'social media comments and posts');
-            await env.DB.batch(batch.map((it, j) => update.bind(tags[j].sector, tags[j].sentiment, tags[j].audience, it.id)));
+            await env.DB.batch(batch.map((it, j) => update.bind(tags[j].sector, tags[j].sentiment, tags[j].audience, tags[j].risk, tags[j].riskConf, it.id)));
             tagged += batch.length;
         } catch (e) {
             aiFailures++;
@@ -64,5 +69,5 @@ export async function onRequestPost({ env, data }) {
 
     await env.DB.prepare('DELETE FROM social_posts WHERE published_at < ?').bind(cutoff).run();
     const left = await env.DB.prepare('SELECT COUNT(*) AS n FROM social_posts WHERE classified = 0').first();
-    return json({ ok: true, configured: true, status, newPosts, tagged, untaggedRemaining: left.n, aiFailures });
+    return json({ ok: true, configured: true, status, newPosts, tagged, untaggedRemaining: left.n, aiFailures, whatsapp });
 }

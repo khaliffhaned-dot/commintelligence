@@ -86,7 +86,7 @@ function prefilter(column, wl) {
 const reviewJoins = (alias, kind) => ['sentiment', 'sector', 'audience'].map((f) =>
     `LEFT JOIN tag_reviews r_${f} ON r_${f}.org_id = ? AND r_${f}.item_kind = '${kind}' AND r_${f}.item_id = ${alias}.id AND r_${f}.field = '${f}'`).join(' ');
 const reviewedCols = (alias) => `COALESCE(r_sentiment.reviewer_value, ${alias}.sentiment) AS sentiment, ${alias}.sentiment AS aiSentiment, (r_sentiment.reviewer_value IS NOT NULL) AS reviewed,
-    COALESCE(r_sector.reviewer_value, ${alias}.sector) AS sector, COALESCE(r_audience.reviewer_value, ${alias}.audience) AS audience`;
+    COALESCE(r_sector.reviewer_value, ${alias}.sector) AS sector, COALESCE(r_audience.reviewer_value, ${alias}.audience) AS audience, ${alias}.risk AS risk, ${alias}.risk_conf AS riskConf`;
 
 /**
  * Candidate stored items for a watchlist in a window. Tags are the AI's, except where this organisation has reviewed and

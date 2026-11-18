@@ -116,8 +116,8 @@ test('the committed Markdown files are up to date with the HTML pages, and match
     assert.ok(read('public/md/privacy.md').includes('| Data | Why |'), 'the privacy table survives');
 });
 
-test('_routes.json sends the pages and the API to the function, and nothing else', () => {
+test('_routes.json sends the pages, the API and the webhook to the function, and nothing else', () => {
     const r = JSON.parse(read('public/_routes.json'));
     assert.equal(r.version, 1);
-    assert.deepEqual([...r.include].sort(), ['/', '/api/*', '/privacy', '/privacy.html', '/terms', '/terms.html']);
+    assert.deepEqual([...r.include].sort(), ['/', '/api/*', '/privacy', '/privacy.html', '/terms', '/terms.html', '/webhooks/*']);
 });

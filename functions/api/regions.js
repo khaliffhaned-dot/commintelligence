@@ -1,25 +1,5 @@
 import { json } from '../_lib/intel.js';
-
-// Malaysian states and federal territories. Matching is case-sensitive and whole-word so that, for example,
-// the Malay word "perak" (silver) does not count as the state. Coordinates are approximate centres for map markers.
-const REGIONS = [
-    { name: 'Johor', re: /\bJohor\b/, lat: 1.93, lng: 103.36 },
-    { name: 'Kedah', re: /\bKedah\b/, lat: 6.12, lng: 100.37 },
-    { name: 'Kelantan', re: /\bKelantan\b/, lat: 5.55, lng: 102.0 },
-    { name: 'Melaka', re: /\b(Melaka|Malacca)\b/, lat: 2.19, lng: 102.25 },
-    { name: 'Negeri Sembilan', re: /\bNegeri Sembilan\b/, lat: 2.73, lng: 102.25 },
-    { name: 'Pahang', re: /\bPahang\b/, lat: 3.8, lng: 102.9 },
-    { name: 'Perak', re: /\bPerak\b/, lat: 4.6, lng: 101.1 },
-    { name: 'Perlis', re: /\bPerlis\b/, lat: 6.44, lng: 100.2 },
-    { name: 'Pulau Pinang', re: /\b(Penang|Pulau Pinang)\b/, lat: 5.4, lng: 100.33 },
-    { name: 'Sabah', re: /\bSabah\b/, lat: 5.98, lng: 116.07 },
-    { name: 'Sarawak', re: /\bSarawak\b/, lat: 2.5, lng: 113.5 },
-    { name: 'Selangor', re: /\bSelangor\b/, lat: 3.3, lng: 101.5 },
-    { name: 'Terengganu', re: /\bTerengganu\b/, lat: 5.0, lng: 103.0 },
-    { name: 'Kuala Lumpur', re: /\b(Kuala Lumpur|KL)\b/, lat: 3.139, lng: 101.687 },
-    { name: 'Putrajaya', re: /\bPutrajaya\b/, lat: 2.926, lng: 101.696 },
-    { name: 'Labuan', re: /\bLabuan\b/, lat: 5.28, lng: 115.24 },
-];
+import { REGIONS } from '../_lib/states.js';
 
 // GET /api/regions?days=7 -> real coverage counts per state, from headlines that name the state.
 export async function onRequestGet({ request, env }) {

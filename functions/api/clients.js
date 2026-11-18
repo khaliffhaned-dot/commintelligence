@@ -3,6 +3,7 @@ import { requireOwner } from '../_lib/roles.js';
 import { auditAs } from '../_lib/audit.js';
 import { normalizeWatchlist, parseStored } from '../_lib/watchlist.js';
 import { normalizeWebsite } from '../_lib/site.js';
+import { STATE_NAMES } from '../_lib/states.js';
 
 const MAX_CLIENTS = 100;       // per organisation
 const MAX_LOGO_CHARS = 150000; // about 110 KB of image: logos are shrunk in the browser before upload
@@ -17,7 +18,13 @@ function cleanLogo(v) {
     return { value: v };
 }
 
-const row = (r) => ({ id: r.id, name: r.name, industry: r.industry || '', website: r.website || null, logoUrl: r.logo_data_url || undefined, watchlist: parseStored(r.watchlist), createdAt: r.created_at });
+/** null / '' clears the home state; otherwise it must be one of the 16 states and federal territories. */
+function cleanState(v) {
+    if (v === null || v === undefined || v === '') return { value: null };
+    return STATE_NAMES.includes(v) ? { value: v } : { error: 'Choose one of the Malaysian states or federal territories.' };
+}
+
+const row = (r) => ({ id: r.id, name: r.name, industry: r.industry || '', homeState: r.home_state || null, website: r.website || null, logoUrl: r.logo_data_url || undefined, watchlist: parseStored(r.watchlist), createdAt: r.created_at });
 
 // GET    /api/clients                    -> this organisation's clients
 // POST   /api/clients  { name, website, industry, logoUrl?, watchlist? } -> add one. The full website address and the industry
@@ -65,10 +72,12 @@ export async function onRequestPost({ request, env, data }) {
             if (wl.error) return { error: wl.error };
             watchlist = JSON.stringify(wl.value);
         }
+        const st = cleanState(item && item.homeState);
+        if (st.error) return { error: st.error };
         const id = crypto.randomUUID();
         try {
-            await env.DB.prepare('INSERT INTO clients (id, org_id, name, industry, website, logo_data_url, watchlist, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
-                .bind(id, orgId, name, industry || null, website, logo.value, watchlist, data.auth.user.id, now, now).run();
+            await env.DB.prepare('INSERT INTO clients (id, org_id, name, industry, website, logo_data_url, watchlist, home_state, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+                .bind(id, orgId, name, industry || null, website, logo.value, watchlist, st.value, data.auth.user.id, now, now).run();
         } catch (e) {
             if (/UNIQUE/i.test(String(e && e.message))) return { error: 'You already have a client with that website.', duplicate: true };
             throw e;
@@ -132,8 +141,17 @@ export async function onRequestPatch({ request, env, data }) {
         }
         website = w.url;
     }
-    await env.DB.prepare('UPDATE clients SET name = ?, industry = ?, website = ?, logo_data_url = ?, watchlist = ?, updated_at = ? WHERE id = ? AND org_id = ?')
-        .bind(name, industry || null, website, logo, watchlist, Math.floor(Date.now() / 1000), id, orgId).run();
+    let homeState = cur.home_state;
+    if (b.homeState !== undefined) {
+        const st = cleanState(b.homeState);
+        if (st.error) return json({ error: st.error }, 400);
+        homeState = st.value;
+    }
+    await env.DB.prepare('UPDATE clients SET name = ?, industry = ?, website = ?, logo_data_url = ?, watchlist = ?, home_state = ?, updated_at = ? WHERE id = ? AND org_id = ?')
+        .bind(name, industry || null, website, logo, watchlist, homeState, Math.floor(Date.now() / 1000), id, orgId).run();
+    // Client settings changes are audited by field name (never by value, which could be a logo or the watchlist), except the home state.
+    const changed = [['name', name !== cur.name], ['industry', (industry || null) !== (cur.industry || null)], ['website', website !== cur.website], ['logo', logo !== cur.logo_data_url], ['watchlist', watchlist !== cur.watchlist], ['homeState', homeState !== cur.home_state]].filter(([, c]) => c).map(([k]) => k);
+    if (changed.length) await auditAs(env, data, request, 'client.update', cur.name, changed.join(', ') + (changed.includes('homeState') ? ` (home state: ${cur.home_state || 'none'} -> ${homeState || 'none'})` : ''));
     return json({ ok: true });
 }
 

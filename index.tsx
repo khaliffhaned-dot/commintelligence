@@ -139,7 +139,13 @@ interface Client {
     industry: string;
     logoUrl?: string;
     website?: string | null;
+    homeState?: string | null;
 }
+
+// The 13 states and 3 federal territories (same names as the server's functions/_lib/states.js).
+const MY_STATES = ['Johor', 'Kedah', 'Kelantan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Perak', 'Perlis', 'Pulau Pinang', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu', 'Kuala Lumpur', 'Putrajaya', 'Labuan'];
+const FEDERAL_TERRITORIES = ['Kuala Lumpur', 'Putrajaya', 'Labuan'];
+const stateOptionsHtml = (selected: string | null | undefined, anyLabel: string) => `<option value="">${anyLabel}</option>` + MY_STATES.map(s => `<option value="${s}" ${s === selected ? 'selected' : ''}>${s}${FEDERAL_TERRITORIES.includes(s) ? ' (federal territory)' : ''}</option>`).join('');
 
 // --- Application State ---
 const appState = {
@@ -441,7 +447,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                     </div>
                 </div>
+                <div id="risk-summary" style="margin-top:1.5rem;"></div>
             `;
+            renderRiskSummary(document.getElementById('risk-summary') as HTMLElement);
 
             document.getElementById('verify-content-button')?.addEventListener('click', handleVerifyContent);
             document.getElementById('export-vetting-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
@@ -737,8 +745,136 @@ document.addEventListener('DOMContentLoaded', () => {
             return `${Math.floor(diff / 86400)} d ago`;
         }
 
-        const feedFilters = { sector: '', sentiment: '', audience: '' };
-        let feedChannel: 'news' | 'social' = 'news';
+        const feedFilters = { sector: '', sentiment: '', audience: '', risk: '', state: '' };
+        let feedStateTouched = false; // until the user picks a state, the feed opens on the current client's home state
+        let feedChannel: 'news' | 'social' | 'whatsapp' = 'news';
+
+        // --- RISK FLAGS (ONSA / fitnah / scam) ---
+        // Flags are AI suggestions for a person to read. Nothing is hidden, removed or reported because of one.
+        const RISK_LABELS: { [k: string]: string } = { scam: 'Scam', impersonation: 'Impersonation', hate_racial: 'Racial / religious hate', other_harmful: 'Other harmful' };
+        let riskMinConf = 60; // the organisation's threshold, refreshed from every response that carries it
+        function riskBadge(it: any): string {
+            if (!it || !it.risk || it.risk === 'none' || (it.riskConf ?? 0) < riskMinConf) return '';
+            return `<span class="trend-badge trend-badge--declining" title="An AI suggestion for a person to review (${Number(it.riskConf)}% confident). Nothing has been hidden or reported.">⚑ ${escapeHtml(RISK_LABELS[it.risk] || it.risk)} · review</span>`;
+        }
+
+        /** Veritas: counts of flagged items over a period, the organisation's threshold, a CSV for client reports and the newest flags. */
+        async function renderRiskSummary(el: HTMLElement, days = 30) {
+            el.innerHTML = `<div class="card"><div class="card__header"><h3>Risk summary</h3></div><div class="card__body"><div class="spinner"></div></div></div>`;
+            try {
+                const d = await readApiJson(await apiFetch(`/api/risk?days=${days}`));
+                if (d.error) throw new Error(d.error);
+                riskMinConf = d.minConf;
+                const labels = Object.keys(RISK_LABELS);
+                const sources: { [k: string]: string } = { news: 'News', social: 'Social', whatsapp: 'Client WhatsApp' };
+                const rows = Object.keys(d.counts).map(k => `<tr><td>${sources[k] || k}</td>${labels.map(l => `<td>${d.counts[k][l] || 0}</td>`).join('')}</tr>`).join('');
+                const list = d.items.slice(0, 10).map((i: any) => `<li class="dash-headline">${riskBadge(i)} ${i.url ? `<a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.text.slice(0, 160))}</a>` : escapeHtml(i.text.slice(0, 160))}
+                    <div class="text-secondary">${sources[i.kind] || i.kind} · ${fullDate(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No flags in this period.</li>';
+                el.innerHTML = `<div class="card"><div class="card__header"><h3>Risk summary</h3>
+                    <p class="text-secondary">Items the AI thinks may be a scam, impersonation, racial or religious hate, or other harm. They are suggestions for a person to check, not findings. Nothing is hidden or reported automatically.</p></div>
+                    <div class="card__body">
+                        <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-bottom:0.75rem;">
+                            <label for="risk-days"><strong>Period</strong></label>
+                            <select id="risk-days" class="form-select" style="width:auto;">${[7, 30, 90].map(n => `<option value="${n}" ${n === d.days ? 'selected' : ''}>Last ${n} days</option>`).join('')}</select>
+                            <button id="risk-csv" class="btn btn--secondary" type="button">Download for client report (CSV)</button>
+                        </div>
+                        <div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Source</th>${labels.map(l => `<th>${RISK_LABELS[l]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+                        <ul class="dash-list" style="margin-top:0.75rem;">${list}</ul>
+                        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-top:0.75rem;">
+                            <label for="risk-min"><strong>Show flags at or above</strong></label>
+                            <input id="risk-min" type="number" min="1" max="100" value="${d.minConf}" class="form-input" style="width:5.5rem;" ${d.canEdit ? '' : 'disabled'}> %
+                            ${d.canEdit ? '<button id="risk-min-save" class="btn btn--secondary" type="button">Save</button>' : '<span class="text-secondary">Only an organisation owner can change this.</span>'}
+                        </div></div></div>`;
+                el.querySelector('#risk-days')?.addEventListener('change', (e) => renderRiskSummary(el, Number((e.target as HTMLSelectElement).value)));
+                el.querySelector('#risk-csv')?.addEventListener('click', async () => {
+                    try {
+                        const res = await apiFetch(`/api/risk?days=${d.days}&format=csv`);
+                        if (!res.ok) throw new Error('Could not build the file.');
+                        const url = URL.createObjectURL(await res.blob());
+                        const a = document.createElement('a'); a.href = url; a.download = `risk-summary-${new Date().toISOString().slice(0, 10)}.csv`;
+                        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    } catch (e: any) { showToast(e.message, 'error'); }
+                });
+                el.querySelector('#risk-min-save')?.addEventListener('click', async () => {
+                    const v = Number((el.querySelector('#risk-min') as HTMLInputElement).value);
+                    const r = await readApiJson(await apiFetch('/api/risk', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ minConf: v }) }));
+                    if (r.error) showToast(r.error, 'error'); else { showToast('Saved.'); renderRiskSummary(el, d.days); }
+                });
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card__body"><p class="error-message">Could not load the risk summary: ${escapeHtml(e.message)}</p></div></div>`; }
+        }
+
+        // --- CLIENT WHATSAPP (a client's own WhatsApp Business number; text and time only, kept 14 days) ---
+        async function loadWhatsAppFeed() {
+            const list = document.getElementById('intel-feed-list');
+            const status = document.getElementById('intel-feed-status');
+            if (!list || !status) return null;
+            try {
+                const conns = await readApiJson(await apiFetch('/api/whatsapp'));
+                if (conns.error) throw new Error(conns.error);
+                const owner = !!conns.canManage;
+                let clients: any[] = [];
+                if (owner) { const c = await readApiJson(await apiFetch('/api/clients')); clients = c.clients || []; }
+                const used = new Set((conns.connections || []).map((c: any) => c.clientId));
+                const free = clients.filter(c => !used.has(c.id));
+                const rows = (conns.connections || []).map((c: any) => `<tr>
+                    <td><strong>${escapeHtml(c.clientName || 'Client')}</strong>${c.label ? '<div class="text-secondary">' + escapeHtml(c.label) + '</div>' : ''}</td>
+                    <td>${c.status === 'pending'
+                        ? `<span class="trend-badge trend-badge--stable">Waiting</span><div class="text-secondary">Send this code as a WhatsApp message to the client number: <strong>${escapeHtml(c.pairingCode)}</strong></div>`
+                        : `<span class="trend-badge trend-badge--rising">Connected</span><div class="text-secondary">${c.messageCount} stored${c.lastMessageAt ? ' · last ' + timeAgo(c.lastMessageAt) : ''}</div>`}</td>
+                    <td>${owner ? `<label><input type="checkbox" data-wa-include="${escapeHtml(c.id)}" ${c.includeInCoverage ? 'checked' : ''}> Include in coverage</label>` : (c.includeInCoverage ? 'Included' : 'Excluded')}</td>
+                    <td>${owner ? `<button class="btn btn--secondary" data-wa-remove="${escapeHtml(c.id)}" type="button">Disconnect</button>` : ''}</td></tr>`).join('');
+                const form = !owner ? '' : !conns.serverConfigured
+                    ? `<p class="text-secondary">WhatsApp is not switched on for this site yet. The site operator needs to set <code>WHATSAPP_VERIFY_TOKEN</code> and <code>WHATSAPP_APP_SECRET</code> and register the webhook <code>${escapeHtml(conns.webhookPath)}</code> with Meta.</p>`
+                    : free.length ? `<div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end; margin-top:0.75rem;">
+                        <div class="form-group"><label for="wa-client">Client</label><select id="wa-client" class="form-select">${free.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}</select></div>
+                        <div class="form-group"><label for="wa-pnid">Phone number ID (from Meta, digits only)</label><input id="wa-pnid" class="form-input" inputmode="numeric" autocomplete="off"></div>
+                        <div class="form-group"><label for="wa-label">Label (optional)</label><input id="wa-label" class="form-input" maxlength="80"></div>
+                        <button id="wa-connect" class="btn btn--primary" type="button">Connect</button></div>`
+                    : '<p class="text-secondary">Every client already has a connection. Add a client first to connect another number.</p>';
+                const msgs = await readApiJson(await apiFetch('/api/whatsapp?messages=1&limit=60'));
+                if (msgs.error) throw new Error(msgs.error);
+                riskMinConf = msgs.minConf ?? riskMinConf;
+                const flaggedOnly = feedFilters.risk === 'flagged';
+                const items = (msgs.items || []).filter((m: any) => (!feedFilters.sentiment || m.sentiment === feedFilters.sentiment) && (!flaggedOnly || riskBadge(m)));
+                list.innerHTML = `<div class="card"><div class="card__header"><h3>Client WhatsApp</h3>
+                    <p class="text-secondary">Messages to and from a client's own WhatsApp Business number, once the client has agreed to it. Only the message text and time are stored: no phone numbers or names, and number-like digits and e-mail addresses are blanked out. Deleted after ${conns.retentionDays} days.</p></div>
+                    <div class="card__body">${rows ? `<div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Client</th><th>Status</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="text-secondary">No numbers connected yet.</p>'}${form}</div></div>`
+                    + (items.length ? items.map((m: any) => `<div class="card signal-mention-card">
+                        <div class="mention-card__header"><div><div class="mention-card__source"><span class="trend-badge trend-badge--stable">${m.direction === 'outbound' ? 'Sent' : 'Received'}</span> ${riskBadge(m)}</div>
+                        <div class="mention-card__timestamp">${timeAgo(m.publishedAt)}</div></div></div>
+                        <p class="mention-card__content">${escapeHtml(m.text)}</p>
+                        <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(m.sentiment.toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
+                        <div class="mention-card__author">${escapeHtml([m.sector, m.audience].filter(Boolean).join(' · '))}</div></div></div>`).join('')
+                        : '<div class="empty-state"><p>No WhatsApp messages stored yet.</p></div>');
+                status.textContent = `WhatsApp: ${(conns.connections || []).length} connection(s) · messages are tagged on the next scheduled run`;
+                const api = async (url: string, method: string, body?: any) => {
+                    const r = await readApiJson(await apiFetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }));
+                    if (r.error) { showToast(r.error, 'error'); return null; }
+                    return r;
+                };
+                list.querySelectorAll('[data-wa-include]').forEach(el => el.addEventListener('change', async () => {
+                    await api(`/api/whatsapp?id=${encodeURIComponent((el as HTMLElement).dataset.waInclude!)}`, 'PATCH', { includeInCoverage: (el as HTMLInputElement).checked });
+                    loadWhatsAppFeed();
+                }));
+                list.querySelectorAll('[data-wa-remove]').forEach(el => el.addEventListener('click', async () => {
+                    if (!confirm('Disconnect this number and delete its stored messages?')) return;
+                    if (await api(`/api/whatsapp?id=${encodeURIComponent((el as HTMLElement).dataset.waRemove!)}`, 'DELETE')) loadWhatsAppFeed();
+                }));
+                list.querySelector('#wa-connect')?.addEventListener('click', async () => {
+                    const r = await api('/api/whatsapp', 'POST', {
+                        clientId: (list.querySelector('#wa-client') as HTMLSelectElement).value,
+                        phoneNumberId: (list.querySelector('#wa-pnid') as HTMLInputElement).value.trim(),
+                        label: (list.querySelector('#wa-label') as HTMLInputElement).value,
+                    });
+                    if (r) { showToast('Added. Now send the pairing code to the number.'); loadWhatsAppFeed(); }
+                });
+                return msgs;
+            } catch (e: any) {
+                list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load WhatsApp: ${escapeHtml(e.message)}</p></div>`;
+                return null;
+            }
+        }
+
 
         /** Asks the backend to fetch + tag new articles. Returns the API response (or null on failure). */
         async function pullLatestNews(): Promise<any> {
@@ -773,6 +909,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const res = await apiFetch(`/api/social?${qs}`);
                 const data = await res.json();
                 if (data.error) throw new Error(data.error);
+                riskMinConf = data.minConf ?? riskMinConf;
                 const cfg = data.configured || {};
                 if (!cfg.youtube && !cfg.reddit) {
                     list.innerHTML = `<div class="card"><div class="card__body">
@@ -788,7 +925,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     list.innerHTML = data.items.map((it: any) => `
                         <div class="card signal-mention-card">
                             <div class="mention-card__header"><div>
-                                <div class="mention-card__source"><span class="trend-badge trend-badge--stable">${escapeHtml(SOCIAL_LABELS[it.channel] || it.channel)}</span> ${escapeHtml(it.label || '')}</div>
+                                <div class="mention-card__source"><span class="trend-badge trend-badge--stable">${escapeHtml(SOCIAL_LABELS[it.channel] || it.channel)}</span> ${escapeHtml(it.label || '')} ${riskBadge(it)}</div>
                                 <div class="mention-card__timestamp">${timeAgo(it.publishedAt)}${it.score ? ` · ${it.score} ${it.channel === 'youtube' ? 'likes' : 'upvotes'}` : ''}</div>
                             </div></div>
                             <p class="mention-card__content"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.text)}</a></p>
@@ -808,6 +945,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         async function loadFeed() {
             if (feedChannel === 'social') return loadSocialFeed();
+            if (feedChannel === 'whatsapp') return loadWhatsAppFeed();
             const list = document.getElementById('intel-feed-list');
             const status = document.getElementById('intel-feed-status');
             if (!list || !status) return null;
@@ -817,6 +955,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const res = await apiFetch(`/api/feed?${qs}`);
                 const data = await res.json();
                 if (data.error) throw new Error(data.error);
+                riskMinConf = data.minConf ?? riskMinConf;
                 if (!data.items.length) {
                     list.innerHTML = `<div class="empty-state"><p>No articles${data.total ? ' match these filters' : ' yet'}. ${data.total ? '' : 'Click <strong>Pull latest</strong> to fetch Malaysian news.'}</p></div>`;
                 } else {
@@ -824,7 +963,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="card signal-mention-card">
                             <div class="mention-card__header">
                                 <div>
-                                    <div class="mention-card__source">${escapeHtml(it.source)}</div>
+                                    <div class="mention-card__source">${escapeHtml(it.source)} ${riskBadge(it)}</div>
                                     <div class="mention-card__timestamp">${timeAgo(it.publishedAt)}</div>
                                 </div>
                             </div>
@@ -847,6 +986,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         async function pullAndReload(button?: HTMLButtonElement | null) {
             if (button) { button.disabled = true; button.textContent = 'Pulling…'; }
+            if (feedChannel === 'whatsapp') { await loadFeed(); if (button) { button.disabled = false; button.textContent = 'Pull latest'; } return; } // arrives by webhook: nothing to pull
             const r = feedChannel === 'social' ? await pullSocialNow() : await pullLatestNews();
             const status = document.getElementById('intel-feed-status');
             if (status) {
@@ -880,27 +1020,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="toggle-group" style="margin-bottom:1rem;" id="feed-channel-toggle">
                     <button class="toggle-btn active" data-channel="news" type="button">News</button>
                     <button class="toggle-btn" data-channel="social" type="button">Social &amp; forums</button>
+                    <button class="toggle-btn" data-channel="whatsapp" type="button">Client WhatsApp</button>
                 </div>
                 <div class="form-group" style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
                     <select id="feed-filter-sector" aria-label="Filter by sector" class="form-select" style="max-width:260px;">${opt(INTEL_SECTORS, 'All sectors')}</select>
                     <select id="feed-filter-sentiment" aria-label="Filter by sentiment" class="form-select" style="max-width:200px;">${opt(['Positive', 'Neutral', 'Negative'], 'Any sentiment')}</select>
+                    <select id="feed-filter-risk" aria-label="Filter by risk flag" class="form-select" style="max-width:220px;"><option value="">All items</option><option value="flagged">Flagged for review</option></select>
+                    <select id="feed-filter-state" aria-label="Filter news by state" class="form-select" style="max-width:240px;" title="Applies to news: headlines that name the state.">${stateOptionsHtml('', 'All Malaysia')}</select>
                     <select id="feed-filter-audience" aria-label="Filter by stakeholder audience" class="form-select" style="max-width:240px;">${opt(INTEL_AUDIENCES, 'All stakeholder audiences')}</select>
                 </div>
                 <div class="signal-feed-column" id="intel-feed-list"></div>
             `;
 
-            (['sector', 'sentiment', 'audience'] as const).forEach(k => {
+            if (!feedStateTouched) feedFilters.state = appState.currentClient?.homeState || '';
+            (['sector', 'sentiment', 'audience', 'risk', 'state'] as const).forEach(k => {
                 const el = document.getElementById(`feed-filter-${k}`) as HTMLSelectElement;
                 el.value = feedFilters[k];
-                el.addEventListener('change', () => { feedFilters[k] = el.value; loadFeed(); });
+                el.addEventListener('change', () => { feedFilters[k] = el.value; if (k === 'state') feedStateTouched = true; loadFeed(); });
             });
+            const syncStateFilter = () => { (document.getElementById('feed-filter-state') as HTMLSelectElement).disabled = feedChannel !== 'news'; };
+            syncStateFilter();
             const pullBtn = document.getElementById('intel-pull-button') as HTMLButtonElement;
             pullBtn.addEventListener('click', () => pullAndReload(pullBtn));
             document.querySelectorAll('#feed-channel-toggle .toggle-btn').forEach(b => {
                 b.classList.toggle('active', (b as HTMLElement).dataset.channel === feedChannel);
                 b.addEventListener('click', () => {
-                    feedChannel = (b as HTMLElement).dataset.channel === 'social' ? 'social' : 'news';
+                    const ch = (b as HTMLElement).dataset.channel; feedChannel = ch === 'social' ? 'social' : ch === 'whatsapp' ? 'whatsapp' : 'news';
                     document.querySelectorAll('#feed-channel-toggle .toggle-btn').forEach(x => x.classList.toggle('active', x === b));
+                    syncStateFilter();
                     loadFeed();
                 });
             });
@@ -1439,6 +1586,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const nameInput = document.getElementById('edit-client-name-input') as HTMLInputElement;
             const industryInput = document.getElementById('edit-client-industry-input') as HTMLSelectElement;
             const websiteInput = document.getElementById('edit-client-website-input') as HTMLInputElement;
+            const stateInput = document.getElementById('edit-client-state-input') as HTMLSelectElement;
             const saveBtn = document.getElementById('edit-client-save-button');
             const cancelBtn = document.getElementById('edit-client-cancel-button');
             const closeBtn = document.getElementById('edit-client-modal-close');
@@ -1447,13 +1595,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const preview = document.getElementById('edit-client-logo-preview');
             const previewImg = document.getElementById('edit-client-logo-preview-img') as HTMLImageElement;
             
-            if (!overlay || !nameInput || !industryInput || !websiteInput || !saveBtn || !cancelBtn || !closeBtn || !dropzone || !preview || !previewImg) return;
+            if (!overlay || !nameInput || !industryInput || !websiteInput || !stateInput || !saveBtn || !cancelBtn || !closeBtn || !dropzone || !preview || !previewImg) return;
             
             // Reset fields
             nameInput.value = client.name;
             industryInput.innerHTML = sectorOptionsHtml(client.industry);
             industryInput.value = client.industry || '';
             websiteInput.value = client.website || '';
+            stateInput.innerHTML = stateOptionsHtml(client.homeState, 'No particular state');
             editSiteDetect?.reset({ url: client.website || '', message: client.website ? '' : 'Add the website so we can check the industry.' });
             appState.modalLogoDataUrl = client.logoUrl || null;
             
@@ -1473,7 +1622,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!newSite) { showToast("Enter the client's full website address.", 'error'); return; }
                 if (!newName || !newIndustry) { showToast(!newName ? 'Enter the client name.' : "Choose the client's industry.", 'error'); return; }
                 (saveBtn as HTMLButtonElement).disabled = true;
-                const ok = await handleEditClient(client.id, newName, newIndustry, appState.modalLogoDataUrl, newSite);
+                const ok = await handleEditClient(client.id, newName, newIndustry, appState.modalLogoDataUrl, newSite, stateInput.value || null);
                 (saveBtn as HTMLButtonElement).disabled = false;
                 if (ok) closeHandler();
             };
@@ -1586,8 +1735,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         }
 
-        async function handleEditClient(id: string, name: string, industry: string, logoUrl: string | null, website: string): Promise<boolean> {
-            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'PATCH', { name, industry, logoUrl, website }, 'Failed to update client.');
+        async function handleEditClient(id: string, name: string, industry: string, logoUrl: string | null, website: string, homeState: string | null): Promise<boolean> {
+            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'PATCH', { name, industry, logoUrl, website, homeState }, 'Failed to update client.');
             if (!r.ok) return false;
             await fetchClients();
             showToast("Client updated successfully.", "success");
@@ -2335,8 +2484,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const AUDIT_LABELS: { [k: string]: string } = {
             'login.success': 'Signed in', 'login.failed': 'Failed sign-in attempt', 'account.created': 'Account created', 'password.reset': 'Password reset',
             'session.revoked': 'Signed out', 'team.invite': 'Invited', 'team.invite_cancelled': 'Cancelled an invitation', 'team.joined': 'Joined the team',
-            'team.remove': 'Removed from the team', 'team.reset_link': 'Created a password reset link for', 'client.delete': 'Deleted client',
-            'contacts.import': 'Imported contacts', 'history.load': 'Loaded history for', 'news.pull': 'Pulled the latest news', 'admin.login': 'Admin sign-in', 'trial.created': 'Created trial links', 'trial.started': 'Trial started', 'trial.extended': 'Extended a trial', 'trial.activated': 'Made a trial permanent', 'trial.link_cancelled': 'Cancelled a trial link',
+            'team.remove': 'Removed from the team', 'team.reset_link': 'Created a password reset link for', 'client.delete': 'Deleted client', 'client.update': 'Changed settings for client',
+            'contacts.import': 'Imported contacts', 'history.load': 'Loaded history for', 'news.pull': 'Pulled the latest news', 'admin.login': 'Admin sign-in', 'trial.created': 'Created trial links', 'trial.started': 'Trial started', 'trial.extended': 'Extended a trial', 'trial.activated': 'Made a trial permanent', 'trial.link_cancelled': 'Cancelled a trial link', 'wa.connect': 'Connected WhatsApp for', 'wa.activate': 'WhatsApp number confirmed', 'wa.ingest': 'WhatsApp messages stored', 'wa.coverage': 'Changed WhatsApp coverage', 'wa.disconnect': 'Disconnected WhatsApp', 'wa.rate_limited': 'WhatsApp messages dropped (rate limit)', 'risk.threshold': 'Changed the risk flag threshold',
         };
 
         /** Site admin only: create trial links and manage the trials they started. */
@@ -3316,9 +3465,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (d.error) throw new Error(d.error);
             } catch (e: any) { container.innerHTML = errorHtml('Could not load regional coverage: ' + e.message); return; }
 
+            const home: string | null = appState.currentClient?.homeState || null;
             const rows = [...d.regions].sort((a: any, b: any) => b.total - a.total);
             const listHtml = rows.filter((r: any) => r.total).map((r: any) => `
-                <li class="region-row"><div><strong>${escapeHtml(r.name)}</strong><div class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'}</div></div>${netBadge(netOf(r.pos, r.neg, r.tagged))}</li>`).join('')
+                <li class="region-row"><div><strong>${escapeHtml(r.name)}</strong>${r.name === home ? ' <span class="trend-badge trend-badge--rising">Home state</span>' : ''}<div class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'}</div></div>${netBadge(netOf(r.pos, r.neg, r.tagged))}</li>`).join('')
                 || '<li class="text-secondary">No headlines in the last 7 days name a state. Pull the latest news first.</li>';
 
             container.innerHTML = `
@@ -3334,13 +3484,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (appState.mapInstance) { try { appState.mapInstance.remove(); } catch { /* already gone */ } appState.mapInstance = null; }
             if (typeof L === 'undefined') return;
-            const map = L.map('region-map').setView([4.2, 108], 6);
+            const homeRegion = home ? d.regions.find((r: any) => r.name === home) : null;
+            const map = L.map('region-map').setView(homeRegion ? [homeRegion.lat, homeRegion.lng] : [4.2, 108], homeRegion ? 7 : 6);
             L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 18 }).addTo(map);
             d.regions.filter((r: any) => r.total).forEach((r: any) => {
                 const col = sentimentColor(netOf(r.pos, r.neg, r.tagged));
                 const popup = `<strong>${escapeHtml(r.name)}</strong><br>${r.total} articles · ${r.tagged ? 'net ' + netOf(r.pos, r.neg, r.tagged) : 'not yet tagged'}<ul style="padding-left:1rem;margin:0.4rem 0 0;">${r.latest.map((h: any) => `<li><a href="${escapeHtml(h.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(h.title)}</a></li>`).join('')}</ul>`;
                 L.circleMarker([r.lat, r.lng], { radius: 8 + Math.sqrt(r.total) * 3, color: col, fillColor: col, fillOpacity: 0.55, weight: 2 }).addTo(map).bindPopup(popup, { maxWidth: 320 });
             });
+            if (homeRegion) L.circleMarker([homeRegion.lat, homeRegion.lng], { radius: 14 + Math.sqrt(homeRegion.total) * 3, color: themeColor('--primary', '#2563eb'), fill: false, weight: 3, dashArray: '4 4' }).addTo(map).bindTooltip(`${homeRegion.name}: home state of ${appState.currentClient?.name || 'the client'}`);
             appState.mapInstance = map;
             setTimeout(() => map.invalidateSize(), 50);
         }
@@ -3492,11 +3644,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function mentionLi(i: any) {
             return `<li class="dash-headline"><a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
-                <div class="text-secondary">${escapeHtml(i.source)} · ${fullDate(i.publishedAt)}${i.sector ? ' · ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(String(i.sentiment).toLowerCase())}">${escapeHtml(i.sentiment)}${i.reviewed ? ' (reviewed)' : ''}</span>` : ' · <span class="text-secondary">not yet tagged</span>'}</div></li>`;
+                <div class="text-secondary">${riskBadge(i)} ${escapeHtml(i.source)} · ${fullDate(i.publishedAt)}${i.sector ? ' · ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(String(i.sentiment).toLowerCase())}">${escapeHtml(i.sentiment)}${i.reviewed ? ' (reviewed)' : ''}</span>` : ' · <span class="text-secondary">not yet tagged</span>'}</div></li>`;
         }
 
         function renderTimeline(out: HTMLElement, d: any) {
             const items: any[] = d.items;
+            riskMinConf = d.minConf ?? riskMinConf;
             if (!items.length) { out.innerHTML = `<div class="empty-state"><p>No stored coverage mentions ${escapeHtml(d.client.name)} yet. Load the 3-year history above, or pull the latest news.</p></div>`; return; }
             const tagged = items.filter(i => i.sentiment).length;
             const pos = items.filter(i => i.sentiment === 'Positive').length, neg = items.filter(i => i.sentiment === 'Negative').length;

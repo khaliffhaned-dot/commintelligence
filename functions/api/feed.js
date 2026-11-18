@@ -1,7 +1,10 @@
 import { SECTORS, SENTIMENTS, AUDIENCES, json } from '../_lib/intel.js';
+import { RISKS } from '../_lib/risk.js';
+import { regionByName } from '../_lib/states.js';
 
 // GET /api/feed?sector=&sentiment=&audience=&limit=50
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, data }) {
+    const minConf = (data && data.auth && data.auth.org.riskMinConf) ?? 60;
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
     const u = new URL(request.url);
     const where = [];
@@ -12,14 +15,25 @@ export async function onRequestGet({ request, env }) {
     if (sentiment && SENTIMENTS.includes(sentiment)) { where.push('sentiment = ?'); args.push(sentiment); }
     const audience = u.searchParams.get('audience');
     if (audience && AUDIENCES.includes(audience)) { where.push('audience = ?'); args.push(audience); }
+    // risk=flagged (any flag) or one label; only flags at or above the organisation's threshold count
+    const risk = u.searchParams.get('risk');
+    if (risk === 'flagged' || (risk && risk !== 'none' && RISKS.includes(risk))) {
+        where.push(risk === 'flagged' ? "risk IS NOT NULL AND risk != 'none' AND risk_conf >= ?" : 'risk = ? AND risk_conf >= ?');
+        if (risk !== 'flagged') args.push(risk);
+        args.push(minConf);
+    }
     const limit = Math.min(Math.max(parseInt(u.searchParams.get('limit') || '50', 10) || 50, 1), 200);
+    // state=<name>: headlines that name the state. SQL finds candidates (LIKE is case-insensitive), the whole-word rule then decides.
+    const region = regionByName(u.searchParams.get('state'));
+    if (region) { where.push('(' + region.like.map(() => 'title LIKE ?').join(' OR ') + ')'); args.push(...region.like); }
 
     const { results } = await env.DB.prepare(
-        `SELECT id, title, url, source, published_at AS publishedAt, sector, sentiment, audience, classified
+        `SELECT id, title, url, source, published_at AS publishedAt, sector, sentiment, audience, classified, risk, risk_conf AS riskConf
          FROM items ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
          ORDER BY published_at DESC LIMIT ?`,
-    ).bind(...args, limit).all();
+    ).bind(...args, region ? 1000 : limit).all();
+    if (region) results.splice(0, results.length, ...results.filter((r) => region.re.test(r.title)).slice(0, limit));
     const last = await env.DB.prepare("SELECT value FROM meta WHERE key = 'last_pull'").first();
     const total = await env.DB.prepare('SELECT COUNT(*) AS n FROM items').first();
-    return json({ items: results, lastPull: last ? Number(last.value) : null, total: total.n }, 200, { 'Cache-Control': 'no-store' });
+    return json({ items: results, minConf, lastPull: last ? Number(last.value) : null, total: total.n }, 200, { 'Cache-Control': 'no-store' });
 }

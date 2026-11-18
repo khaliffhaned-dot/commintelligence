@@ -24,11 +24,11 @@ export async function onRequestGet({ request, env, data }) {
     const { mentions } = findMentions(rows, watchlist);
     const items = mentions.slice(0, MAX_ITEMS).map((m) => ({
         kind: m.kind, id: m.id, title: m.title.slice(0, 300), url: m.url, source: m.source, publishedAt: m.publishedAt,
-        sentiment: m.sentiment || null, sector: m.sector || null, reviewed: !!m.reviewed,
+        sentiment: m.sentiment || null, sector: m.sector || null, reviewed: !!m.reviewed, risk: m.risk || null, riskConf: m.riskConf ?? null,
     }));
     const oldest = items.length ? items[items.length - 1].publishedAt : null;
     return json({
-        client: { id: client.id, name: client.name }, years, total: mentions.length, truncated: mentions.length > MAX_ITEMS,
+        client: { id: client.id, name: client.name }, minConf: data.auth.org.riskMinConf ?? 60, years, total: mentions.length, truncated: mentions.length > MAX_ITEMS,
         oldest, newest: items.length ? items[0].publishedAt : null, items, generatedAt: now,
     }, 200, { 'Cache-Control': 'no-store' });
 }
