@@ -1,8 +1,30 @@
 # robots.txt for https://peranti.app (RFC 9309)
-# The public pages are open to crawlers. The API and everything behind sign-in is not for indexing.
+# Policy: public pages can be found by search engines and AI answer engines; AI model-training crawlers are not welcome;
+# the API and everything behind sign-in is never for indexing. A crawler follows only the most specific group that names it,
+# so every group below repeats the /api/ rule.
 
+# Everyone else (search engines and any other crawler)
 User-agent: *
 Allow: /
 Disallow: /api/
+
+# AI search and answer crawlers: allowed, so PRVAIL can appear in AI answers
+User-agent: OAI-SearchBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+
+# AI model-training crawlers: not allowed
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Claude-Web
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: Amazonbot
+Disallow: /
 
 Sitemap: https://peranti.app/sitemap.xml

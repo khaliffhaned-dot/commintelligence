@@ -7,14 +7,56 @@ import { fileURLToPath } from 'node:url';
 const pub = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const read = (f) => fs.readFileSync(path.join(pub, f), 'utf8').replace(/\r\n/g, '\n');
 
-test('robots.txt: valid per RFC 9309, keeps crawlers off the API, and points at a real sitemap', () => {
-    const lines = read('robots.txt').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
-    assert.ok(lines.every((l) => /^(User-agent|Allow|Disallow|Sitemap|Crawl-delay):\s*\S*/i.test(l)), 'only known directives: ' + lines.join(' | '));
-    assert.equal(lines[0], 'User-agent: *', 'rules start with a user-agent group');
-    assert.ok(lines.includes('Disallow: /api/'), 'the API is not for indexing');
-    assert.ok(lines.includes('Allow: /'), 'the public pages stay open');
-    const sitemaps = lines.filter((l) => /^Sitemap:/i.test(l)).map((l) => l.split(/:\s*/).slice(1).join(':'));
-    assert.deepEqual(sitemaps, ['https://peranti.app/sitemap.xml'], 'an absolute URL on the official domain');
+/** Parses robots.txt into groups ({ agents, rules }) the way RFC 9309 describes: consecutive User-agent lines share the rules that follow. */
+function parseRobots(text) {
+    const groups = [], sitemaps = [];
+    let cur = null, lastWasAgent = false;
+    for (const raw of text.split('\n')) {
+        const line = raw.replace(/#.*$/, '').trim();
+        if (!line) continue;
+        const m = /^([A-Za-z-]+):\s*(.*)$/.exec(line);
+        assert.ok(m, 'not a directive: ' + line);
+        const key = m[1].toLowerCase(), value = m[2];
+        if (key === 'sitemap') { sitemaps.push(value); continue; }
+        if (key === 'user-agent') {
+            if (!cur || !lastWasAgent) { cur = { agents: [], rules: [] }; groups.push(cur); }
+            cur.agents.push(value); lastWasAgent = true; continue;
+        }
+        assert.ok(['allow', 'disallow', 'crawl-delay'].includes(key), 'unknown directive: ' + key);
+        assert.ok(cur, 'a rule before any User-agent: ' + line);
+        cur.rules.push([key, value]); lastWasAgent = false;
+    }
+    return { groups, sitemaps };
+}
+const groupFor = (robots, agent) => robots.groups.find((g) => g.agents.some((a) => a.toLowerCase() === agent.toLowerCase()));
+const has = (g, kind, value) => g.rules.some(([k, v]) => k === kind && v === value);
+
+test('robots.txt: valid per RFC 9309, with explicit AI-crawler rules, the API always off limits, and a real sitemap', () => {
+    const robots = parseRobots(read('robots.txt'));
+
+    // everyone else: open, but not the API
+    const any = groupFor(robots, '*');
+    assert.ok(any && has(any, 'allow', '/') && has(any, 'disallow', '/api/'));
+
+    // AI search / answer crawlers: allowed, so the product can appear in AI answers (never the API)
+    for (const bot of ['OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot']) {
+        const g = groupFor(robots, bot);
+        assert.ok(g, bot + ' has an explicit group');
+        assert.ok(has(g, 'allow', '/') && has(g, 'disallow', '/api/') && !has(g, 'disallow', '/'), bot + ' is allowed but kept off /api/');
+    }
+    // AI training crawlers: not allowed at all
+    for (const bot of ['GPTBot', 'ClaudeBot', 'Claude-Web', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'Bytespider', 'Amazonbot']) {
+        const g = groupFor(robots, bot);
+        assert.ok(g, bot + ' has an explicit group');
+        assert.ok(has(g, 'disallow', '/') && !has(g, 'allow', '/'), bot + ' is blocked');
+    }
+    // a crawler that has its own group ignores the "*" group, so no group may leave the API open
+    for (const g of robots.groups) assert.ok(has(g, 'disallow', '/') || has(g, 'disallow', '/api/'), 'group for ' + g.agents.join(', ') + ' blocks the API');
+    // no bot appears in two groups (that would be ambiguous)
+    const all = robots.groups.flatMap((g) => g.agents.map((a) => a.toLowerCase()));
+    assert.equal(new Set(all).size, all.length, 'each user-agent is named once');
+
+    assert.deepEqual(robots.sitemaps, ['https://peranti.app/sitemap.xml'], 'an absolute URL on the official domain');
     assert.ok(fs.existsSync(path.join(pub, 'sitemap.xml')), 'the sitemap it names exists');
 });
 
