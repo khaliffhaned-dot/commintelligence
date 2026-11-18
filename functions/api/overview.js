@@ -1,15 +1,27 @@
 import { json } from '../_lib/intel.js';
 import { computeObjective } from '../_lib/measure.js';
+import { sharedCache } from '../_lib/cache.js';
 
 // GET /api/overview -> everything the Dashboard screen needs, from real stored coverage.
 export async function onRequestGet({ env, data }) {
+    // The news numbers are the same for every organisation, so they are cached briefly; objectives are the organisation's own and stay live.
+    const shared = await sharedCache(env, 'overview', () => computeShared(env));
+    const objectivesRaw = await env.DB.prepare('SELECT * FROM objectives WHERE org_id = ?').bind(data.auth.org.id).all().then((r) => r.results);
+    const objectives = await Promise.all(objectivesRaw.map(async (o) => ({ ...o, ...(await computeObjective(env.DB, o)) })));
+    return json({
+        ...shared,
+        objectives: { total: objectives.length, met: objectives.filter((o) => o.status === 'Met').length, behind: objectives.filter((o) => o.status === 'Behind').length },
+    }, 200, { 'Cache-Control': 'no-store' });
+}
+
+async function computeShared(env) {
     const now = Math.floor(Date.now() / 1000);
     const d1 = now - 86400, d2 = now - 2 * 86400, d7 = now - 7 * 86400, d14 = now - 14 * 86400;
     const one = (sql, ...a) => env.DB.prepare(sql).bind(...a).first();
     const all = (sql, ...a) => env.DB.prepare(sql).bind(...a).all().then((r) => r.results);
 
     const since = await one('SELECT MIN(fetched_at) AS t FROM items');
-    const [last24, prev24, mix, trend, sectors, latest, sources, lastPull, quality, objectivesRaw] = await Promise.all([
+    const [last24, prev24, mix, trend, sectors, latest, sources, lastPull, quality] = await Promise.all([
         one('SELECT COUNT(*) AS n FROM items WHERE published_at >= ?', d1),
         one('SELECT COUNT(*) AS n FROM items WHERE published_at >= ? AND published_at < ?', d2, d1),
         all("SELECT sentiment, COUNT(*) AS n FROM items WHERE published_at >= ? AND classified = 1 GROUP BY sentiment", d7),
@@ -19,11 +31,9 @@ export async function onRequestGet({ env, data }) {
         all('SELECT source, COUNT(*) AS n FROM items WHERE published_at >= ? GROUP BY source ORDER BY n DESC LIMIT 6', d7),
         one("SELECT value FROM meta WHERE key = 'last_pull'"),
         one('SELECT COUNT(*) AS total, SUM(classified) AS tagged FROM items WHERE published_at >= ?', d7),
-        env.DB.prepare('SELECT * FROM objectives WHERE org_id = ?').bind(data.auth.org.id).all().then((r) => r.results),
     ]);
-    const objectives = await Promise.all(objectivesRaw.map(async (o) => ({ ...o, ...(await computeObjective(env.DB, o)) })));
 
-    return json({
+    return ({
         generatedAt: now,
         collectingSince: since && since.t ? since.t : null,
         articles24h: last24.n,
@@ -32,6 +42,5 @@ export async function onRequestGet({ env, data }) {
         trend, sectors, latest, sources,
         lastPull: lastPull ? Number(lastPull.value) : null,
         quality: { total: quality.total, tagged: quality.tagged || 0 },
-        objectives: { total: objectives.length, met: objectives.filter((o) => o.status === 'Met').length, behind: objectives.filter((o) => o.status === 'Behind').length },
-    }, 200, { 'Cache-Control': 'no-store' });
+    });
 }

@@ -1,9 +1,14 @@
 import { json } from '../_lib/intel.js';
 import { REGIONS } from '../_lib/states.js';
+import { sharedCache } from '../_lib/cache.js';
 
 // GET /api/regions?days=7 -> real coverage counts per state, from headlines that name the state.
 export async function onRequestGet({ request, env }) {
     const days = Math.min(Math.max(parseInt(new URL(request.url).searchParams.get('days') || '7', 10) || 7, 1), 90);
+    return json(await sharedCache(env, 'regions:' + days, () => compute(env, days)), 200, { 'Cache-Control': 'no-store' });
+}
+
+async function compute(env, days) {
     const since = Math.floor(Date.now() / 1000) - days * 86400;
     const { results } = await env.DB.prepare(
         'SELECT title, url, source, published_at AS publishedAt, sentiment, classified FROM items WHERE published_at >= ? ORDER BY published_at DESC LIMIT 4000',
@@ -26,5 +31,5 @@ export async function onRequestGet({ request, env }) {
         });
         if (hit) matched++;
     }
-    return json({ days, totalArticles: results.length, matched, regions }, 200, { 'Cache-Control': 'no-store' });
+    return { days, totalArticles: results.length, matched, regions };
 }
