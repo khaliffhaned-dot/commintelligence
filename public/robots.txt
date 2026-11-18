@@ -2,11 +2,14 @@
 # Policy: public pages can be found by search engines and AI answer engines; AI model-training crawlers are not welcome;
 # the API and everything behind sign-in is never for indexing. A crawler follows only the most specific group that names it,
 # so every group below repeats the /api/ rule.
+# Content-Signal states the same preferences by purpose: search (search index and results), ai-input (using content to
+# ground AI answers) and ai-train (training or fine-tuning AI models).
 
 # Everyone else (search engines and any other crawler)
 User-agent: *
 Allow: /
 Disallow: /api/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 
 # AI search and answer crawlers: allowed, so PRVAIL can appear in AI answers
 User-agent: OAI-SearchBot
@@ -14,6 +17,7 @@ User-agent: Claude-SearchBot
 User-agent: PerplexityBot
 Allow: /
 Disallow: /api/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 
 # AI model-training crawlers: not allowed
 User-agent: GPTBot
@@ -26,5 +30,6 @@ User-agent: CCBot
 User-agent: Bytespider
 User-agent: Amazonbot
 Disallow: /
+Content-Signal: ai-train=no, search=no, ai-input=no
 
 Sitemap: https://peranti.app/sitemap.xml

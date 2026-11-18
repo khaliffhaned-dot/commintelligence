@@ -22,7 +22,7 @@ function parseRobots(text) {
             if (!cur || !lastWasAgent) { cur = { agents: [], rules: [] }; groups.push(cur); }
             cur.agents.push(value); lastWasAgent = true; continue;
         }
-        assert.ok(['allow', 'disallow', 'crawl-delay'].includes(key), 'unknown directive: ' + key);
+        assert.ok(['allow', 'disallow', 'crawl-delay', 'content-signal'].includes(key), 'unknown directive: ' + key);
         assert.ok(cur, 'a rule before any User-agent: ' + line);
         cur.rules.push([key, value]); lastWasAgent = false;
     }
@@ -30,6 +30,20 @@ function parseRobots(text) {
 }
 const groupFor = (robots, agent) => robots.groups.find((g) => g.agents.some((a) => a.toLowerCase() === agent.toLowerCase()));
 const has = (g, kind, value) => g.rules.some(([k, v]) => k === kind && v === value);
+/** The group's Content-Signal as { 'ai-train': 'no', ... }. Each signal is yes or no, written once. */
+function signals(g) {
+    const lines = g.rules.filter(([k]) => k === 'content-signal');
+    assert.equal(lines.length, 1, 'one Content-Signal line per group');
+    const out = {};
+    for (const part of lines[0][1].split(',')) {
+        const m = /^\s*(ai-train|search|ai-input)=(yes|no)\s*$/.exec(part);
+        assert.ok(m, 'bad signal: ' + part);
+        assert.ok(!(m[1] in out), 'signal repeated: ' + m[1]);
+        out[m[1]] = m[2];
+    }
+    assert.deepEqual(Object.keys(out).sort(), ['ai-input', 'ai-train', 'search'], 'all three signals are declared');
+    return out;
+}
 
 test('robots.txt: valid per RFC 9309, with explicit AI-crawler rules, the API always off limits, and a real sitemap', () => {
     const robots = parseRobots(read('robots.txt'));
@@ -55,6 +69,12 @@ test('robots.txt: valid per RFC 9309, with explicit AI-crawler rules, the API al
     // no bot appears in two groups (that would be ambiguous)
     const all = robots.groups.flatMap((g) => g.agents.map((a) => a.toLowerCase()));
     assert.equal(new Set(all).size, all.length, 'each user-agent is named once');
+
+    // Content signals match the allow/disallow policy above
+    assert.deepEqual(signals(any), { 'ai-train': 'no', search: 'yes', 'ai-input': 'yes' });
+    assert.deepEqual(signals(groupFor(robots, 'OAI-SearchBot')), { 'ai-train': 'no', search: 'yes', 'ai-input': 'yes' });
+    assert.deepEqual(signals(groupFor(robots, 'GPTBot')), { 'ai-train': 'no', search: 'no', 'ai-input': 'no' });
+    for (const g of robots.groups) assert.equal(signals(g)['ai-train'], 'no', 'nobody may train on the content: ' + g.agents.join(', '));
 
     assert.deepEqual(robots.sitemaps, ['https://peranti.app/sitemap.xml'], 'an absolute URL on the official domain');
     assert.ok(fs.existsSync(path.join(pub, 'sitemap.xml')), 'the sitemap it names exists');
