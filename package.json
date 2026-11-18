@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build:md": "node scripts/build-markdown.mjs",
+    "build": "node scripts/build-markdown.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings --test \"tests/*.test.js\""

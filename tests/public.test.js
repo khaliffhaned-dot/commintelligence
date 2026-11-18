@@ -89,7 +89,7 @@ test('sitemap.xml: well formed, official domain only, and every page it lists ex
     for (const loc of locs) {
         const u = new URL(loc);
         assert.equal(u.origin, 'https://peranti.app');
-        if (u.pathname !== '/') assert.ok(fs.existsSync(path.join(pub, u.pathname.slice(1))), loc + ' exists in public/');
+        if (u.pathname !== '/') assert.ok(fs.existsSync(path.join(pub, u.pathname.slice(1) + '.html')), loc + ' is a page in public/ (clean URL, no .html)');
     }
     assert.ok(!locs.some((l) => l.includes('/api/')), 'nothing from the API');
 });
