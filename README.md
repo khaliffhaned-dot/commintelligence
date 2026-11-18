@@ -42,3 +42,7 @@ The clients' customers have not agreed to PRVAIL reading their messages: the age
 **Home state.** A client can have a home state or federal territory (client edit form). Signal opens on it (news filter, whole-word headline match, same rule as the NusaPulse map) and the map highlights it. Measure has no state dimension, so it is unchanged.
 
 Migrations `0015_whatsapp_risk.sql` and `0016_client_home_state.sql` must be applied **before** the new code is deployed (`wrangler d1 migrations apply DB --remote`): sign-in reads the new `orgs.risk_min_conf` column.
+
+## Sign-up bot check (Turnstile)
+
+Off until both are set. Create a Turnstile widget in the Cloudflare dashboard (hostname peranti.app), then set `TURNSTILE_SITE_KEY` (plain variable) and `TURNSTILE_SECRET` (secret) on the Pages project. Sign-up then needs a passing token; if Cloudflare cannot be reached, sign-up is refused.

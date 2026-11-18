@@ -2,6 +2,7 @@ import { audit } from '../../_lib/audit.js';
 import { hashPassword, createSession, sessionCookie, SESSION_DAYS, allowAttempt, clientIp, validEmail, pruneExpired, json } from '../../_lib/auth.js';
 import { createToken } from '../../_lib/tokens.js';
 import { sha256 } from '../../_lib/intel.js';
+import { verifyTurnstile } from '../../_lib/turnstile.js';
 import { appOrigin, emailConfigured, linkEmail, sendEmail } from '../../_lib/email.js';
 
 // POST /api/auth/signup { email, password, name, orgName, code? }
@@ -21,6 +22,7 @@ export async function onRequestPost({ request, env }) {
         return json({ error: 'Too many sign-ups from this network. Try again later.' }, 429);
     }
 
+    if (!(await verifyTurnstile(env, b.turnstile, clientIp(request)))) return json({ error: 'The bot check did not pass. Reload the page and try again.' }, 400);
     const email = String(b.email || '').trim().toLowerCase();
     const password = String(b.password || '');
     const name = String(b.name || '').trim().slice(0, 80);

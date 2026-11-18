@@ -2495,7 +2495,26 @@ document.addEventListener('DOMContentLoaded', () => {
         let teamLinkBox: { title: string; note: string; link: string } | null = null; // a one-time link shown to the owner after it is created
 
         const fmtWhen = (ts: number) => new Date(ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-        const AUDIT_LABELS: { [k: string]: string } = {
+        
+// Bot check on sign-up (Cloudflare Turnstile). Only shown when the server has the keys set; otherwise nothing changes.
+async function loadTurnstile() {
+    try {
+        const cfg = await (await fetch('/api/auth/config')).json();
+        const box = document.getElementById('auth-turnstile');
+        if (!cfg.turnstileSiteKey || !box) return;
+        if (!(window as any).turnstile) {
+            await new Promise<void>((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+                s.async = true; s.onload = () => resolve(); s.onerror = () => reject(new Error('turnstile script'));
+                document.head.appendChild(s);
+            });
+        }
+        box.hidden = false;
+        (window as any).turnstile.render(box, { sitekey: cfg.turnstileSiteKey });
+    } catch (e) { console.error('bot check could not load', e); }
+}
+const AUDIT_LABELS: { [k: string]: string } = {
             'login.success': 'Signed in', 'login.failed': 'Failed sign-in attempt', 'account.created': 'Account created', 'password.reset': 'Password reset',
             'session.revoked': 'Signed out', 'team.invite': 'Invited', 'team.invite_cancelled': 'Cancelled an invitation', 'team.joined': 'Joined the team',
             'team.remove': 'Removed from the team', 'team.reset_link': 'Created a password reset link for', 'client.delete': 'Deleted client', 'client.update': 'Changed settings for client',
@@ -3866,7 +3885,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         + field('auth-password', 'Password', `type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" required`, signup ? 'At least 10 characters.' : '')
                         + (signup && trialToken ? '<p class="success-message">You have been invited to a free trial. Your account will work for a few days.</p>' : '')
                             + (signup && !trialToken ? field('auth-code', 'Invite code <span class="text-secondary">(if you were given one)</span>', 'autocomplete="off"') : '')
-                            + (signup ? '<div class="form-group"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label></div>' : '');
+                            + (signup ? '<div id="auth-turnstile" class="form-group" hidden></div>' : '')
+                    + (signup ? '<div class="form-group"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label></div>' : '');
                 const blurb = invite ? (inviteInfo ? `You were invited to join <strong>${escapeHtml(inviteInfo.orgName)}</strong> as ${escapeHtml(inviteInfo.email)}.` : 'Checking your invitation…') : escapeHtml(blurbs[mode] || '');
                 const submitLabel = admin ? 'Enter' : signup ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Save new password' : invite ? 'Join and sign in' : 'Sign in';
                 overlay.innerHTML = `
@@ -3895,6 +3915,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (mode === 'login' || mode === 'signup' || mode === 'admin') { try { localStorage.setItem('authMode', mode); } catch { /* not remembered */ } }
                     render();
                 }));
+                if (signup) loadTurnstile();
                 (document.getElementById(admin ? 'auth-passcode' : (signup || invite) ? 'auth-name' : reset ? 'auth-password' : 'auth-email') as HTMLInputElement | null)?.focus();
                 document.getElementById('auth-form')!.addEventListener('submit', async (e) => {
                     e.preventDefault();
@@ -3903,6 +3924,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     const btn = document.getElementById('auth-submit') as HTMLButtonElement;
                     err.textContent = '';
                     if (signup && !(document.getElementById('auth-consent') as HTMLInputElement | null)?.checked) { err.textContent = 'Please accept the Terms of Service and Privacy Policy to continue.'; return; }
+                    const tsToken = (document.querySelector('#auth-turnstile input[name="cf-turnstile-response"]') as HTMLInputElement | null)?.value || '';
+                    if (signup && document.getElementById('auth-turnstile') && !tsToken) { err.textContent = 'Please wait for the bot check to finish, then try again.'; return; }
                     if (reset && val('auth-password') !== val('auth-password2')) { err.textContent = 'The two passwords do not match.'; return; }
                     btn.disabled = true;
                     try {
@@ -3910,7 +3933,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const payload = admin
                             ? { passcode: val('auth-passcode') }
                             : signup
-                                ? { name: val('auth-name'), orgName: val('auth-org'), email: val('auth-email'), password: val('auth-password'), code: val('auth-code'), trial: trialToken || undefined }
+                                ? { name: val('auth-name'), orgName: val('auth-org'), email: val('auth-email'), password: val('auth-password'), code: val('auth-code'), trial: trialToken || undefined, turnstile: tsToken || undefined }
                                 : forgot ? { email: val('auth-email') }
                                 : reset ? { token: resetToken, password: val('auth-password') }
                                 : invite ? { token: inviteToken, name: val('auth-name'), password: val('auth-password') }
