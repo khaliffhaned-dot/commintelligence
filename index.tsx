@@ -63,6 +63,19 @@ function prepareImage(file: File, maxSide = 1280): Promise<{ mimeType: string; d
     });
 }
 
+/**
+ * Turns a data: URL into a Blob without fetch(). The site's Content-Security-Policy (connect-src 'self') blocks fetch() on data:
+ * URLs, which silently broke the image-review copy and logo re-reading.
+ */
+function dataUrlToBlob(url: string): Blob {
+    const m = /^data:([^;,]*)(;base64)?,([\s\S]*)$/.exec(url);
+    if (!m) throw new Error('Not a data URL.');
+    const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return new Blob([bytes], { type: m[1] || 'application/octet-stream' });
+}
+
 /** Reads an API response as JSON. If the server sent something else (an error page), returns an error message a person can act on. */
 async function readApiJson(res: Response): Promise<any> {
     try { return await res.json(); }
@@ -1510,7 +1523,7 @@ document.addEventListener('DOMContentLoaded', () => {
             for (const c of list) {
                 let logoUrl: string | undefined;
                 if (c.logoUrl) {
-                    try { logoUrl = (await prepareImage(new File([await (await fetch(c.logoUrl)).blob()], 'logo'), 256)).url; } catch { logoUrl = undefined; }
+                    try { logoUrl = (await prepareImage(new File([dataUrlToBlob(c.logoUrl)], 'logo'), 256)).url; } catch { logoUrl = undefined; }
                 }
                 items.push({ name: c.name, industry: c.industry, logoUrl });
             }
@@ -1692,7 +1705,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     // A smaller copy for the vision model, which is slow and size-limited on full photos.
                     const prepared = await prepareImage(file);
-                    fd.append('review', await (await fetch(prepared.url)).blob(), 'review.jpg');
+                    fd.append('review', dataUrlToBlob(prepared.url), 'review.jpg');
                 } catch { /* the check still runs on metadata alone */ }
                 const res = await apiFetch('/api/detect', { method: 'POST', body: fd });
                 const r = await readApiJson(res);
