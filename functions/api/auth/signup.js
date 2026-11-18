@@ -22,7 +22,7 @@ export async function onRequestPost({ request, env }) {
         return json({ error: 'Too many sign-ups from this network. Try again later.' }, 429);
     }
 
-    if (!(await verifyTurnstile(env, b.turnstile, clientIp(request)))) return json({ error: 'The bot check did not pass. Reload the page and try again.' }, 400);
+    if (!(await verifyTurnstile(env, b.turnstile, clientIp(request), new URL(request.url).hostname))) return json({ error: 'The bot check did not pass. Reload the page and try again.' }, 400);
     const email = String(b.email || '').trim().toLowerCase();
     const password = String(b.password || '');
     const name = String(b.name || '').trim().slice(0, 80);

@@ -2497,6 +2497,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const fmtWhen = (ts: number) => new Date(ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         
 // Bot check on sign-up (Cloudflare Turnstile). Only shown when the server has the keys set; otherwise nothing changes.
+let turnstileWidgetId: string | null = null;
+// A token works once, so after a failed attempt the person gets a fresh one.
+function resetTurnstile() { try { if (turnstileWidgetId !== null) (window as any).turnstile?.reset(turnstileWidgetId); } catch { /* the widget is gone */ } }
 async function loadTurnstile() {
     try {
         const cfg = await (await fetch('/api/auth/config')).json();
@@ -2511,7 +2514,7 @@ async function loadTurnstile() {
             });
         }
         box.hidden = false;
-        (window as any).turnstile.render(box, { sitekey: cfg.turnstileSiteKey });
+        turnstileWidgetId = (window as any).turnstile.render(box, { sitekey: cfg.turnstileSiteKey });
     } catch (e) { console.error('bot check could not load', e); }
 }
 const AUDIT_LABELS: { [k: string]: string } = {
@@ -3940,7 +3943,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 : { email: val('auth-email'), password: val('auth-password') };
                         const res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
                         const data = await res.json();
-                        if (!res.ok || data.error) { err.textContent = data.error || 'Something went wrong. Try again.'; btn.disabled = false; return; }
+                        if (!res.ok || data.error) { err.textContent = data.error || 'Something went wrong. Try again.'; btn.disabled = false; if (signup) resetTurnstile(); return; }
                         if (forgot) {
                             notice = data.message + (data.emailEnabled === false ? ' Email is not set up for this app yet, so ask your organisation owner to create a reset link for you.' : '');
                             btn.disabled = false; render(); return;
@@ -3954,6 +3957,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     } catch {
                         err.textContent = 'Could not reach the server. Check your connection and try again.';
                         btn.disabled = false;
+                        if (signup) resetTurnstile();
                     }
                 });
             };
