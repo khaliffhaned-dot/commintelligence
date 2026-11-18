@@ -89,3 +89,31 @@ test('clients: importing browser-saved clients skips duplicates and bad entries,
     assert.equal((await api(env, 'clients', 'POST', { cookie: u.cookie, body: { import: fill } })).body.added, 97);
     assert.equal((await api(env, 'clients', 'POST', { cookie: u.cookie, body: site('One too many') })).status, 400, 'organisation cap of 100');
 });
+
+test('client coverage: the client name always counts, with or without a watchlist, and "all time" spans every stored story', async () => {
+    const env = makeEnv();
+    const u = await signUp(env);
+    const c = await api(env, 'clients', 'POST', { cookie: u.cookie, body: site('Petronas') });
+    const now = Math.floor(Date.now() / 1000);
+    const ins = env.sql.prepare('INSERT INTO items (id, title, url, source, published_at, fetched_at, classified) VALUES (?,?,?,?,?,?,1)');
+    ins.run('n1', 'Petronas posts record profit', 'https://x.test/1', 'S', now - 86400, now);
+    ins.run('n2', 'Petronas signs LNG deal', 'https://x.test/2', 'S', now - 4 * 365 * 86400, now);
+    ins.run('n3', 'Unrelated story', 'https://x.test/3', 'S', now - 3600, now);
+    const cov = async (days) => (await api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id + '&days=' + days })).body.coverage;
+    assert.equal((await cov(30)).mentions, 1, 'no watchlist saved: the client name is still searched');
+    // a watchlist that leaves the name out still finds the name
+    await api(env, 'clients', 'PATCH', { cookie: u.cookie, qs: '?id=' + c.body.id, body: { watchlist: { include: ['Pertamina'] } } });
+    assert.equal((await cov(30)).mentions, 1);
+    assert.equal((await cov(1095)).mentions, 1, 'a four-year-old story is outside three years');
+    const all = await cov(36500);
+    assert.equal(all.mentions, 2, 'all time includes it');
+    assert.equal(all.granularity, 'month');
+    assert.ok(all.byDay.length >= 48, 'charted by month from the first mention');
+});
+
+test('client coverage: a headline that drops "of Malaysia" still counts for the client', async () => {
+    const { withClientName } = await import('../functions/_lib/watchlist.js');
+    assert.deepEqual(withClientName(null, 'Public Relations Practitioners Society of Malaysia').include, ['Public Relations Practitioners Society of Malaysia', 'Public Relations Practitioners Society']);
+    assert.deepEqual(withClientName(null, 'Maybank Berhad').include, ['Maybank Berhad'], 'two words left is too loose to add');
+    assert.deepEqual(withClientName({ include: ['PRPM'], exclude: [], competitors: [] }, 'Petronas').include, ['Petronas', 'PRPM']);
+});

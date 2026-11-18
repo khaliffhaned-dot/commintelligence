@@ -120,7 +120,6 @@ test('backfill: validation, tenant isolation, rate limit and AI tagging of the c
     const post = (cookie, body) => api(env, 'backfill', 'POST', { cookie, body });
 
     assert.equal((await post(a.cookie, { action: 'fetch', window: 0 })).status, 400, 'clientId required');
-    assert.equal((await post(a.cookie, { clientId: bare, action: 'fetch', window: 0 })).status, 400, 'a watchlist is needed first');
     assert.equal((await post(b.cookie, { clientId, action: 'fetch', window: 0 })).status, 404, 'another organisation\'s client');
     assert.equal((await api(env, 'backfill', 'GET', { cookie: b.cookie, qs: '?clientId=' + clientId })).status, 404);
     assert.equal((await post(a.cookie, { clientId, action: 'nope' })).status, 400);
@@ -168,7 +167,7 @@ test('reputation: every stored mention for three years, tenant-scoped, with corr
     assert.equal((await get(a.cookie, clientId, '&years=5')).body.total, 3, 'a longer period finds the older story');
 
     assert.equal((await get(b.cookie, clientId)).status, 404);
-    assert.equal((await get(a.cookie, bare)).body.watchlist, null);
+    assert.ok(Array.isArray((await get(a.cookie, bare)).body.items), 'a client with no watchlist is searched by its name');
     assert.equal((await api(env, 'reputation', 'GET', { cookie: a.cookie })).status, 400);
 
     // this organisation's own correction is shown; another organisation still sees the AI tag
@@ -209,7 +208,7 @@ test('client coverage: a three-year window, bucketed by month so the chart stays
     assert.equal(three.days, 1095);
     assert.equal(three.coverage.mentions, 1, 'found within three years');
     assert.equal(three.coverage.granularity, 'month');
-    assert.equal((await get(99999)).body.days, 1095, 'longer requests are capped at three years');
+    assert.equal((await get(99999)).body.days, 36500, 'longer requests are capped at "all time"');
 });
 
 test('measure: reports and objectives can span three years', async () => {

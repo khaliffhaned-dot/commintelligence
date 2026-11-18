@@ -1,8 +1,8 @@
 import { json } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
-import { analyze, fetchCandidates, normalizeWatchlist, parseStored } from '../_lib/watchlist.js';
+import { ALL_TIME_DAYS, analyze, fetchCandidates, normalizeWatchlist, parseStored, withClientName } from '../_lib/watchlist.js';
 
-const MAX_DAYS = 1095;          // three years
+const MAX_DAYS = ALL_TIME_DAYS; // up to "all time"
 const PER_ORG_PER_HOUR = 200; // each request scans stored coverage, so keep it bounded
 
 const windowDays = (v) => Math.min(Math.max(parseInt(v || '30', 10) || 30, 1), MAX_DAYS);
@@ -20,12 +20,12 @@ export async function onRequestGet({ request, env, data }) {
     const watchlist = parseStored(client.watchlist);
     const days = windowDays(u.searchParams.get('days'));
     const base = { client: { id: client.id, name: client.name }, days, watchlist };
-    if (!watchlist) return json({ ...base, coverage: null }, 200, { 'Cache-Control': 'no-store' });
     if (!(await allowAttempt(env, `cov:${orgId}`, PER_ORG_PER_HOUR, 3600))) return json({ error: 'Too many requests. Try again shortly.' }, 429);
 
     const now = Math.floor(Date.now() / 1000);
-    const rows = await fetchCandidates(env.DB, watchlist, now - days * 86400, orgId);
-    return json({ ...base, coverage: analyze(rows, watchlist, { days, now }), generatedAt: now }, 200, { 'Cache-Control': 'no-store' });
+    const effective = withClientName(watchlist, client.name); // the saved watchlist (if any) plus the client's own name
+    const rows = await fetchCandidates(env.DB, effective, now - days * 86400, orgId);
+    return json({ ...base, coverage: analyze(rows, effective, { days, now }), generatedAt: now }, 200, { 'Cache-Control': 'no-store' });
 }
 
 export async function onRequestPost({ request, env, data }) {

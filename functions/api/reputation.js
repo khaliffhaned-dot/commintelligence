@@ -1,6 +1,6 @@
 import { json } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
-import { fetchCandidates, findMentions, parseStored } from '../_lib/watchlist.js';
+import { fetchCandidates, findMentions, parseStored, withClientName } from '../_lib/watchlist.js';
 
 const PER_ORG_PER_HOUR = 120;
 const MAX_ITEMS = 3000; // sent to the browser, which groups them
@@ -14,8 +14,7 @@ export async function onRequestGet({ request, env, data }) {
     if (!clientId) return json({ error: 'Missing clientId.' }, 400);
     const client = await env.DB.prepare('SELECT id, name, watchlist FROM clients WHERE id = ? AND org_id = ?').bind(clientId, orgId).first();
     if (!client) return json({ error: 'Not found.' }, 404);
-    const watchlist = parseStored(client.watchlist);
-    if (!watchlist) return json({ client: { id: client.id, name: client.name }, watchlist: null, items: [] }, 200, { 'Cache-Control': 'no-store' });
+    const watchlist = withClientName(parseStored(client.watchlist), client.name);
     if (!(await allowAttempt(env, `rep:${orgId}`, PER_ORG_PER_HOUR, 3600))) return json({ error: 'Too many requests. Try again shortly.' }, 429);
 
     const years = Math.min(Math.max(parseInt(u.searchParams.get('years') || '3', 10) || 3, 1), 5);

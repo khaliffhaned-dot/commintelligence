@@ -133,6 +133,7 @@ export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 100
     }
     const tagged = sentiment.Positive + sentiment.Neutral + sentiment.Negative;
     // Up to 120 days: one bar per day. Longer periods (up to three years): one bar per calendar month, so the chart stays readable.
+    const allTime = days >= ALL_TIME_DAYS;
     const granularity = days > 120 ? 'month' : 'day';
     const byDay = [];
     if (granularity === 'day') {
@@ -140,7 +141,8 @@ export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 100
     } else {
         const perMonth = new Map();
         for (const [d, n] of perDay) perMonth.set(d.slice(0, 7), (perMonth.get(d.slice(0, 7)) || 0) + n);
-        const first = new Date((now - (days - 1) * 86400) * 1000), last = new Date(now * 1000);
+        const oldest = mentions.length ? Math.min(...mentions.map((m) => m.publishedAt)) : now;
+        const first = new Date((allTime ? oldest : now - (days - 1) * 86400) * 1000), last = new Date(now * 1000);
         for (let y = first.getUTCFullYear(), m = first.getUTCMonth(); y < last.getUTCFullYear() || (y === last.getUTCFullYear() && m <= last.getUTCMonth()); m++) {
             if (m > 11) { m = 0; y++; }
             const k = y + '-' + String(m + 1).padStart(2, '0');
@@ -162,6 +164,23 @@ export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 100
         shareOfVoice: voice.map((v) => ({ ...v, share: total ? Math.round((v.mentions / total) * 1000) / 10 : null })),
         latest: mentions.slice(0, latest).map((m) => ({ kind: m.kind, id: m.id, title: m.title.slice(0, 300), url: m.url, source: m.source, publishedAt: m.publishedAt, sentiment: m.sentiment || null, aiSentiment: m.aiSentiment || null, reviewed: !!m.reviewed, matchedTerm: m.matchedTerm })),
     };
+}
+
+export const ALL_TIME_DAYS = 36500; // "all time": no start date, charted by month from the first mention
+
+/**
+ * The watchlist used for matching: the saved one plus the client's own name, so every story that names the client is found even
+ * if the saved brand terms leave the name out, and so a client with no watchlist yet still shows coverage.
+ */
+export function withClientName(wl, name) {
+    const base = wl || { include: [], exclude: [], competitors: [] };
+    const full = collapse(name);
+    // Headlines usually drop the country and the company form: "Public Relations Practitioners Society of Malaysia" is written
+    // "Public Relations Practitioners Society". Search both, but only when what is left is still specific (three or more words).
+    const short = full.replace(/\s+(of\s+Malaysia|Malaysia|Berhad|Bhd\.?|Sdn\.?\s*Bhd\.?)$/i, '').trim();
+    const have = new Set(base.include.map((t) => t.toLowerCase()));
+    const extra = [full, short.split(' ').length >= 3 ? short : ''].filter((t) => t.length >= LIMITS.termMin && t.length <= LIMITS.termMax && !have.has(t.toLowerCase()));
+    return extra.length ? { ...base, include: [...new Set(extra), ...base.include] } : base;
 }
 
 export function parseStored(text) {

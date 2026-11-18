@@ -16,7 +16,7 @@ test('image authenticity check: verdict bands, wording, provenance and failure h
     const u = await signUp(env);
     const post = (opts) => api(env, 'detect', 'POST', { cookie: u.cookie, formData: form(opts) });
 
-    reply = { response: { aiLikelihood: 92, indicators: ['Hands look distorted'], reasoning: 'Artifacts.' } };
+    reply = { response: { aiLikelihood: 92, indicators: ['Hands look distorted', 'Warped background text'], reasoning: 'Artifacts.' } };
     let r = await post();
     assert.equal(r.body.verdict, 'likely_ai');
     assert.equal(r.body.review.aiLikelihood, 0.92);
@@ -24,6 +24,8 @@ test('image authenticity check: verdict bands, wording, provenance and failure h
 
     reply = { aiLikelihood: 5, indicators: [], reasoning: 'natural' };
     r = await post();
+    assert.equal(r.body.verdict, 'unverified', 'a low score on a file with no camera data is not called authentic');
+    r = await post({ extra: '<tiff:Make>Canon</tiff:Make>' });
     assert.equal(r.body.verdict, 'no_strong_signals');
     assert.match(r.body.limitations, /not proof/);
 
@@ -45,4 +47,24 @@ test('image authenticity check: verdict bands, wording, provenance and failure h
     assert.equal((await post({ size: 11 * 1024 * 1024 })).status, 413);
     assert.equal((await post({ reviewSize: 4 * 1024 * 1024 })).status, 413);
     assert.equal((await api(env, 'detect', 'POST', { formData: form() })).status, 401, 'sign-in required');
+});
+
+test('image check: a high score alone is not enough, and a generator is only read from metadata fields', async () => {
+    let reply;
+    const env = makeEnv({ ai: { run: async () => reply } });
+    const u = await signUp(env);
+    const post = (opts) => api(env, 'detect', 'POST', { cookie: u.cookie, formData: form(opts) });
+    reply = { aiLikelihood: 97, indicators: ['one vague sign'] };
+    assert.equal((await post()).body.verdict, 'inconclusive', 'one sign is not enough to call it AI');
+    reply = { aiLikelihood: 97, indicators: [] };
+    assert.equal((await post()).body.verdict, 'inconclusive');
+    // short generator names appearing in ordinary bytes must not be reported
+    reply = { aiLikelihood: 10, indicators: [] };
+    const r = await post({ extra: 'xx Flux yy Imagen zz Gemini ww' });
+    assert.equal(r.body.provenance.generator, null);
+    assert.notEqual(r.body.verdict, 'declared_ai');
+    // but one written into a metadata field is a real declaration
+    const d = await post({ extra: '<xmp:CreatorTool>Midjourney</xmp:CreatorTool>' });
+    assert.equal(d.body.provenance.generator, 'Midjourney');
+    assert.equal(d.body.verdict, 'declared_ai');
 });

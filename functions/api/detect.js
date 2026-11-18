@@ -44,7 +44,7 @@ export async function onRequestPost({ request, env, data }) {
         }
     }
 
-    const verdict = verdictFor({ ai: result.ai }, provenance);
+    const verdict = verdictFor({ ai: result.ai, indicators: result.indicators }, provenance);
     track(env, 'image_check', [verdict], [file.size], orgId);
 
     return json({

@@ -87,7 +87,8 @@ test('API: save a watchlist, see matches straight away, preview before saving', 
 
     const before = await api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id });
     assert.equal(before.status, 200);
-    assert.equal(before.body.coverage, null, 'no watchlist yet');
+    assert.equal(before.body.watchlist, null, 'no watchlist saved yet');
+    assert.ok(before.body.coverage, 'but the client name is searched anyway');
 
     const wl = { include: ['Maybank'], exclude: ['Maybank Foundation'], competitors: [{ name: 'CIMB' }] };
     const preview = await api(env, 'client-coverage', 'POST', { cookie: u.cookie, body: { watchlist: wl, days: 30 } });
@@ -104,13 +105,13 @@ test('API: save a watchlist, see matches straight away, preview before saving', 
 
     const wide = (await api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id + '&days=90' })).body;
     assert.equal(wide.coverage.mentions, 3, 'a wider window finds the older story');
-    assert.equal((await api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id + '&days=9999' })).body.days, 1095, 'window is capped at three years');
+    assert.equal((await api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id + '&days=999999' })).body.days, 36500, 'window is capped at all time');
 
     const listed = (await api(env, 'clients', 'GET', { cookie: u.cookie })).body.clients[0];
     assert.deepEqual(listed.watchlist.exclude, ['Maybank Foundation']);
 
     assert.equal((await api(env, 'clients', 'PATCH', { cookie: u.cookie, qs: '?id=' + c.body.id, body: { watchlist: null } })).status, 200);
-    assert.equal((await api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id })).body.coverage, null, 'cleared');
+    assert.equal((await api(env, 'client-coverage', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id })).body.watchlist, null, 'cleared');
 });
 
 test('API: validation, isolation, members, and special characters', async () => {

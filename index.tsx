@@ -1864,6 +1864,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     likely_ai: { tone: 'high-risk', title: 'The AI review sees strong signs of AI generation or manipulation', text: 'Verify the source before relying on this image.' },
                     declared_ai: { tone: 'high-risk', title: 'The file says AI was involved', text: 'Metadata in the file declares generative AI involvement.' },
                     inconclusive: { tone: 'neutral', title: 'Inconclusive', text: 'Some signs are present but not strong enough to call. Check the source.' },
+                    unverified: { tone: 'neutral', title: 'Nothing conclusive', text: 'The AI review saw no clear signs, but this file has no camera or Content Credentials data (common for screenshots and re-shared images), so it cannot be called authentic. Check the source.' },
                     no_strong_signals: { tone: 'neutral', title: 'The AI review found no visible signs', text: 'This is an opinion, not proof the image is authentic. Modern AI images often look real.' },
                     not_checked: { tone: 'neutral', title: 'The image could not be reviewed', text: r.reviewError || '' },
                 };
@@ -2798,7 +2799,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <p class="text-secondary">Mentions in the news and social coverage we have stored, matched to this client's watchlist.</p>
                     </div>
                     ${wl ? `<div style="display:flex; gap:0.75rem;">
-                        <select id="cc-days" aria-label="Reporting period" class="form-select">${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years']].map(([d, label]) => `<option value="${d}" ${d === r.days ? 'selected' : ''}>${label}</option>`).join('')}</select>
+                        <select id="cc-days" aria-label="Reporting period" class="form-select">${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years'], [36500, 'All time']].map(([d, label]) => `<option value="${d}" ${d === r.days ? 'selected' : ''}>${label}</option>`).join('')}</select>
                         ${showForm ? '' : '<button id="cc-edit" class="btn btn--secondary" type="button">Edit watchlist</button>'}
                     </div>` : ''}
                 </div>

@@ -12,12 +12,18 @@ export const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gi
 const VISION_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
 
 /** Scores -> a cautious verdict. Thresholds are deliberately conservative about claiming "no signals". */
-export function verdictFor({ ai }, provenance) {
-    if (provenance && provenance.aiDeclared) return 'declared_ai';
+// The vision model is a general-purpose chat model, not a forensic detector, and it gets real photos and AI images wrong in both
+// directions. So a visual score alone is never allowed to settle the question:
+//   - "likely_ai" needs a very high score AND at least two specific visible signs the model could name;
+//   - "no_strong_signals" needs a low score AND camera or Content Credentials metadata in the file;
+//   - a low score on a file with no such metadata (screenshots, re-shared images) stays "unverified".
+// Only the file itself can declare AI (IPTC marker or a generator named in a metadata field).
+export function verdictFor({ ai, indicators = [] }, provenance) {
+    if (provenance && (provenance.aiDeclared || provenance.generator)) return 'declared_ai';
     if (ai === null || ai === undefined) return 'not_checked';
-    if (ai >= 0.8) return 'likely_ai';
+    if (ai >= 0.9 && indicators.length >= 2) return 'likely_ai';
     if (ai >= 0.3) return 'inconclusive';
-    return 'no_strong_signals';
+    return provenance && (provenance.camera || provenance.c2pa) ? 'no_strong_signals' : 'unverified';
 }
 
 /** Looks for provenance markers in the raw bytes. Detection by marker only: signatures are NOT cryptographically verified. */
@@ -30,7 +36,9 @@ export function sniffProvenance(bytes) {
     const exif = has('Exif\0\0') || has('eXIf') || /<exif:|<tiff:Make|<tiff:Model/.test(text);
     const camera = /<tiff:Make>|<tiff:Model>/.test(text) || /\x00(Canon|NIKON|SONY|Apple|SAMSUNG|FUJIFILM|Panasonic|OLYMPUS|Google)\x00/.test(text);
     // Common generator names written into software/metadata fields.
-    const generator = (text.match(/(Midjourney|DALL[-·\s]?E|Stable Diffusion|Adobe Firefly|Firefly|Imagen|Flux|Leonardo|Ideogram|Seedream|Gemini|ChatGPT|GPT-4o|OpenAI)/i) || [])[1] || null;
+    // Only when the name sits in a metadata field (XMP / PNG text such as Software or CreatorTool). A bare search of the whole file
+    // matched short names like "Flux" inside ordinary image bytes and reported generators that were never there.
+    const generator = (text.match(/(?:Software|CreatorTool|Producer|Generator|Credit|Source)[^\x01-\x08\x0e-\x1f]{0,60}?\b(Midjourney|DALL[-·\s]?E|Stable Diffusion|Adobe Firefly|Imagen|Flux|Leonardo\.?Ai|Ideogram|Seedream|ChatGPT|GPT-4o|OpenAI)\b/) || [])[1] || null;
     return { c2pa, aiDeclared, exif, camera, generator };
 }
 

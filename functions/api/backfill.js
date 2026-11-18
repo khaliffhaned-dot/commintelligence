@@ -4,7 +4,7 @@ import { requireOwner } from '../_lib/roles.js';
 import { auditAs } from '../_lib/audit.js';
 import { classify } from '../_lib/classify.js';
 import { containsAny } from '../_lib/sqltext.js';
-import { compile, parseStored } from '../_lib/watchlist.js';
+import { compile, parseStored, withClientName } from '../_lib/watchlist.js';
 import { buildQuery, fetchGdelt, quarterWindows, MIN_GAP_SECONDS, RATE_LIMIT_BACKOFF_SECONDS, HISTORY_YEARS } from '../_lib/gdelt.js';
 
 const STEPS_PER_HOUR = 80;   // per organisation: a full three-year run is 13 windows plus tagging
@@ -21,8 +21,7 @@ async function loadClient(env, orgId, clientId) {
     if (!clientId) return { error: json({ error: 'Missing clientId.' }, 400) };
     const client = await env.DB.prepare('SELECT id, name, watchlist FROM clients WHERE id = ? AND org_id = ?').bind(clientId, orgId).first();
     if (!client) return { error: json({ error: 'Not found.' }, 404) };
-    const watchlist = parseStored(client.watchlist);
-    if (!watchlist) return { error: json({ error: 'Set up this client\'s brand names first (Clients, then Watchlist).' }, 400) };
+    const watchlist = withClientName(parseStored(client.watchlist), client.name);
     return { client, watchlist };
 }
 
