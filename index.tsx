@@ -1774,8 +1774,12 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Veritas: Deepfake Detection</h2>
-                        <p class="text-secondary">Check an image for signs of AI generation or face manipulation, using a dedicated detector and the file's own provenance data. Results are signals to weigh, not proof.</p>
+                        <h2>Veritas: Deepfake Detection <span class="trend-badge trend-badge--stable">Experimental</span></h2>
+                        <p class="text-secondary">Reads an image's own provenance data (Content Credentials, metadata) and adds an opinion from a general AI model.</p>
+                        <div class="compliance-card compliance-card--high-risk" role="note" style="margin-top:0.75rem;">
+                            <div class="compliance-card__header"><span class="compliance-card__title">This tool cannot tell you that an image is real</span></div>
+                            <p>It is not a forensic detector. Realistic AI images, and edits of real photos, often pass it, and real photos are sometimes flagged. Only a valid signed Content Credential or an AI marker in the file is firm evidence. Otherwise the answer is "cannot tell": find the original source before you rely on, or publish, any image.</p>
+                        </div>
                     </div>
                      <button id="export-deepfake-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
                 </div>
@@ -1867,7 +1871,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     declared_ai: { tone: 'high-risk', title: 'The file says AI was involved', text: 'Metadata in the file declares generative AI involvement.' },
                     inconclusive: { tone: 'neutral', title: 'Inconclusive', text: 'Some signs are present but not strong enough to call. Check the source.' },
                     unverified: { tone: 'neutral', title: 'Nothing conclusive', text: 'The AI review saw no clear signs, but this file has no camera or Content Credentials data (common for screenshots and re-shared images), so it cannot be called authentic. Check the source.' },
-                    no_strong_signals: { tone: 'neutral', title: 'The AI review found no visible signs', text: 'This is an opinion, not proof the image is authentic. Modern AI images often look real.' },
+                    no_strong_signals: { tone: 'neutral', title: 'No signs found, which does not make it authentic', text: 'The AI review saw nothing odd and the file has camera or credential data, but metadata can be copied or forged and modern AI images often look real. Check the source.' },
                     not_checked: { tone: 'neutral', title: 'The image could not be reviewed', text: r.reviewError || '' },
                 };
                 let v = VERDICTS[r.verdict] || VERDICTS.not_checked;
