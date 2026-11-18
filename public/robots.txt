@@ -1,0 +1,8 @@
+# robots.txt for https://peranti.app (RFC 9309)
+# The public pages are open to crawlers. The API and everything behind sign-in is not for indexing.
+
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://peranti.app/sitemap.xml

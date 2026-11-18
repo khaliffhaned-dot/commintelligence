@@ -11,6 +11,6 @@
   "workflows": [
     { "name": "commet-news-workflow", "binding": "NEWS_WORKFLOW", "class_name": "NewsWorkflow" }
   ],
-  "vars": { "APP_URL": "https://commet-148.pages.dev" },
+  "vars": { "APP_URL": "https://peranti.app" },
   "observability": { "enabled": true }
 }
