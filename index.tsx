@@ -4000,6 +4000,71 @@ const AUDIT_LABELS: { [k: string]: string } = {
         // --- DASHBOARD: one-screen Malaysia overview built from real stored coverage ---
         const DASH_NS = (pos: number, neg: number, total: number) => (total ? Math.round(((pos - neg) / total) * 100) : null);
 
+        /**
+         * A tiny line chart for a card: the values in order, gaps left as gaps. It is drawn from numbers already on the page and has no scale
+         * of its own, so it shows the shape of the last days, not exact values; the values are in its text label for screen readers.
+         */
+        function sparkline(values: (number | null)[], label: string, tone = ''): string {
+            const pts = values.map((v, i) => ({ i, v })).filter((p): p is { i: number; v: number } => p.v !== null);
+            if (pts.length < 2) return '';
+            const W = 84, H = 28, pad = 3;
+            const min = Math.min(...pts.map((p) => p.v)), max = Math.max(...pts.map((p) => p.v));
+            const x = (i: number) => pad + (i / (values.length - 1)) * (W - 2 * pad);
+            const y = (v: number) => (max === min ? H / 2 : H - pad - ((v - min) / (max - min)) * (H - 2 * pad));
+            let path = '', pen = false;
+            values.forEach((v, i) => { if (v === null) { pen = false; return; } path += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)} `; pen = true; });
+            const last = pts[pts.length - 1];
+            return `<svg class="spark${tone ? ` spark--${tone}` : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(label)}"><path d="${path.trim()}"/><circle cx="${x(last.i).toFixed(1)}" cy="${y(last.v).toFixed(1)}" r="2.2"/></svg>`;
+        }
+
+        /**
+         * The "at a glance" sentences, written from the numbers on this page by rules (no AI model, nothing estimated). Each line is only
+         * included when there is enough data behind it: a sector needs at least 10 tagged articles before it is called out for its tone.
+         * `ago` formats a unix time as "14 min ago".
+         */
+        function glanceLines(d: any, now: number, ago: (ts: number) => string): string[] {
+            const out: string[] = [];
+            const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+            const mix = d.sentimentMix || { Positive: 0, Neutral: 0, Negative: 0 };
+            const tagged = mix.Positive + mix.Neutral + mix.Negative;
+            const net = DASH_NS(mix.Positive, mix.Negative, tagged);
+            const hasPriorDay = !!d.collectingSince && d.collectingSince <= d.generatedAt - 2 * 86400;
+            const delta = hasPriorDay && d.articlesPrev24h ? Math.round(((d.articles24h - d.articlesPrev24h) / d.articlesPrev24h) * 100) : null;
+            out.push(`${plural(d.articles24h, 'article')} in the last 24 hours${delta === null || delta === 0 ? '' : `, ${Math.abs(delta)}% ${delta > 0 ? 'more' : 'fewer'} than the 24 hours before`}.`);
+
+            if (net !== null) {
+                const lean = net > 5 ? 'leans positive' : net < -5 ? 'leans negative' : 'is balanced';
+                let line = `Coverage ${lean} over the last 7 days (net sentiment ${net > 0 ? '+' : ''}${net} across ${plural(tagged, 'tagged article')})`;
+                const days = (d.trend || []).filter((r: any) => r.n >= 5).map((r: any) => ({ day: r.day, net: DASH_NS(r.pos, r.neg, r.n) as number }));
+                if (days.length >= 3) {
+                    const worst = days.reduce((a: any, b: any) => (b.net < a.net ? b : a));
+                    if (worst.net < net - 10) line += `; the weakest day was ${new Date(worst.day + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' })} (${worst.net > 0 ? '+' : ''}${worst.net})`;
+                }
+                out.push(line + '.');
+            }
+
+            const bySector: { [k: string]: { pos: number; neg: number; n: number } } = {};
+            (d.sectors || []).forEach((r: any) => {
+                if (r.sector === 'Other') return;
+                const s = (bySector[r.sector] = bySector[r.sector] || { pos: 0, neg: 0, n: 0 });
+                s.n += r.n; if (r.sentiment === 'Positive') s.pos += r.n; else if (r.sentiment === 'Negative') s.neg += r.n;
+            });
+            const sectors = Object.entries(bySector).map(([name, s]) => ({ name, ...s, net: DASH_NS(s.pos, s.neg, s.n) as number }));
+            if (sectors.length) {
+                const top = sectors.reduce((a, b) => (b.n > a.n ? b : a));
+                out.push(`Most covered sector: ${top.name} (${plural(top.n, 'tagged article')}).`);
+                const rated = sectors.filter((s) => s.n >= 10);
+                if (rated.length > 1) {
+                    const low = rated.reduce((a, b) => (b.net < a.net ? b : a));
+                    if (low.net < -5) out.push(`Most negative sector: ${low.name} (net ${low.net} across ${low.n} tagged articles).`);
+                }
+            }
+
+            const q = d.quality || { total: 0, tagged: 0 };
+            if (q.total) out.push(`${Math.round((q.tagged / q.total) * 100)}% of the last 7 days’ articles are AI-tagged${d.lastPull ? `, and the newest collection run was ${ago(d.lastPull)}` : ''}.`);
+            return out;
+        }
+
         /** Blocks shaped like the dashboard (lead figure, three figures, trend, headlines) while the numbers load. */
         const dashboardSkeleton = () => `<div role="status" aria-busy="true">
             <span class="sr-only">Loading the dashboard…</span>
@@ -4040,15 +4105,22 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const sectorRows = Object.keys(sectorMap).map(name => ({ name, ...sectorMap[name], total: sectorMap[name].pos + sectorMap[name].neu + sectorMap[name].neg }))
                 .sort((a, b) => b.total - a.total).slice(0, 8);
 
-            const kpi = (label: string, value: string, sub: string, tone = '', goto = '') =>
-                `<div class="card kpi${goto ? ' kpi--link' : ''}"${goto ? ` role="button" tabindex="0" data-goto="${goto}" aria-label="${escapeHtml(label)}: go to ${escapeHtml(goto.replace(/-view$/, '').replace(/-/g, ' '))}"` : ''}><div class="kpi__label">${label}</div><div class="kpi__value ${tone}">${value}</div><div class="kpi__sub">${sub}</div></div>`;
+            const kpi = (label: string, value: string, sub: string, tone = '', goto = '', spark = '') =>
+                `<div class="card kpi${goto ? ' kpi--link' : ''}"${goto ? ` role="button" tabindex="0" data-goto="${goto}" aria-label="${escapeHtml(label)}: go to ${escapeHtml(goto.replace(/-view$/, '').replace(/-/g, ' '))}"` : ''}><div class="kpi__label">${label}</div><div class="kpi__row"><div class="kpi__value ${tone}">${value}</div>${spark}</div><div class="kpi__sub">${sub}</div></div>`;
             const netTone = net === null ? '' : net > 5 ? 'kpi__value--good' : net < -5 ? 'kpi__value--bad' : '';
             const stale = !d.lastPull || (Date.now() / 1000 - d.lastPull) > 3600;
 
+            const trendN = d.trendDays || 7, nowTs = Math.floor(Date.now() / 1000);
+            const dayKeys = Array.from({ length: trendN }, (_, i) => new Date((nowTs - (trendN - 1 - i) * 86400) * 1000).toISOString().slice(0, 10));
+            const rowsByDay = new Map<string, any>((d.trend || []).map((r: any) => [r.day, r]));
+            const dailyArticles = dayKeys.map((k) => (rowsByDay.get(k) || {}).n || 0);
+            const dailyNet = dayKeys.map((k) => { const r = rowsByDay.get(k); return r && r.n ? DASH_NS(r.pos, r.neg, r.n) : null; });
+            const sparkArticles = sparkline(dailyArticles, `Articles per day over the last ${trendN} days: ${dailyArticles.join(', ')}`);
+            const sparkNet = sparkline(dailyNet, `Net sentiment per day over the last ${trendN} days: ${dailyNet.map((v) => (v === null ? 'no coverage' : v)).join(', ')}`, net === null ? '' : net > 5 ? 'good' : net < -5 ? 'bad' : '');
             const share = (n: number) => (tagged ? Math.round((n / tagged) * 100) : 0);
             const mixParts: [string, string, number][] = [['Positive', 'pos', mix.Positive], ['Neutral', 'neu', mix.Neutral], ['Negative', 'neg', mix.Negative]];
             const leadCard = `<div class="card kpi kpi--lead"><div class="kpi__label">Net sentiment, last 7 days</div>
-                <div class="kpi__value ${netTone}">${net === null ? '—' : (net > 0 ? '+' : '') + net}</div>
+                <div class="kpi__row"><div class="kpi__value ${netTone}">${net === null ? '—' : (net > 0 ? '+' : '') + net}</div>${sparkNet}</div>
                 <div class="kpi__sub">${tagged ? `Positive minus negative, across ${tagged} tagged articles` : 'No tagged articles yet'}</div>
                 ${tagged ? `<div class="sentbar" role="img" aria-label="${mixParts.map(([l, , n]) => `${l} ${share(n)}%`).join(', ')}">${mixParts.filter(([, , n]) => n > 0).map(([l, k, n]) => `<span class="sentbar__${k}" style="width:${(n / tagged) * 100}%" title="${l}: ${n}"></span>`).join('')}</div>
                 <ul class="sentbar__legend">${mixParts.map(([l, k, n]) => `<li><span class="sentbar__swatch sentbar__swatch--${k}"></span>${l} ${share(n)}% <span class="text-secondary">(${n})</span></li>`).join('')}</ul>` : ''}</div>`;
@@ -4079,11 +4151,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
                 <div class="dash-top">
                     ${leadCard}
-                    ${kpi('Articles in the last 24 hours', String(d.articles24h), delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% against the 24 hours before`)}
+                    ${kpi('Articles in the last 24 hours', String(d.articles24h), delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% against the 24 hours before`, '', '', sparkArticles)}
                     ${kpi('Sources in the last 7 days', String(d.sources.length), 'Outlets with coverage')}
                     ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met} of ${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'None behind target') : '<span class="link-button">Set your first objective</span>', '', 'measure-objectives-view')}
                 </div>
 
+                ${d.quality.total ? `<div class="card dash-glance"><div class="card__header"><h3>This week at a glance</h3></div><div class="card__body"><ul class="dash-list">${glanceLines(d, nowTs, timeAgo).map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul><p class="text-secondary" style="margin:0;">Written from the numbers on this page by fixed rules. No AI model is involved and nothing is estimated.</p></div></div>` : ''}
                 <div class="dash-grid">
                     <div class="card dash-wide"><div class="card__header"><h3>Coverage and net sentiment by day</h3></div><div class="card__body"><div id="dash-trend-chart"></div></div></div>
                     <div class="card dash-sectors"><div class="card__header"><h3>Most covered sectors</h3></div><div class="card__body"><div id="dash-sector-chart"></div></div></div>

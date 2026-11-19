@@ -1185,3 +1185,13 @@ body.dark .btn--primary:hover { background-color: #a82727; border-color: #a82727
 body.dark .sentiment-tag--positive { color: #7ee2a8; }
 body.dark .sentiment-tag--negative { color: #ffa8a8; }
 body.dark .sentiment-tag--neutral { color: #d5d8dc; }
+
+/* --- Overview: sparklines and the at-a-glance card --- */
+.kpi__row { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; }
+.spark { width: 84px; height: 28px; flex: none; color: var(--text-secondary); margin-bottom: 0.4rem; }
+.spark path { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.spark circle { fill: currentColor; }
+.spark--good { color: var(--success); }
+.spark--bad { color: var(--danger); }
+.dash-glance { margin-bottom: 1.5rem; }
+.dash-glance .dash-list { gap: 0.5rem; }
