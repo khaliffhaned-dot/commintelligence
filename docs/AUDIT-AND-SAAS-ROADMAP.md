@@ -13,6 +13,8 @@ Cloudflare dashboard (secrets, WAF, DNS), penetration testing, legal review.
 - **Real test suite** (120 tests) that runs the real middleware against an in-memory database and emulates D1 limits.
 - **Trials** exist (admin-issued links, time-limited orgs).
 - **Local deploy safety net.** `npm run verify` (migrations + typecheck + tests), pre-push hook (`.githooks/pre-push`), and an optional Cloudflare Pages build command that runs the same checks before deploy. No GitHub Actions CI.
+- **Plan & usage UI.** `renderPlanCard` is mounted in the Team view and calls `GET /api/plan`.
+- **Data rights.** Owner-only `GET /api/org-data` (export) and `DELETE /api/org-data` (organisation deletion with password confirmation, rate limits, cascading cleanup of orphans and R2, system-level audit). Implemented in `functions/api/org-data.js` + `functions/_lib/orgdata.js`.
 
 ## Findings
 
@@ -22,11 +24,11 @@ Severity is about risk to a paying customer base, not to today's handful of user
 
 | # | Finding | Why it matters | Status |
 |---|---|---|---|
-| H1 | No plans, quotas or billing. Cost-bearing features (AI, embeddings, image checks) were limited only by hourly burst caps. | One customer could consume the shared AI allowance for the month; nothing can be sold. | **Foundation built** (plans, monthly metering, enforcement, `/api/plan`). Billing provider still to choose. Plan panel component exists (`plan-panel.ts`) but is not yet wired into the UI. |
-| H2 | `POST /api/claim` and `GET /api/semantic` had no per-organisation rate limit. | Unbounded AI and embedding spend by any signed-in user. | **Fixed** in this change. |
+| H1 | No plans, quotas or billing. Cost-bearing features (AI, embeddings, image checks) were limited only by hourly burst caps. | One customer could consume the shared AI allowance for the month; nothing can be sold. | **Foundation built** (plans, monthly metering, enforcement, `/api/plan`, plan card in Team view). Billing provider still to choose. |
+| H2 | `POST /api/claim` and `GET /api/semantic` had no per-organisation rate limit. | Unbounded AI and embedding spend by any signed-in user. | **Fixed**. |
 | H3 | Deploys on push to `main` with no migration step. | Code that reads a new column ships before the migration is applied, and every sign-in fails. | **Mitigated locally.** Pre-push hook + `npm run verify` + optional Pages build command. Migrations still must be applied manually before push. No CI. |
 | H4 | Data sourcing and licensing. Headlines are collected from outlet RSS feeds, YouTube and Reddit and stored, embedded and shown to customers. | Commercial resale of third-party content has terms and licensing implications that a free tool does not. | Open: needs legal review before charging. |
-| H5 | No customer data export or account/organisation deletion. | Malaysia's PDPA gives people access and correction rights, and enterprise buyers will ask for exit and deletion. | **Export added.** Owner-only `GET /api/export` returns the organisation's own tables as JSON (audited). Organisation deletion still open. |
+| H5 | No customer data export or account/organisation deletion. | Malaysia's PDPA gives people access and correction rights, and enterprise buyers will ask for exit and deletion. | **Done.** `GET /api/org-data` and `DELETE /api/org-data` (owner-only, password confirmation, audited, cascading). |
 
 ### Medium
 
@@ -54,8 +56,8 @@ Severity is about risk to a paying customer base, not to today's handful of user
 - Enforcement on `/api/ai`, `/api/detect`, `/api/claim`. Burst limits added to `/api/claim` and `/api/semantic`.
 - Trials use the `trial` limits; the admin workspace is on `business`.
 - `tests/plans.test.js` (7 tests).
-- `plan-panel.ts`: ready-to-mount plan & usage panel (not yet imported into the SPA).
-- `GET /api/export`: owner-only organisation data export (audited).
+- Plan card is rendered in the Team view (`renderPlanCard` → `#team-plan`).
+- Organisation data rights: `GET /api/org-data` and `DELETE /api/org-data` (see `functions/api/org-data.js` and `functions/_lib/orgdata.js`).
 
 Plan limits in `plans.js` are placeholders to tune; they are not prices.
 
@@ -73,8 +75,8 @@ npx wrangler d1 migrations apply commet-intel --remote
 **Phase 1: safe to charge (2 to 4 weeks)**
 1. ~~CI~~ Local safety net is in place (verify + pre-push + optional Pages build). Keep migrations applied before push.
 2. Pick a billing provider and add: checkout, webhook, `orgs.plan` updates, grace period on failed payment, cancel/downgrade, invoices.
-3. Wire the plan and usage screen into the app (`plan-panel.ts` is ready), with upgrade prompts when a limit is near.
-4. Data export is done (`/api/export`). Organisation deletion (owner-initiated, audited) still open.
+3. ~~Wire the plan and usage screen~~ Done (`renderPlanCard` in Team view).
+4. ~~Data export and organisation deletion~~ Done (`/api/org-data`).
 5. Legal: terms, privacy policy aligned to PDPA, and a review of content-source licensing (H4).
 
 **Phase 2: sellable to teams (4 to 8 weeks)**
