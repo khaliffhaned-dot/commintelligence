@@ -1406,3 +1406,27 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .cov__list--no li { color: var(--text-secondary); background: var(--surface-light); text-decoration: line-through; text-decoration-color: var(--text-secondary); }
 .cov__note { grid-column: 1 / -1; margin: 0; font-size: 0.82rem; color: var(--text-secondary); }
 @media (min-width: 760px) { .tt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cov { grid-template-columns: 1fr 1fr; } }
+
+/* --- Landing hero on a dark dot grid with an amber glow (pure CSS, static: nothing moves, so reduced motion needs nothing) --- */
+.dot-grid {
+    --dot-gap: 28px; --dot-color: rgba(255, 255, 255, 0.1);
+    --glow-x: 18%; --glow-y: 12%; --glow-w: 55%; --glow-h: 48%; --glow-color: rgba(245, 159, 0, 0.2);
+    background-color: var(--background);
+    background-image:
+        radial-gradient(ellipse var(--glow-w) var(--glow-h) at var(--glow-x) var(--glow-y), var(--glow-color), transparent 100%),
+        radial-gradient(circle, var(--dot-color) 1px, transparent 1.3px);
+    background-size: auto, var(--dot-gap) var(--dot-gap);
+}
+.hero-dark { padding: 0; }
+.hero-dark .btn--primary { background-color: #c53030; border-color: #c53030; color: #fff; }
+.hero-dark .btn--primary:hover { background-color: #a82828; border-color: #a82828; }
+.hero-dark .btn--secondary { background: transparent; color: #fff; border: 1px solid var(--border-color); }
+.hero-dark .btn--secondary:hover { background: rgba(255, 255, 255, 0.06); }
+.hero-dark .lang-toggle { background: transparent; }
+.hero-dark .lang-toggle button[aria-pressed="true"] { background: #fff; color: #18191a; }
+.hero-dark .lang-toggle button:hover:not([aria-pressed="true"]) { color: #fff; }
+.hero-dark .stat { background: rgba(36, 37, 38, 0.7); }
+.hero-dark .stat__value { color: #fff; }
+.hero-dark .stat--ave .stat__value { color: var(--primary); }
+@media (max-width: 640px) { .dot-grid { --dot-gap: 26px; --glow-w: 90%; --glow-h: 40%; } }
+.hero-dark .section-kicker { color: #ff7b7b; }

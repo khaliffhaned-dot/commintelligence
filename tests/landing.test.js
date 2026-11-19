@@ -152,3 +152,16 @@ test('scan: honest and public. Labelled as a sample, a Re-scan button, the discl
     assert.match(landingSrc, /if \(reduced\) \{ finishScan\(\); return; \}/, 'under reduced motion the results show instantly');
     assert.match(css, /prefers-reduced-motion: reduce\) \{ \.scan\.is-scanning \.scan__line \{ animation: none/);
 });
+
+test('hero: dark dot grid with an amber glow, in pure CSS (static, no script or canvas), with readable buttons, toggle and stats', () => {
+    assert.match(page, /<div class="hero-dark landing-dark dot-grid">\s*<main class="landing-hero">/, 'the hero and the stats sit on the dark grid');
+    assert.match(css, /\.dot-grid \{[^}]*radial-gradient\(ellipse[^}]*radial-gradient\(circle/);
+    assert.match(css, /--glow-color: rgba\(245, 159, 0, 0\.2\)/, 'amber glow');
+    assert.match(css, /--dot-color: rgba\(255, 255, 255, 0\.1\)/, 'subtle dots');
+    assert.match(css, /@media \(max-width: 640px\) \{ \.dot-grid \{ --dot-gap: 26px;/, 'calmer on phones');
+    const block = css.slice(css.indexOf('.dot-grid {'));
+    assert.doesNotMatch(block.slice(0, block.indexOf('.hero-dark .section-kicker') + 60), /animation|@keyframes|canvas/);
+    assert.match(css, /\.hero-dark \.btn--primary \{ background-color: #c53030;[^}]*color: #fff;/, 'white on the app\'s dark-mode red');
+    assert.match(css, /\.hero-dark \.lang-toggle button\[aria-pressed="true"\] \{ background: #fff; color: #18191a; \}/);
+    assert.match(css, /\.hero-dark \.section-kicker \{ color: #ff7b7b; \}/);
+});
