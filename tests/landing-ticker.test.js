@@ -39,13 +39,11 @@ test('ticker: accessible and honest. One list for screen readers, the copy hidde
     assert.match(reduce, /\.ticker__track\[aria-hidden="true"\] \{ display: none; \}/);
 });
 
-test('ticker: the claims in the note are ones the product can stand behind', () => {
-    assert.match(section, /Qwen, DeepSeek and Meta Llama run on Workers AI/);
-    const router = read('../functions/_lib/ai-router.js') + read('../functions/_lib/vision-models.js');
-    assert.match(router, /qwen3\.8-27b/);
-    assert.match(router, /deepseek-v4\.1-flash/);
-    assert.match(router, /meta\/llama-3\.3-70b/);
-    assert.doesNotMatch(section, /EmbeddingGemma|OpenAI|GPT/, 'nothing is claimed that is not in use');
+test('ticker: the note is generic: it does not say which AI does what, or what any product is used for, and it implies no endorsement', () => {
+    const note = (section.match(/<p class="built-on__note">([\s\S]*?)<\/p>/) || [])[1] || '';
+    assert.match(note, /A selection of the products and services behind PRVAIL/);
+    assert.match(note, /No endorsement or partnership is implied/);
+    assert.doesNotMatch(note, /Workers AI|Llama|run on|runs on|used to build|hosted on|EmbeddingGemma|GPT|OpenAI|models?\b/i, 'no statement of which product does what');
 });
 
 test('the ticker sits on the landing page between the figures and "How it works"', () => {

@@ -28,7 +28,7 @@ In early access, by invitation. Every number links to its source, AI tags are la
 - Google
 - GitHub
 
-Hosted on Cloudflare, where Qwen, DeepSeek and Meta Llama run on Workers AI. Google Fonts sets the type, the code lives on GitHub, and Claude was used to build it. Names and logos belong to their owners and are shown only to say what PRVAIL is built on. No endorsement or partnership is implied.
+A selection of the products and services behind PRVAIL. Names and logos belong to their owners and are shown only to say what PRVAIL is built on or with. No endorsement or partnership is implied.
 
 How it works
 

@@ -2067,8 +2067,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // --- Image Authenticity Check: the multi-model forensic result ---
         // The server (functions/_lib/forensic.js) maps every finding to one of these seven areas, so the screen can group them.
         const FORENSIC_AREAS: [string, string][] = [['hands', 'Hands and fingers'], ['faces', 'Faces and eyes'], ['background', 'Background'], ['text', 'Text and logos'], ['lighting', 'Lighting and shadows'], ['geometry', 'Objects and geometry'], ['texture', 'Textures'], ['other', 'Other']];
-        const FORENSIC_MODEL_NAMES: { [k: string]: string } = { '@cf/qwen/qwen3.8-27b': 'Qwen 3.8 27B', '@cf/deepseek-ai/deepseek-v4.1-flash-1017': 'DeepSeek V4.1 Flash' };
-        const forensicModelName = (id: string) => FORENSIC_MODEL_NAMES[id] || (String(id).split('/').pop() || String(id));
+        /** Reviewers are labelled A, B, C in the order they answered, never by product: the screen does not say which AI did what. */
+        const reviewerLabeller = (fx: any) => {
+            const ids: string[] = [...Object.keys(fx.perModel || {}), ...((fx.failed || []).map((x: any) => x.model))];
+            const seen = [...new Set(ids)];
+            return (id: string) => `Reviewer ${String.fromCharCode(65 + Math.max(0, seen.indexOf(id)))}`;
+        };
         /** Conservative colours: red only for a strong verdict, amber for a likely one, grey for undecided, a quiet green for "likely authentic". */
         const forensicTone = (verdict: string) => ({ 'AI-generated': 'danger', 'Likely AI-generated': 'warn', 'Inconclusive': 'grey', 'Likely authentic': 'ok' } as { [k: string]: string })[verdict] || 'grey';
 
@@ -2088,17 +2092,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         /** The review card: overall verdict, one chip per model, the located findings grouped by area, the top evidence, and which models were used. */
         function forensicViewHtml(fx: any): string {
+            const reviewer = reviewerLabeller(fx);
             const chip = (cls: string, text: string, title = '') => `<span class="fx-chip fx-chip--${cls}"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(text)}</span>`;
             const perModel = Object.entries(fx.perModel || {}) as [string, any][];
             const failed: { model: string; error: string }[] = fx.failed || [];
             const chips = [
-                ...perModel.map(([m, pm]) => chip(forensicTone(pm.verdict), `${forensicModelName(m)} · ${pm.verdict}`, `${pm.confidence}% confident`)),
-                ...failed.map((x) => chip('muted', `${forensicModelName(x.model)} · ${x.error === 'retired' ? 'retired' : 'unavailable'}`, x.error === 'retired' ? 'This model has been retired by its provider.' : 'This model did not answer.')),
+                ...perModel.map(([m, pm]) => chip(forensicTone(pm.verdict), `${reviewer(m)} · ${pm.verdict}`, `${pm.confidence}% confident`)),
+                ...failed.map((x) => chip('muted', `${reviewer(x.model)} · unavailable`, 'This reviewer did not answer.')),
             ].join('');
 
             // The three states: agreement, disagreement, and one model missing.
             const notes: string[] = [];
-            if (fx.disagreement) notes.push('The models disagreed, so treat this as inconclusive. Each model’s findings are below so you can judge.');
+            if (fx.disagreement) notes.push('The reviewers disagreed, so treat this as inconclusive. Each reviewer’s findings are below so you can judge.');
             if (failed.length) notes.push('Only one model responded; confidence reduced.');
 
             const findings: any[] = fx.findings || [];
@@ -2108,14 +2113,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const areaHtml = FORENSIC_AREAS.filter(([k]) => byArea.has(k)).map(([k, label]) => `
                 <div class="fx-area"><h5>${label}</h5><ul class="fx-list">${byArea.get(k)!.map((f) => `
                     <li><span class="fx-strength fx-strength--${escapeHtml(f.strength)}">${escapeHtml(f.strength)}</span> ${escapeHtml(f.observation)}
-                        ${f.region ? `<div class="text-secondary">Where: ${escapeHtml(f.region)}${twoModels ? `, seen by ${escapeHtml(forensicModelName(f.model))}` : ''}</div>` : ''}</li>`).join('')}</ul></div>`).join('');
+                        ${f.region ? `<div class="text-secondary">Where: ${escapeHtml(f.region)}${twoModels ? `, seen by ${escapeHtml(reviewer(f.model))}` : ''}</div>` : ''}</li>`).join('')}</ul></div>`).join('');
             const clean = FORENSIC_AREAS.filter(([k]) => k !== 'other' && !byArea.has(k)).map(([, label]) => label);
             const findingsHtml = findings.length
                 ? `<details class="fx-findings" open><summary>Findings (${findings.length})</summary>${areaHtml}${clean.length ? `<p class="text-secondary fx-clean">No findings in: ${clean.map((c) => escapeHtml(c.toLowerCase())).join(', ')}.</p>` : ''}</details>`
                 : `<p><strong>No AI-generation artifacts located.</strong> <span class="text-secondary">Checked: ${FORENSIC_AREAS.filter(([k]) => k !== 'other').map(([, l]) => escapeHtml(l.toLowerCase())).join(', ')}.</span></p>`;
 
             const evidence = String(fx.evidence || '').split('\n').map((e) => e.trim()).filter((e) => e && e !== 'No structured findings returned.');
-            const used = (fx.models || []).map((m: string) => forensicModelName(m)).join(', ');
+            const reviewers = (fx.models || []).length;
             return `
                 <div class="fx-verdict"><span class="fx-badge fx-badge--${forensicTone(fx.verdict)}">${escapeHtml(fx.verdict)}</span> <span class="text-secondary">${escapeHtml(fx.confidence)} confidence</span></div>
                 <div class="fx-chips" aria-label="What each model concluded">${chips}</div>
@@ -2123,7 +2128,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${evidence.length ? `<h5 class="text-secondary" style="margin:1rem 0 0.4rem;">Top evidence</h5><ul class="dash-list">${evidence.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>` : ''}
                 <div style="margin-top:1rem;">${findingsHtml}</div>
                 <p class="text-secondary" role="note" style="margin-top:1rem;">An AI opinion, not proof. It reports only located artifacts: a clean result doesn’t mean the image is real. Check Content Credentials for stronger provenance evidence.</p>
-                <p class="text-secondary fx-models">Models used: ${escapeHtml(used || 'none')}.${(fx.rechecked || []).length ? ' A second look was taken where the first found nothing.' : ''}</p>`;
+                <p class="text-secondary fx-models">Reviewed independently by ${reviewers} AI model${reviewers === 1 ? '' : 's'}.${(fx.rechecked || []).length ? ' A second look was taken where the first found nothing.' : ''}</p>`;
         }
 
         async function handleDeepfakeDetection() {
@@ -3963,7 +3968,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <li><strong>Sources:</strong> RSS feeds from Free Malaysia Today, New Straits Times and Malaysiakini, each linked to the original article. Social: public YouTube comments and Reddit posts through their official APIs, when enabled. No author names are stored, and social posts are deleted after 14 days.</li>
                         <li><strong>GNews (optional):</strong> when enabled, Malaysian headlines in English, Chinese and Tamil (the service does not support Malay), delayed by up to 12 hours on its free plan. The free plan is for non-commercial use only.</li>
                         <li><strong>Pulling:</strong> on a schedule (every 30 minutes) and on demand by organisation owners. A failed run leaves a gap until the next one, so check the freshest article date before reporting.</li>
-                        <li><strong>AI tagging:</strong> a Cloudflare Workers AI model (Llama 3.3 70B) assigns sector, sentiment and audience from the headline only, not the full text.</li>
+                        <li><strong>AI tagging:</strong> an AI model assigns sector, sentiment and audience from the headline only, not the full text.</li>
                         <li><strong>De-duplication:</strong> articles are matched by URL; the same story from different outlets counts separately.</li>
                     </ul></div></div></div>
                     <div class="card"><div class="card__header"><h3>Data quality (last 90 days)</h3></div><div class="card__body">

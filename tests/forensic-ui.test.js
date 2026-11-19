@@ -28,10 +28,10 @@ test('agreement: one verdict badge with its confidence, one chip per model, the 
     const html = forensicViewHtml(base());
     assert.match(html, /fx-badge--warn">Likely AI-generated</);
     assert.match(html, /medium confidence/);
-    assert.match(html, /Qwen 3\.8 27B · Likely AI-generated/);
-    assert.match(html, /DeepSeek V4\.1 Flash · Likely AI-generated/);
+    assert.match(html, /Reviewer A \u00b7 Likely AI-generated/);
+    assert.match(html, /Reviewer B \u00b7 Likely AI-generated/);
     assert.match(html, /Top evidence/);
-    assert.match(html, /Models used: Qwen 3\.8 27B, DeepSeek V4\.1 Flash\./);
+    assert.match(html, /Reviewed independently by 2 AI models\./);
     assert.doesNotMatch(html, /disagreed|Only one model/);
 });
 
@@ -45,28 +45,29 @@ test('findings: grouped by area with region and strength; areas with none are li
     assert.match(html, /fx-strength--strong">strong/);
     assert.match(html, /fx-strength--weak">weak/);
     assert.match(html, /No findings in: faces and eyes, background, lighting and shadows, objects and geometry, textures\./);
-    assert.match(html, /seen by DeepSeek V4\.1 Flash/, 'with two models, each finding says which one saw it');
+    assert.match(html, /seen by Reviewer B/, 'with two reviewers, each finding says which one saw it');
 });
 
 test('disagreement: the note says treat as inconclusive, and each model\'s verdict and findings are still shown', () => {
     const html = forensicViewHtml(base({ verdict: 'Inconclusive', confidence: 'low', disagreement: true, perModel: { [QWEN]: { verdict: 'AI-generated', confidence: 90 }, [DEEPSEEK]: { verdict: 'Likely authentic', confidence: 60 } } }));
     assert.match(html, /fx-badge--grey">Inconclusive</);
     assert.match(html, /low confidence/);
-    assert.match(html, /The models disagreed, so treat this as inconclusive/);
-    assert.match(html, /fx-chip--danger"[^>]*>Qwen 3\.8 27B · AI-generated/);
-    assert.match(html, /fx-chip--ok"[^>]*>DeepSeek V4\.1 Flash · Likely authentic/);
+    assert.match(html, /The reviewers disagreed, so treat this as inconclusive/);
+    assert.match(html, /fx-chip--danger"[^>]*>Reviewer A \u00b7 AI-generated/);
+    assert.match(html, /fx-chip--ok"[^>]*>Reviewer B \u00b7 Likely authentic/);
     assert.match(html, /Findings \(3\)/);
 });
 
 test('one model missing: a muted chip for it, low confidence, and the "only one model responded" note', () => {
     const html = forensicViewHtml(base({ confidence: 'low', models: [QWEN], perModel: { [QWEN]: { verdict: 'Likely AI-generated', confidence: 72 } }, failed: [{ model: DEEPSEEK, error: 'unavailable' }] }));
-    assert.match(html, /fx-chip--muted"[^>]*>DeepSeek V4\.1 Flash · unavailable/);
+    assert.match(html, /fx-chip--muted"[^>]*>Reviewer B \u00b7 unavailable/);
     assert.match(html, /low confidence/);
     assert.match(html, /Only one model responded; confidence reduced\./);
-    assert.match(html, /Models used: Qwen 3\.8 27B\./);
+    assert.match(html, /Reviewed independently by 1 AI model\./);
     assert.doesNotMatch(html, /seen by/, 'with one model there is no need to say who saw what');
     const retired = forensicViewHtml(base({ models: [QWEN], perModel: { [QWEN]: { verdict: 'Inconclusive', confidence: 50 } }, failed: [{ model: '@cf/zai-org/glm-5.3-flash', error: 'retired' }] }));
-    assert.match(retired, /glm-5\.3-flash · retired/);
+    assert.match(retired, /Reviewer B \u00b7 unavailable/, 'a retired model looks like any other missing reviewer');
+    assert.doesNotMatch(retired, /retired|glm/i);
 });
 
 test('nothing located: a neutral "no AI-generation artifacts located", never "verified" or "authentic", and the not-proof sentence is there', () => {
@@ -76,7 +77,7 @@ test('nothing located: a neutral "no AI-generation artifacts located", never "ve
     assert.doesNotMatch(html, /<details/, 'nothing to collapse');
     assert.doesNotMatch(html, /Top evidence/, 'the placeholder text is not shown as evidence');
     assert.match(html, /An AI opinion, not proof/);
-    assert.match(html, /a clean result doesn’t mean the image is real/);
+    assert.match(html, /a clean result doesn\u2019t mean the image is real/);
     assert.match(html, /Check Content Credentials for stronger provenance evidence/);
     const banner = forensicBanner(clean, {});
     assert.equal(banner.tone, 'neutral', 'not a green "verified real"');
@@ -102,4 +103,19 @@ test('untrusted text is escaped, and a finding with an unknown area goes under "
     assert.doesNotMatch(html, /<img src=x|<script>|<b>here/);
     assert.match(html, /<h5>Other<\/h5>/);
     assert.equal(FORENSIC_AREAS.length, 8);
+});
+
+test('no screen names the AI that did the work: reviewers are A and B, the footer gives a count, and no product or provider appears', () => {
+    const everything = [
+        base(), base({ verdict: 'Inconclusive', disagreement: true }), base({ failed: [{ model: '@cf/zai-org/glm-5.3-flash', error: 'retired' }] }),
+        base({ verdict: 'Likely authentic', findings: [], evidence: 'No structured findings returned.' }),
+    ].map((fx) => forensicViewHtml(fx) + JSON.stringify(forensicBanner(fx, {}))).join('\n');
+    assert.doesNotMatch(everything, /qwen|deepseek|llama|glm|gemma|moondream|cloudflare|workers ai|alibaba|meta\b|@cf\//i);
+    assert.match(everything, /Reviewer A/);
+});
+
+test('the rest of the app does not say which AI model does what either (methodology page included)', () => {
+    const ui = src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+    assert.doesNotMatch(ui, /Llama 3\.3|Llama 3\.2|Workers AI model|\(Llama/);
+    assert.match(ui, /an AI model assigns sector, sentiment and audience/);
 });
