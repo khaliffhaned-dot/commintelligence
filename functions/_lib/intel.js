@@ -23,7 +23,7 @@ export const METRICS = {
 // so operators can add, disable and monitor sources (English, Malay, Chinese, Tamil, specialist)
 // without a code deploy. Health is written back on every pull.
 
-const ENTITIES = { '&': '&', '<': '<', '>': '>', '"': '"', '&#39;': "'", ''': "'" };
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'" };
 const decode = (s) => s.replace(/&(amp|lt|gt|quot|#39|apos);/g, (m) => ENTITIES[m]);
 const unwrap = (s) => decode(s.replace(/^<!\[CDATA\[|\]\]>$/g, '').trim());
 const tag = (block, name) => {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { api, makeEnv, signUp, site, load } from './helpers.js';
 
 const SECRET = 'app-secret-0123456789abcdef';
@@ -213,9 +214,12 @@ test('home state: stored per client, validated, audited, and filters the news fe
     assert.equal((await api(env, 'feed', 'GET', { cookie: u.cookie, qs: '?state=Atlantis' })).body.items.length, 4, 'an unknown state is ignored');
 });
 
-test('new feeds: East Malaysia, Chinese and Tamil sources are listed', async () => {
-    const { FEEDS } = await load('functions/_lib/intel.js');
-    const names = FEEDS.map((f) => f.name);
+test('seed feeds: East Malaysia, Chinese and Tamil sources are present with no duplicate addresses', () => {
+    // Feeds now live in D1 (migration 0022), not a hardcoded FEEDS list. The seed is the source of truth.
+    const sql = readFileSync(new URL('../migrations/0022_feeds.sql', import.meta.url), 'utf8');
+    const rows = [...sql.matchAll(/\('[^']*',\s*'([^']*)',\s*'(https?:\/\/[^']*)'/g)].map((m) => ({ name: m[1], url: m[2] }));
+    assert.ok(rows.length >= 20, 'the seed lists the verified feeds');
+    const names = rows.map((f) => f.name);
     for (const n of ['Sarawak Tribune', 'Malaysiakini 中文', 'Makkal Osai']) assert.ok(names.includes(n), n);
-    assert.equal(new Set(FEEDS.map((f) => f.url)).size, FEEDS.length, 'no duplicate addresses');
+    assert.equal(new Set(rows.map((f) => f.url)).size, rows.length, 'no duplicate addresses');
 });

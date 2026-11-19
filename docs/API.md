@@ -30,6 +30,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/cron/pull` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/detect` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/feed` | GET | signed in | - | - | - | - |
+| `/api/feeds` | GET, POST, DELETE, PATCH | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/health` | GET | anyone | - | - | - | - |
 | `/api/indicator-values` | POST, DELETE | signed in | blocked | automatic | - | - |
 | `/api/indicators` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | automatic | - | - |
