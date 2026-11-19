@@ -1,16 +1,34 @@
-# Deploying PRVAiL safely
+# Deploying PRVAiL safely (no paid CI needed)
 
 ## The rule
 
 **Database first, code second.** New code may read new columns. If it ships before its migration, every query that touches the column
-fails (for example every sign-in, when `getAuth` started reading `orgs.plan`). So:
+fails (for example every sign-in, when `getAuth` started reading `orgs.plan`). Cloudflare Pages deploys on every push to `main`, so:
 
-1. Merge to `main` only when CI is green (`.github/workflows/ci.yml`: migration check, typecheck, tests, build, dependency audit).
-2. Apply migrations to production D1.
-3. Deploy the app.
-4. Check `GET /api/health`. It returns 503 with `"schema": "behind"` if the database is behind the code.
+1. **Check locally before you push:** `npm run verify` (migration check, typecheck, all tests). A git pre-push hook runs it for you (see below).
+2. **Apply new migrations to production first** (see "Applying migrations").
+3. **Push.** Cloudflare Pages builds and deploys.
+4. **Check `GET /api/health`** (or `/status`). It returns 503 with `"schema": "behind"` if the database is behind the code.
 
-`.github/workflows/deploy.yml` does steps 2 to 4 in that order and records a D1 restore point first.
+## Local safety net
+
+- `npm run verify` runs `check:migrations`, `typecheck` and `test`.
+- A pre-push hook in `.githooks/pre-push` runs it automatically and blocks the push if anything fails. Turn it on once per clone:
+  `git config core.hooksPath .githooks`
+  Skip it for one push only if you must: `git push --no-verify`.
+- Optional, free, and runs on Cloudflare instead of GitHub: in the Pages project, Settings, Builds, set the build command to
+  `npm run check:migrations && npm test && npm run build`. A failing test then stops the deployment.
+
+## Applying migrations
+
+Preferred, from a clone that is not inside OneDrive:
+`npx wrangler d1 migrations apply commet-intel --remote`
+
+If wrangler cannot run (it fails when the repo is inside OneDrive), a migration can be applied statement by statement through any D1 SQL console or the
+Cloudflare MCP connector, **and** recorded so wrangler does not repeat it later:
+`INSERT INTO d1_migrations (name) VALUES ('00NN_name.sql')`. Migrations 0017 to 0019 were applied this way.
+
+Before a risky migration, note a restore point: `npx wrangler d1 time-travel info commet-intel`.
 
 ## Writing migrations (expand, then contract)
 
@@ -19,20 +37,8 @@ Old code keeps running for a short time after the migration is applied, so a mig
 - Add tables and columns in one release. Stop using something in a later release. Remove it in a third. Never rename or drop in the same release as the code change.
 - `ADD COLUMN ... NOT NULL` needs a `DEFAULT`.
 - Anything destructive (`DROP`, a blanket `UPDATE` or `DELETE`) needs a line `-- allow-destructive: <reason>` and a reviewer who reads it. `npm run check:migrations` enforces this.
-- Test locally: `npm run check:migrations && npm test`.
-
-## One-time setup (needs you)
-
-These need credentials only you hold. Until they are done, deploys stay automatic through Cloudflare Pages Git integration and **do not** wait for CI.
-
-1. In GitHub: Settings, Secrets and variables, Actions: add `CLOUDFLARE_API_TOKEN` (permissions: Pages Edit, D1 Edit, Account Settings Read) and `CLOUDFLARE_ACCOUNT_ID`.
-2. In GitHub: Settings, Environments: create `production` and add yourself as a required reviewer.
-3. In GitHub: Settings, Branches: protect `main`: require pull requests and the `test` check to pass.
-4. In Cloudflare Pages: disconnect automatic Git deployments for production so that only the Deploy workflow ships it. Confirm the project name is `commet`.
-5. Add an uptime monitor (Cloudflare Health Checks or any external service) on `https://peranti.app/api/health`, alerting your email.
 
 ## Rolling back
 
 - **Code:** Cloudflare Pages, Deployments, choose the previous deployment, Rollback.
-- **Data:** each deploy records a D1 Time Travel bookmark (`restore-point` artifact). Restore with
-  `npx wrangler d1 time-travel restore commet-intel --bookmark=<bookmark>`. See `docs/RUNBOOK.md`.
+- **Data:** D1 Time Travel. See `docs/RUNBOOK.md`.

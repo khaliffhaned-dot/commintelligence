@@ -20,7 +20,7 @@ For whoever is on call (today: you). Keep it short and test it. Untested backups
 ## Backups and restore (D1)
 
 - D1 Time Travel keeps point-in-time history: restore to any minute inside the window. The window is up to 30 days and is shorter on some plans. Confirm yours in the Cloudflare docs.
-- Each deploy by the Deploy workflow records a restore point (the `restore-point` artifact on the run).
+- Before a risky migration or release, note a restore point (the `bookmark` from the command below).
 - See where you are now: `npx wrangler d1 time-travel info commet-intel`
 - Restore (this **overwrites the live database** with the past state; everything written since is lost):
   `npx wrangler d1 time-travel restore commet-intel --bookmark=<bookmark>` or `--timestamp=<ISO time>`

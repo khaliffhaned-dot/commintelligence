@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs before every `git push`. Blocks the push if the migration check, typecheck or tests fail.
+# Enable once per clone:  git config core.hooksPath .githooks
+echo "pre-push: running npm run verify ..."
+npm run verify || { echo "pre-push: verification failed, push blocked. (Bypass once with: git push --no-verify)"; exit 1; }

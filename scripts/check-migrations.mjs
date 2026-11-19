@@ -1,4 +1,4 @@
-// Migration safety check. Run in CI and by `npm run check:migrations`.
+// Migration safety check. Run by `npm run verify` (and the pre-push hook) and by `npm run check:migrations`.
 // Rules:
 //   1. Files are named NNNN_name.sql, numbered 0001.. with no gaps or duplicates.
 //   2. Each migration must apply cleanly, in order, to an empty database.
