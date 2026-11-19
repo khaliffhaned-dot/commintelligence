@@ -6,6 +6,7 @@ import { paginate, contents, reportReference, formatStamp, reportFileName, block
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
+import { initMobileNav } from './mobile-nav';
 import { COMPOSER_LANGUAGES, COMPOSER_FORMATS, COMPOSER_QUALITIES, langAttr, variantText, tagsFromText, pitchSubject, bannedFromText, examplesFromText, examplesToText } from './composer';
 import { coverageInsights, deltaText, pointsText, portfolioFlags, portfolioSummary, sortPortfolio, sparkPath, type PortfolioSort } from './coverage-insights';
 
@@ -5822,6 +5823,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         function renderAppStructure() {
             if (!appContainer) return;
             appContainer.innerHTML = `
+                <div class="nav-backdrop" id="nav-backdrop" aria-hidden="true"></div>
                 <aside class="sidebar" id="sidebar">
                     <div class="sidebar__header">
                         <div class="sidebar__title-container">
@@ -5937,6 +5939,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="main-wrapper">
                     <div class="trial-banner" role="note"><strong>Trial version.</strong> Registration and approvals with the relevant Malaysian authorities are in progress. AI results can be wrong: check the source before you act. <a href="/responsible-ai.html" target="_blank" rel="noopener">Responsible AI and Legal Notice</a></div>
                     <header class="header">
+                        <button type="button" id="nav-toggle" class="btn btn--icon nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
                         <h2 id="view-title">Dashboard</h2>
                         <div class="header__actions">
                             <div id="user-menu-container" class="user-menu"></div>
@@ -6012,6 +6015,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         let clientModalsWired = false; // the client modals are static HTML: wire them once, not on every setup
 
         function setupEventListeners() {
+            initMobileNav(); // the menu drawer on a phone (wired once, however many times the shell is set up)
             // Sidebar Navigation
             document.querySelectorAll('.nav-item').forEach(item => {
                 item.addEventListener('click', () => {
