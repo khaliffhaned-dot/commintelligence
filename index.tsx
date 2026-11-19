@@ -1104,7 +1104,9 @@ document.addEventListener('DOMContentLoaded', () => {
                                 ${it.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(it.sentiment.toLowerCase())}">${escapeHtml(it.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
                                 <div class="mention-card__author">${escapeHtml([it.sector, it.audience].filter(Boolean).join(' · '))}</div>
                             </div>
+                            ${headlineActions(it.title)}
                         </div>`).join('');
+                    wireHeadlineActions(list);
                 }
                 status.textContent = data.lastPull
                     ? `${data.total} articles stored · last pulled ${timeAgo(data.lastPull)}`
@@ -3713,6 +3715,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <li class="dash-headline">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
                     <div class="text-secondary">${escapeHtml(i.source)} · ${timeAgo(i.publishedAt)}${i.sector ? ' · ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` · <span class="text-secondary">also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
+                    ${headlineActions(i.title)}
                 </li>`).join('');
 
             container.innerHTML = `
@@ -3764,6 +3767,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 card.addEventListener('click', go);
                 card.addEventListener('keydown', (e) => { const k = (e as KeyboardEvent).key; if (k === 'Enter' || k === ' ') { e.preventDefault(); go(); } });
             });
+            wireHeadlineActions(container);
 
             const theme = document.body.classList.contains('dark') ? 'dark' : 'light';
             const axisStyle = { labels: { style: { colors: 'var(--text-secondary)' } } };
@@ -3934,6 +3938,29 @@ const AUDIT_LABELS: { [k: string]: string } = {
         }
 
         /** Verify: Claim Check. Grounded in stored coverage only; the verdict cites headlines and spread is counted, not guessed. */
+        // Cross-module quick actions: a headline in one module (Monitor feed, dashboard) can be sent to another, prefilled.
+        // The target view reads and clears the prefill on render, so a plain switchView carries the context across.
+        let claimCheckPrefill: string | null = null;
+        let entitySearchPrefill: string | null = null;
+        /** A small row of actions for a headline: check it as a claim (→ Verify), or find all coverage of it (→ Due Diligence). */
+        function headlineActions(title: string): string {
+            const t = escapeHtml(String(title || '').slice(0, 500));
+            return `<span class="headline-actions"><button type="button" class="link-button" data-action-claim="${t}">Check as claim</button><span aria-hidden="true"> · </span><button type="button" class="link-button" data-action-search="${t}">Find coverage</button></span>`;
+        }
+        /** Wires the headline action buttons inside a container so they jump to the right module, prefilled. */
+        function wireHeadlineActions(container: HTMLElement) {
+            container.querySelectorAll<HTMLElement>('[data-action-claim]').forEach(b => b.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                claimCheckPrefill = b.dataset.actionClaim || '';
+                switchView('veritas-claim-view');
+            }));
+            container.querySelectorAll<HTMLElement>('[data-action-search]').forEach(b => b.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                entitySearchPrefill = b.dataset.actionSearch || '';
+                switchView('duediligence-vetting-view');
+            }));
+        }
+
         function renderClaimCheckView() {
             const container = document.getElementById('veritas-claim-view');
             if (!container) return;
@@ -3994,6 +4021,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p class="text-secondary"><strong>Read this first:</strong> the verdict is based on headlines the platform has stored (${d.corpus.articles} articles, going back to ${day(d.corpus.oldest)}), not full articles and not the open web. “Unverified” means the platform has no evidence either way, not that the claim is true or false. Confirm with the original sources before publishing or responding.</p>`;
                 if (d.verdict) pdfBtn.style.display = '';
             });
+
+            // Arrived here from a headline's "Check as claim" action: fill it in and run straight away.
+            if (claimCheckPrefill) {
+                input.value = claimCheckPrefill.slice(0, 500);
+                claimCheckPrefill = null;
+                if (input.value.trim().length >= 8) form.requestSubmit();
+            }
         }
 
         /** Searches the platform's stored coverage for a name. Shared by Entity Search and Reputation Monitor. */
@@ -4060,7 +4094,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
         /** Due Diligence: Entity Search (real stored coverage only). */
         function renderEntitySearchView() {
             const container = document.getElementById('duediligence-vetting-view');
-            if (container) renderCoverageSearch(container, 'Due Diligence: Entity Search', 'Find what Malaysian news the platform has stored about a person, company or topic. Every result links to its source.', '', false);
+            // A headline's "Find coverage" action lands here with the topic prefilled and the search run.
+            const preset = (entitySearchPrefill || '').slice(0, 80);
+            entitySearchPrefill = null;
+            if (container) renderCoverageSearch(container, 'Due Diligence: Entity Search', 'Find what Malaysian news the platform has stored about a person, company or topic. Every result links to its source.', preset, !!preset);
         }
 
         /** Protect: Reputation Monitor. Every stored mention of the current client over three years, grouped. */
