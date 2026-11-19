@@ -162,18 +162,19 @@ test('API /client-detect: sign-in, validation, results, rate limit and error map
 
         respond = () => page('nope', { status: 404 });
         const missing = await detect({ url: 'https://gone.example.com' });
-        assert.equal(missing.status, 502);
+        assert.equal(missing.status, 422, 'a page that cannot be read is the address\'s problem, not a gateway failure');
         assert.equal(missing.body.code, 'not_found');
         respond = () => { throw new TypeError('socket hang up'); };
         const down = await detect({ url: 'https://down.example.com' });
-        assert.equal(down.status, 502);
+        assert.equal(down.status, 422);
         assert.ok(!/socket/.test(down.body.error));
         respond = () => page(html('<p>' + 'text '.repeat(40) + '</p>'));
         const aiDown = makeEnv({ ai: { run: async () => { throw new Error('3030: model overloaded') } } });
         const v = await signUp(aiDown);
         const failed = await api(aiDown, 'client-detect', 'POST', { cookie: v.cookie, body: { url: 'https://a.example.com' } });
-        assert.equal(failed.status, 502);
+        assert.equal(failed.status, 500, 'an unexpected failure on our side (the model) is a 500');
         assert.ok(!/3030/.test(JSON.stringify(failed.body)), 'provider errors are not leaked');
+        assert.ok(failed.body.organisation && failed.body.organisation.name, 'and the name still comes back, so the form is not left blank');
 
         const noAi = makeEnv();
         const w = await signUp(noAi);
@@ -184,7 +185,7 @@ test('API /client-detect: sign-in, validation, results, rate limit and error map
         let limited = null;
         for (let i = 0; i < 40; i++) { const r = await detect({ url: 'https://rate.example.com' }); if (r.status === 429) { limited = i; break; } }
         assert.ok(limited !== null && limited <= 31, `limited after ${limited}`);
-        assert.equal((await api(aiDown, 'client-detect', 'POST', { cookie: v.cookie, body: { url: 'https://a.example.com' } })).status, 502, 'other organisation not limited');
+        assert.equal((await api(aiDown, 'client-detect', 'POST', { cookie: v.cookie, body: { url: 'https://a.example.com' } })).status, 500, 'other organisation not limited');
     } finally { globalThis.fetch = realFetch; }
 });
 

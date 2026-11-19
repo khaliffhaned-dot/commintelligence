@@ -1686,6 +1686,15 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             const say = (t: string) => { if (status) status.textContent = t; };
+            /** The name an address suggests: "https://www.citaglobal.my" -> "Citaglobal" (a short one-word label such as tm.com.my -> "TM"). */
+            const nameFromAddress = (address: string) => {
+                try {
+                    const parts = new URL(address).hostname.toLowerCase().replace(/^www\d?\./, '').split('.').filter(Boolean);
+                    while (parts.length > 1 && ['com', 'net', 'org', 'edu', 'gov', 'co', 'ac', 'biz', 'info', 'my', 'sg', 'id', 'uk', 'au', 'in'].includes(parts[parts.length - 1])) parts.pop();
+                    const label = parts[parts.length - 1] || '';
+                    return label.length <= 3 ? label.toUpperCase() : label[0].toUpperCase() + label.slice(1);
+                } catch { return ''; }
+            };
             const detect = async (force = false) => {
                 if (!site || !select) return;
                 const url = site.value.trim();
@@ -1702,10 +1711,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     const orgNote = org ? `Organisation: ${org.name}${org.legalName ? ` (${org.legalName})` : ''}. ` : '';
                     names = Array.isArray(d.names) ? d.names : [];
                     if (!res.ok || d.error) {
-                        // The page or the sector could not be read, but the address alone still suggests a name.
-                        fillName(org && org.name);
+                        // The page or the sector could not be read, but the address alone still suggests a name. If the reply was not ours (no
+                        // organisation in it), work the name out from the address here, so the form is never left blank.
+                        const fallback = org ? '' : nameFromAddress(url);
+                        fillName((org && org.name) || fallback);
+                        if (!names.length && fallback) names = [fallback];
                         if (box && list) { list.textContent = names.join(', '); box.classList.toggle('hidden', !names.length); }
-                        say(`${orgNote}${d.error || 'Could not check the website.'} Choose the industry yourself.`);
+                        const why = d.error || `Could not check the website (error ${res.status}).`;
+                        say(`${orgNote || (fallback ? `Organisation: ${fallback}. ` : '')}${why} Choose the industry yourself.`);
                         return;
                     }
                     site.value = d.url; // the tidied address
@@ -1717,7 +1730,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         say(`${orgNote}Suggested industry: ${d.sector}${d.confidence ? ` (${d.confidence}% sure)` : ''}. ${d.description || ''} Please check both before saving.`.replace(/\s+/g, ' '));
                     } else { say(`${orgNote}We could not tell the industry from the site. Choose it yourself.`); }
                     if (box && list) { list.textContent = names.join(', '); box.classList.toggle('hidden', !names.length); }
-                } catch { if (mine === seq) say('Could not check the website. Choose the industry yourself.'); }
+                } catch {
+                    if (mine !== seq) return;
+                    const fallback = nameFromAddress(url);
+                    fillName(fallback);
+                    if (fallback) { names = [fallback]; if (box && list) { list.textContent = fallback; box.classList.remove('hidden'); } }
+                    say(`${fallback ? `Organisation: ${fallback}. ` : ''}Could not reach the website checker. Check your connection, then choose the industry yourself.`);
+                }
             };
             site?.addEventListener('blur', () => { void detect(); });
             site?.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); void detect(); } });

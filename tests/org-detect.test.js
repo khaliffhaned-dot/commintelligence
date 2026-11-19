@@ -92,9 +92,28 @@ test('API /client-detect: even when the page cannot be read, the address alone g
         const env = makeEnv({ ai: { run: async () => ({ response: {} }) } });
         const u = await signUp(env);
         const r = await api(env, 'client-detect', 'POST', { cookie: u.cookie, body: { url: 'https://www.celcomdigi.com/' } });
-        assert.equal(r.status, 502, 'the fetch failed');
+        assert.equal(r.status, 422, 'the fetch failed');
         assert.equal(r.body.organisation.name, 'Celcomdigi', 'but the domain still gives a name');
         assert.deepEqual(r.body.names, ['Celcomdigi']);
+    } finally { globalThis.fetch = realFetch; }
+});
+
+// A client's site (here a shared host's firewall) refuses automatic readers outright, even for robots.txt. This is common, and it was the
+// case behind "Could not check the website" in the Add Client dialog: the reply must still be readable JSON with a clear message and the
+// name the address suggests. It must not be a 502/504, which a gateway or an intermediary may answer with a page of its own.
+test('API /client-detect: a site that refuses automatic readers gives a readable 422 with the name from the address', async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async () => new Response('<html><title> 403 Forbidden </title><body>Access to this resource on the server is denied!</body></html>', { status: 403, headers: { 'Content-Type': 'text/html' } });
+    try {
+        const env = makeEnv({ ai: { run: async () => ({ response: {} }) } });
+        const u = await signUp(env);
+        const r = await api(env, 'client-detect', 'POST', { cookie: u.cookie, body: { url: 'https://citaglobal.my' } });
+        assert.equal(r.status, 422);
+        assert.ok(![502, 504].includes(r.status), 'never a gateway status');
+        assert.equal(r.body.code, 'forbidden');
+        assert.match(r.body.error, /automatic reading/i, 'says what happened, in words');
+        assert.equal(r.body.organisation.name, 'Citaglobal');
+        assert.deepEqual(r.body.names, ['Citaglobal']);
     } finally { globalThis.fetch = realFetch; }
 });
 

@@ -42,8 +42,11 @@ export async function onRequestPost({ request, env, data }) {
         return json({ url: site.url, organisation, sector: d.sector, confidence: d.confidence, description: d.description, names: allNames(organisation, d.names), siteName: d.siteName, sectors: SECTORS }, 200, { 'Cache-Control': 'no-store' });
     } catch (e) {
         const organisation = e && e.organisation && e.organisation.name ? e.organisation : organisationFromDomain(site.url);
-        if (e instanceof SiteError) return json({ error: e.message, code: e.code, url: site.url, organisation, names: allNames(organisation) }, e.code === 'detect_failed' || e.code === 'empty' ? 422 : 502);
+        // A website that cannot be read (it blocks automatic readers, is down, is not a page) is a problem with what the person typed, not a
+        // failure of ours, so it is a 422 and never a 502/504: those are what a gateway answers, and an intermediary may replace them with its
+        // own page, which the browser cannot read. The body always carries the message and the name the address suggests.
+        if (e instanceof SiteError) return json({ error: e.message, code: e.code, url: site.url, organisation, names: allNames(organisation) }, 422);
         console.error('site detection failed', e && e.message);
-        return json({ error: 'Could not check the website. Choose the industry yourself.', code: 'failed', url: site.url, organisation, names: allNames(organisation) }, 502);
+        return json({ error: 'Could not check the website. Choose the industry yourself.', code: 'failed', url: site.url, organisation, names: allNames(organisation) }, 500);
     }
 }
