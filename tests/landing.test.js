@@ -98,7 +98,7 @@ test('the dark band uses the app\'s own dark tokens, so the real components look
 test('motion: nothing loops, nothing moves under reduced motion, and the only motion is the counters and one sweep of the map dots', () => {
     const block = css.slice(css.indexOf('/* --- Landing page: progress, hero'));
     assert.doesNotMatch(block, /infinite/, 'no loops in the page styles');
-    assert.deepEqual([...block.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]), ['scan-sweep'], 'the only keyframes are the one scan sweep');
+    assert.deepEqual([...block.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]), ['scan-sweep', 'au-flash'], 'the only keyframes are the one scan sweep and the one-shot flash on a clicked audio mention (off under reduced motion)');
     assert.match(block, /animation: scan-sweep 3\.2s linear 1 both/, 'and it plays once');
     assert.doesNotMatch(svg, /infinite/);
     assert.match(svg, /animation:pulse 1\.6s ease-out 2 both/, 'the sweep plays twice and stops');

@@ -7,6 +7,7 @@ import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { initMobileNav } from './mobile-nav';
+import { SENTIMENT_MARK as AUDIO_MARK, fmtTime as fmtAudioTime, clampTime as clampAudioTime, seekBy as audioSeekBy, filterMentions as filterAudioMentions, ticks as audioTicks, ribbon as audioRibbon, activeSegment as activeAudioSegment, splitSegment as splitAudioSegment, mentionLabel as audioMentionLabel, type Mention as AudioMention, type Segment as AudioSegment } from './audio-view';
 import { COMPOSER_LANGUAGES, COMPOSER_FORMATS, COMPOSER_QUALITIES, langAttr, variantText, tagsFromText, pitchSubject, bannedFromText, examplesFromText, examplesToText } from './composer';
 import { coverageInsights, deltaText, pointsText, portfolioFlags, portfolioSummary, sortPortfolio, sparkPath, type PortfolioSort } from './coverage-insights';
 
@@ -2786,6 +2787,102 @@ document.addEventListener('DOMContentLoaded', () => {
                 } catch { historyBox.innerHTML = '<p class="text-secondary">Could not load your recent drafts.</p>'; }
             }
             loadHistory();
+        }
+
+        // --- AUDIO COVERAGE: play a clip, read the transcript with brand mentions highlighted, jump to any mention ---
+        let audioFilter: 'all' | 'Positive' | 'Negative' = 'all';
+        let audioCurrentId: string | null = null;
+
+        async function renderAudioView() {
+            const container = document.getElementById('signal-audio-view');
+            if (!container) return;
+            container.innerHTML = `<div class="view-header"><div><h2>Monitor: Audio Coverage</h2><p class="text-secondary">Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.</p></div></div>
+                <div id="au-body"><div class="card"><div class="card__body"><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--chart"></div><div class="skeleton skeleton--row"></div></div></div></div>`;
+            const body = document.getElementById('au-body')!;
+            const fail = (msg: string, retry: () => void) => { body.innerHTML = `<div class="empty-state"><h4>Couldn't load audio coverage</h4><p>${escapeHtml(msg)}</p><button id="au-retry" class="btn btn--primary" type="button">Try again</button></div>`; document.getElementById('au-retry')?.addEventListener('click', retry); };
+            let list: any[];
+            try {
+                const out = await readApiJson(await apiFetch('/api/audio'));
+                if (out.error) throw new Error(out.error);
+                list = out.transcripts || [];
+            } catch (e: any) { fail(e.message, renderAudioView); return; }
+            if (!list.length) { body.innerHTML = `<div class="empty-state"><h4>No audio coverage yet</h4><p>Broadcast and podcast clips appear here once they have been added and transcribed.</p></div>`; return; }
+            if (!audioCurrentId || !list.some((t) => t.id === audioCurrentId)) audioCurrentId = list[0].id;
+            await showAudioClip(body, list, fail);
+        }
+
+        async function showAudioClip(body: HTMLElement, list: any[], fail: (m: string, r: () => void) => void) {
+            const id = audioCurrentId!;
+            let det: any;
+            try {
+                const out = await readApiJson(await apiFetch(`/api/audio?id=${encodeURIComponent(id)}`));
+                if (out.error) throw new Error(out.error);
+                det = out;
+            } catch (e: any) { fail(e.message, () => showAudioClip(body, list, fail)); return; }
+            const t = det.transcript, mentions: AudioMention[] = det.mentions || [];
+            const segs: AudioSegment[] = t.segments || [];
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const markOf = (s: string) => AUDIO_MARK[(s as 'Positive') || 'Neutral'] || AUDIO_MARK.Neutral;
+            const mentionBtn = (m: AudioMention, text: string) => { const k = markOf(m.sentiment); return `<button type="button" class="au-mention au-mention--${k.cls}" data-mention="${escapeHtml(m.id)}" aria-label="${escapeHtml(audioMentionLabel(m))}" title="${escapeHtml((m.context || '') + (m.confidence != null ? ` (confidence ${Math.round(m.confidence * 100)}%)` : ''))}">${escapeHtml(text)}<span class="au-mention__mark" aria-hidden="true"> ${k.symbol}</span></button>`; };
+            const transcript = segs.length ? segs.map((s, i) => `<p class="au-seg" data-seg="${i}" data-start="${s.start}"><button type="button" class="au-seg__time" data-seek="${s.start}" aria-label="Play from ${fmtAudioTime(s.start)}">${fmtAudioTime(s.start)}</button> ${splitAudioSegment(s, i, segs, mentions).map((p) => p.mention ? mentionBtn(p.mention, p.text) : escapeHtml(p.text)).join('')}</p>`).join('') : '<p class="text-secondary">There is no transcript for this clip.</p>';
+            const tickHtml = audioTicks(t.durationSec, mentions).map((k) => `<button type="button" class="au-tick au-tick--${markOf(k.sentiment).cls}" style="left:${k.pct}%" data-tick="${escapeHtml(k.id)}" aria-label="Jump to mention at ${fmtAudioTime((mentions.find((m) => m.id === k.id) || { startSec: 0 }).startSec)}"></button>`).join('');
+            const ribbonHtml = audioRibbon(t.durationSec, mentions).map((r) => `<i class="au-r au-r--${r.sentiment ? markOf(r.sentiment).cls : 'none'}"></i>`).join('');
+            const listHtml = () => { const shown = filterAudioMentions(mentions, audioFilter); return shown.length ? `<ul class="au-list">${shown.map((m) => { const k = markOf(m.sentiment); return `<li><div><strong>${escapeHtml(m.entity)}</strong> <span class="au-chip au-chip--${k.cls}">${k.symbol} ${k.label}</span><div class="text-secondary au-list__ctx">${escapeHtml(m.context || '')}</div></div><button type="button" class="btn btn--secondary" data-jump="${escapeHtml(m.id)}" aria-label="Jump to ${escapeHtml(audioMentionLabel(m))}">${fmtAudioTime(m.startSec)}</button></li>`; }).join('')}</ul>` : '<p class="text-secondary">No mentions match this filter.</p>'; };
+            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="form-select">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select></div>
+                <div class="au-layout" id="au-root" tabindex="0" aria-label="Audio player. Space plays or pauses, left and right arrows move 5 seconds.">
+                    <div class="au-left">
+                        <div class="card"><div class="card__body">
+                            ${t.hasAudio ? `<audio id="au-el" preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}"></audio>` : '<p class="vcard__warn" role="note">The audio file is not available for this clip. The transcript is shown without playback.</p>'}
+                            <div class="au-track"><div class="au-ribbon" aria-hidden="true">${ribbonHtml}</div><div class="au-ticks">${tickHtml}</div>
+                                <input id="au-seek" type="range" min="0" max="${Math.max(1, t.durationSec)}" step="1" value="0" aria-label="Seek" ${t.hasAudio ? '' : 'disabled'} /></div>
+                            <div class="au-bar"><button id="au-play" type="button" class="btn btn--primary" aria-label="Play" ${t.hasAudio ? '' : 'disabled'}>Play</button><span id="au-time" class="au-time">0:00 / ${fmtAudioTime(t.durationSec)}</span>
+                                <span class="au-speeds" role="group" aria-label="Speed">${[1, 1.5, 2].map((s) => `<button type="button" class="btn btn--secondary" data-speed="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</span></div>
+                            <p class="text-secondary au-legend">The ribbon shows where the brand is mentioned: <span class="au-chip au-chip--pos">▲ positive</span> <span class="au-chip au-chip--neu">● neutral</span> <span class="au-chip au-chip--neg">▼ negative</span>. Sentiment is an AI estimate.</p>
+                        </div></div>
+                        <div class="card"><div class="card__header"><h3>Mentions (${mentions.length})</h3></div><div class="card__body">
+                            ${mentions.length ? `<div class="segment-tabs" role="group" aria-label="Filter mentions">${(['all', 'Positive', 'Negative'] as const).map((f) => `<button type="button" class="segment-tab ${audioFilter === f ? 'active' : ''}" data-filter="${f}" aria-pressed="${audioFilter === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div><div id="au-mlist">${listHtml()}</div>` : '<p class="text-secondary">No brand mentions detected in this clip.</p>'}
+                        </div></div>
+                    </div>
+                    <div class="card au-right"><div class="card__header"><h3>Transcript</h3><span class="text-secondary">${escapeHtml(t.source)} · ${escapeHtml(t.language)}</span></div><div class="card__body" id="au-transcript">${transcript}</div></div>
+                </div>`;
+
+            const el = document.getElementById('au-el') as HTMLAudioElement | null;
+            const play = document.getElementById('au-play') as HTMLButtonElement, seek = document.getElementById('au-seek') as HTMLInputElement, timeEl = document.getElementById('au-time')!;
+            const seekTo = (sec: number, flashId?: string) => {
+                if (el) { el.currentTime = clampAudioTime(sec, t.durationSec); }
+                const idx = activeAudioSegment(segs, sec);
+                markActive(idx);
+                if (flashId) { const b = body.querySelector<HTMLElement>(`[data-mention="${CSS.escape(flashId)}"]`); if (b && !reduced) { b.classList.remove('au-flash'); void b.offsetWidth; b.classList.add('au-flash'); } b?.focus({ preventScroll: true }); }
+            };
+            let lastActive = -2;
+            const markActive = (idx: number) => {
+                if (idx === lastActive) return;
+                lastActive = idx;
+                body.querySelectorAll('.au-seg.is-active').forEach((n) => n.classList.remove('is-active'));
+                const seg = body.querySelector<HTMLElement>(`[data-seg="${idx}"]`);
+                if (seg) { seg.classList.add('is-active'); seg.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }); }
+            };
+            const label = () => { const playing = !!el && !el.paused; play.textContent = playing ? 'Pause' : 'Play'; play.setAttribute('aria-label', playing ? 'Pause' : 'Play'); };
+            const tick = () => { if (!el) return; seek.value = String(Math.floor(el.currentTime)); timeEl.textContent = `${fmtAudioTime(el.currentTime)} / ${fmtAudioTime(t.durationSec)}`; markActive(activeAudioSegment(segs, el.currentTime)); };
+            el?.addEventListener('timeupdate', tick); el?.addEventListener('play', label); el?.addEventListener('pause', label); el?.addEventListener('ended', label);
+            const toggle = () => { if (!el) return; if (el.paused) el.play().catch(() => showToast('Could not play this clip.', 'error')); else el.pause(); };
+            play.addEventListener('click', toggle);
+            seek.addEventListener('input', () => seekTo(Number(seek.value)));
+            body.querySelectorAll<HTMLElement>('[data-speed]').forEach((b) => b.addEventListener('click', () => { if (el) el.playbackRate = Number(b.dataset.speed); body.querySelectorAll('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+            const jump = (mid: string) => { const m = mentions.find((x) => x.id === mid); if (m) { seekTo(m.startSec, m.id); if (el && el.paused) toggle(); } };
+            body.querySelectorAll<HTMLElement>('[data-mention]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.mention!)));
+            body.querySelectorAll<HTMLElement>('[data-tick]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.tick!)));
+            body.querySelectorAll<HTMLElement>('[data-jump]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.jump!)));
+            body.querySelectorAll<HTMLElement>('[data-seek]').forEach((b) => b.addEventListener('click', () => { seekTo(Number(b.dataset.seek)); if (el && el.paused) toggle(); }));
+            body.querySelectorAll<HTMLElement>('[data-filter]').forEach((b) => b.addEventListener('click', () => { audioFilter = b.dataset.filter as 'all' | 'Positive' | 'Negative'; showAudioClip(body, list, fail); }));
+            document.getElementById('au-clip')?.addEventListener('change', (e) => { audioCurrentId = (e.target as HTMLSelectElement).value; showAudioClip(body, list, fail); });
+            document.getElementById('au-root')?.addEventListener('keydown', (e) => {
+                const tg = e.target as HTMLElement;
+                if (!el || tg.closest('input, select, textarea') ) return;
+                if (e.key === ' ' && !tg.closest('button')) { e.preventDefault(); toggle(); }
+                else if (e.key === 'ArrowRight' && !tg.closest('input')) { e.preventDefault(); seekTo(audioSeekBy(el.currentTime, 5, t.durationSec)); }
+                else if (e.key === 'ArrowLeft' && !tg.closest('input')) { e.preventDefault(); seekTo(audioSeekBy(el.currentTime, -5, t.durationSec)); }
+            });
         }
 
         /** Renders Due Diligence: Entity Vetting View */
@@ -5663,6 +5760,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'veritas-integrity-view': renderVeritasIntegrityView,
             'veritas-claim-view': renderClaimCheckView,
             'signal-feed-view': renderSignalFeedView,
+            'signal-audio-view': renderAudioView,
             'signal-image-analysis-view': renderSignalImageAnalysisView,
             'amplify-comms-view': renderAmplifyCommsView,
             'clients-view': renderClientsView,
@@ -5868,6 +5966,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                             <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="signal-feed-view">Real-Time Feed</a></li>
+                                <li><a class="sub-nav-item" data-view="signal-audio-view">Audio Coverage</a></li>
                                 <li><a class="sub-nav-item" data-view="signal-image-analysis-view">Image Analysis</a></li>
                                 <li><a class="sub-nav-item" data-view="nusapulse-map-view">Regional Map</a></li>
                                 <li><a class="sub-nav-item" data-view="nusapulse-insights-view">Sector Analysis</a></li>
@@ -5973,6 +6072,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="veritas-integrity-view" class="view view-hidden"></div>
                         <div id="veritas-claim-view" class="view view-hidden"></div>
                         <div id="signal-feed-view" class="view view-hidden"></div>
+                        <div id="signal-audio-view" class="view view-hidden"></div>
                         <div id="signal-image-analysis-view" class="view view-hidden"></div>
                         <div id="amplify-comms-view" class="view view-hidden"></div>
                         <div id="clients-view" class="view view-hidden"></div>

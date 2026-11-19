@@ -21,6 +21,8 @@ export const ORG_TABLES = [
     { table: 'webhook_deliveries' },
     { table: 'brand_voice' },
     { table: 'draft_history', redact: ['model'] }, // which model wrote a draft stays in the audit trail, not in the customer's download
+    { table: 'audio_transcripts' },
+    { table: 'audio_mentions' },
     { table: 'vision_analyses' }, // org_id is NULL for the platform's own machine analyses, so those are never matched here
     { table: 'sessions', redact: ['token_hash'], exportAs: null }, // deleted with the organisation, not exported
     { table: 'trial_invites', redact: ['token_hash'], exportAs: null },
