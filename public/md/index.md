@@ -16,6 +16,20 @@ In early access, by invitation. Every number links to its source, AI tags are la
 
 **0** AVEs, by design
 
+## Built on, and built with
+
+- Cloudflare
+- Claude Fable
+- Claude Opus
+- Claude Sonnet
+- Qwen
+- DeepSeek
+- Meta
+- Google
+- GitHub
+
+Hosted on Cloudflare, where Qwen, DeepSeek and Meta Llama run on Workers AI. Google Fonts sets the type, the code lives on GitHub, and Claude was used to build it. Names and logos belong to their owners and are shown only to say what PRVAIL is built on. No endorsement or partnership is implied.
+
 How it works
 
 ## From headlines to a report you can defend

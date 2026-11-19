@@ -1195,3 +1195,28 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .spark--bad { color: var(--danger); }
 .dash-glance { margin-bottom: 1.5rem; }
 .dash-glance .dash-list { gap: 0.5rem; }
+
+/* --- Landing page: "Built on, and built with" ticker --- */
+.built-on { max-width: 1100px; margin: 0 auto; padding: 2.5rem 1rem 1rem; text-align: center; }
+.built-on__title { font-size: 1.05rem; font-weight: 600; color: var(--text-secondary); margin: 0 0 1.25rem; }
+.ticker { display: flex; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.ticker__track { display: flex; flex: none; min-width: 100%; align-items: center; justify-content: space-around; gap: 3rem; padding: 0 1.5rem; margin: 0; list-style: none; animation: ticker-scroll 38s linear infinite; }
+.ticker:hover .ticker__track, .ticker:focus-within .ticker__track { animation-play-state: paused; }
+@keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+.ticker__item { display: inline-flex; align-items: center; gap: 0.6rem; flex: none; color: var(--text-secondary); font-weight: 600; font-size: 1.05rem; white-space: nowrap; transition: color 0.15s ease; }
+.ticker__item:hover { color: var(--text-primary); }
+.logo { display: inline-block; width: 1.7rem; height: 1.7rem; flex: none; background-color: currentColor; -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+.logo--cloudflare { --logo: url('/logos/cloudflare.svg'); }
+.logo--claude { --logo: url('/logos/claude.svg'); }
+.logo--qwen { --logo: url('/logos/qwen.svg'); }
+.logo--deepseek { --logo: url('/logos/deepseek.svg'); }
+.logo--meta { --logo: url('/logos/meta.svg'); }
+.logo--google { --logo: url('/logos/google.svg'); }
+.logo--github { --logo: url('/logos/github.svg'); }
+.built-on__note { max-width: 720px; margin: 1.25rem auto 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-secondary); }
+/* Reduced motion: no scrolling. The names sit still, wrapped and centred, and the duplicate that makes the loop seamless is hidden. */
+@media (prefers-reduced-motion: reduce) {
+    .ticker { -webkit-mask-image: none; mask-image: none; }
+    .ticker__track { animation: none; flex-wrap: wrap; row-gap: 1rem; min-width: 0; width: 100%; }
+    .ticker__track[aria-hidden="true"] { display: none; }
+}
