@@ -7,6 +7,8 @@ import { verifyCredentials } from './c2pa-verify';
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
 // A 401 anywhere re-opens the sign-in screen.
+/** The label shown for a role. */
+const roleLabel = (r: string) => r === 'owner' ? 'Owner' : r === 'viewer' ? 'Viewer' : 'Member';
 const authState: { user: any; org: any; role: string | null; onAuthRequired: (() => void) | null; onTrialEnded: (() => void) | null } = { user: null, org: null, role: null, onAuthRequired: null, onTrialEnded: null };
 
 /** Days or hours left on a trial, e.g. "2 days left"; null for a normal account. */
@@ -25,7 +27,10 @@ const historyNote = () => authState.org?.trialEndsAt ? 'Loading history is not a
 async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
     const res = await fetch(url, { ...init, headers: { 'X-Requested-With': 'fetch', ...((init.headers as any) || {}) }, credentials: 'same-origin' });
     if (res.status === 401 && !url.startsWith('/api/auth/')) authState.onAuthRequired?.();
-    if (res.status === 403 && !url.startsWith('/api/auth/')) res.clone().json().then((d: any) => { if (d && d.code === 'trial_ended') authState.onTrialEnded?.(); }).catch(() => { /* not JSON */ });
+    if (res.status === 403 && !url.startsWith('/api/auth/')) res.clone().json().then((d: any) => {
+        if (d && d.code === 'trial_ended') authState.onTrialEnded?.();
+        if (d && d.code === 'read_only') window.dispatchEvent(new CustomEvent('prvail-readonly', { detail: d.error }));
+    }).catch(() => { /* not JSON */ });
     return res;
 }
 
@@ -137,6 +142,8 @@ declare var jspdf: any;
 interface Client {
     id: string;
     updatedAt?: number;
+    restricted?: boolean;
+    accessUserIds?: string[];
     name: string;
     industry: string;
     logoUrl?: string;
@@ -578,6 +585,126 @@ document.addEventListener('DOMContentLoaded', () => {
         /**
          * Renders the Client Management view.
          */
+        /** Export, CSV import with a dry-run preview, and the archived-clients list. Shown on the Client Management page. */
+        function renderClientTools(el: HTMLElement | null) {
+            if (!el) return;
+            const owner = !!appState.canDeleteClients;
+            const readOnly = authState.role === 'viewer';
+            el.innerHTML = `
+                <div class="card" style="margin-top:1.5rem;"><div class="card__header"><h3>Import and export</h3></div><div class="card__body">
+                    <p class="text-secondary">Move clients in and out with a spreadsheet. Columns: <code>name, website, industry, home_state, include_terms, exclude_terms</code>. You see a preview before anything is saved.</p>
+                    <button id="clients-export" class="btn btn--secondary" type="button">Download CSV</button>
+                    ${readOnly ? '' : '<label class="btn btn--secondary" style="margin-left:0.5rem;cursor:pointer;">Import CSV<input id="clients-import-file" type="file" accept=".csv,text/csv" hidden></label>'}
+                    <span id="clients-io-msg" class="error-message" role="alert"></span>
+                    <div id="clients-import-preview"></div>
+                </div></div>
+                ${owner ? '<div id="clients-archived" style="margin-top:1.5rem;"></div>' : ''}`;
+            const msg = el.querySelector('#clients-io-msg') as HTMLElement;
+            const preview = el.querySelector('#clients-import-preview') as HTMLElement;
+
+            el.querySelector('#clients-export')?.addEventListener('click', async () => {
+                msg.textContent = '';
+                try {
+                    const res = await apiFetch('/api/clients?format=csv');
+                    if (!res.ok) throw new Error((await readApiJson(res)).error || 'Export failed.');
+                    const blob = await res.blob();
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = (res.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'clients.csv';
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                } catch (e: any) { msg.textContent = e.message; }
+            });
+
+            el.querySelector('#clients-import-file')?.addEventListener('change', async (ev) => {
+                const input = ev.target as HTMLInputElement;
+                const file = input.files && input.files[0];
+                input.value = '';
+                msg.textContent = ''; preview.innerHTML = '';
+                if (!file) return;
+                if (file.size > 400 * 1024) { msg.textContent = 'That file is too large (limit about 400 KB).'; return; }
+                const csv = await file.text();
+                const post = async (dryRun: boolean) => {
+                    const res = await apiFetch('/api/clients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv, dryRun }) });
+                    const out = await readApiJson(res);
+                    if (!res.ok) throw new Error(out.error || 'Import failed.');
+                    return out;
+                };
+                try {
+                    const dry = await post(true);
+                    const rows = dry.results.map((r: any) => `<tr><td>${r.row}</td><td>${escapeHtml(r.name || '(blank)')}</td><td>${r.ok ? 'Ready to add' : '<span class="error-message">' + escapeHtml(r.error) + '</span>'}</td></tr>`).join('');
+                    preview.innerHTML = `<p style="margin-top:1rem;"><strong>${dry.added}</strong> ready to add, <strong>${dry.rejected}</strong> will be skipped. Nothing has been saved yet.</p>
+                        <div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Row</th><th>Client</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>
+                        ${dry.added ? `<button id="clients-import-go" class="btn btn--primary" type="button" style="margin-top:0.75rem;">Add ${dry.added} client${dry.added === 1 ? '' : 's'}</button>` : ''}`;
+                    preview.querySelector('#clients-import-go')?.addEventListener('click', async (e) => {
+                        (e.currentTarget as HTMLButtonElement).disabled = true;
+                        try {
+                            const done = await post(false);
+                            showToast(`${done.added} client${done.added === 1 ? '' : 's'} added.`);
+                            await fetchClients(); renderClientsView(); updateClientSwitcher();
+                        } catch (err: any) { msg.textContent = err.message; }
+                    });
+                } catch (err: any) { msg.textContent = err.message; }
+            });
+
+            if (owner) renderArchivedClients(el.querySelector('#clients-archived') as HTMLElement);
+        }
+
+        /** Archived clients (owners): restore, or delete for good. Archived clients are deleted automatically after the retention period. */
+        async function renderArchivedClients(el: HTMLElement | null) {
+            if (!el) return;
+            let d: any;
+            try { d = await readApiJson(await apiFetch('/api/clients?archived=1')); if (d.error) throw new Error(d.error); } catch { el.innerHTML = ''; return; }
+            if (!d.clients.length) { el.innerHTML = ''; return; }
+            const fmt = (t: number) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            el.innerHTML = `<div class="card"><div class="card__header"><h3>Archived clients (${d.clients.length})</h3></div><div class="card__body" style="overflow-x:auto;">
+                <p class="text-secondary">Archived clients are hidden and stop collecting. They are deleted for good after ${d.retentionDays} days.</p>
+                <table class="measure-table"><thead><tr><th>Client</th><th>Deleted for good on</th><th></th></tr></thead><tbody>${d.clients.map((c: any) => `<tr>
+                    <td>${escapeHtml(c.name)}</td><td>${fmt(c.purgeAt)}</td>
+                    <td><button class="btn btn--secondary" data-restore-client="${escapeHtml(c.id)}">Restore</button> <button class="btn btn--secondary" data-purge-client="${escapeHtml(c.id)}">Delete now</button></td></tr>`).join('')}</tbody></table></div></div>`;
+            el.querySelectorAll('[data-restore-client]').forEach(b => b.addEventListener('click', async () => {
+                const r = await clientRequest(`/api/clients?id=${encodeURIComponent((b as HTMLElement).dataset.restoreClient || '')}`, 'PATCH', { archived: false }, 'Could not restore the client.');
+                if (!r.ok) return;
+                showToast('Client restored. WhatsApp collection stays paused until you turn it back on.');
+                await fetchClients(); renderClientsView(); updateClientSwitcher();
+            }));
+            el.querySelectorAll('[data-purge-client]').forEach(b => b.addEventListener('click', () => {
+                showConfirmationModal('Delete this client permanently, with its objectives, indicators and WhatsApp data? This cannot be undone.', async () => {
+                    const r = await clientRequest(`/api/clients?id=${encodeURIComponent((b as HTMLElement).dataset.purgeClient || '')}&permanent=1`, 'DELETE', undefined, 'Could not delete the client.');
+                    if (r.ok) { showToast('Client deleted permanently.'); renderArchivedClients(el); }
+                });
+            }));
+        }
+
+        /** Owners choose who can see a restricted client. Everyone else sees it only if ticked. */
+        async function loadAccessControls(client: Client) {
+            const group = document.getElementById('edit-client-access-group');
+            const box = document.getElementById('edit-client-restricted') as HTMLInputElement | null;
+            const list = document.getElementById('edit-client-access-list');
+            if (!group || !box || !list) return;
+            if (!appState.canDeleteClients) { group.classList.add('hidden'); return; }
+            group.classList.remove('hidden');
+            box.checked = !!client.restricted;
+            list.innerHTML = '<span class="text-secondary">Loading people…</span>';
+            try {
+                const t = await readApiJson(await apiFetch('/api/team'));
+                const people = (t.members || []).filter((m: any) => m.role !== 'owner');
+                const ids = new Set(client.accessUserIds || []);
+                list.innerHTML = people.length ? people.map((m: any) => `<label style="display:block;"><input type="checkbox" class="edit-client-access" value="${escapeHtml(m.id)}" ${ids.has(m.id) ? 'checked' : ''}> ${escapeHtml(m.name || m.email)} <span class="text-secondary">(${roleLabel(m.role)})</span></label>`).join('')
+                    : '<span class="text-secondary">No members yet. Invite people on the Team page.</span>';
+            } catch { list.innerHTML = '<span class="error-message">Could not load your team.</span>'; }
+            const sync = () => list.classList.toggle('hidden', !box.checked);
+            box.onchange = sync; sync();
+        }
+        function readAccessControls(): { restricted: boolean; accessUserIds: string[] } | undefined {
+            const group = document.getElementById('edit-client-access-group');
+            if (!group || group.classList.contains('hidden')) return undefined;
+            return {
+                restricted: (document.getElementById('edit-client-restricted') as HTMLInputElement).checked,
+                accessUserIds: Array.from(document.querySelectorAll('.edit-client-access:checked')).map(i => (i as HTMLInputElement).value),
+            };
+        }
+
         function renderClientsView() {
             const container = document.getElementById('clients-view');
             if (!container) return;
@@ -596,7 +723,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="clients-grid" id="clients-grid-container">
                     <!-- Client cards will be rendered here -->
                 </div>
+                <div id="clients-tools"></div>
             `;
+            renderClientTools(container.querySelector('#clients-tools') as HTMLElement);
             
             const searchInput = document.getElementById('client-search-input') as HTMLInputElement;
             const gridContainer = document.getElementById('clients-grid-container');
@@ -656,7 +785,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <button class="btn btn--icon client-card__edit-btn" data-client-id="${escapeHtml(client.id)}" aria-label="Edit client">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                                 </button>
-                                <button class="btn btn--icon client-card__delete-btn" data-client-id="${escapeHtml(client.id)}" aria-label="Delete client">
+                                <button class="btn btn--icon client-card__delete-btn" data-client-id="${escapeHtml(client.id)}" aria-label="Archive client">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                                 </button>
                             </div>
@@ -693,7 +822,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         e.stopPropagation();
                         const clientId = (e.currentTarget as HTMLElement).dataset.clientId;
                         if (clientId) {
-                            showConfirmationModal('Are you sure you want to delete this client?', () => {
+                            showConfirmationModal('Archive this client? It disappears from your lists and stops collecting. You can restore it for 30 days, after which it is deleted for good.', () => {
                                 handleDeleteClient(clientId);
                             });
                         }
@@ -1607,6 +1736,7 @@ document.addEventListener('DOMContentLoaded', () => {
             stateInput.innerHTML = stateOptionsHtml(client.homeState, 'No particular state');
             editSiteDetect?.reset({ url: client.website || '', message: client.website ? '' : 'Add the website so we can check the industry.' });
             appState.modalLogoDataUrl = client.logoUrl || null;
+            loadAccessControls(client);
             
             if (client.logoUrl) {
                 previewImg.src = client.logoUrl;
@@ -1624,7 +1754,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!newSite) { showToast("Enter the client's full website address.", 'error'); return; }
                 if (!newName || !newIndustry) { showToast(!newName ? 'Enter the client name.' : "Choose the client's industry.", 'error'); return; }
                 (saveBtn as HTMLButtonElement).disabled = true;
-                const ok = await handleEditClient(client.id, newName, newIndustry, appState.modalLogoDataUrl, newSite, stateInput.value || null);
+                const ok = await handleEditClient(client.id, newName, newIndustry, appState.modalLogoDataUrl, newSite, stateInput.value || null, readAccessControls());
                 (saveBtn as HTMLButtonElement).disabled = false;
                 if (ok) closeHandler();
             };
@@ -1651,7 +1781,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const setFlag = (k: string) => { try { localStorage.setItem(k, '1'); } catch { /* not remembered */ } };
 
         /** A logo is shown only if it is a small inline image. Anything else renders as nothing, never as markup or a remote address. */
-        const safeLogo = (u?: string | null) => /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(u || '') ? escapeHtml(u) : '';
+        const safeLogo = (u?: string | null) => (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(u || '') || /^\/api\/client-logo\?id=[A-Za-z0-9-]+&v=\d+$/.test(u || '')) ? escapeHtml(u) : '';
 
         /** Clients saved in this browser by earlier versions (without the old demo client). */
         function readLocalClients(): Client[] {
@@ -1737,9 +1867,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         }
 
-        async function handleEditClient(id: string, name: string, industry: string, logoUrl: string | null, website: string, homeState: string | null): Promise<boolean> {
+        async function handleEditClient(id: string, name: string, industry: string, logoUrl: string | null, website: string, homeState: string | null, access?: { restricted: boolean; accessUserIds: string[] }): Promise<boolean> {
             const expectedUpdatedAt = appState.clients.find(c => c.id === id)?.updatedAt;
-            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'PATCH', { name, industry, logoUrl, website, homeState, expectedUpdatedAt }, 'Failed to update client.');
+            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'PATCH', { name, industry, logoUrl, website, homeState, expectedUpdatedAt, ...(access || {}) }, 'Failed to update client.');
             if (!r.ok) { if (r.data?.code === 'conflict') { await fetchClients(); renderClientsView(); } return false; }
             await fetchClients();
             showToast("Client updated successfully.", "success");
@@ -1750,12 +1880,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         async function handleDeleteClient(id: string) {
             const wasCurrentClient = appState.currentClientId === id;
-            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'DELETE', undefined, 'Failed to delete client.');
+            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'DELETE', undefined, 'Failed to archive client.');
             if (!r.ok) return;
             if (wasCurrentClient) appState.currentClientId = null;
             await fetchClients();
             if (wasCurrentClient) switchView(getActiveView()); // refresh with the next client, or the empty state
-            showToast("Client deleted successfully.", "success");
+            showToast("Client archived. Restore it any time in the next 30 days under Archived clients.", "success");
             renderClientsView();
             updateClientSwitcher();
         }
@@ -2665,7 +2795,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     return `<tr><td>${escapeHtml(m.label)}</td><td>${m.used}${m.limit ? ' of ' + m.limit : ' (unlimited)'}</td><td style="width:40%;">${m.limit ? `<progress max="100" value="${pct}" aria-label="${escapeHtml(m.label)} used" style="width:100%;"></progress>` : ''}</td></tr>`;
                 }).join('');
                 el.innerHTML = `<div class="card"><div class="card__header"><h3>Plan and usage: ${escapeHtml(p.planName)}</h3></div><div class="card__body" style="overflow-x:auto;">
-                    <table class="measure-table"><thead><tr><th>Feature</th><th>Used this month (${escapeHtml(p.period)})</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+                    <table class="measure-table"><thead><tr><th>Feature</th><th>Used this month (${escapeHtml(p.period)})</th><th></th></tr></thead><tbody>${rows}${p.clients ? `<tr><td>Clients</td><td>${p.clients.used} of ${p.clients.limit}</td><td></td></tr>` : ''}</tbody></table>
                     <p class="text-secondary" style="margin-top:0.75rem;">Allowances reset on the first day of each month (UTC). To change your plan, contact us.</p></div></div>`;
             } catch { el.innerHTML = ''; }
         }
@@ -2784,13 +2914,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const memberRows = body.members.map((m: any) => `
                 <tr>
                     <td><strong>${escapeHtml(m.name || m.email)}</strong>${m.isYou ? ' <span class="text-secondary">(you)</span>' : ''}<div class="text-secondary">${escapeHtml(m.email)}</div></td>
-                    <td>${escapeHtml(m.role === 'owner' ? 'Owner' : 'Member')}</td>
+                    <td>${escapeHtml(roleLabel(m.role))}</td>
                     <td>${m.verified ? 'Confirmed' : '<span class="text-secondary">Not confirmed</span>'}</td>
                     <td>${owner && !m.isYou ? `<button class="btn btn--secondary" data-reset-link="${escapeHtml(m.id)}">Reset link</button> <button class="btn btn--secondary" data-remove-member="${escapeHtml(m.id)}">Remove</button>` : ''}</td>
                 </tr>`).join('');
             const inviteRows = body.invites.map((i: any) => `
                 <tr>
-                    <td>${escapeHtml(i.email)}</td><td>${escapeHtml(i.role === 'owner' ? 'Owner' : 'Member')}</td>
+                    <td>${escapeHtml(i.email)}</td><td>${escapeHtml(roleLabel(i.role))}</td>
                     <td class="text-secondary">expires ${new Date(i.expiresAt * 1000).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })}</td>
                     <td><button class="btn btn--secondary" data-cancel-invite="${escapeHtml(i.id)}">Cancel</button></td>
                 </tr>`).join('');
@@ -2815,7 +2945,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card__body">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="inv-email">Email</label><input id="inv-email" type="email" class="form-input" autocomplete="off" maxlength="254" /></div>
-                            <div class="form-group"><label for="inv-role">Role</label><select id="inv-role" class="form-select"><option value="member">Member: uses the app</option><option value="owner">Owner: also manages team, objectives and data pulls</option></select></div>
+                            <div class="form-group"><label for="inv-role">Role</label><select id="inv-role" class="form-select"><option value="member">Member: uses the app</option><option value="viewer">Viewer: read-only</option><option value="owner">Owner: also manages team, objectives and data pulls</option></select></div>
                         </div>
                         <button id="inv-send" class="btn btn--primary">Create invitation</button> <span id="inv-msg" class="error-message" role="alert"></span>
                         <p class="text-secondary" style="margin-top:0.5rem;">${body.emailEnabled ? 'The invitation is emailed, and you also get a link to share yourself.' : 'Email is not set up yet, so you will get a link to send to them yourself.'}</p>
@@ -4209,7 +4339,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const el = document.getElementById('user-menu-container');
             if (!el || !authState.user) return;
             const unverified = authState.user.emailVerified === false;
-            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}</span>${trialLeft() ? '<span class="trend-badge trend-badge--stable" title="This is a trial account">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="verify-resend-button" class="btn btn--secondary" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}<button id="logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
+            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</span>${trialLeft() ? '<span class="trend-badge trend-badge--stable" title="This is a trial account">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="verify-resend-button" class="btn btn--secondary" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}<button id="logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
             document.getElementById('verify-resend-button')?.addEventListener('click', async () => {
                 const r = await apiFetch('/api/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resend: true }) });
                 const d = await r.json();
@@ -4235,6 +4365,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             document.getElementById('trial-ended-signout')?.addEventListener('click', async () => { try { await apiFetch('/api/auth/logout', { method: 'POST' }); } finally { location.reload(); } });
         }
         authState.onTrialEnded = showTrialEnded;
+        window.addEventListener('prvail-readonly', (e) => showToast(String((e as CustomEvent).detail || 'Your role is read-only.'), 'error'));
 
         // If a session expires mid-use, ask the user to sign in again and refresh what they were looking at.
         authState.onAuthRequired = () => {

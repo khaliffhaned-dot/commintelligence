@@ -17,6 +17,8 @@ test('clients: creating and importing are audited, like editing and deleting', a
     assert.match(log[1].detail, /2 added/);
     assert.ok(!JSON.stringify(log).includes('http'), 'no website addresses or logos in the log');
     await api(env, 'clients', 'DELETE', { cookie: u.cookie, qs: '?id=' + made.body.id });
+    await api(env, 'clients', 'DELETE', { cookie: u.cookie, qs: '?id=' + made.body.id + '&permanent=1' });
+    assert.ok(auditActions(env, u.org.id).some((a) => a.action === 'client.archive'));
     assert.ok(auditActions(env, u.org.id).some((a) => a.action === 'client.delete'));
 });
 
@@ -118,7 +120,8 @@ test('clients: deleting one removes everything that belongs to it, including its
     env.sql.prepare("INSERT INTO objectives (id, name, metric, comparator, target, days, created_at, org_id, client_id) VALUES ('o1', 'Obj', 'volume', 'gte', 1, 30, 1, ?, ?)").run(u.org.id, gone);
 
     assert.equal((await api(env, 'clients', 'DELETE', { cookie: other.cookie, qs: '?id=' + gone })).status, 404, 'another organisation cannot delete it');
-    assert.equal((await api(env, 'clients', 'DELETE', { cookie: u.cookie, qs: '?id=' + gone })).status, 200);
+    assert.equal((await api(env, 'clients', 'DELETE', { cookie: u.cookie, qs: '?id=' + gone })).status, 200, 'archive');
+    assert.equal((await api(env, 'clients', 'DELETE', { cookie: u.cookie, qs: '?id=' + gone + '&permanent=1' })).status, 200, 'permanent delete');
 
     const n = (sql, ...a) => env.sql.prepare(sql).get(...a).n;
     assert.equal(n('SELECT COUNT(*) AS n FROM wa_connections WHERE client_id = ?', gone), 0, 'its WhatsApp connection is gone');
@@ -141,7 +144,8 @@ test('clients: a failure part-way through deleting leaves the client in place (a
         try { const out = []; for (const s of list.slice(0, -1)) out.push(await s.run()); throw new Error('simulated failure before the final statement'); }
         catch (e) { env.sql.exec('ROLLBACK'); throw e; }
     };
-    const r = await api(env, 'clients', 'DELETE', { cookie: u.cookie, qs: '?id=' + id }).catch((e) => ({ status: 500, error: e }));
+    env.sql.prepare('UPDATE clients SET archived_at = ? WHERE id = ?').run(NOW(), id); // already archived, so only the permanent step is under test
+    const r = await api(env, 'clients', 'DELETE', { cookie: u.cookie, qs: '?id=' + id + '&permanent=1' }).catch((e) => ({ status: 500, error: e }));
     env.DB.batch = realBatch;
     assert.ok(r.status >= 500 || r.error, 'the failure is not reported as success');
     assert.equal(env.sql.prepare('SELECT COUNT(*) AS n FROM clients WHERE id = ?').get(id).n, 1, 'the client is still there');

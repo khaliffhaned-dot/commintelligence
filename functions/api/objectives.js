@@ -1,6 +1,7 @@
 import { SECTORS, AUDIENCES, METRICS, json } from '../_lib/intel.js';
 import { computeObjective } from '../_lib/measure.js';
 import { requireOwner } from '../_lib/roles.js';
+import { clientScope, loadClient, canAccessClientId } from '../_lib/clientaccess.js';
 
 const MAX_OBJECTIVES = 50;
 
@@ -8,10 +9,11 @@ const MAX_OBJECTIVES = 50;
 export async function onRequestGet({ request, env, data }) {
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
     const clientId = new URL(request.url).searchParams.get('clientId');
+    const sc = clientScope(data.auth, 'o.client_id');
     const { results } = await env.DB.prepare(
         `SELECT o.*, c.name AS client_name FROM objectives o LEFT JOIN clients c ON c.id = o.client_id AND c.org_id = o.org_id
-         WHERE o.org_id = ?${clientId ? ' AND o.client_id = ?' : ''} ORDER BY o.created_at DESC`,
-    ).bind(...(clientId ? [data.auth.org.id, clientId] : [data.auth.org.id])).all();
+         WHERE o.org_id = ?${clientId ? ' AND o.client_id = ?' : ''} AND ${sc.clause} ORDER BY o.created_at DESC`,
+    ).bind(...(clientId ? [data.auth.org.id, clientId] : [data.auth.org.id]), ...sc.args).all();
     const withValues = await Promise.all(results.map(async (o) => ({ ...o, ...(await computeObjective(env.DB, o)) })));
     return json({ objectives: withValues }, 200, { 'Cache-Control': 'no-store' });
 }
@@ -39,7 +41,7 @@ export async function onRequestPost({ request, env, data }) {
 
     let clientId = null;
     if (b.clientId) {
-        const cl = await env.DB.prepare('SELECT id, watchlist FROM clients WHERE id = ? AND org_id = ?').bind(String(b.clientId), data.auth.org.id).first();
+        const cl = await loadClient(env, data.auth, b.clientId, { columns: 'id, watchlist' });
         if (!cl) return json({ error: 'Unknown client.' }, 400);
         if (!cl.watchlist) return json({ error: 'Set up this client\'s watchlist first (Dashboard, Client Coverage), so there is coverage to measure.' }, 400);
         clientId = cl.id;
@@ -61,6 +63,8 @@ export async function onRequestDelete({ request, env, data }) {
     if (denied) return denied;
     const id = new URL(request.url).searchParams.get('id');
     if (!id) return json({ error: 'Missing id.' }, 400);
+    const own = await env.DB.prepare('SELECT client_id FROM objectives WHERE id = ? AND org_id = ?').bind(id, data.auth.org.id).first();
+    if (own && !(await canAccessClientId(env, data.auth, own.client_id))) return json({ error: 'Not found.' }, 404);
     const res = await env.DB.prepare('DELETE FROM objectives WHERE id = ? AND org_id = ?').bind(id, data.auth.org.id).run();
     // Same answer whether the id never existed or belongs to another organisation, so ids cannot be probed across tenants.
     if (!res.meta || !res.meta.changes) return json({ error: 'Not found.' }, 404);

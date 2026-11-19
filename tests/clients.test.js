@@ -12,7 +12,9 @@ test('clients: create, list, edit, delete with validation', async () => {
     const list = (await api(env, 'clients', 'GET', { cookie: u.cookie })).body;
     assert.equal(list.clients.length, 1);
     assert.equal(list.clients[0].name, 'Petronas', 'whitespace is trimmed');
-    assert.equal(list.clients[0].logoUrl, PNG);
+    assert.match(list.clients[0].logoUrl, /^\/api\/client-logo\?id=/, 'the list carries a logo address, not the image itself');
+    const logo = await api(env, 'client-logo', 'GET', { cookie: u.cookie, qs: '?id=' + list.clients[0].id });
+    assert.equal(logo.status, 200);
 
     assert.equal((await api(env, 'clients', 'POST', { cookie: u.cookie, body: site('petronas') })).status, 409, 'names are unique, ignoring case');
     assert.equal((await api(env, 'clients', 'POST', { cookie: u.cookie, body: { name: '   ' } })).status, 400);
@@ -28,7 +30,9 @@ test('clients: create, list, edit, delete with validation', async () => {
     const two = await api(env, 'clients', 'POST', { cookie: u.cookie, body: site('Maybank') });
     assert.equal((await api(env, 'clients', 'PATCH', { cookie: u.cookie, qs: '?id=' + two.body.id, body: { name: 'PETRONAS' } })).status, 409, 'rename cannot collide');
 
-    assert.equal((await api(env, 'clients', 'DELETE', { cookie: u.cookie, qs: '?id=' + id })).status, 200);
+    assert.equal((await api(env, 'clients', 'DELETE', { cookie: u.cookie, qs: '?id=' + id })).status, 200, 'delete archives');
+    assert.equal((await api(env, 'clients', 'GET', { cookie: u.cookie })).body.clients.some((c) => c.id === id), false, 'an archived client is out of the list');
+    assert.equal((await api(env, 'clients', 'DELETE', { cookie: u.cookie, qs: '?id=' + id + '&permanent=1' })).status, 200);
     assert.equal((await api(env, 'clients', 'DELETE', { cookie: u.cookie, qs: '?id=' + id })).status, 404);
 });
 

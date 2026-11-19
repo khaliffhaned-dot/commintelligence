@@ -1,6 +1,7 @@
 import { json, sha256 } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { requireOwner } from '../_lib/roles.js';
+import { loadClient as loadAccessibleClient } from '../_lib/clientaccess.js';
 import { auditAs } from '../_lib/audit.js';
 import { classify } from '../_lib/classify.js';
 import { containsAny } from '../_lib/sqltext.js';
@@ -17,9 +18,9 @@ async function loadState(db, clientId) {
 }
 const saveState = (db, clientId, st) => db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(stateKey(clientId), JSON.stringify(st)).run();
 
-async function loadClient(env, orgId, clientId) {
+async function loadClient(env, auth, clientId) {
     if (!clientId) return { error: json({ error: 'Missing clientId.' }, 400) };
-    const client = await env.DB.prepare('SELECT id, name, watchlist FROM clients WHERE id = ? AND org_id = ?').bind(clientId, orgId).first();
+    const client = await loadAccessibleClient(env, auth, clientId, { columns: 'id, name, watchlist' });
     if (!client) return { error: json({ error: 'Not found.' }, 404) };
     const watchlist = withClientName(parseStored(client.watchlist), client.name);
     return { client, watchlist };
@@ -34,7 +35,7 @@ const untaggedFor = (watchlist) => {
 // POST /api/backfill { clientId, action: 'fetch', window: n }  (owner only) -> fetches one window from the history source and stores matching headlines
 // POST /api/backfill { clientId, action: 'tag' }               -> tags a few of this client's untagged headlines with AI
 export async function onRequestGet({ request, env, data }) {
-    const { error, client, watchlist } = await loadClient(env, data.auth.org.id, new URL(request.url).searchParams.get('clientId'));
+    const { error, client, watchlist } = await loadClient(env, data.auth, new URL(request.url).searchParams.get('clientId'));
     if (error) return error;
     const st = await loadState(env.DB, client.id);
     const windows = quarterWindows(new Date()).map((w) => ({ index: w.index, label: w.label, done: !!st.windows[w.index], ...(st.windows[w.index] || {}) }));
@@ -50,7 +51,7 @@ export async function onRequestPost({ request, env, data }) {
     let b;
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
     const orgId = data.auth.org.id;
-    const { error, client, watchlist } = await loadClient(env, orgId, b.clientId);
+    const { error, client, watchlist } = await loadClient(env, data.auth, b.clientId);
     if (error) return error;
     if (!(await allowAttempt(env, `backfill:${orgId}`, STEPS_PER_HOUR, 3600))) return json({ error: 'Too many history requests this hour. Try again later.' }, 429);
 

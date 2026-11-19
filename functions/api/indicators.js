@@ -1,4 +1,5 @@
 import { json } from '../_lib/intel.js';
+import { loadClient, canAccessClientId } from '../_lib/clientaccess.js';
 import { requireOwner } from '../_lib/roles.js';
 import { STAGES, STAGE_LABELS, loadIndicators } from '../_lib/indicators.js';
 
@@ -7,9 +8,9 @@ const MAX_VALUES = 500;      // per indicator
 
 const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-async function ownClient(db, orgId, clientId) {
+async function ownClient(env, auth, clientId) {
     if (!clientId) return { ok: true, id: null };
-    const c = await db.prepare('SELECT id FROM clients WHERE id = ? AND org_id = ?').bind(String(clientId), orgId).first();
+    const c = await loadClient(env, auth, clientId, { columns: 'id' });
     return c ? { ok: true, id: c.id } : { ok: false };
 }
 
@@ -29,7 +30,7 @@ function parseTarget(b) {
 export async function onRequestGet({ request, env, data }) {
     const orgId = data.auth.org.id;
     const clientId = new URL(request.url).searchParams.get('clientId');
-    const c = await ownClient(env.DB, orgId, clientId);
+    const c = await ownClient(env, data.auth, clientId);
     if (!c.ok) return json({ error: 'Not found.' }, 404);
     return json({ indicators: await loadIndicators(env.DB, orgId, c.id), stages: STAGES.map((s) => ({ key: s, label: STAGE_LABELS[s] })), canDelete: data.auth.role === 'owner' }, 200, { 'Cache-Control': 'no-store' });
 }
@@ -43,7 +44,7 @@ export async function onRequestPost({ request, env, data }) {
     if (!STAGES.includes(b.stage)) return json({ error: 'Choose a stage: input, activity, out-take, outcome or impact.' }, 400);
     const t = parseTarget(b);
     if (t.error) return json({ error: t.error }, 400);
-    const c = await ownClient(env.DB, orgId, b.clientId);
+    const c = await ownClient(env, data.auth, b.clientId);
     if (!c.ok) return json({ error: 'Unknown client.' }, 400);
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM indicators WHERE org_id = ?').bind(orgId).first();
     if (count.n >= MAX_INDICATORS) return json({ error: `Limit of ${MAX_INDICATORS} indicators reached.` }, 400);
@@ -64,7 +65,7 @@ export async function onRequestPatch({ request, env, data }) {
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
     const orgId = data.auth.org.id;
     const cur = await env.DB.prepare('SELECT * FROM indicators WHERE id = ? AND org_id = ?').bind(id, orgId).first();
-    if (!cur) return json({ error: 'Not found.' }, 404);
+    if (!cur || !(await canAccessClientId(env, data.auth, cur.client_id))) return json({ error: 'Not found.' }, 404);
     const name = b.name !== undefined ? clip(b.name, 80) : cur.name;
     if (!name) return json({ error: 'Give the indicator a name.' }, 400);
     const unit = b.unit !== undefined ? clip(b.unit, 20) : cur.unit;
@@ -84,6 +85,8 @@ export async function onRequestDelete({ request, env, data }) {
     const id = new URL(request.url).searchParams.get('id');
     if (!id) return json({ error: 'Missing id.' }, 400);
     const orgId = data.auth.org.id;
+    const own = await env.DB.prepare('SELECT client_id FROM indicators WHERE id = ? AND org_id = ?').bind(id, orgId).first();
+    if (own && !(await canAccessClientId(env, data.auth, own.client_id))) return json({ error: 'Not found.' }, 404);
     const res = await env.DB.prepare('DELETE FROM indicators WHERE id = ? AND org_id = ?').bind(id, orgId).run();
     if (!res.meta || !res.meta.changes) return json({ error: 'Not found.' }, 404);
     await env.DB.prepare('DELETE FROM indicator_values WHERE indicator_id = ? AND org_id = ?').bind(id, orgId).run();

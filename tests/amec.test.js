@@ -261,7 +261,8 @@ test('indicators: removing values and indicators, who may, and cascade when a cl
     await api(env, 'objectives', 'POST', { cookie: owner.cookie, body: objective({ clientId: client }) });
     const pitch = await api(env, 'pitches', 'POST', { cookie: owner.cookie, body: { subject: 'Hello', clientId: client, status: 'Sent' } });
     assert.equal(pitch.status, 200);
-    assert.equal((await api(env, 'clients', 'DELETE', { cookie: owner.cookie, qs: '?id=' + client })).status, 200);
+    assert.equal((await api(env, 'clients', 'DELETE', { cookie: owner.cookie, qs: '?id=' + client })).status, 200, 'archived first');
+    assert.equal((await api(env, 'clients', 'DELETE', { cookie: owner.cookie, qs: '?id=' + client + '&permanent=1' })).status, 200, 'then permanently deleted');
     const count = (t) => env.sql.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n;
     assert.deepEqual([count('objectives'), count('indicators'), count('indicator_values')], [0, 0, 0]);
     assert.equal(env.sql.prepare('SELECT client_id FROM pitches').get().client_id, null);

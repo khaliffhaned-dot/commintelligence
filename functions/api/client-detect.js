@@ -1,5 +1,6 @@
 import { json, SECTORS } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
+import { consume, limitResponse } from '../_lib/plans.js';
 import { SiteError, detectFromSite, normalizeWebsite } from '../_lib/site.js';
 
 const PER_ORG_PER_HOUR = 30;
@@ -19,6 +20,8 @@ export async function onRequestPost({ request, env, data }) {
     if (!(await allowAttempt(env, `site-h:${orgId}`, PER_ORG_PER_HOUR, 3600)) || !(await allowAttempt(env, `site-d:${orgId}`, PER_ORG_PER_DAY, 86400))) {
         return json({ error: 'Too many website checks. Try again later, or choose the industry yourself.', code: 'rate_limited' }, 429);
     }
+    const quota = await consume(env, data.auth, 'client_detect');
+    if (!quota.ok) return limitResponse(quota, 'client_detect');
     try {
         const d = await detectFromSite(env, site.url);
         return json({ url: site.url, sector: d.sector, confidence: d.confidence, description: d.description, names: d.names, siteName: d.siteName, sectors: SECTORS }, 200, { 'Cache-Control': 'no-store' });

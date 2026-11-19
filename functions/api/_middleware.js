@@ -5,6 +5,9 @@ import { emailConfigured } from '../_lib/email.js';
 // Features that cost money (AI, detection, embeddings, news collection) need a confirmed email address once email is set up.
 const VERIFIED_ONLY = ['/api/ai', '/api/detect', '/api/client-detect', '/api/semantic', '/api/claim', '/api/pull', '/api/pull-social', '/api/backfill'];
 
+// A viewer can read everything they are allowed to see but change nothing, except their own sign-in security.
+const VIEWER_WRITES = ['/api/mfa', '/api/sessions'];
+
 // During a trial these spend the shared news, AI-tagging and archive quotas (the news is refreshed automatically anyway).
 const TRIAL_BLOCKED = ['/api/pull', '/api/pull-social', '/api/backfill'];
 
@@ -33,6 +36,10 @@ export async function onRequest(context) {
     const auth = await getAuth(request, env);
     if (!auth) return json({ error: 'Please sign in.' }, 401);
     data.auth = auth;
+
+    if (auth.role === 'viewer' && !['GET', 'HEAD', 'OPTIONS'].includes(request.method) && !VIEWER_WRITES.some((p) => path === p || path.startsWith(p + '/'))) {
+        return json({ error: 'Your role is read-only. Ask an organisation owner if you need to make changes.', code: 'read_only' }, 403);
+    }
 
     if (emailConfigured(env) && !auth.user.emailVerified && VERIFIED_ONLY.some((p) => path === p || path.startsWith(p + '/'))) {
         return json({ error: 'Confirm your email address first. Check your inbox for the link.', code: 'email_unverified' }, 403);

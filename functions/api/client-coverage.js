@@ -1,4 +1,5 @@
 import { json } from '../_lib/intel.js';
+import { loadClient } from '../_lib/clientaccess.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { ALL_TIME_DAYS, analyze, fetchCandidates, normalizeWatchlist, parseStored, withClientName } from '../_lib/watchlist.js';
 
@@ -14,7 +15,7 @@ export async function onRequestGet({ request, env, data }) {
     const u = new URL(request.url);
     const clientId = u.searchParams.get('clientId');
     if (!clientId) return json({ error: 'Missing clientId.' }, 400);
-    const client = await env.DB.prepare('SELECT id, name, industry, watchlist FROM clients WHERE id = ? AND org_id = ?').bind(clientId, orgId).first();
+    const client = await loadClient(env, data.auth, clientId, { columns: 'id, name, industry, watchlist' });
     if (!client) return json({ error: 'Not found.' }, 404);
 
     const watchlist = parseStored(client.watchlist);

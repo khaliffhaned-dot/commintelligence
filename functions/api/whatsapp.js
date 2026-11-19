@@ -2,6 +2,7 @@ import { json } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { requireOwner } from '../_lib/roles.js';
 import { auditAs } from '../_lib/audit.js';
+import { clientScope, loadClient, canAccessClientId } from '../_lib/clientaccess.js';
 import { newPairingCode, whatsappConfigured, RETENTION_DAYS } from '../_lib/whatsapp.js';
 
 const MAX_CONNECTIONS = 10; // per organisation
@@ -26,6 +27,8 @@ export async function onRequestGet({ request, env, data }) {
         const args = [orgId];
         let where = 'm.org_id = ? AND c.include_in_coverage = 1 AND c.pairing_code IS NULL';
         if (clientId) { where += ' AND m.client_id = ?'; args.push(clientId); }
+        const sc = clientScope(data.auth, 'm.client_id');
+        where += ` AND ${sc.clause}`; args.push(...sc.args);
         if (Number.isFinite(before)) { where += ' AND m.published_at < ?'; args.push(before); }
         const { results } = await env.DB.prepare(
             `SELECT m.id, m.client_id AS clientId, m.direction, m.text, m.published_at AS publishedAt, m.sector, m.sentiment, m.audience, m.risk, m.risk_conf AS riskConf, m.classified
@@ -35,12 +38,13 @@ export async function onRequestGet({ request, env, data }) {
         return json({ items: results, retentionDays: RETENTION_DAYS, minConf: data.auth.org.riskMinConf ?? 60 }, 200, { 'Cache-Control': 'no-store' });
     }
 
+    const sc2 = clientScope(data.auth, 'c.client_id');
     const { results } = await env.DB.prepare(
         `SELECT c.id, c.client_id AS clientId, cl.name AS clientName, c.phone_number_id AS phoneNumberId, c.label, c.pairing_code AS pairingCode,
                 c.include_in_coverage AS includeInCoverage, c.message_count AS messageCount, c.last_message_at AS lastMessageAt, c.created_at AS createdAt
          FROM wa_connections c LEFT JOIN clients cl ON cl.id = c.client_id AND cl.org_id = c.org_id
-         WHERE c.org_id = ? ORDER BY c.created_at DESC LIMIT ?`,
-    ).bind(orgId, MAX_CONNECTIONS).all();
+         WHERE c.org_id = ? AND ${sc2.clause} ORDER BY c.created_at DESC LIMIT ?`,
+    ).bind(orgId, ...sc2.args, MAX_CONNECTIONS).all();
     return json({
         connections: results.map((r) => ({ ...r, status: r.pairingCode ? 'pending' : 'active', includeInCoverage: !!r.includeInCoverage })),
         serverConfigured: whatsappConfigured(env), webhookPath: '/webhooks/whatsapp', canManage: data.auth.role === 'owner', retentionDays: RETENTION_DAYS,
@@ -58,7 +62,7 @@ export async function onRequestPost({ request, env, data }) {
 
     const phoneNumberId = clip(b.phoneNumberId, 30);
     if (!isId(phoneNumberId)) return json({ error: 'Enter the Phone number ID from Meta (digits only, not the phone number).' }, 400);
-    const client = await env.DB.prepare('SELECT id, name FROM clients WHERE id = ? AND org_id = ?').bind(String(b.clientId || ''), orgId).first();
+    const client = await loadClient(env, data.auth, b.clientId, { columns: 'id, name' });
     if (!client) return json({ error: 'Choose one of your clients.' }, 400);
     const has = await env.DB.prepare('SELECT 1 AS x FROM wa_connections WHERE org_id = ? AND client_id = ?').bind(orgId, client.id).first();
     if (has) return json({ error: 'This client already has a WhatsApp connection. Disconnect it first to use another number.' }, 409);
@@ -85,8 +89,8 @@ export async function onRequestPatch({ request, env, data }) {
     let b;
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
     const orgId = data.auth.org.id;
-    const cur = await env.DB.prepare('SELECT id, label, include_in_coverage FROM wa_connections WHERE id = ? AND org_id = ?').bind(id, orgId).first();
-    if (!cur) return json({ error: 'Not found.' }, 404);
+    const cur = await env.DB.prepare('SELECT id, label, include_in_coverage, client_id FROM wa_connections WHERE id = ? AND org_id = ?').bind(id, orgId).first();
+    if (!cur || !(await canAccessClientId(env, data.auth, cur.client_id))) return json({ error: 'Not found.' }, 404);
     const include = b.includeInCoverage === undefined ? cur.include_in_coverage : (b.includeInCoverage ? 1 : 0);
     const label = b.label === undefined ? cur.label : (clip(b.label, 80) || null);
     await env.DB.prepare('UPDATE wa_connections SET include_in_coverage = ?, label = ? WHERE id = ? AND org_id = ?').bind(include, label, id, orgId).run();
@@ -101,7 +105,7 @@ export async function onRequestDelete({ request, env, data }) {
     if (!id) return json({ error: 'Missing id.' }, 400);
     const orgId = data.auth.org.id;
     const cur = await env.DB.prepare('SELECT client_id FROM wa_connections WHERE id = ? AND org_id = ?').bind(id, orgId).first();
-    if (!cur) return json({ error: 'Not found.' }, 404);
+    if (!cur || !(await canAccessClientId(env, data.auth, cur.client_id))) return json({ error: 'Not found.' }, 404);
     await env.DB.batch([
         env.DB.prepare('DELETE FROM wa_messages WHERE org_id = ? AND client_id = ?').bind(orgId, cur.client_id),
         env.DB.prepare('DELETE FROM wa_connections WHERE id = ? AND org_id = ?').bind(id, orgId),

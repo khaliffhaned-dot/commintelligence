@@ -1,4 +1,5 @@
 import { AUDIENCES, json } from '../_lib/intel.js';
+import { loadClient } from '../_lib/clientaccess.js';
 import { computeObjective } from '../_lib/measure.js';
 import { outreachSummary } from './pitches.js';
 import { analyze, fetchCandidates, parseStored } from '../_lib/watchlist.js';
@@ -44,7 +45,7 @@ export async function onRequestGet({ request, env, data }) {
 
     let client = null;
     if (clientId) {
-        client = await env.DB.prepare('SELECT id, name, watchlist FROM clients WHERE id = ? AND org_id = ?').bind(clientId, orgId).first();
+        client = await loadClient(env, data.auth, clientId, { columns: 'id, name, watchlist' });
         if (!client) return json({ error: 'Not found.' }, 404);
     }
 

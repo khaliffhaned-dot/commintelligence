@@ -24,6 +24,7 @@ test('audit log: sign-ins, team changes and deletions are recorded per organisat
     assert.equal(ok.status, 200);
     const c = (await api(env, 'clients', 'POST', { cookie: a.cookie, body: site('Maybank') })).body.id;
     assert.equal((await api(env, 'clients', 'DELETE', { cookie: a.cookie, qs: '?id=' + c })).status, 200);
+    assert.equal((await api(env, 'clients', 'DELETE', { cookie: a.cookie, qs: '?id=' + c + '&permanent=1' })).status, 200);
     await api(env, 'team', 'POST', { cookie: a.cookie, body: { resetFor: member.id } });
     await api(env, 'team', 'DELETE', { cookie: a.cookie, qs: '?userId=' + member.id });
 

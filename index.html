@@ -306,6 +306,11 @@
                     <select id="edit-client-state-input" class="form-select"></select>
                     <small class="text-secondary">Where the client mainly operates. Monitor opens on this state and Insights highlights it.</small>
                 </div>
+                <div class="form-group hidden" id="edit-client-access-group">
+                    <label><input type="checkbox" id="edit-client-restricted"> Restrict this client to selected people</label>
+                    <small class="text-secondary">Owners always have access. When restricted, only the people ticked below can see this client and its data.</small>
+                    <div id="edit-client-access-list"></div>
+                </div>
             </div>
             <div class="modal__footer">
                 <button id="edit-client-cancel-button" class="btn btn--secondary">Cancel</button>

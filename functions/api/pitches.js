@@ -1,4 +1,5 @@
 import { json, PITCH_STATUSES, cleanUrl, parseDay } from '../_lib/outreach.js';
+import { clientScope, loadClient, canAccessClientId } from '../_lib/clientaccess.js';
 
 const MAX_PITCHES = 2000; // per organisation
 
@@ -26,6 +27,7 @@ export async function outreachSummary(db, orgId, since = 0, clientId = null) {
 // DELETE /api/pitches?id=...
 export async function onRequestGet({ env, data }) {
     const orgId = data.auth.org.id;
+    const sc = clientScope(data.auth, 'p.client_id');
     const { results } = await env.DB.prepare(
         `SELECT p.id, p.subject, p.campaign, p.status, p.sent_at AS sentAt, p.followup_at AS followupAt, p.coverage_url AS coverageUrl,
                 p.notes, p.created_at AS createdAt, p.contact_id AS contactId, c.name AS contactName, c.outlet AS contactOutlet,
@@ -35,8 +37,8 @@ export async function onRequestGet({ env, data }) {
          LEFT JOIN contacts c ON c.id = p.contact_id AND c.org_id = p.org_id
          LEFT JOIN clients cl ON cl.id = p.client_id AND cl.org_id = p.org_id
          LEFT JOIN items i ON i.id = p.coverage_item_id
-         WHERE p.org_id = ? ORDER BY p.created_at DESC LIMIT 500`,
-    ).bind(orgId).all();
+         WHERE p.org_id = ? AND ${sc.clause} ORDER BY p.created_at DESC LIMIT 500`,
+    ).bind(orgId, ...sc.args).all();
     return json({ pitches: results, summary: await outreachSummary(env.DB, orgId), statuses: PITCH_STATUSES }, 200, { 'Cache-Control': 'no-store' });
 }
 
@@ -56,7 +58,7 @@ export async function onRequestPost({ request, env, data }) {
     let clientId = null;
     if (b.clientId) {
         // The client must belong to this organisation.
-        const cl = await env.DB.prepare('SELECT id FROM clients WHERE id = ? AND org_id = ?').bind(String(b.clientId), orgId).first();
+        const cl = await loadClient(env, data.auth, b.clientId, { columns: 'id' });
         if (!cl) return json({ error: 'Unknown client.' }, 400);
         clientId = cl.id;
     }
@@ -85,7 +87,7 @@ export async function onRequestPatch({ request, env, data }) {
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
     const orgId = data.auth.org.id;
     const pitch = await env.DB.prepare('SELECT * FROM pitches WHERE id = ? AND org_id = ?').bind(id, orgId).first();
-    if (!pitch) return json({ error: 'Not found.' }, 404);
+    if (!pitch || !(await canAccessClientId(env, data.auth, pitch.client_id))) return json({ error: 'Not found.' }, 404);
 
     const now = Math.floor(Date.now() / 1000);
     let { status, sent_at, followup_at, coverage_url, coverage_item_id, notes, subject, campaign, contact_id, client_id } = pitch;
@@ -107,7 +109,7 @@ export async function onRequestPatch({ request, env, data }) {
     if (b.clientId !== undefined) {
         if (b.clientId === null || b.clientId === '') client_id = null;
         else {
-            const cl = await env.DB.prepare('SELECT id FROM clients WHERE id = ? AND org_id = ?').bind(String(b.clientId), orgId).first();
+            const cl = await loadClient(env, data.auth, b.clientId, { columns: 'id' });
             if (!cl) return json({ error: 'Unknown client.' }, 400);
             client_id = cl.id;
         }
@@ -149,6 +151,8 @@ export async function onRequestPatch({ request, env, data }) {
 export async function onRequestDelete({ request, env, data }) {
     const id = new URL(request.url).searchParams.get('id');
     if (!id) return json({ error: 'Missing id.' }, 400);
+    const own = await env.DB.prepare('SELECT client_id FROM pitches WHERE id = ? AND org_id = ?').bind(id, data.auth.org.id).first();
+    if (own && !(await canAccessClientId(env, data.auth, own.client_id))) return json({ error: 'Not found.' }, 404);
     const res = await env.DB.prepare('DELETE FROM pitches WHERE id = ? AND org_id = ?').bind(id, data.auth.org.id).run();
     if (!res.meta || !res.meta.changes) return json({ error: 'Not found.' }, 404);
     return json({ ok: true });

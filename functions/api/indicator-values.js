@@ -1,4 +1,5 @@
 import { json } from '../_lib/intel.js';
+import { canAccessClientId } from '../_lib/clientaccess.js';
 import { MAX_VALUES } from './indicators.js';
 
 const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -18,8 +19,8 @@ export async function onRequestPost({ request, env, data }) {
     let b;
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
     const orgId = data.auth.org.id;
-    const ind = await env.DB.prepare('SELECT id FROM indicators WHERE id = ? AND org_id = ?').bind(String(b.indicatorId || ''), orgId).first();
-    if (!ind) return json({ error: 'Unknown indicator.' }, 404);
+    const ind = await env.DB.prepare('SELECT id, client_id FROM indicators WHERE id = ? AND org_id = ?').bind(String(b.indicatorId || ''), orgId).first();
+    if (!ind || !(await canAccessClientId(env, data.auth, ind.client_id))) return json({ error: 'Unknown indicator.' }, 404);
     const value = Number(b.value);
     if (b.value === '' || b.value === null || b.value === undefined || !Number.isFinite(value) || Math.abs(value) > 1e12) return json({ error: 'Enter the value as a number.' }, 400);
     if (!validDate(b.date)) return json({ error: 'Enter the date the value applies to (not in the future).' }, 400);
@@ -44,7 +45,8 @@ export async function onRequestDelete({ request, env, data }) {
     if (!id) return json({ error: 'Missing id.' }, 400);
     const orgId = data.auth.org.id;
     const row = await env.DB.prepare('SELECT id, created_by FROM indicator_values WHERE id = ? AND org_id = ?').bind(id, orgId).first();
-    if (!row) return json({ error: 'Not found.' }, 404);
+    const owner = row && await env.DB.prepare('SELECT i.client_id FROM indicators i JOIN indicator_values v ON v.indicator_id = i.id WHERE v.id = ? AND v.org_id = ?').bind(id, orgId).first();
+    if (!row || (owner && !(await canAccessClientId(env, data.auth, owner.client_id)))) return json({ error: 'Not found.' }, 404);
     if (data.auth.role !== 'owner' && row.created_by !== data.auth.user.id) return json({ error: 'Only the person who entered a value, or an owner, can remove it.' }, 403);
     await env.DB.prepare('DELETE FROM indicator_values WHERE id = ? AND org_id = ?').bind(id, orgId).run();
     return json({ ok: true });

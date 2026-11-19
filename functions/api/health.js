@@ -20,6 +20,8 @@ export async function onRequestGet({ env }) {
         await env.DB.prepare('SELECT plan FROM orgs LIMIT 1').first();
         await env.DB.prepare('SELECT totp_enabled_at, platform_admin FROM users LIMIT 1').first();
         await env.DB.prepare('SELECT 1 FROM claim_checks LIMIT 1').first();
+        await env.DB.prepare('SELECT archived_at, restricted, logo_key FROM clients LIMIT 1').first();
+        await env.DB.prepare('SELECT 1 FROM client_access LIMIT 1').first();
         checks.schema = 'ok';
     } catch {
         checks.schema = 'behind';

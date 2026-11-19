@@ -9,7 +9,7 @@ import { MAX_MEMBERS } from './auth/accept-invite.js';
 
 const INVITE_DAYS = 7;
 const MAX_PENDING_INVITES = 50;
-const ROLES = ['owner', 'member'];
+const ROLES = ['owner', 'member', 'viewer']; // viewer is read-only (enforced centrally in api/_middleware.js)
 
 // GET    /api/team                                  -> members (everyone) and pending invites (owners)
 // POST   /api/team       { email, role }            -> owner: invite someone; returns the invite link
@@ -53,7 +53,7 @@ export async function onRequestPost({ request, env, data }) {
     const email = String(b.email || '').trim().toLowerCase();
     const role = b.role || 'member';
     if (!validEmail(email)) return json({ error: 'Enter a valid email address.' }, 400);
-    if (!ROLES.includes(role)) return json({ error: 'Role must be owner or member.' }, 400);
+    if (!ROLES.includes(role)) return json({ error: 'Role must be owner, member or viewer.' }, 400);
     if (!(await allowAttempt(env, `invite-send:${orgId}`, 30, 3600))) return json({ error: 'Too many invitations. Try again later.' }, 429);
 
     const existingUser = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();

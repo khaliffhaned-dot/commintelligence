@@ -1,12 +1,14 @@
 import { json } from '../_lib/intel.js';
 import { computeObjective } from '../_lib/measure.js';
 import { sharedCache } from '../_lib/cache.js';
+import { clientScope } from '../_lib/clientaccess.js';
 
 // GET /api/overview -> everything the Dashboard screen needs, from real stored coverage.
 export async function onRequestGet({ env, data }) {
     // The news numbers are the same for every organisation, so they are cached briefly; objectives are the organisation's own and stay live.
     const shared = await sharedCache(env, 'overview', () => computeShared(env));
-    const objectivesRaw = await env.DB.prepare('SELECT * FROM objectives WHERE org_id = ?').bind(data.auth.org.id).all().then((r) => r.results);
+    const sc = clientScope(data.auth);
+    const objectivesRaw = await env.DB.prepare(`SELECT * FROM objectives WHERE org_id = ? AND ${sc.clause}`).bind(data.auth.org.id, ...sc.args).all().then((r) => r.results);
     const objectives = await Promise.all(objectivesRaw.map(async (o) => ({ ...o, ...(await computeObjective(env.DB, o)) })));
     return json({
         ...shared,

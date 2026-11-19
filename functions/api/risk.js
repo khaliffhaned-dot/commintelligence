@@ -1,6 +1,7 @@
 import { json } from '../_lib/intel.js';
 import { requireOwner } from '../_lib/roles.js';
 import { auditAs } from '../_lib/audit.js';
+import { clientScope } from '../_lib/clientaccess.js';
 import { RISKS, RISK_LABELS, clampConf } from '../_lib/risk.js';
 
 const PAGE = 50;
@@ -30,6 +31,8 @@ export async function onRequestGet({ request, env, data }) {
         whatsapp: { table: 'wa_messages', time: 'published_at', text: 'text', extra: 'NULL AS url, direction AS source', where: ['org_id = ?'], args: [orgId] },
     };
     if (clientId) { sources.whatsapp.where.push('client_id = ?'); sources.whatsapp.args.push(clientId); }
+    const waScope = clientScope(data.auth, 'client_id'); // never count or list WhatsApp messages of a client this person may not see
+    sources.whatsapp.where.push(waScope.clause); sources.whatsapp.args.push(...waScope.args);
     const active = kind === 'all' ? Object.keys(sources) : [kind];
 
     const counts = {}, items = [];

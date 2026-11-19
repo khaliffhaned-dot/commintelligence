@@ -4,6 +4,7 @@
 /** Tables keyed directly by org_id. `redact` columns are never exported (secrets or one-time tokens). */
 export const ORG_TABLES = [
     { table: 'clients' },
+    { table: 'client_access' },
     { table: 'contacts' },
     { table: 'pitches' },
     { table: 'objectives' },
