@@ -101,3 +101,51 @@ test('the pitch board: wired into the app (board, list, attention list, funnel, 
     assert.match(css, /\.pcol__body\.is-over/);
     assert.doesNotMatch(read('../engage.ts'), /fetch\(|AI\.run|askModels/, 'the rules call no network and no model');
 });
+
+test('campaign plan: whatever the model returns is cleaned to text, trimmed and capped; angles are de-duplicated; no usable name or message means no plan', () => {
+    const { cleanPlan, campaignRollup, campaignKey, MAX_ANGLES } = engage;
+    assert.equal(cleanPlan(null), null);
+    assert.equal(cleanPlan({ campaignName: 'X' }), null, 'no key message');
+    assert.equal(cleanPlan({ keyMessage: 'M' }), null, 'no name');
+    const plan = cleanPlan({
+        campaignName: '  Hijau   Launch ', keyMessage: 'Sustainable, made here.',
+        timeline: [{ phase: 'Teaser', duration: 'Week 1-2', description: '<img src=x onerror=alert(1)>' }, null, 'junk', { phase: '', description: '' }],
+        pitchAngles: ['Local brand cuts plastic by half', 'local brand cuts plastic by half', '  ', 7, 'Founders on going green', 'a', 'b', 'c', 'd'],
+    });
+    assert.equal(plan.campaignName, 'Hijau Launch');
+    assert.equal(plan.timeline.length, 1, 'bad timeline rows are dropped');
+    assert.equal(plan.timeline[0].description, '<img src=x onerror=alert(1)>', 'kept as text: the page escapes it when it draws it');
+    assert.deepEqual(plan.angles.slice(0, 3), ['Local brand cuts plastic by half', '7', 'Founders on going green']);
+    assert.ok(plan.angles.length <= MAX_ANGLES);
+    assert.deepEqual(cleanPlan({ campaignName: 'N', keyMessage: 'Only the message' }).angles, ['Only the message'], 'no angles: the key message is the one angle');
+    assert.equal(cleanPlan({ campaignName: 'N', keyMessage: 'M', timeline: 'nope' }).timeline.length, 0);
+
+    const roll = campaignRollup([
+        p({ campaign: 'Hijau Launch', status: 'Drafted' }), p({ campaign: 'hijau launch ', status: 'Sent', sentAt: NOW - DAY, followupAt: NOW - 10 }),
+        p({ campaign: 'Hijau Launch', status: 'Covered', sentAt: NOW - 3 * DAY, coverageUrl: 'https://n.my/a' }), p({ campaign: 'Hijau Launch', status: 'Declined', sentAt: NOW - DAY }),
+        p({ campaign: 'Raya', status: 'Drafted' }), p({ campaign: '', status: 'Sent' }), p({ status: 'Sent' }),
+    ], NOW);
+    assert.deepEqual(roll.map((r) => [r.name, r.total]), [['Hijau Launch', 4], ['Raya', 1]], 'case and spacing do not split a campaign; pitches with no campaign are left out');
+    assert.deepEqual([roll[0].sent, roll[0].covered, roll[0].coveredRate, roll[0].due], [3, 1, 33.3, 1]);
+    assert.equal(roll[1].coveredRate, null);
+    assert.equal(campaignKey('  Raya '), 'raya');
+});
+
+test('campaign builder to pitch board: the plan asks for pitch angles, is cleaned and escaped before it is drawn, creates drafts one at a time under the campaign, and opens the board filtered to it', () => {
+    const builder = tsx.slice(tsx.indexOf('async function handleCampaignBuild()'), tsx.indexOf('/** Renders Due Diligence: Entity Vetting View */'));
+    assert.match(builder, /"pitchAngles": An array of 3 to 5 short pitch subject lines/);
+    assert.match(builder, /const plan = engageCleanPlan\(await generateJson\(prompt\)\);/);
+    assert.doesNotMatch(builder, /\$\{result\.|\$\{item\.(phase|duration|description)\}/, 'nothing from the model goes into the page unescaped');
+    for (const t of [/escapeHtml\(plan\.campaignName\)/, /escapeHtml\(plan\.keyMessage\)/, /escapeHtml\(item\.description\)/, /escapeHtml\(a\)/]) assert.match(builder, t);
+    assert.match(builder, /Turn this plan into pitches/);
+    assert.match(builder, /for \(const subject of chosen\)/, 'one pitch at a time');
+    assert.match(builder, /body: JSON\.stringify\(\{ subject, campaign: plan\.campaignName, clientId, status: 'Drafted' \}\)/);
+    assert.match(builder, /pitchCampaign = plan\.campaignName; pitchView = 'board'; pitchScope = 'all'; switchView\('outreach-pitches-view'\)/);
+    assert.match(tsx, /id="campaign-pitch-link" style="grid-column: 1 \/ -1;"/, 'outside the part that is exported as PDF');
+    assert.match(tsx, /campaignRollup as engageCampaigns/);
+    assert.match(tsx, /Campaigns<\/h3>/);
+    assert.match(tsx, /engageCampaignKey\(p\.campaign\) === engageCampaignKey\(pitchCampaign\)/, 'the board can be limited to one campaign');
+    assert.match(tsx, /id="pt-campaign" class="form-input" maxlength="120" value="\$\{escapeHtml\(pitchCampaign \|\| ''\)\}"/, 'new pitches inherit the campaign being viewed');
+    assert.match(css, /\.cgrid \{/);
+    assert.match(css, /\.cseg--covered \{ background: var\(--success\); \}/);
+});

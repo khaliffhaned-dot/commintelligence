@@ -5,7 +5,7 @@
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes } from './report-layout';
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
-import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest } from './engage';
+import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
@@ -2512,6 +2512,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <p>Describe your campaign objective, and the AI will generate a strategic plan.</p>
                         </div>
                     </div>
+                    <div id="campaign-pitch-link" style="grid-column: 1 / -1;"></div>
                 </div>
             `;
             document.getElementById('build-campaign-button')?.addEventListener('click', handleCampaignBuild);
@@ -2528,45 +2529,54 @@ document.addEventListener('DOMContentLoaded', () => {
             const outputContainer = document.getElementById('campaign-plan-output');
             const button = document.getElementById('build-campaign-button') as HTMLButtonElement;
             const exportBtn = document.getElementById('export-campaign-pdf-button');
+            const linkBox = document.getElementById('campaign-pitch-link');
             if (!goal || !outputContainer || !button) return;
 
             button.disabled = true;
             button.innerHTML = '<div class="spinner"></div> Building...';
             if (exportBtn) exportBtn.style.display = 'none';
+            if (linkBox) linkBox.innerHTML = '';
             outputContainer.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>AI is building your campaign framework...</p></div>`;
-            
+
             try {
                 const prompt = `
                     You are a campaign strategist. Based on the following goal, create a communications campaign plan.
                     Goal: "${goal}"
-                    
+
                     Return a single valid JSON object with the following keys:
                     1. "campaignName": A creative, catchy name for the campaign.
                     2. "keyMessage": The single most important message the campaign should convey, in one sentence.
                     3. "timeline": An array of 3 objects, each representing a phase of the campaign (e.g., Teaser, Launch, Sustain). Each object must have "phase", "duration" (e.g., "Week 1-2"), and "description" (a brief summary of activities).
+                    4. "pitchAngles": An array of 3 to 5 short pitch subject lines (each under 120 characters) that a PR team could send to journalists. Write each the way a journalist would want to read it: specific and newsworthy, one angle of the story per line.
                 `;
-                const result = await generateJson(prompt);
+                const plan = engageCleanPlan(await generateJson(prompt));
+                if (!plan) throw new Error('The plan was incomplete.');
 
-                const timelineHtml = result.timeline.map((item: any) => `
+                const timelineHtml = plan.timeline.map((item) => `
                     <div class="timeline-item">
-                        <h5>${item.phase} <span class="text-secondary">(${item.duration})</span></h5>
-                        <p>${item.description}</p>
+                        <h5>${escapeHtml(item.phase)} <span class="text-secondary">(${escapeHtml(item.duration)})</span></h5>
+                        <p>${escapeHtml(item.description)}</p>
                     </div>
                 `).join('');
-                
+
                 outputContainer.innerHTML = `
                     <div class="card" id="campaign-plan-export-content">
-                        <div class="card__header"><h3>Campaign Plan: ${result.campaignName}</h3></div>
+                        <div class="card__header"><h3>Campaign Plan: ${escapeHtml(plan.campaignName)}</h3></div>
                         <div class="card__body">
-                            <div class="ai-report-section"><h4>Key Message</h4><p>${result.keyMessage}</p></div>
+                            <div class="ai-report-section"><h4>Key Message</h4><p>${escapeHtml(plan.keyMessage)}</p></div>
                              <div class="ai-report-section">
                                 <h4>Campaign Timeline</h4>
                                 <div class="timeline">${timelineHtml}</div>
+                             </div>
+                             <div class="ai-report-section">
+                                <h4>Pitch angles</h4>
+                                <ul>${plan.angles.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>
                              </div>
                         </div>
                     </div>
                 `;
                  if (exportBtn) exportBtn.style.display = 'inline-flex';
+                 renderCampaignPitchLink(plan);
             } catch(e) {
                 outputContainer.innerHTML = `<div class="empty-state"><p class="error-message">Could not build campaign.</p></div>`;
             } finally {
@@ -2574,7 +2584,45 @@ document.addEventListener('DOMContentLoaded', () => {
                 button.innerHTML = 'Build Campaign';
             }
         }
-        
+
+        /** Under a built plan: edit the proposed angles, then add them to the Pitch Board as drafts tagged with the campaign. */
+        function renderCampaignPitchLink(plan: { campaignName: string; angles: string[] }) {
+            const box = document.getElementById('campaign-pitch-link');
+            if (!box) return;
+            box.innerHTML = `<div class="card"><div class="card__header"><h3>Turn this plan into pitches</h3></div><div class="card__body">
+                <p class="text-secondary">Edit the angles and untick any you do not want. The rest go to the Pitch Board as drafts under “${escapeHtml(plan.campaignName)}”, ready to be matched with journalists and sent.</p>
+                <ul class="cpl">${plan.angles.map((a, i) => `<li><input type="checkbox" data-angle-on="${i}" checked aria-label="Include angle ${i + 1}" /><input class="form-input" data-angle="${i}" value="${escapeHtml(a)}" maxlength="200" aria-label="Pitch angle ${i + 1}" /></li>`).join('')}</ul>
+                <div class="form-group" style="max-width:22rem;"><label for="cpl-client">Client</label><select id="cpl-client" class="form-select"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
+                <button id="cpl-create" class="btn btn--primary">Create draft pitches</button> <span id="cpl-msg" class="error-message" role="alert"></span>
+            </div></div>`;
+            document.getElementById('cpl-create')?.addEventListener('click', async (ev) => {
+                const btn = ev.currentTarget as HTMLButtonElement;
+                const msg = document.getElementById('cpl-msg')!;
+                const chosen: string[] = [];
+                box.querySelectorAll<HTMLInputElement>('[data-angle-on]').forEach((cb) => {
+                    const text = (box.querySelector<HTMLInputElement>(`[data-angle="${cb.dataset.angleOn}"]`)?.value || '').trim();
+                    if (cb.checked && text) chosen.push(text);
+                });
+                if (!chosen.length) { msg.textContent = 'Tick at least one angle.'; return; }
+                msg.textContent = '';
+                btn.disabled = true;
+                const clientId = (document.getElementById('cpl-client') as HTMLSelectElement).value || null;
+                let made = 0, problem = '';
+                for (const subject of chosen) { // one at a time, so the organisation's limits and checks apply to each
+                    try {
+                        const res = await apiFetch('/api/pitches', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subject, campaign: plan.campaignName, clientId, status: 'Drafted' }) });
+                        const out = await readApiJson(res);
+                        if (out.error) { problem = out.error; break; }
+                        made++;
+                    } catch (e: any) { problem = e.message || 'Could not add the pitch.'; break; }
+                }
+                if (!made) { btn.disabled = false; msg.textContent = problem || 'Nothing was added.'; return; }
+                box.innerHTML = `<div class="card"><div class="card__body"><p><strong>${made} draft pitch${made === 1 ? '' : 'es'} added</strong> under “${escapeHtml(plan.campaignName)}”.${problem ? ` <span class="error-message">The rest were not added: ${escapeHtml(problem)}</span>` : ''}</p>
+                    <button id="cpl-open" class="btn btn--primary">Open the Pitch Board</button></div></div>`;
+                document.getElementById('cpl-open')?.addEventListener('click', () => { pitchCampaign = plan.campaignName; pitchView = 'board'; pitchScope = 'all'; switchView('outreach-pitches-view'); });
+            });
+        }
+
         /** Renders Due Diligence: Entity Vetting View */
         /**
          * Handles the entity due diligence process.
@@ -2803,6 +2851,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let pitchView: 'board' | 'list' = 'board';
         let pitchScope: 'all' | 'client' = 'all';
         let pitchLinkingId: string | null = null; // the card that is waiting for its article link
+        let pitchCampaign: string | null = null; // show one campaign's pitches only
 
         async function copyText(text: string) {
             try { await navigator.clipboard.writeText(text); showToast('Copied. Paste it into your email.'); }
@@ -2832,10 +2881,13 @@ document.addEventListener('DOMContentLoaded', () => {
         function paintPitches(container: HTMLElement, body: any, contacts: any[]) {
             const nowSec = Math.floor(Date.now() / 1000);
             const scoped = pitchScope === 'client' && !!appState.currentClientId;
-            const pitches: any[] = scoped ? body.pitches.filter((p: any) => p.clientId === appState.currentClientId) : body.pitches;
+            const inScope: any[] = scoped ? body.pitches.filter((p: any) => p.clientId === appState.currentClientId) : body.pitches;
+            const campaigns = engageCampaigns(inScope, nowSec);
+            if (pitchCampaign && !campaigns.some((c) => engageCampaignKey(c.name) === engageCampaignKey(pitchCampaign))) pitchCampaign = null; // that campaign has no pitches here
+            const pitches: any[] = pitchCampaign ? inScope.filter((p: any) => engageCampaignKey(p.campaign) === engageCampaignKey(pitchCampaign)) : inScope;
             const counts: { [k: string]: number } = {};
-            if (scoped) pitches.forEach((p: any) => { counts[p.status] = (counts[p.status] || 0) + 1; });
-            const f = engageFunnel(scoped ? counts : body.summary.byStatus);
+            if (scoped || pitchCampaign) pitches.forEach((p: any) => { counts[p.status] = (counts[p.status] || 0) + 1; });
+            const f = engageFunnel(scoped || pitchCampaign ? counts : body.summary.byStatus);
             const cols = engageBoardColumns(pitches, nowSec);
             const attention = engageAttention(pitches, nowSec);
             const dueCount = pitches.filter((p: any) => p.status === 'Sent' && p.followupAt && p.followupAt <= nowSec).length;
@@ -2867,7 +2919,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const cardHtml = (c: any) => {
                 const p = c.pitch, id = escapeHtml(p.id), next = engageNextStatus(p.status);
                 const linking = pitchLinkingId === p.id;
-                const meta = [p.contactName ? `${escapeHtml(p.contactName)}${p.contactOutlet ? ' · ' + escapeHtml(p.contactOutlet) : ''}` : 'No contact', p.clientName ? escapeHtml(p.clientName) : ''].filter(Boolean).join(' · ');
+                const meta = [p.contactName ? `${escapeHtml(p.contactName)}${p.contactOutlet ? ' · ' + escapeHtml(p.contactOutlet) : ''}` : 'No contact', p.clientName ? escapeHtml(p.clientName) : '', !pitchCampaign && p.campaign ? escapeHtml(p.campaign) : ''].filter(Boolean).join(' · ');
                 const age = p.status === 'Drafted' ? `drafted ${c.daysIn}d ago` : p.status === 'Covered' ? '' : `${c.daysIn}d since sent`;
                 return `<article class="pcard${c.due ? ' pcard--due' : ''}" draggable="true" data-card="${id}">
                     <strong class="pcard__title">${escapeHtml(p.subject)}</strong>
@@ -2904,6 +2956,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const listHtml = `<div class="card"><div class="card__header"><h3>Pitches (${pitches.length})</h3></div>
                 <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Pitch</th><th>Status</th><th>Follow-up</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 
+            // --- campaigns: progress for each, and a filter ---
+            const seg = (n: number, tot: number, cls: string) => n ? `<i class="cseg cseg--${cls}" style="width:${(n / tot) * 100}%"></i>` : '';
+            const campaignsHtml = campaigns.length ? `<div class="card" style="margin-bottom:1.5rem;"><div class="card__header card__header--row"><h3>Campaigns</h3>${pitchCampaign ? '<button type="button" class="btn btn--secondary" data-campaign="">Show all pitches</button>' : ''}</div>
+                <div class="card__body"><div class="cgrid">${campaigns.map((c) => {
+                    const on = engageCampaignKey(c.name) === engageCampaignKey(pitchCampaign);
+                    return `<button type="button" class="ccard${on ? ' ccard--on' : ''}" data-campaign="${escapeHtml(c.name)}" aria-pressed="${on}">
+                        <strong>${escapeHtml(c.name)}</strong>
+                        <span class="cbar" aria-hidden="true">${seg(c.byStatus.Drafted, c.total, 'draft')}${seg(c.byStatus.Sent, c.total, 'sent')}${seg(c.byStatus.Replied, c.total, 'replied')}${seg(c.byStatus.Covered, c.total, 'covered')}${seg(c.byStatus.Declined, c.total, 'declined')}</span>
+                        <span class="text-secondary ccard__sub">${c.total} pitch${c.total === 1 ? '' : 'es'} · ${c.sent} sent · ${c.covered} covered${c.coveredRate === null ? '' : ` (${c.coveredRate}%)`}${c.due ? ` · <span class="ccard__due">${c.due} follow-up${c.due === 1 ? '' : 's'} due</span>` : ''}</span>
+                    </button>`;
+                }).join('')}</div></div></div>` : '';
+
             const prefilled = !!pitchSubjectPrefill;
             container.innerHTML = `
                 <div class="view-header"><div>
@@ -2918,6 +2982,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div style="margin-top:1.5rem;">${attentionHtml}</div>
                 ${funnelHtml}
+                ${campaignsHtml}
                 <details class="card pnew" id="pt-new" ${prefilled ? 'open' : ''} style="margin-bottom:1.5rem;">
                     <summary class="card__header"><h3>Log a pitch</h3></summary>
                     <div class="card__body">
@@ -2925,7 +2990,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div id="pt-suggest" class="psuggest" aria-live="polite"></div>
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="pt-contact">Contact</label><select id="pt-contact" class="form-select"><option value="">None</option>${contacts.map((c: any) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${c.outlet ? ' · ' + escapeHtml(c.outlet) : ''}</option>`).join('')}</select></div>
-                            <div class="form-group"><label for="pt-campaign">Campaign (optional)</label><input id="pt-campaign" class="form-input" maxlength="120" /></div>
+                            <div class="form-group"><label for="pt-campaign">Campaign (optional)</label><input id="pt-campaign" class="form-input" maxlength="120" value="${escapeHtml(pitchCampaign || '')}" /></div>
                             <div class="form-group"><label for="pt-client">Client</label><select id="pt-client" class="form-select"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
                             <div class="form-group"><label for="pt-status">Status</label><select id="pt-status" class="form-select">${['Drafted', 'Sent', 'Replied', 'Declined'].map(x => `<option>${x}</option>`).join('')}</select></div>
                             <div class="form-group"><label for="pt-followup">Follow up on</label><input id="pt-followup" type="date" class="form-input" /></div>
@@ -3014,6 +3079,11 @@ document.addEventListener('DOMContentLoaded', () => {
             // board and attention actions
             container.querySelectorAll<HTMLElement>('[data-pview]').forEach((b) => b.addEventListener('click', () => { pitchView = (b.dataset.pview as 'board' | 'list'); paintPitches(container, body, contacts); }));
             container.querySelectorAll<HTMLElement>('[data-pscope]').forEach((b) => b.addEventListener('click', () => { pitchScope = (b.dataset.pscope as 'all' | 'client'); paintPitches(container, body, contacts); }));
+            container.querySelectorAll<HTMLElement>('[data-campaign]').forEach((b) => b.addEventListener('click', () => {
+                const name = b.dataset.campaign || '';
+                pitchCampaign = !name || engageCampaignKey(name) === engageCampaignKey(pitchCampaign) ? null : name; // click again to clear
+                paintPitches(container, body, contacts);
+            }));
             container.querySelectorAll<HTMLElement>('[data-next]').forEach((b) => b.addEventListener('click', () => movePitch(b.dataset.next!, b.dataset.to!)));
             container.querySelectorAll<HTMLSelectElement>('[data-move]').forEach((el) => el.addEventListener('change', () => movePitch(el.dataset.move!, el.value)));
             container.querySelectorAll<HTMLElement>('[data-set-status]').forEach((b) => b.addEventListener('click', () => movePitch(b.dataset.setStatus!, b.dataset.to!)));

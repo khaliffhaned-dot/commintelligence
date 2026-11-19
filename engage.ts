@@ -165,3 +165,51 @@ export function followUpEmail(p: { subject: string; contactName?: string | null;
         '[Your name]',
     ].join('\n');
 }
+
+// --- Campaigns: a plan becomes draft pitches, and the board rolls pitches back up by campaign ---
+
+export interface CampaignPlan { campaignName: string; keyMessage: string; timeline: { phase: string; duration: string; description: string }[]; angles: string[] }
+const clipText = (v: unknown, n: number) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').replace(/\s+/g, ' ').trim().slice(0, n);
+export const MAX_ANGLES = 5;
+
+/**
+ * Turns whatever the model returned into a plan the page can show safely: text only, trimmed, capped, and never a crash on a missing or
+ * oddly shaped field. Returns null when there is no usable name or key message. If the model gave no pitch angles, the key message is the one angle.
+ */
+export function cleanPlan(raw: any): CampaignPlan | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const campaignName = clipText(raw.campaignName, 120), keyMessage = clipText(raw.keyMessage, 300);
+    if (!campaignName || !keyMessage) return null;
+    const timeline = (Array.isArray(raw.timeline) ? raw.timeline : []).filter((t: any) => t && typeof t === 'object').slice(0, 6)
+        .map((t: any) => ({ phase: clipText(t.phase, 60), duration: clipText(t.duration, 40), description: clipText(t.description, 400) })).filter((t: any) => t.phase || t.description);
+    const seen = new Set<string>();
+    const angles = (Array.isArray(raw.pitchAngles) ? raw.pitchAngles : []).map((a: unknown) => clipText(a, 200)).filter((a: string) => {
+        const k = a.toLowerCase();
+        if (!a || seen.has(k)) return false;
+        seen.add(k); return true;
+    }).slice(0, MAX_ANGLES);
+    return { campaignName, keyMessage, timeline, angles: angles.length ? angles : [clipText(keyMessage, 200)] };
+}
+
+export interface CampaignRollup { name: string; total: number; byStatus: Record<PitchStatus, number>; sent: number; covered: number; coveredRate: number | null; due: number }
+export const campaignKey = (s: string | null | undefined) => String(s || '').trim().toLowerCase();
+
+/** One line per campaign (pitches with no campaign are left out): counts per stage, how many went out, how many got coverage, how many follow-ups are due. */
+export function campaignRollup(pitches: (PitchLike & { campaign?: string | null })[], nowSec: number): CampaignRollup[] {
+    const map = new Map<string, CampaignRollup>();
+    for (const p of pitches) {
+        const k = campaignKey(p.campaign);
+        if (!k) continue;
+        let r = map.get(k);
+        if (!r) { r = { name: String(p.campaign).trim(), total: 0, byStatus: Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<PitchStatus, number>, sent: 0, covered: 0, coveredRate: null, due: 0 }; map.set(k, r); }
+        r.total++;
+        if (r.byStatus[p.status as PitchStatus] !== undefined) r.byStatus[p.status as PitchStatus]++;
+        if (p.status === 'Sent' && p.followupAt && p.followupAt <= nowSec) r.due++;
+    }
+    for (const r of map.values()) {
+        r.sent = r.byStatus.Sent + r.byStatus.Replied + r.byStatus.Covered + r.byStatus.Declined;
+        r.covered = r.byStatus.Covered;
+        r.coveredRate = r.sent ? Math.round((r.covered / r.sent) * 1000) / 10 : null;
+    }
+    return [...map.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+}

@@ -1485,3 +1485,24 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .pcard__actions .form-select { padding: 0.2rem 0.4rem; font-size: 0.78rem; width: auto; }
 .pcard__link .form-input { flex: 1 1 8rem; min-width: 0; padding: 0.25rem 0.5rem; font-size: 0.8rem; }
 @media (max-width: 760px) { .pboard { grid-template-columns: repeat(5, 17rem); } }
+
+/* --- Engage: campaigns on the pitch board, and the plan-to-pitches step in the Campaign Builder --- */
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.75rem; }
+.ccard { text-align: left; font: inherit; display: grid; gap: 0.5rem; padding: 0.8rem 0.9rem; background: var(--surface); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; }
+.ccard:hover { border-color: var(--primary); }
+.ccard:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ccard--on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+.ccard__sub { font-size: 0.8rem; line-height: 1.4; }
+.ccard__due { color: var(--danger); font-weight: 600; }
+.cbar { display: flex; height: 0.55rem; border-radius: 4px; overflow: hidden; background: var(--surface-light); }
+.cseg { display: block; height: 100%; }
+.cseg--draft { background: var(--neutral); }
+.cseg--sent { background: var(--warning); }
+.cseg--replied { background: #4c8bf5; }
+.cseg--covered { background: var(--success); }
+.cseg--declined { background: var(--danger); }
+.cpl { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
+.cpl li { display: flex; align-items: center; gap: 0.6rem; }
+.cpl .form-input { flex: 1; min-width: 0; }
+.card__header--row { flex-direction: row; justify-content: space-between; align-items: center; gap: 1rem; }
+.pnew .card__body > .btn, #campaign-pitch-link .card__body > .btn { align-self: flex-start; }
