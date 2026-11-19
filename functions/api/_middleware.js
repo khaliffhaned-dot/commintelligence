@@ -3,7 +3,7 @@ import { cronAuthorized } from '../_lib/cron.js';
 import { emailConfigured } from '../_lib/email.js';
 
 // Features that cost money (AI, detection, embeddings, news collection) need a confirmed email address once email is set up.
-const VERIFIED_ONLY = ['/api/ai', '/api/detect', '/api/client-detect', '/api/semantic', '/api/pull', '/api/pull-social', '/api/backfill'];
+const VERIFIED_ONLY = ['/api/ai', '/api/detect', '/api/client-detect', '/api/semantic', '/api/claim', '/api/pull', '/api/pull-social', '/api/backfill'];
 
 // During a trial these spend the shared news, AI-tagging and archive quotas (the news is refreshed automatically anyway).
 const TRIAL_BLOCKED = ['/api/pull', '/api/pull-social', '/api/backfill'];

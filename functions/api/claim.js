@@ -14,7 +14,17 @@ const validIdx = (arr, n) => [...new Set((Array.isArray(arr) ? arr : []).map(Num
 // POST /api/claim  { claim: "..." }
 // Checks a claim against the news the platform has actually stored. The verdict comes only from that evidence: with none,
 // the answer is "Unverified", never a guess. Spread (sources, first seen, timeline) is counted from the database, not by the model.
-export async function onRequestPost({ request, env, data }) {
+export async function onRequestPost(context) {
+    try {
+        return await checkClaim(context);
+    } catch (e) {
+        // Never let an unexpected error reach the browser as a non-JSON page.
+        console.error('claim check crashed', e && e.stack || e);
+        return json({ error: 'Claim check failed unexpectedly. Please try again.', detail: String((e && e.message) || e).slice(0, 200) }, 500);
+    }
+}
+
+async function checkClaim({ request, env, data }) {
     let body;
     try { body = await request.json(); } catch { return json({ error: 'Send JSON: { "claim": "..." }.' }, 400); }
     const claim = String((body && body.claim) || '').replace(/\s+/g, ' ').trim().slice(0, 500);

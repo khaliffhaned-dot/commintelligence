@@ -3610,8 +3610,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 let d: any;
                 try {
                     const res = await apiFetch('/api/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ claim }) });
-                    d = await res.json();
-                    if (!res.ok || (d.error && !d.evidence)) throw new Error(d.error || 'Claim check failed.');
+                    const text = await res.text();
+                    try { d = JSON.parse(text); } catch { throw new Error(`The server returned an unexpected reply (HTTP ${res.status}). Try again in a moment.`); }
+                    if (!res.ok || (d.error && !d.evidence)) throw new Error(d.error || `Claim check failed (HTTP ${res.status}).`);
                 } catch (err: any) { out.innerHTML = errorHtml(err.message); return; }
 
                 const day = (t: number | null) => t ? new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'n/a';
