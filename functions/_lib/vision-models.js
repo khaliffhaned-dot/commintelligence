@@ -1,16 +1,25 @@
-// The image-analysis models. Every image module asks BOTH of these, in parallel, and says which ones answered:
-//   Qwen 3.8 27B   @cf/qwen/qwen3.8-27b      (vision, reasoning)
-//   GLM-5.3 Flash  @cf/zai-org/glm-5.3-flash (vision, reasoning). Cloudflare lists a planned deprecation of 11/20/2026 for it.
-// If one model fails (including GLM once it is retired) the other still answers and the result says so; only when both fail is it an error.
-// To point a slot at another model without a deploy of code, set AI_VISION_MODEL_A or AI_VISION_MODEL_B.
+// The image-analysis models. Every image module asks ALL of these, in parallel, and says which ones answered:
+//   Qwen 3.8 27B            @cf/qwen/qwen3.8-27b                    (vision, reasoning)
+//   DeepSeek V4.1 Flash     @cf/deepseek-ai/deepseek-v4.1-flash-1017 (vision, reasoning; paid plan, 20 requests a minute by default)
+// GLM-5.3 Flash was retired by Cloudflare on 2026-11-20 (HTTP 410, code 5028) and is no longer asked; AI_VISION_MODEL_C can add a third model.
+// A model that fails still leaves the others answering and the result says so; only when all fail is it an error. A model Cloudflare says
+// is gone (410 / 5028) is remembered for the life of the isolate and not asked again, so a retired model costs nothing.
+// To point a slot at another model without a code change, set AI_VISION_MODEL_A or _B (and _C for a third).
 import { runAIDetailed } from './airun.js';
 import { extractJson } from './intel.js';
 import { isPublicHost } from './site.js';
 import { sniffImageMime } from './imagetype.js';
 
 export const VISION_MODEL_A = '@cf/qwen/qwen3.8-27b';
-export const VISION_MODEL_B = '@cf/zai-org/glm-5.3-flash';
-export const visionModels = (env) => [env.AI_VISION_MODEL_A || VISION_MODEL_A, env.AI_VISION_MODEL_B || VISION_MODEL_B];
+export const VISION_MODEL_B = '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
+export const visionModels = (env) => [env.AI_VISION_MODEL_A || VISION_MODEL_A, env.AI_VISION_MODEL_B || VISION_MODEL_B, ...(env.AI_VISION_MODEL_C ? [env.AI_VISION_MODEL_C] : [])];
+
+// Extra request settings a model understands. DeepSeek reasons at 'high' by default, which is slow for a look at one picture.
+const MODEL_PARAMS = { [VISION_MODEL_B]: { reasoning_effort: 'low' } };
+
+const retired = new Set(); // models Cloudflare has said are gone, for the life of this isolate
+const isGone = (e) => /(410|5028)|gone|deprecat|retired/i.test(String((e && e.message) || e));
+export const resetRetiredModels = () => retired.clear();
 
 export const MAX_LOAD_BYTES = 25 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 10000;
@@ -101,19 +110,20 @@ export function jsonOf(result) {
 }
 
 /**
- * Asks both models the same thing about one image, at the same time.
- * Returns { answers: [{ model, text, json }], failed: [{ model, error }] }. Throws only when no model answered.
+ * Asks every model the same thing about one image, at the same time.
+ * Returns { answers: [{ model, text, json }], failed: [{ model, error }] }. Throws only when no model answered. A retired model is skipped.
  * `image` is a data URI from loadImage. Provider error text is kept out of the result (it can carry request details).
  */
-export async function askBoth(env, { system, prompt, image, task, orgId, maxTokens = 2000, expectJson = false }) {
+export async function askModels(env, { system, prompt, image, task, orgId, maxTokens = 2000, expectJson = false, only = null }) {
     if (!env.AI) throw new Error('Workers AI binding (AI) is missing');
     const messages = [
         ...(system ? [{ role: 'system', content: system }] : []),
         { role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: image } }] },
     ];
-    const models = [...new Set(visionModels(env))];
-    const settled = await Promise.allSettled(models.map((model) => runAIDetailed(env, model, { messages, max_tokens: maxTokens, temperature: 0.2 }, 600, { task, orgId })));
-    const answers = [], failed = [];
+    const all = [...new Set(visionModels(env))].filter((m) => !only || only.includes(m));
+    const models = all.filter((m) => !retired.has(m));
+    const settled = await Promise.allSettled(models.map((model) => runAIDetailed(env, model, { messages, max_tokens: maxTokens, temperature: 0.2, ...(MODEL_PARAMS[model] || {}) }, 600, { task, orgId })));
+    const answers = [], failed = all.filter((m) => retired.has(m)).map((model) => ({ model, error: 'retired' }));
     settled.forEach((s, i) => {
         if (s.status === 'fulfilled') {
             const text = textOf(s.value.result).trim();
@@ -122,10 +132,11 @@ export async function askBoth(env, { system, prompt, image, task, orgId, maxToke
             else failed.push({ model: models[i], error: 'empty answer' });
         } else {
             console.error('vision model failed', models[i], String((s.reason && s.reason.message) || s.reason).slice(0, 200));
-            failed.push({ model: models[i], error: 'unavailable' });
+            if (isGone(s.reason)) retired.add(models[i]);
+            failed.push({ model: models[i], error: isGone(s.reason) ? 'retired' : 'unavailable' });
         }
     });
-    if (!answers.length) throw new Error('Neither vision model could analyse the image.');
+    if (!answers.length) throw new Error('No vision model could analyse the image.');
     return { answers, failed };
 }
 

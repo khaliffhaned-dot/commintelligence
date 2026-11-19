@@ -1,11 +1,12 @@
 // Image authenticity checks. Two kinds of evidence, never merged into a false certainty:
-//   1. an AI visual review by two Workers AI vision models (Qwen 3.8 27B and GLM-5.3 Flash, asked together; see vision-models.js).
+//   1. an AI visual review by two Workers AI vision models (Qwen 3.8 27B and DeepSeek V4.1 Flash, asked together; see vision-models.js).
 //      It reads what the picture looks like. It is NOT a forensic detector and has rated AI-generated images as authentic, so it is
 //      shown as an opinion and never as proof;
 //   2. provenance metadata found in the file itself (C2PA Content Credentials, EXIF, IPTC "AI generated" markers).
 // Neither proves an image is authentic. A clean result only means "no strong signals found".
-import { askBoth } from './vision-models.js';
+import { askModels } from './vision-models.js';
 import { MODEL_READABLE } from './imagetype.js';
+import { CHECKLIST } from './forensic.js';
 
 export const MAX_IMAGE_BYTES = 25 * 1024 * 1024; // any image up to this size is checked (its metadata is always read)
 export const MAX_REVIEW_BYTES = 3 * 1024 * 1024; // the downscaled copy sent to the vision models
@@ -47,22 +48,24 @@ export function sniffProvenance(bytes) {
 
 const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-export const DISAGREEMENT_POINTS = 35; // when the two models' scores are this far apart (of 100) they are said to disagree
+export const DISAGREEMENT_POINTS = 35; // when the models' scores are this far apart (of 100) they are said to disagree
 
 /**
  * Asks both vision models for a cautious visual review and combines them: the score is their average, the signs they named are pooled,
- * and a wide gap between the two is reported. If only one model answers, its answer is used and the result says so.
+ * and a wide gap between the highest and lowest score is reported. If only one model answers, its answer is used and the result says so.
  * Returns { ai: 0..1, indicators, reasoning, models, failedModels, disagreement }.
  */
 export async function runVisualReview(env, base64, mimeType, ctx = {}) {
     const mime = MODEL_READABLE.includes(String(mimeType).toLowerCase()) ? String(mimeType).toLowerCase() : 'image/jpeg';
-    const prompt = `Review this image for visible signs that it was AI-generated or manipulated: unnatural skin or hair, distorted hands or text, inconsistent lighting or shadows, warped backgrounds, repeated patterns, over-smooth textures.
-Be honest about uncertainty: you cannot see file data and modern generators are very realistic, so use 50 when you cannot tell.
+    const prompt = `Review this image for visible signs that it was AI-generated or manipulated. Examine all of these, and name what you see and where:
+${CHECKLIST}
+
+Be honest about uncertainty: you cannot see file data and modern generators are very realistic, so use 50 when you cannot tell. "Looks natural" is not a finding, and neither is a vague feeling that it looks AI.
 Return a single valid JSON object with:
 1. "aiLikelihood": integer 0 to 100 (how likely the image is AI-generated or manipulated; 50 = cannot tell).
-2. "indicators": array of up to 5 short strings, each a specific visible sign you noticed (empty array if none).
+2. "indicators": array of up to 5 short strings, each a specific visible sign with where it is (empty array if none).
 3. "reasoning": one short paragraph.`;
-    const { answers, failed } = await askBoth(env, {
+    const { answers, failed } = await askModels(env, {
         system: 'You are a careful image reviewer. Reply with a single valid JSON object only: no markdown, no commentary.',
         prompt, image: `data:${mime};base64,${base64}`, task: 'vision.ai_detect', orgId: ctx.orgId, maxTokens: 1800, expectJson: true,
     });

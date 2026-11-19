@@ -1,11 +1,12 @@
 /**
  * commet — Vision Analysis Library
  *
- * Every function asks BOTH vision models (Qwen 3.8 27B and GLM-5.3 Flash, see _lib/vision-models.js) about the same image and reports
+ * Every function asks ALL the vision models (Qwen 3.8 27B and DeepSeek V4.1 Flash, see _lib/vision-models.js) about the same image and reports
  * which ones answered. `image` is a data URI produced by loadImage(), so any image type or web address the caller gave has already been
  * turned into the picture itself. Results keep a primary answer (from the first model that answered) and the full set per model.
  */
-import { askBoth } from "../_lib/vision-models.js";
+import { askModels } from "../_lib/vision-models.js";
+import { forensicReview } from "../_lib/forensic.js";
 
 const meta = (r) => ({ model: r.answers[0].model, models: r.answers.map((a) => a.model), failedModels: r.failed.map((f) => f.model) });
 const byModel = (r, pick) => Object.fromEntries(r.answers.map((a) => [a.model, pick(a)]));
@@ -14,7 +15,7 @@ const LENGTHS = { short: "one sentence", normal: "two or three sentences", long:
 
 /** A caption for the image. Returns { caption, captions: {model: text}, model, models }. */
 export async function captionImage(env, image, length = "normal", ctx = {}) {
-  const r = await askBoth(env, {
+  const r = await askModels(env, {
     system: "You describe images accurately and plainly. Describe only what is visible. Reply with the description only.",
     prompt: `Describe this image in ${LENGTHS[length] || LENGTHS.normal}.`,
     image, task: "vision.caption", orgId: ctx.orgId, maxTokens: 1200,
@@ -24,7 +25,7 @@ export async function captionImage(env, image, length = "normal", ctx = {}) {
 
 /** Answers a question about the image. Returns { answer, answers: {model: text}, reasoning, model, models }. */
 export async function queryImage(env, image, question, reasoning = true, ctx = {}) {
-  const r = await askBoth(env, {
+  const r = await askModels(env, {
     system: "You answer questions about an image truthfully, using only what is visible. If it cannot be told from the image, say so.",
     prompt: `${question}${reasoning ? "\n\nGive the answer first, then one short sentence on what in the image supports it." : ""}`,
     image, task: "vision.query", orgId: ctx.orgId, maxTokens: 1500,
@@ -49,7 +50,7 @@ function boxesFrom(json, max) {
 
 /** Finds objects and returns boxes as fractions of the image (0-1). Returns { objects, objectsByModel, model, models }. */
 export async function detectObjects(env, image, target, maxObjects = 50, ctx = {}) {
-  const r = await askBoth(env, {
+  const r = await askModels(env, {
     system: "You locate objects in images. Reply with a single JSON object only, no commentary.",
     prompt: `Find every "${target}" in this image. Reply as {"objects":[{"label":"...","bbox":[x_min,y_min,x_max,y_max]}]} with coordinates as fractions of the image width and height between 0 and 1. Use {"objects":[]} if there are none.`,
     image, task: "vision.detect", orgId: ctx.orgId, maxTokens: 2500, expectJson: true,
@@ -60,7 +61,7 @@ export async function detectObjects(env, image, target, maxObjects = 50, ctx = {
 
 /** Points to objects and returns positions as fractions of the image (0-1). Returns { points, pointsByModel, model, models }. */
 export async function pointObjects(env, image, target, ctx = {}) {
-  const r = await askBoth(env, {
+  const r = await askModels(env, {
     system: "You point to objects in images. Reply with a single JSON object only, no commentary.",
     prompt: `Point to the centre of every "${target}" in this image. Reply as {"points":[{"label":"...","x":0.5,"y":0.5}]} with x and y as fractions of the image width and height between 0 and 1. Use {"points":[]} if there are none.`,
     image, task: "vision.point", orgId: ctx.orgId, maxTokens: 1500, expectJson: true,
@@ -76,35 +77,16 @@ export async function pointObjects(env, image, target, ctx = {}) {
 
 /** Free-form analysis with your own instructions. Returns { response, responses: {model: text}, model, models }. */
 export async function deepAnalyze(env, image, systemPrompt, userPrompt, ctx = {}) {
-  const r = await askBoth(env, { system: systemPrompt, prompt: userPrompt, image, task: "vision.deep", orgId: ctx.orgId, maxTokens: 2500 });
+  const r = await askModels(env, { system: systemPrompt, prompt: userPrompt, image, task: "vision.deep", orgId: ctx.orgId, maxTokens: 2500 });
   return { response: r.answers[0].text, responses: byModel(r, (a) => a.text), ...meta(r) };
 }
 
-const VERDICT_SCORE = { "ai-generated": 1, "likely ai-generated": 0.75, "inconclusive": 0.5, "likely authentic": 0.25, "authentic": 0 };
-const verdictScore = (v) => VERDICT_SCORE[String(v || "").trim().toLowerCase()];
-const scoreToVerdict = (s) => (s >= 0.875 ? "AI-generated" : s >= 0.625 ? "Likely AI-generated" : s > 0.375 ? "Inconclusive" : s > 0.125 ? "Likely authentic" : "Authentic");
-
 /**
- * Whether the image looks AI-generated or manipulated. Each model gives a verdict; the result is the middle of the two, and when they
- * disagree by more than one step it is "Inconclusive". An opinion from how the picture looks, never proof.
- * Returns { verdict, confidence, evidence, disagreement, verdicts: {model: verdict}, model, models }.
+ * Whether the image looks AI-generated or manipulated: a systematic forensic review by every model, with a second look for any model that
+ * found nothing (see _lib/forensic.js). Returns { verdict, confidence, confidenceScore, findings, evidence, disagreement, verdicts, rechecked,
+ * model, models, failedModels }. An opinion from how the picture looks, never proof.
  */
-export async function detectAIGenerated(env, image, ctx = {}) {
-  const r = await askBoth(env, {
-    system: `You are a careful forensic image analyst. You look for visible signs of AI generation or manipulation: anatomical errors, unnatural lighting, plastic skin, garbled text, smudged background figures, impossible geometry, repeated patterns. You cannot see file data and modern generators are very realistic, so say Inconclusive when you cannot tell. Reply with a single JSON object only: {"verdict":"AI-generated"|"Likely AI-generated"|"Inconclusive"|"Likely authentic"|"Authentic","confidence":"high"|"medium"|"low","evidence":"specific visible observations"}`,
-    prompt: "Is this image AI-generated or manipulated, or a real photograph? Be specific about what you see.",
-    image, task: "vision.ai_detect", orgId: ctx.orgId, maxTokens: 1800, expectJson: true,
-  });
-  const verdicts = byModel(r, (a) => (a.json && a.json.verdict) || "Inconclusive");
-  const scores = r.answers.map((a) => verdictScore(a.json && a.json.verdict)).filter((s) => s !== undefined);
-  const spread = scores.length > 1 ? Math.max(...scores) - Math.min(...scores) : 0;
-  const disagreement = spread > 0.3;
-  const score = scores.length ? scores.reduce((x, y) => x + y, 0) / scores.length : 0.5;
-  const confidences = r.answers.map((a) => String((a.json && a.json.confidence) || "low").toLowerCase());
-  const confidence = disagreement || scores.length < r.answers.length ? "low" : confidences.includes("low") ? "low" : confidences.every((c) => c === "high") ? "high" : "medium";
-  const evidence = r.answers.map((a) => `${a.model}: ${String((a.json && a.json.evidence) || a.text).slice(0, 600)}`).join("\n");
-  return { verdict: disagreement ? "Inconclusive" : scoreToVerdict(score), confidence, evidence, disagreement, verdicts, ...meta(r) };
-}
+export const detectAIGenerated = (env, image, ctx = {}) => forensicReview(env, image, ctx);
 
 /**
  * Full pipeline: caption, objects, a custom question and the AI check, run together.
@@ -124,7 +106,7 @@ export async function analyzeMedia(env, image, options = {}, ctx = {}) {
     if (r.type === "caption") { analysis.caption = r.caption; analysis.captions = r.captions; }
     else if (r.type === "objects") { analysis.objects = r.objects; analysis.objectsByModel = r.objectsByModel; }
     else if (r.type === "custom_qa") { analysis.customAnswer = r.answer; analysis.customAnswers = r.answers; analysis.reasoning = r.reasoning; }
-    else if (r.type === "ai_check") analysis.aiCheck = { verdict: r.verdict, confidence: r.confidence, evidence: r.evidence, disagreement: r.disagreement, verdicts: r.verdicts };
+    else if (r.type === "ai_check") analysis.aiCheck = { verdict: r.verdict, confidence: r.confidence, confidenceScore: r.confidenceScore, evidence: r.evidence, findings: r.findings, disagreement: r.disagreement, verdicts: r.verdicts };
   }
   analysis.modelsUsed = [...new Set(results.flatMap((r) => r.models))];
   const failed = [...new Set(results.flatMap((r) => r.failedModels))];

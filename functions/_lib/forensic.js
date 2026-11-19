@@ -1,0 +1,105 @@
+// Forensic review of one image for signs of AI generation or manipulation, by every vision model, in up to two passes.
+//
+// Pass 1 is a systematic checklist (hands, faces, background, text, lighting, geometry, textures). Each model must name WHAT it sees and WHERE.
+// Pass 2 runs only for a model that found nothing: it is asked to look again for specific artifacts and to say plainly when there are none.
+// Pass 2 can raise a verdict only when it brings back strong findings that name a region. A model that is made to "find three things" will
+// find three things, real or not, and this result may be shown to a client as "your image looks fake", so an unsupported impression never
+// moves the verdict. The result is still an opinion from how the picture looks, never proof.
+import { askModels } from './vision-models.js';
+
+export const FORENSIC_SYSTEM = `You are a forensic image analyst who looks for signs of AI generation, deepfakes and manipulation.
+Be thorough and specific. Do not assume the image is real and do not assume it is synthetic: report what you can actually see.
+"Looks natural" and "looks AI" are not findings. A finding names a specific observation and the region of the image where it is.
+Modern generators are very realistic and real photos have flaws (compression, motion blur, odd crops), so say Inconclusive when you cannot tell.
+Reply with a single JSON object only: no markdown, no commentary.`;
+
+export const CHECKLIST = `1. HANDS AND FINGERS: count digits, check joints, look for fingers fusing with objects (pens, cups, phones), unnatural bends, extra or missing digits.
+2. FACES AND EYES: symmetry, pupil shape, teeth, ears, skin texture (real pores or plastic smoothness), hair strands.
+3. BACKGROUND: ghost or smudged figures, people who do not resolve, impossible geometry, duplicated elements, objects blending together.
+4. TEXT AND LOGOS: warped letterforms, inconsistent fonts, gibberish, text that ignores perspective.
+5. LIGHTING AND SHADOWS: shadow direction, reflections that match the light sources, impossible highlights.
+6. OBJECTS AND GEOMETRY: melting edges, objects merging, impossible physics, symmetry artifacts.
+7. TEXTURES: repeating patterns, inconsistent noise, plastic skin.`;
+
+export const FORENSIC_USER = `Examine this image across ALL of these categories. For each thing you find, say what you see, where (region), and whether it is a strong, weak or no indicator of AI generation:
+${CHECKLIST}
+
+Reply with ONLY this JSON:
+{"verdict":"AI-generated"|"Likely AI-generated"|"Inconclusive"|"Likely authentic","confidence":0-100,"findings":[{"category":"hands","observation":"...","region":"...","strength":"strong"|"weak"|"none"}],"top_evidence":["...","..."]}
+Use an empty findings array if nothing stands out.`;
+
+export const RECHECK_USER = `A first review of this image found no clear signs of AI generation. Look again, more carefully, at hands, faces, background figures, text, lighting, geometry and texture.
+List only specific artifacts you can point to, each with its region and strength. If there are fewer than three, say so: do NOT invent findings to reach a number. If you still find nothing, return an empty findings array and keep your verdict.
+Reply with ONLY the same JSON schema.`;
+
+const RANK = { 'likely authentic': 0, inconclusive: 1, 'likely ai-generated': 2, 'ai-generated': 3 };
+const SCORE = { 'ai-generated': 1, 'likely ai-generated': 0.75, inconclusive: 0.5, 'likely authentic': 0.25, authentic: 0 };
+const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const norm = (v) => String(v || '').trim().toLowerCase();
+export const verdictScore = (v) => SCORE[norm(v)];
+const scoreToVerdict = (s) => (s >= 0.875 ? 'AI-generated' : s >= 0.625 ? 'Likely AI-generated' : s > 0.375 ? 'Inconclusive' : 'Likely authentic');
+
+/** The reply as { verdict, confidence 0-100, findings, evidence } or null when it has no usable verdict. */
+export function parseForensic(json) {
+    if (!json || typeof json !== 'object') return null;
+    const verdict = Object.keys(SCORE).includes(norm(json.verdict)) ? String(json.verdict).trim() : null;
+    if (!verdict) return null;
+    const conf = Number(json.confidence);
+    const findings = (Array.isArray(json.findings) ? json.findings : []).map((f) => ({
+        category: clip(f && f.category, 30), observation: clip(f && f.observation, 240), region: clip(f && f.region, 80),
+        strength: ['strong', 'weak', 'none'].includes(norm(f && f.strength)) ? norm(f.strength) : 'weak',
+    })).filter((f) => f.observation).slice(0, 12);
+    return { verdict, confidence: Number.isFinite(conf) ? Math.min(100, Math.max(0, conf)) : 50, findings, evidence: (Array.isArray(json.top_evidence) ? json.top_evidence : []).map((e) => clip(e, 200)).filter(Boolean).slice(0, 5) };
+}
+
+/** Findings that can carry a verdict: strong, and tied to a place in the image. */
+export const solid = (findings) => findings.filter((f) => f.strength === 'strong' && f.region);
+
+/**
+ * Combines a model's first and second look. The second look can only make the verdict MORE suspicious, and only with at least two
+ * solid findings of its own; findings from both looks are kept.
+ */
+export function mergeForensic(first, second) {
+    if (!second) return first;
+    const findings = [...first.findings, ...second.findings].slice(0, 12);
+    const evidence = [...first.evidence, ...second.evidence].slice(0, 5);
+    const raises = (RANK[norm(second.verdict)] ?? 1) > (RANK[norm(first.verdict)] ?? 1) && solid(second.findings).length >= 2;
+    return raises ? { verdict: second.verdict, confidence: second.confidence, findings, evidence } : { ...first, findings, evidence };
+}
+
+/**
+ * Runs the review on every model. Returns
+ * { verdict, confidence ('high'|'medium'|'low'), confidenceScore 0-100, findings (each tagged with its model), evidence, disagreement,
+ *   verdicts {model: verdict}, rechecked [models], model, models, failedModels }.
+ */
+export async function forensicReview(env, image, ctx = {}) {
+    const p1 = await askModels(env, { system: FORENSIC_SYSTEM, prompt: FORENSIC_USER, image, task: 'vision.ai_detect', orgId: ctx.orgId, maxTokens: 2500, expectJson: true });
+    const per = {};
+    for (const a of p1.answers) { const r = parseForensic(a.json); if (r) per[a.model] = r; }
+    if (!Object.keys(per).length) throw new Error('The review did not return a usable verdict.');
+
+    // Second look, only for the models that found nothing.
+    const lenient = Object.keys(per).filter((m) => (RANK[norm(per[m].verdict)] ?? 1) <= 1);
+    const rechecked = [];
+    if (lenient.length) {
+        try {
+            const p2 = await askModels(env, { system: FORENSIC_SYSTEM, prompt: RECHECK_USER, image, task: 'vision.ai_detect', orgId: ctx.orgId, maxTokens: 2500, expectJson: true, only: lenient });
+            for (const a of p2.answers) { const r = parseForensic(a.json); if (r && per[a.model]) { per[a.model] = mergeForensic(per[a.model], r); rechecked.push(a.model); } }
+        } catch { /* the first look stands */ }
+    }
+
+    const models = Object.keys(per);
+    const scores = models.map((m) => verdictScore(per[m].verdict));
+    const spread = Math.max(...scores) - Math.min(...scores);
+    const disagreement = spread > 0.3;
+    const verdict = disagreement ? 'Inconclusive' : scoreToVerdict(scores.reduce((x, y) => x + y, 0) / scores.length);
+    const confidenceScore = Math.round(models.reduce((s, m) => s + per[m].confidence, 0) / models.length);
+    const confidence = disagreement || models.length < p1.answers.length + p1.failed.length ? 'low' : confidenceScore >= 75 ? 'high' : confidenceScore >= 45 ? 'medium' : 'low';
+    return {
+        verdict, confidence, confidenceScore,
+        findings: models.flatMap((m) => per[m].findings.map((f) => ({ ...f, model: m }))).slice(0, 16),
+        evidence: models.flatMap((m) => per[m].evidence).filter((e, i, all) => all.indexOf(e) === i).slice(0, 5).join('\n') || 'No structured findings returned.',
+        disagreement, verdicts: Object.fromEntries(models.map((m) => [m, per[m].verdict])), rechecked,
+        model: models[0], models, failedModels: p1.failed.map((f) => f.model),
+    };
+}

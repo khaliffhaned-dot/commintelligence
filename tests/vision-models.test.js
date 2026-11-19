@@ -1,86 +1,169 @@
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { api, makeEnv, signUp } from './helpers.js';
-import { loadImage, ImageError, askBoth, visionModels, VISION_MODEL_A, VISION_MODEL_B } from '../functions/_lib/vision-models.js';
+import { loadImage, ImageError, askModels, visionModels, resetRetiredModels, VISION_MODEL_A, VISION_MODEL_B } from '../functions/_lib/vision-models.js';
 import { sniffImageMime } from '../functions/_lib/imagetype.js';
+import { parseForensic, mergeForensic, solid, CHECKLIST, FORENSIC_USER } from '../functions/_lib/forensic.js';
 import { detectAIGenerated, detectObjects, captionImage, analyzeMedia } from '../functions/lib/vision.js';
 
 const SECRET = 'cron-secret-0123456789abcdef-long';
+const QWEN = '@cf/qwen/qwen3.8-27b', DEEPSEEK = '@cf/deepseek-ai/deepseek-v4.1-flash-1017', GLM = '@cf/zai-org/glm-5.3-flash';
+const ALL = [QWEN, DEEPSEEK].sort();
 const bytesOf = (...n) => new Uint8Array(n);
 const PNG = bytesOf(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0);
 const dataUri = (bytes, mime = 'image/png') => `data:${mime};base64,${btoa(String.fromCharCode(...bytes))}`;
 const ascii = (s) => new TextEncoder().encode(s);
 
+beforeEach(() => resetRetiredModels()); // a model marked retired in one test must not leak into the next
+
 /** A stand-in for env.AI that records every model it is asked for and answers per model. */
 function fakeAI(answerFor) {
     const calls = [];
-    return { calls, run: async (model, input) => { calls.push({ model, input }); const a = answerFor(model, input); if (a instanceof Error) throw a; return a; } };
+    return { calls, run: async (model, input) => { calls.push({ model, input }); const a = answerFor(model, input, calls.length); if (a instanceof Error) throw a; return a; } };
 }
+const forensic = (verdict, confidence = 80, findings = [], top = []) => ({ response: JSON.stringify({ verdict, confidence, findings, top_evidence: top }) });
+const strong = (category = 'hands', region = 'left hand') => ({ category, observation: `${category} look wrong`, region, strength: 'strong' });
 
-// ---- the two models ----
+// ---- the models ----
 
-test('the two models are Qwen 3.8 27B and GLM-5.3 Flash, and either slot can be repointed without a code change', () => {
-    assert.deepEqual(visionModels({}), ['@cf/qwen/qwen3.8-27b', '@cf/zai-org/glm-5.3-flash']);
-    assert.equal(VISION_MODEL_A, '@cf/qwen/qwen3.8-27b');
-    assert.equal(VISION_MODEL_B, '@cf/zai-org/glm-5.3-flash');
-    assert.deepEqual(visionModels({ AI_VISION_MODEL_B: '@cf/zai-org/glm-5.3' }), ['@cf/qwen/qwen3.8-27b', '@cf/zai-org/glm-5.3']);
+test('the models are Qwen 3.8 27B and DeepSeek V4.1 Flash (GLM-5.3 Flash is retired), and each slot can be repointed without a code change', () => {
+    assert.deepEqual(visionModels({}), [QWEN, DEEPSEEK]);
+    assert.deepEqual([VISION_MODEL_A, VISION_MODEL_B], [QWEN, DEEPSEEK]);
+    assert.deepEqual(visionModels({ AI_VISION_MODEL_B: '@cf/other/b', AI_VISION_MODEL_C: '@cf/other/c' }), [QWEN, '@cf/other/b', '@cf/other/c']);
 });
 
-test('askBoth: both models get the same image in the same request, and both answers come back', async () => {
+test('askModels: every model gets the same image in the same request, `only` restricts it, and every answer comes back', async () => {
     const ai = fakeAI((m) => ({ response: `answer from ${m}` }));
-    const r = await askBoth({ AI: ai }, { prompt: 'what is this?', image: dataUri(PNG), task: 'vision.query' });
-    assert.deepEqual(ai.calls.map((c) => c.model).sort(), ['@cf/qwen/qwen3.8-27b', '@cf/zai-org/glm-5.3-flash']);
+    const r = await askModels({ AI: ai }, { prompt: 'what is this?', image: dataUri(PNG), task: 'vision.query' });
+    assert.deepEqual(ai.calls.map((c) => c.model).sort(), ALL);
     for (const c of ai.calls) assert.equal(c.input.messages.at(-1).content[1].image_url.url.startsWith('data:image/png;base64,'), true);
-    assert.deepEqual(r.answers.map((a) => a.text).sort(), ['answer from @cf/qwen/qwen3.8-27b', 'answer from @cf/zai-org/glm-5.3-flash']);
+    assert.deepEqual(r.answers.map((a) => a.model).sort(), ALL);
     assert.deepEqual(r.failed, []);
+    ai.calls.length = 0;
+    await askModels({ AI: ai }, { prompt: 'x', image: dataUri(PNG), only: [QWEN] });
+    assert.deepEqual(ai.calls.map((c) => c.model), [QWEN]);
 });
 
-test('askBoth: if one model fails (for example GLM once it is retired) the other still answers and the failure is reported; both failing is an error', async () => {
-    const one = fakeAI((m) => (m.includes('glm') ? new Error('model retired: 5007') : { response: 'fine' }));
-    const r = await askBoth({ AI: one }, { prompt: 'x', image: dataUri(PNG) });
-    assert.deepEqual([r.answers.length, r.failed.map((f) => f.model)], [1, ['@cf/zai-org/glm-5.3-flash']]);
-    assert.ok(!JSON.stringify(r).includes('5007'), 'provider error text is not passed on');
-    await assert.rejects(askBoth({ AI: fakeAI(() => new Error('down')) }, { prompt: 'x', image: dataUri(PNG) }), /Neither vision model/);
+test('DeepSeek is asked to reason at low effort (it reasons at high by default); other models get no extra settings', async () => {
+    const ai = fakeAI(() => ({ response: 'ok' }));
+    await askModels({ AI: ai }, { prompt: 'x', image: dataUri(PNG) });
+    const by = Object.fromEntries(ai.calls.map((c) => [c.model, c.input]));
+    assert.equal(by[DEEPSEEK].reasoning_effort, 'low');
+    assert.ok(!('reasoning_effort' in by[QWEN]));
 });
 
-test('askBoth: reads OpenAI-style replies, replies with JSON in text, and replies that are already objects', async () => {
+test('askModels: a failing model leaves the other answering and is reported; all failing is an error', async () => {
+    const one = fakeAI((m) => (m === DEEPSEEK ? new Error('rate limited: 3040') : { response: 'fine' }));
+    const r = await askModels({ AI: one }, { prompt: 'x', image: dataUri(PNG) });
+    assert.deepEqual([r.answers.length, r.failed.map((f) => f.model)], [1, [DEEPSEEK]]);
+    assert.ok(!JSON.stringify(r).includes('3040'), 'provider error text is not passed on');
+    await assert.rejects(askModels({ AI: fakeAI(() => new Error('down')) }, { prompt: 'x', image: dataUri(PNG) }), /No vision model/);
+});
+
+test('a retired model (GLM-5.3 Flash: HTTP 410, code 5028) is asked once, then skipped, and the others carry on', async () => {
+    const env = (ai) => ({ AI: ai, AI_VISION_MODEL_C: GLM });
+    const ai = fakeAI((m) => (m === GLM ? new Error('5028: model has been deprecated (410 Gone)') : { response: 'fine' }));
+    const first = await askModels(env(ai), { prompt: 'x', image: dataUri(PNG) });
+    assert.deepEqual([first.answers.length, first.failed.map((f) => [f.model, f.error])], [2, [[GLM, 'retired']]]);
+    ai.calls.length = 0;
+    const second = await askModels(env(ai), { prompt: 'x', image: dataUri(PNG) });
+    assert.deepEqual(ai.calls.map((c) => c.model).sort(), ALL, 'no call is spent on the retired model');
+    assert.deepEqual(second.failed.map((f) => [f.model, f.error]), [[GLM, 'retired']], 'and it is still reported');
+    // an ordinary failure (busy, timeout) is NOT treated as retirement
+    resetRetiredModels();
+    const flaky = fakeAI((m) => (m === GLM ? new Error('capacity temporarily exceeded') : { response: 'fine' }));
+    await askModels(env(flaky), { prompt: 'x', image: dataUri(PNG) });
+    flaky.calls.length = 0;
+    await askModels(env(flaky), { prompt: 'x', image: dataUri(PNG) });
+    assert.ok(flaky.calls.some((c) => c.model === GLM), 'it is tried again next time');
+});
+
+test('askModels: reads OpenAI-style replies, replies with JSON in text, and replies that are already objects', async () => {
     const shapes = {
-        '@cf/qwen/qwen3.8-27b': { choices: [{ message: { content: 'Here: ```json\n{"verdict":"Authentic"}\n```' } }] },
-        '@cf/zai-org/glm-5.3-flash': { response: { verdict: 'Authentic' } },
+        [QWEN]: { choices: [{ message: { content: 'Here: ```json\n{"verdict":"Authentic"}\n```' } }] },
+        [DEEPSEEK]: { response: { verdict: 'Authentic' } },
     };
-    const r = await askBoth({ AI: fakeAI((m) => shapes[m]) }, { prompt: 'x', image: dataUri(PNG), expectJson: true });
+    const r = await askModels({ AI: fakeAI((m) => shapes[m]) }, { prompt: 'x', image: dataUri(PNG), expectJson: true });
     assert.deepEqual(r.answers.map((a) => a.json.verdict), ['Authentic', 'Authentic']);
 });
 
-// ---- analysis functions ----
+// ---- forensic review ----
 
-test('detectAIGenerated: two models agreeing give one verdict; disagreeing gives Inconclusive; one model alone is low confidence', async () => {
-    const mk = (v, c = 'high') => ({ response: JSON.stringify({ verdict: v, confidence: c, evidence: 'because' }) });
-    let r = await detectAIGenerated({ AI: fakeAI(() => mk('AI-generated')) }, dataUri(PNG));
-    assert.deepEqual([r.verdict, r.confidence, r.disagreement, r.models.length], ['AI-generated', 'high', false, 2]);
-    r = await detectAIGenerated({ AI: fakeAI((m) => mk(m.includes('qwen') ? 'AI-generated' : 'Authentic')) }, dataUri(PNG));
+test('the forensic checklist covers all seven areas and asks for located findings; it does not tell the model to assume the image is fake', () => {
+    for (const area of ['HANDS AND FINGERS', 'FACES AND EYES', 'BACKGROUND', 'TEXT AND LOGOS', 'LIGHTING AND SHADOWS', 'OBJECTS AND GEOMETRY', 'TEXTURES']) assert.ok(CHECKLIST.includes(area), area);
+    assert.ok(FORENSIC_USER.includes(CHECKLIST) && /region/.test(FORENSIC_USER));
+    assert.doesNotMatch(FORENSIC_USER, /skeptical by default|assume the image (is|may be) (synthetic|fake)/i);
+});
+
+test('parseForensic: reads the schema, clamps and cleans it, and rejects a reply with no usable verdict', () => {
+    const r = parseForensic({ verdict: 'Likely AI-generated', confidence: 140, findings: [{ category: 'hands', observation: 'six fingers', region: 'left hand', strength: 'STRONG' }, { observation: '' }, { observation: 'odd', strength: 'whatever' }], top_evidence: ['six fingers'] });
+    assert.deepEqual([r.verdict, r.confidence, r.findings.length, r.findings[0].strength, r.findings[1].strength], ['Likely AI-generated', 100, 2, 'strong', 'weak']);
+    for (const bad of [null, {}, { verdict: 'Maybe' }, 'text', []]) assert.equal(parseForensic(bad), null);
+});
+
+test('mergeForensic: a second look raises the verdict only with two solid findings (strong, with a region); an unsupported hunch changes nothing', () => {
+    const first = parseForensic({ verdict: 'Likely authentic', confidence: 70, findings: [], top_evidence: [] });
+    const hunch = parseForensic({ verdict: 'AI-generated', confidence: 90, findings: [{ observation: 'feels fake', region: '', strength: 'strong' }, { observation: 'odd skin', region: 'face', strength: 'weak' }] });
+    assert.equal(mergeForensic(first, hunch).verdict, 'Likely authentic', 'no located strong findings: the verdict stays');
+    assert.equal(mergeForensic(first, hunch).findings.length, 2, 'but the findings are kept for the reader');
+    const real = parseForensic({ verdict: 'Likely AI-generated', confidence: 85, findings: [strong('hands'), strong('text', 'sign')] });
+    assert.equal(mergeForensic(first, real).verdict, 'Likely AI-generated');
+    assert.equal(solid(real.findings).length, 2);
+    const one = parseForensic({ verdict: 'AI-generated', confidence: 99, findings: [strong('hands')] });
+    assert.equal(mergeForensic(first, one).verdict, 'Likely authentic', 'one finding is not enough');
+    const softer = parseForensic({ verdict: 'Likely authentic', confidence: 99, findings: [] });
+    assert.equal(mergeForensic(parseForensic({ verdict: 'Likely AI-generated', confidence: 60, findings: [] }), softer).verdict, 'Likely AI-generated', 'a second look never lowers a verdict');
+});
+
+test('detectAIGenerated: agreement gives one verdict; wide disagreement gives Inconclusive; one model alone is low confidence', async () => {
+    let r = await detectAIGenerated({ AI: fakeAI(() => forensic('AI-generated', 90, [strong()], ['six fingers'])) }, dataUri(PNG));
+    assert.deepEqual([r.verdict, r.confidence, r.confidenceScore, r.disagreement, r.models.length], ['AI-generated', 'high', 90, false, 2]);
+    assert.equal(r.findings[0].model !== undefined && r.findings.length, 2, 'findings are kept, tagged with the model that made them');
+    assert.match(r.evidence, /six fingers/);
+    r = await detectAIGenerated({ AI: fakeAI((m) => forensic(m === QWEN ? 'AI-generated' : 'Likely authentic', 80, [strong()])) }, dataUri(PNG));
     assert.deepEqual([r.verdict, r.confidence, r.disagreement], ['Inconclusive', 'low', true]);
     assert.equal(Object.keys(r.verdicts).length, 2, 'each model\'s own verdict is kept');
-    r = await detectAIGenerated({ AI: fakeAI((m) => (m.includes('glm') ? new Error('x') : mk('Likely AI-generated', 'medium'))) }, dataUri(PNG));
-    assert.deepEqual([r.verdict, r.models.length, r.failedModels.length], ['Likely AI-generated', 1, 1]);
+    r = await detectAIGenerated({ AI: fakeAI((m) => (m === QWEN ? forensic('Likely AI-generated', 70, [strong()]) : new Error('x'))) }, dataUri(PNG));
+    assert.deepEqual([r.verdict, r.models.length, r.failedModels.length, r.confidence], ['Likely AI-generated', 1, 1, 'low']);
+    await assert.rejects(detectAIGenerated({ AI: fakeAI(() => ({ response: 'no json at all' })) }, dataUri(PNG)), /usable verdict/);
+});
+
+test('detectAIGenerated: only a model that found nothing gets a second look, and the second look cannot manufacture a verdict', async () => {
+    // Qwen is sure; DeepSeek finds nothing on the first look. The second look (asked only of DeepSeek) brings back a hunch with no located findings.
+    const ai = fakeAI((m, input) => {
+        const second = /found no clear signs/.test(JSON.stringify(input.messages));
+        if (m === QWEN) return forensic('AI-generated', 90, [strong(), strong('text', 'sign')]);
+        return second ? forensic('AI-generated', 95, [{ observation: 'feels synthetic', region: '', strength: 'strong' }]) : forensic('Likely authentic', 60, []);
+    });
+    const r = await detectAIGenerated({ AI: ai }, dataUri(PNG));
+    assert.deepEqual(r.rechecked, [DEEPSEEK]);
+    assert.equal(ai.calls.filter((c) => c.model === QWEN).length, 1, 'the model that already found something is not asked again');
+    assert.equal(ai.calls.filter((c) => c.model === DEEPSEEK).length, 2);
+    assert.equal(r.verdicts[DEEPSEEK], 'Likely authentic', 'an unsupported hunch did not change DeepSeek\'s verdict');
+    assert.equal(r.disagreement, true);
+    // with solid findings the second look does count
+    const ai2 = fakeAI((m, input) => (/found no clear signs/.test(JSON.stringify(input.messages)) ? forensic('Likely AI-generated', 80, [strong(), strong('background', 'crowd')]) : forensic('Likely authentic', 60, [])));
+    const r2 = await detectAIGenerated({ AI: ai2 }, dataUri(PNG));
+    assert.deepEqual([r2.verdict, r2.rechecked.length, Object.values(r2.verdicts).every((v) => v === 'Likely AI-generated')], ['Likely AI-generated', 2, true]);
 });
 
 test('detectObjects: boxes come back as fractions of the image whether the model used 0-1 or a 0-1000 grid', async () => {
     const out = {
-        '@cf/qwen/qwen3.8-27b': { response: { objects: [{ label: 'logo', bbox: [100, 200, 500, 600] }] } },
-        '@cf/zai-org/glm-5.3-flash': { response: { objects: [{ label: 'logo', bbox: [0.1, 0.2, 0.5, 0.6] }] } },
+        [QWEN]: { response: { objects: [{ label: 'logo', bbox: [100, 200, 500, 600] }] } },
+        [DEEPSEEK]: { response: { objects: [{ label: 'logo', bbox: [0.1, 0.2, 0.5, 0.6] }] } },
     };
     const r = await detectObjects({ AI: fakeAI((m) => out[m]) }, dataUri(PNG), 'logo');
     assert.deepEqual(r.objects[0], { label: 'logo', x_min: 0.1, y_min: 0.2, x_max: 0.5, y_max: 0.6 });
-    assert.deepEqual(r.objectsByModel['@cf/zai-org/glm-5.3-flash'][0], r.objects[0]);
+    assert.deepEqual(r.objectsByModel[DEEPSEEK][0], r.objects[0]);
 });
 
-test('analyzeMedia: every part uses both models, and the result lists which answered', async () => {
-    const ai = fakeAI(() => ({ response: JSON.stringify({ objects: [], verdict: 'Authentic', confidence: 'low', evidence: 'ok' }) }));
+test('analyzeMedia: every part uses all the models, and the result lists which answered', async () => {
+    const ai = fakeAI(() => ({ response: JSON.stringify({ objects: [], verdict: 'Likely authentic', confidence: 40, findings: [], top_evidence: [] }) }));
     const r = await analyzeMedia({ AI: ai }, dataUri(PNG), { includeAICheck: true, customQuestion: 'Is there a person?' });
-    assert.deepEqual(r.modelsUsed.sort(), ['@cf/qwen/qwen3.8-27b', '@cf/zai-org/glm-5.3-flash']);
+    assert.deepEqual([...r.modelsUsed].sort(), ALL);
     assert.ok(r.caption && r.aiCheck && r.customAnswer !== undefined);
-    assert.equal(new Set(ai.calls.map((c) => c.model)).size, 2, 'only these two models are used');
+    assert.ok(Array.isArray(r.aiCheck.findings) && r.aiCheck.confidenceScore !== undefined);
+    assert.deepEqual([...new Set(ai.calls.map((c) => c.model))].sort(), ALL, 'only these models are used');
     const c = await captionImage({ AI: fakeAI(() => ({ response: 'a photo' })) }, dataUri(PNG), 'short');
     assert.equal(c.caption, 'a photo');
 });
@@ -119,34 +202,29 @@ test('loadImage: a web address is downloaded safely: public hosts only, redirect
     for (const blocked of ['http://localhost/a.png', 'https://127.0.0.1/a.png', 'https://10.1.2.3/a.png', 'https://intranet/a.png', 'https://user:pw@images.example-news.com/a.png', 'https://images.example-news.com:8443/a.png', 'file:///etc/passwd']) {
         await assert.rejects(loadImage(blocked, { fetchFn: f({}) }), /not allowed|web address/, blocked);
     }
-    // a public address that redirects to an internal one is refused at the second step
     const redirect = { ok: false, status: 302, headers: new Headers({ location: 'http://169.254.169.254/latest/meta-data' }), body: null };
     await assert.rejects(loadImage('https://images.example-news.com/r', { fetchFn: f({ 'https://images.example-news.com/r': redirect }) }), /not allowed/);
-    // too many redirects
     const loop = { ok: false, status: 301, headers: new Headers({ location: 'https://images.example-news.com/r' }), body: null };
     await assert.rejects(loadImage('https://images.example-news.com/r', { fetchFn: f({ 'https://images.example-news.com/r': loop }) }), /redirects too many/);
-    // a page that says it is an image but is not
     await assert.rejects(loadImage('https://images.example-news.com/h', { fetchFn: f({ 'https://images.example-news.com/h': img(ascii('<html>hi</html>'), { 'content-type': 'image/png' }) }) }), (e) => e.status === 415);
-    // size limits, declared and actual
     await assert.rejects(loadImage('https://images.example-news.com/b', { maxBytes: 5, fetchFn: f({ 'https://images.example-news.com/b': img(PNG, { 'content-length': '999' }) }) }), (e) => e.status === 413);
     await assert.rejects(loadImage('https://images.example-news.com/c', { maxBytes: 5, fetchFn: f({ 'https://images.example-news.com/c': img(PNG) }) }), (e) => e.status === 413);
-    // the site is down
     await assert.rejects(loadImage('https://images.example-news.com/d', { fetchFn: f({ 'https://images.example-news.com/d': { ok: false, status: 404, headers: new Headers(), body: null } }) }), (e) => e.status === 502);
 });
 
 // ---- the two modules end to end ----
 
-test('/api/vision/analyze: any image type in, both models used, models reported', async () => {
+test('/api/vision/analyze: any image type in, every model used, models reported', async () => {
     const ai = fakeAI(() => ({ response: 'a bitmap picture' }));
     const env = makeEnv({ ai, extra: { CRON_SECRET: SECRET } });
     const r = await api(env, 'vision/analyze', 'POST', { headers: { Authorization: `Bearer ${SECRET}`, 'X-Requested-With': '' }, body: { image: dataUri(ascii('BM....\0\0\0\0'), 'image/bmp'), mode: 'caption' } });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.deepEqual(r.body.models.sort(), ['@cf/qwen/qwen3.8-27b', '@cf/zai-org/glm-5.3-flash']);
+    assert.deepEqual([...r.body.models].sort(), ALL);
     assert.equal(r.body.result.caption, 'a bitmap picture');
     assert.ok(ai.calls.every((c) => c.input.messages.at(-1).content[1].image_url.url.startsWith('data:image/bmp;base64,')), 'the models received the picture, with its real type');
     const stored = env.sql.prepare('SELECT image_source, model FROM vision_analyses').get();
     assert.equal(stored.image_source, 'data-uri', 'the image itself is never stored');
-    assert.match(stored.model, /qwen3\.8-27b.*glm-5\.3-flash|glm-5\.3-flash.*qwen3\.8-27b/);
+    for (const m of ['qwen3.8-27b', 'deepseek-v4.1-flash-1017']) assert.ok(stored.model.includes(m), m);
 
     const notImage = await api(env, 'vision/analyze', 'POST', { headers: { Authorization: `Bearer ${SECRET}` }, body: { image: dataUri(ascii('%PDF-1.4 ....'), 'image/png') } });
     assert.equal(notImage.status, 415);
@@ -155,9 +233,14 @@ test('/api/vision/analyze: any image type in, both models used, models reported'
     const down = makeEnv({ ai: fakeAI(() => new Error('down')), extra: { CRON_SECRET: SECRET } });
     const failed = await api(down, 'vision/analyze', 'POST', { headers: { Authorization: `Bearer ${SECRET}` }, body: { image: dataUri(PNG), mode: 'caption' } });
     assert.equal(failed.status, 500);
+
+    // the AI check returns the structured findings
+    const checked = await api(makeEnv({ ai: fakeAI(() => forensic('Likely AI-generated', 75, [strong(), strong('text', 'sign')], ['six fingers'])), extra: { CRON_SECRET: SECRET } }), 'vision/analyze', 'POST', { headers: { Authorization: `Bearer ${SECRET}` }, body: { image: dataUri(PNG), mode: 'ai_check' } });
+    assert.equal(checked.status, 200, JSON.stringify(checked.body));
+    assert.deepEqual([checked.body.result.verdict, checked.body.result.confidenceScore, checked.body.result.findings.length > 0], ['Likely AI-generated', 75, true]);
 });
 
-test('/api/detect: any image type is checked (by its bytes, not its label), and both models review it', async () => {
+test('/api/detect: any image type is checked (by its bytes, not its label), and every model reviews it', async () => {
     const ai = fakeAI(() => ({ response: { aiLikelihood: 20, indicators: ['smooth skin'], reasoning: 'natural' } }));
     const env = makeEnv({ ai });
     const u = await signUp(env);
@@ -170,37 +253,34 @@ test('/api/detect: any image type is checked (by its bytes, not its label), and 
     };
     const jpeg = bytesOf(0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4);
 
-    // HEIC from a phone: the models cannot read it directly, but the browser's JPEG copy is reviewed, and its metadata is read
     let r = await send(ascii('\0\0\0\x1cftypheic....mif1'), 'IMG_1.HEIC', '', jpeg);
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.deepEqual(r.body.review.models.sort(), ['@cf/qwen/qwen3.8-27b', '@cf/zai-org/glm-5.3-flash']);
+    assert.deepEqual([...r.body.review.models].sort(), ALL);
     assert.equal(r.body.review.aiLikelihood, 0.2);
+    assert.match(ai.calls[0].input.messages[1].content[0].text, /HANDS AND FINGERS/, 'the models are given the forensic checklist');
 
-    // no label at all, a TIFF, and no review copy: it is checked for metadata and says plainly the models could not look at it
     r = await send(bytesOf(0x49, 0x49, 0x2a, 0, 8, 0, 0, 0), 'scan', '', null);
     assert.equal(r.status, 200);
     assert.match(r.body.reviewError, /cannot read TIFF/);
     assert.equal(r.body.verdict, 'not_checked');
 
-    // a plain JPEG sent without a review copy is reviewed from the file itself
     ai.calls.length = 0;
     r = await send(jpeg, 'a.jpg', 'image/jpeg', null);
     assert.equal(r.body.review.models.length, 2);
     assert.equal(ai.calls.length, 2);
 
-    // a PDF is still not an image
     assert.equal((await send(ascii('%PDF-1.7 ....'), 'x.pdf', 'application/pdf', null)).status, 415);
 
-    // one model down: the other review is used and the response says so
-    const half = makeEnv({ ai: fakeAI((m) => (m.includes('glm') ? new Error('gone') : { response: { aiLikelihood: 40, indicators: [], reasoning: '' } })) });
+    // DeepSeek busy: Qwen alone answers, and the response says what happened
+    const half = makeEnv({ ai: fakeAI((m) => (m === QWEN ? { response: { aiLikelihood: 40, indicators: [], reasoning: '' } } : new Error('busy'))) });
     const u2 = await signUp(half);
     half.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u2.org.id);
     const fd = new FormData(); fd.append('file', new File([jpeg], 'a.jpg', { type: 'image/jpeg' }));
     const h = await api(half, 'detect', 'POST', { cookie: u2.cookie, formData: fd });
-    assert.deepEqual([h.body.review.models, h.body.review.modelsFailed], [['@cf/qwen/qwen3.8-27b'], ['@cf/zai-org/glm-5.3-flash']]);
+    assert.deepEqual([h.body.review.models, h.body.review.modelsFailed], [[QWEN], [DEEPSEEK]]);
 
-    // the two models far apart: the average is used and the disagreement is reported
-    const split = makeEnv({ ai: fakeAI((m) => ({ response: { aiLikelihood: m.includes('qwen') ? 95 : 10, indicators: [], reasoning: '' } })) });
+    // the models far apart: the average is used and the disagreement is reported
+    const split = makeEnv({ ai: fakeAI((m) => ({ response: { aiLikelihood: m === QWEN ? 95 : 10, indicators: [], reasoning: '' } })) });
     const u3 = await signUp(split);
     split.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u3.org.id);
     const fd2 = new FormData(); fd2.append('file', new File([jpeg], 'a.jpg', { type: 'image/jpeg' }));
