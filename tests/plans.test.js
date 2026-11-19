@@ -8,7 +8,7 @@ const setPlan = (env, orgId, plan) => env.sql.prepare('UPDATE orgs SET plan = ? 
 
 // A stand-in for Workers AI and Vectorize: every query matches the stored articles, and the model answers with `reply`.
 function fakeCloud(env, { reply, scores = [0.9, 0.8] } = {}) {
-    env.AI = { run: async (model) => (/bge|embedding/i.test(model) ? { data: [[0.1, 0.2, 0.3]] } : { response: typeof reply === 'string' ? reply : JSON.stringify(reply) }) };
+    env.AI = { run: async (model) => (/bge|embedding/i.test(model) ? { data: [Array(1024).fill(0.1)] } : { response: typeof reply === 'string' ? reply : JSON.stringify(reply) }) };
     const ids = env.sql.prepare('SELECT id FROM items ORDER BY id').all().map((r) => r.id);
     env.VECTORIZE = { query: async () => ({ matches: ids.map((id, i) => ({ id, score: scores[i] ?? 0.5 })) }) };
 }
@@ -72,7 +72,7 @@ test('claim check: no stored coverage means Unverified and the AI is never asked
     const env = makeEnv();
     const a = await signUp(env, { orgName: 'Claim Agency' });
     let asked = 0;
-    env.AI = { run: async (model) => { if (!/bge|embedding/i.test(model)) asked++; return { data: [[0.1, 0.2, 0.3]] }; } };
+    env.AI = { run: async (model) => { if (!/bge|embedding/i.test(model)) asked++; return { data: [Array(1024).fill(0.1)] }; } };
     env.VECTORIZE = { query: async () => ({ matches: [] }) };
     const r = await claim(env, a.cookie);
     assert.equal(r.status, 200);
@@ -109,7 +109,7 @@ test('claim check: a bad claim is rejected, a crash still answers in JSON, and t
     assert.equal((await claim(env, undefined)).status, 401);
 
     addArticle(env, 'a1', 'Bank Negara says savings accounts are safe');
-    env.AI = { run: async (model) => { if (/bge|embedding/i.test(model)) return { data: [[0.1, 0.2, 0.3]] }; throw new Error('model exploded'); } };
+    env.AI = { run: async (model) => { if (/bge|embedding/i.test(model)) return { data: [Array(1024).fill(0.1)] }; throw new Error('model exploded'); } };
     env.VECTORIZE = { query: async () => ({ matches: [{ id: 'a1', score: 0.9 }] }) };
     const crashed = await claim(env, a.cookie);
     assert.equal(crashed.status, 200, 'the evidence is still returned when the verdict step fails');

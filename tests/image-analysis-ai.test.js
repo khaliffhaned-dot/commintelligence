@@ -48,8 +48,8 @@ test('image analysis screen: both models are asked, their answers are merged, an
     assert.deepEqual(r.body.result.identifiedObjects, ['Cat', 'Sofa', 'Plant']);
     assert.equal(r.body.result.brandSafety, 'Neutral');
     assert.equal(r.body.result.description, 'A cat on a sofa');
-    assert.deepEqual([...r.body.models].sort(), [DEEPSEEK, QWEN].sort());
-    assert.equal(r.body.modelsFailed, undefined);
+    assert.equal(r.body.models, undefined, 'which models answered stays on the server');
+    assert.doesNotMatch(JSON.stringify(r.body), /qwen|deepseek|llama|glm|@cf\//i);
 });
 
 test('image analysis screen: one model failing or replying in prose still gives an answer from the other, and says so; both failing is a clear error', async () => {
@@ -58,14 +58,14 @@ test('image analysis screen: one model failing or replying in prose still gives 
     const u = await signUp(env);
     let r = await ask(env, u.cookie, JPEG);
     assert.equal(r.status, 200);
-    assert.deepEqual([r.body.models, r.body.modelsFailed], [[QWEN], [DEEPSEEK]]);
+    assert.equal(r.body.result.description, 'ok');
     assert.ok(!JSON.stringify(r.body).includes('3040'), 'provider error text is not passed on');
 
     const prose = setup((m) => (m === DEEPSEEK ? { response: 'I cannot help with that.' } : reply({ description: 'ok', identifiedObjects: [], brandSafety: 'High-Risk' })));
     const env2 = makeEnv({ ai: prose.ai });
     const u2 = await signUp(env2);
     r = await ask(env2, u2.cookie, JPEG);
-    assert.deepEqual([r.status, r.body.models, r.body.modelsFailed, r.body.result.brandSafety], [200, [QWEN], [DEEPSEEK], 'High-Risk']);
+    assert.deepEqual([r.status, r.body.result.brandSafety], [200, 'High-Risk']);
 
     const dead = setup(() => new Error('down'));
     const env3 = makeEnv({ ai: dead.ai });

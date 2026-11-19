@@ -112,3 +112,22 @@ export async function forensicReview(env, image, ctx = {}) {
         model: models[0], models, failedModels: p1.failed.map((f) => f.model),
     };
 }
+
+/**
+ * The forensic result as the browser may see it. Which AI did the work stays on the server: reviewers are "r1", "r2" in the order they
+ * answered, a failed reviewer is just "unavailable" (never "retired"), and no model id or product name appears anywhere in the result.
+ */
+export function publicForensic(f) {
+    const order = [...new Set([...(f.models || []), ...((f.failed || []).map((x) => x.model))])];
+    const alias = (m) => `r${order.indexOf(m) + 1}`;
+    return {
+        verdict: f.verdict, confidence: f.confidence, confidenceScore: f.confidenceScore,
+        findings: (f.findings || []).map((x) => ({ category: x.category, observation: x.observation, region: x.region, strength: x.strength, model: alias(x.model) })),
+        evidence: f.evidence, disagreement: f.disagreement,
+        verdicts: Object.fromEntries(Object.entries(f.verdicts || {}).map(([m, v]) => [alias(m), v])),
+        perModel: Object.fromEntries(Object.entries(f.perModel || {}).map(([m, v]) => [alias(m), v])),
+        failed: (f.failed || []).map((x) => ({ model: alias(x.model), error: 'unavailable' })),
+        rechecked: (f.rechecked || []).map(alias),
+        models: (f.models || []).map(alias),
+    };
+}

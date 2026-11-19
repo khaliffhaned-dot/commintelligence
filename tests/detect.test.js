@@ -90,9 +90,10 @@ test('image check: the response carries everything the screen shows (per-model v
     env.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u.org.id);
     const r = await api(env, 'detect', 'POST', { cookie: u.cookie, formData: form() });
     const f = r.body.review.forensic;
-    assert.deepEqual([f.verdict, f.confidence, f.models, f.failed.map((x) => x.model)], ['Likely AI-generated', 'low', [QWEN], [DEEPSEEK]], 'one model failed: confidence is forced to low');
-    assert.deepEqual(f.perModel[QWEN], { verdict: 'Likely AI-generated', confidence: 72 });
-    assert.deepEqual(f.findings.map((x) => [x.category, x.region, x.strength, x.model]), [['hands', 'left hand', 'strong', QWEN], ['lighting', 'under the chair', 'weak', QWEN]], 'free-form categories are mapped to the seven areas');
+    assert.deepEqual([f.verdict, f.confidence, f.models, f.failed], ['Likely AI-generated', 'low', ['r1'], [{ model: 'r2', error: 'unavailable' }]], 'one reviewer failed: confidence is forced to low, and nothing says which model');
+    assert.deepEqual(f.perModel.r1, { verdict: 'Likely AI-generated', confidence: 72 });
+    assert.deepEqual(f.findings.map((x) => [x.category, x.region, x.strength, x.model]), [['hands', 'left hand', 'strong', 'r1'], ['lighting', 'under the chair', 'weak', 'r1']], 'free-form categories are mapped to the seven areas');
     assert.match(f.evidence, /six fingers/);
-    assert.deepEqual(r.body.review.modelsFailed, [DEEPSEEK], 'the older fields are still there');
+    assert.deepEqual(r.body.review.modelsFailed, ['r2'], 'the older fields are still there, as aliases');
+    assert.doesNotMatch(JSON.stringify(r.body), /qwen|deepseek|llama|glm|@cf\/|retired/i, 'no model id or provider leaves the server');
 });

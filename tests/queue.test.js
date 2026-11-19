@@ -11,7 +11,7 @@ const okXml = (items) => async () => new Response(rss(items), { status: 200, hea
 
 /** AI that tags every headline it is given and embeds any text; counts what it was asked. */
 const makeAi = () => ({ run: async (model, input) => {
-    if (/embedding/.test(model)) return { data: input.text.map(() => [0.1, 0.2, 0.3]) };
+    if (/embedding|bge/.test(model)) return { data: input.text.map(() => Array(1024).fill(0.1)) };
     const n = (input.messages[1].content.match(/^\d+\. /gm) || []).length;
     return { response: JSON.stringify({ results: Array.from({ length: n }, (_, i) => ({ i, sector: 'Banking & Finance', sentiment: 'Positive', audience: 'Business & Industry', risk: 'none', risk_confidence: 0 })) }) };
 } });

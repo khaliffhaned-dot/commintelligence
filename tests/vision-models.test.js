@@ -255,8 +255,9 @@ test('/api/detect: any image type is checked (by its bytes, not its label), and 
 
     let r = await send(ascii('\0\0\0\x1cftypheic....mif1'), 'IMG_1.HEIC', '', jpeg);
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.deepEqual([...r.body.review.models].sort(), ALL);
+    assert.deepEqual(r.body.review.models, ['r1', 'r2']);
     assert.equal(r.body.review.aiLikelihood, 0.25);
+    assert.doesNotMatch(JSON.stringify(r.body), /qwen|deepseek|llama|glm|@cf\//i, 'the response names no model');
     assert.match(ai.calls[0].input.messages[1].content[0].text, /HANDS AND FINGERS/, 'the models are given the forensic checklist');
 
     r = await send(bytesOf(0x49, 0x49, 0x2a, 0, 8, 0, 0, 0), 'scan', '', null);
@@ -277,7 +278,7 @@ test('/api/detect: any image type is checked (by its bytes, not its label), and 
     half.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u2.org.id);
     const fd = new FormData(); fd.append('file', new File([jpeg], 'a.jpg', { type: 'image/jpeg' }));
     const h = await api(half, 'detect', 'POST', { cookie: u2.cookie, formData: fd });
-    assert.deepEqual([h.body.review.models, h.body.review.modelsFailed], [[QWEN], [DEEPSEEK]]);
+    assert.deepEqual([h.body.review.models, h.body.review.modelsFailed], [['r1'], ['r2']]);
 
     // the models far apart: the average is used and the disagreement is reported
     const split = makeEnv({ ai: fakeAI((m) => (m === QWEN ? forensic('AI-generated', [strong(), strong('text', 'sign')], 95) : forensic('Likely authentic', [], 60))) });

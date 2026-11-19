@@ -6,7 +6,7 @@ const NOW = () => Math.floor(Date.now() / 1000);
 const business = (env, id) => env.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(id);
 
 function cloud(env, reply) {
-    env.AI = { run: async (m) => (/bge|embedding/i.test(m) ? { data: [[0.1, 0.2, 0.3]] } : { response: JSON.stringify(reply) }) };
+    env.AI = { run: async (m) => (/bge|embedding/i.test(m) ? { data: [Array(1024).fill(0.1)] } : { response: JSON.stringify(reply) }) };
     const ids = env.sql.prepare('SELECT id FROM items').all().map((r) => r.id);
     env.VECTORIZE = { query: async () => ({ matches: ids.map((id) => ({ id, score: 0.9 })) }) };
 }
@@ -89,7 +89,7 @@ test('claim history: no evidence is still saved as Unverified; a failed verdict 
     assert.ok(none.body.id);
     env.sql.prepare('DELETE FROM claim_checks').run();
     env.VECTORIZE = { query: async () => ({ matches: [{ id: 'a1', score: 0.9 }] }) };
-    env.AI = { run: async (m) => { if (/bge|embedding/i.test(m)) return { data: [[0.1, 0.2, 0.3]] }; throw new Error('down'); } };
+    env.AI = { run: async (m) => { if (/bge|embedding/i.test(m)) return { data: [Array(1024).fill(0.1)] }; throw new Error('down'); } };
     const failed = await run(env, a.cookie);
     assert.equal(failed.body.verdict, null);
     assert.equal(env.sql.prepare('SELECT COUNT(*) AS n FROM claim_checks').get().n, 0);

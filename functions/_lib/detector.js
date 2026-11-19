@@ -5,7 +5,7 @@
 //   2. provenance metadata found in the file itself (C2PA Content Credentials, EXIF, IPTC "AI generated" markers).
 // Neither proves an image is authentic. A clean result only means "no strong signals found".
 import { MODEL_READABLE } from './imagetype.js';
-import { forensicReview, solid, verdictScore } from './forensic.js';
+import { forensicReview, publicForensic, solid, verdictScore } from './forensic.js';
 
 export const MAX_IMAGE_BYTES = 25 * 1024 * 1024; // any image up to this size is checked (its metadata is always read)
 export const MAX_REVIEW_BYTES = 3 * 1024 * 1024; // the downscaled copy sent to the vision models
@@ -57,5 +57,6 @@ export async function runVisualReview(env, base64, mimeType, ctx = {}) {
     const f = await forensicReview(env, `data:${mime};base64,${base64}`, ctx);
     const seen = new Set();
     const indicators = solid(f.findings).map((x) => clip(`${x.observation} (${x.region})`, 160)).filter((t) => { const k = t.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
-    return { ai: verdictScore(f.verdict) ?? 0.5, indicators, reasoning: clip(f.evidence, 600), models: f.models, failedModels: f.failedModels, disagreement: f.disagreement, forensic: f };
+    const pub = publicForensic(f); // what leaves the server carries no model id: see publicForensic
+    return { ai: verdictScore(f.verdict) ?? 0.5, indicators, reasoning: clip(f.evidence, 600), models: pub.models, failedModels: pub.failed.map((x) => x.model), disagreement: f.disagreement, forensic: pub };
 }

@@ -108,7 +108,7 @@ export async function onRequestPost(context) {
         try {
             const out = await askVisionJson(env, { system, prompt, image: `data:${imageMime};base64,${imageParts[0].data}`, orgId });
             track(env, 'ai_done', ['vision'], [Date.now() - t0], orgId);
-            return json({ result: out.result, grounded: grounding.length, models: out.models, ...(out.failed.length ? { modelsFailed: out.failed } : {}) });
+            return json({ result: out.result, grounded: grounding.length }); // which models answered stays on the server
         } catch (e) {
             console.error('Vision AI error', e && e.message);
             return json({ error: 'The image could not be analysed by the AI models. Please try again; if it keeps happening the daily AI allowance may be used up.' }, 502);
