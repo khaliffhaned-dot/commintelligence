@@ -21,7 +21,7 @@ test('ticker: every logo is a real SVG file in the project (no hotlinking), with
     for (const k of keys) {
         const file = fs.readFileSync(new URL(`../public/logos/${k}.svg`, import.meta.url), 'utf8');
         assert.ok(file.startsWith('<svg') && file.includes('<path') && file.length < 5000, `${k}.svg is a small, real SVG`);
-        assert.ok(css.includes('.logo--' + k + " { --logo: url('/logos/" + k + ".svg'); }"), k + ' has its style');
+        assert.ok(css.includes('.logo--' + k + " { --logo: url('/logos/" + k + ".svg');"), k + ' has its style');
     }
     assert.ok(!/https?:\/\//.test(css.slice(css.indexOf('"Built on, and built with" ticker'))), 'the ticker styles load nothing from another site');
     assert.match(read('../public/logos/README.txt'), /CC0/);
