@@ -9,6 +9,7 @@
     "build": "node scripts/build-markdown.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "check:migrations": "node --no-warnings scripts/check-migrations.mjs",
     "test": "node --no-warnings --test \"tests/*.test.js\""
   },
   "engines": {

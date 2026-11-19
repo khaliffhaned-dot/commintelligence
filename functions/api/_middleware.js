@@ -19,6 +19,7 @@ export async function onRequest(context) {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && request.headers.get('X-Requested-With') !== 'fetch') {
         return json({ error: 'Forbidden.' }, 403);
     }
+    if (path === '/api/health') return next(); // public on purpose: uptime monitors and the deploy smoke test call it without a session
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
 
     if (path.startsWith('/api/auth/')) return next();

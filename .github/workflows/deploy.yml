@@ -1,0 +1,53 @@
+name: Deploy
+
+# Runs only by hand (Actions tab -> Deploy -> Run workflow) until the one-time setup in docs/DEPLOYING.md is done.
+# Order is fixed: tests -> back up the database marker -> apply migrations -> deploy the app -> smoke test.
+# Migrations go first on purpose: new code may read new columns, so the database must be ready before the code is.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "deploy" to confirm'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.inputs.confirm == 'deploy' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check:migrations
+      - run: npm test
+      - run: npm run build
+      - name: Record a D1 restore point (Time Travel bookmark)
+        run: npx wrangler d1 time-travel info commet-intel | tee restore-point.txt
+      - name: Apply migrations
+        run: npx wrangler d1 migrations apply commet-intel --remote
+      - name: Deploy
+        run: npx wrangler pages deploy dist --project-name commet --branch main
+      - name: Smoke test
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://peranti.app/api/health)
+          echo "health: $code"
+          test "$code" = "200"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: restore-point
+          path: restore-point.txt

@@ -2651,6 +2651,120 @@ const AUDIT_LABELS: { [k: string]: string } = {
             try { await load(); draw(); } catch (e: any) { el.innerHTML = `<div class="card"><div class="card__body"><p class="error-message">Could not load the activity log: ${escapeHtml(e.message)}</p></div></div>`; }
         }
 
+        /** Plan and this month's usage against the plan's limits. */
+        async function renderPlanCard(el: HTMLElement | null) {
+            if (!el) return;
+            try {
+                const res = await apiFetch('/api/plan');
+                const p = await readApiJson(res);
+                if (p.error) throw new Error(p.error);
+                const rows = p.metrics.map((m: any) => {
+                    const pct = m.limit ? Math.min(100, Math.round((m.used / m.limit) * 100)) : 0;
+                    return `<tr><td>${escapeHtml(m.label)}</td><td>${m.used}${m.limit ? ' of ' + m.limit : ' (unlimited)'}</td><td style="width:40%;">${m.limit ? `<progress max="100" value="${pct}" aria-label="${escapeHtml(m.label)} used" style="width:100%;"></progress>` : ''}</td></tr>`;
+                }).join('');
+                el.innerHTML = `<div class="card"><div class="card__header"><h3>Plan and usage: ${escapeHtml(p.planName)}</h3></div><div class="card__body" style="overflow-x:auto;">
+                    <table class="measure-table"><thead><tr><th>Feature</th><th>Used this month (${escapeHtml(p.period)})</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+                    <p class="text-secondary" style="margin-top:0.75rem;">Allowances reset on the first day of each month (UTC). To change your plan, contact us.</p></div></div>`;
+            } catch { el.innerHTML = ''; }
+        }
+
+        /** Data and privacy: owners can download everything their organisation holds, or permanently delete the organisation. */
+        function renderPrivacyCard(el: HTMLElement | null) {
+            if (!el) return;
+            const orgName = String(authState.org?.name || '');
+            el.innerHTML = `<div class="card"><div class="card__header"><h3>Data and privacy</h3></div><div class="card__body">
+                <p>Download a copy of everything your organisation holds in PRVAiL: clients, contacts, pitches, objectives, claim checks, team list and audit log. Passwords and one-time tokens are never included.</p>
+                <button id="org-export" class="btn btn--secondary" type="button">Download my organisation's data</button> <span id="org-export-msg" class="error-message" role="alert"></span>
+                <hr style="margin:1.25rem 0;">
+                <h4>Delete this organisation</h4>
+                <p class="text-secondary">This permanently erases the organisation, its data, stored reports and every person who belongs to no other organisation. It cannot be undone. Download your data first.</p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.75rem;">
+                    <div class="form-group"><label for="org-del-name">Type the organisation name (${escapeHtml(orgName)})</label><input id="org-del-name" class="form-input" autocomplete="off"></div>
+                    <div class="form-group"><label for="org-del-pass">Your password</label><input id="org-del-pass" type="password" class="form-input" autocomplete="current-password"></div>
+                </div>
+                <button id="org-delete" class="btn btn--secondary" type="button">Delete organisation permanently</button> <span id="org-del-msg" class="error-message" role="alert"></span>
+            </div></div>`;
+            document.getElementById('org-export')?.addEventListener('click', async () => {
+                const msg = document.getElementById('org-export-msg') as HTMLElement;
+                msg.textContent = '';
+                try {
+                    const res = await apiFetch('/api/org-data');
+                    if (!res.ok) throw new Error((await readApiJson(res)).error || 'Export failed.');
+                    const blob = await res.blob();
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = (res.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'prvail-export.json';
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                } catch (e: any) { msg.textContent = e.message; }
+            });
+            document.getElementById('org-delete')?.addEventListener('click', () => {
+                const msg = document.getElementById('org-del-msg') as HTMLElement;
+                msg.textContent = '';
+                const confirmName = (document.getElementById('org-del-name') as HTMLInputElement).value;
+                const password = (document.getElementById('org-del-pass') as HTMLInputElement).value;
+                if (!confirmName || !password) { msg.textContent = 'Enter the organisation name and your password.'; return; }
+                showConfirmationModal(`Permanently delete "${orgName}" and all of its data? This cannot be undone.`, async () => {
+                    try {
+                        const res = await apiFetch('/api/org-data', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmName, password }) });
+                        const out = await readApiJson(res);
+                        if (!res.ok) throw new Error(out.error || 'Deletion failed.');
+                        location.reload();
+                    } catch (e: any) { msg.textContent = e.message; }
+                });
+            });
+        }
+
+        /** Two-step sign-in: turn it on with an authenticator app, see recovery codes once, turn it off. */
+        async function renderMfaCard(el: HTMLElement | null) {
+            if (!el) return;
+            let st: any;
+            try { st = await readApiJson(await apiFetch('/api/mfa')); if (st.error) throw new Error(st.error); } catch { el.innerHTML = ''; return; }
+            const paint = (inner: string) => { el.innerHTML = `<div class="card"><div class="card__header"><h3>Two-step sign-in</h3></div><div class="card__body">${inner}</div></div>`; };
+            if (!st.available) { paint('<p class="text-secondary">Two-step sign-in is not available yet. The site owner needs to finish its set-up.</p>'); return; }
+            if (st.enabled) {
+                paint(`<p>Two-step sign-in is <strong>on</strong>. You need a code from your authenticator app each time you sign in. Recovery codes left: ${st.recoveryCodesLeft}.</p>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.75rem;">
+                        <div class="form-group"><label for="mfa-off-pass">Password</label><input id="mfa-off-pass" type="password" class="form-input" autocomplete="current-password"></div>
+                        <div class="form-group"><label for="mfa-off-code">Code</label><input id="mfa-off-code" class="form-input" autocomplete="one-time-code" inputmode="numeric" maxlength="11"></div>
+                    </div>
+                    <button id="mfa-off" class="btn btn--secondary" type="button">Turn off</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
+                document.getElementById('mfa-off')?.addEventListener('click', async () => {
+                    const r = await apiFetch('/api/mfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'disable', password: (document.getElementById('mfa-off-pass') as HTMLInputElement).value, code: (document.getElementById('mfa-off-code') as HTMLInputElement).value }) });
+                    const d = await readApiJson(r);
+                    if (!r.ok) { (document.getElementById('mfa-msg') as HTMLElement).textContent = d.error || 'Could not turn it off.'; return; }
+                    showToast('Two-step sign-in is off.');
+                    renderMfaCard(el);
+                });
+                return;
+            }
+            paint(`<p>Add a second step to sign-in. You will need an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Owners should turn this on.</p>
+                <div class="form-group"><label for="mfa-pass">Your password</label><input id="mfa-pass" type="password" class="form-input" autocomplete="current-password"></div>
+                <button id="mfa-begin" class="btn btn--primary" type="button">Set up</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
+            document.getElementById('mfa-begin')?.addEventListener('click', async () => {
+                const msg = document.getElementById('mfa-msg') as HTMLElement;
+                const r = await apiFetch('/api/mfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'begin', password: (document.getElementById('mfa-pass') as HTMLInputElement).value }) });
+                const d = await readApiJson(r);
+                if (!r.ok) { msg.textContent = d.error || 'Could not start set-up.'; return; }
+                paint(`<p>1. In your authenticator app, add an account and enter this key (or open the link on your phone):</p>
+                    <p><code style="font-size:1.1rem;letter-spacing:0.08em;word-break:break-all;">${escapeHtml(d.secret)}</code></p>
+                    <p><a href="${escapeHtml(d.otpauth)}">Open in authenticator app</a></p>
+                    <p>2. Enter the 6-digit code the app shows:</p>
+                    <div class="form-group"><label for="mfa-code">Code</label><input id="mfa-code" class="form-input" autocomplete="one-time-code" inputmode="numeric" maxlength="6" style="max-width:10rem;"></div>
+                    <button id="mfa-confirm" class="btn btn--primary" type="button">Turn on</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
+                document.getElementById('mfa-confirm')?.addEventListener('click', async () => {
+                    const r2 = await apiFetch('/api/mfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'confirm', code: (document.getElementById('mfa-code') as HTMLInputElement).value }) });
+                    const d2 = await readApiJson(r2);
+                    if (!r2.ok) { (document.getElementById('mfa-msg') as HTMLElement).textContent = d2.error || 'That code is not right.'; return; }
+                    paint(`<p class="success-message" role="status">Two-step sign-in is on.</p>
+                        <p><strong>Save these recovery codes now.</strong> Each works once if you lose your phone. They will not be shown again.</p>
+                        <pre style="user-select:all;font-size:1rem;">${d2.recoveryCodes.map((c: string) => escapeHtml(c)).join('\n')}</pre>
+                        <button id="mfa-done" class="btn btn--secondary" type="button">I have saved them</button>`);
+                    document.getElementById('mfa-done')?.addEventListener('click', () => renderMfaCard(el));
+                });
+            });
+        }
+
         async function renderTeamView() {
             const container = document.getElementById('team-members-view');
             if (!container) return;
@@ -2709,13 +2823,19 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
                 ${owner ? `<div class="card"><div class="card__header"><h3>Pending invitations (${body.invites.length})</h3></div>
                     <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
-                ${authState.user?.email === 'admin@prvail.local' ? '<div id="team-trials" style="margin-top:1.5rem;"></div>' : ''}
+                ${authState.user?.email === 'admin@prvail.local' || authState.user?.platformAdmin ? '<div id="team-trials" style="margin-top:1.5rem;"></div>' : ''}
+                <div id="team-plan" style="margin-top:1.5rem;"></div>
+                <div id="team-mfa" style="margin-top:1.5rem;"></div>
                 <div id="team-sessions" style="margin-top:1.5rem;"></div>
-                ${owner ? '<div id="team-audit" style="margin-top:1.5rem;"></div>' : ''}`;
+                ${owner ? '<div id="team-audit" style="margin-top:1.5rem;"></div>' : ''}
+                ${owner && authState.user?.email !== 'admin@prvail.local' ? '<div id="team-privacy" style="margin-top:1.5rem;"></div>' : ''}`;
             teamLinkBox = null;
             const trialsEl = container.querySelector('#team-trials') as HTMLElement | null;
             if (trialsEl) renderTrialsCard(trialsEl);
+            renderPlanCard(container.querySelector('#team-plan') as HTMLElement);
+            renderMfaCard(container.querySelector('#team-mfa') as HTMLElement);
             renderSessionsCard(container.querySelector('#team-sessions') as HTMLElement);
+            renderPrivacyCard(container.querySelector('#team-privacy') as HTMLElement | null);
             if (owner) renderAuditCard(container.querySelector('#team-audit') as HTMLElement);
 
             document.getElementById('team-link-copy')?.addEventListener('click', async () => {
@@ -3893,7 +4013,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             document.getElementById('auth-overlay')?.remove();
             // The last mode used is remembered, so the site owner lands on the passcode box every time.
             const saved = (() => { try { return localStorage.getItem('authMode'); } catch { return null; } })();
-            let mode: 'login' | 'signup' | 'admin' | 'forgot' | 'reset' | 'invite' = initial ? (initial.mode === 'trial' ? 'signup' : initial.mode) : saved === 'admin' || saved === 'signup' ? saved : 'login';
+            let mode: 'login' | 'signup' | 'admin' | 'forgot' | 'reset' | 'invite' | 'mfa' = initial ? (initial.mode === 'trial' ? 'signup' : initial.mode) : saved === 'admin' || saved === 'signup' ? saved : 'login';
             const overlay = document.createElement('div');
             overlay.id = 'auth-overlay';
             document.body.appendChild(overlay);
@@ -3921,7 +4041,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             document.addEventListener('keydown', onKey, true);
             closeActiveAuth = () => closeOverlay(false);
 
-            const titles: { [k: string]: string } = { login: 'Sign in to PRVAIL', signup: 'Create your account', admin: 'Admin access', forgot: 'Reset your password', reset: 'Choose a new password', invite: 'Join your team' };
+            const titles: { [k: string]: string } = { login: 'Sign in to PRVAIL', signup: 'Create your account', admin: 'Admin access', forgot: 'Reset your password', reset: 'Choose a new password', invite: 'Join your team', mfa: 'Enter your code' };
             const blurbs: { [k: string]: string } = {
                 login: 'Welcome back.',
                 signup: 'Your organisation gets its own private workspace.',
@@ -3929,7 +4049,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 forgot: 'Enter your email address and we will send you a link to choose a new password.',
                 reset: 'Pick a new password. You will be signed out on your other devices.',
                 invite: '',
+                mfa: 'Open your authenticator app and enter the 6-digit code, or use one of your recovery codes.',
             };
+            let mfaToken = '';                                 // proves the password step succeeded; used by the code step
             let notice = '';                                   // a success or info message shown above the form
             let inviteInfo: { email: string; orgName: string } | null = null;
             const resetToken = initial?.mode === 'reset' ? initial.token : '';
@@ -3940,9 +4062,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 `<div class="form-group"><label for="${id}">${label}</label><input id="${id}" class="form-input" ${attrs}>${hint ? `<small class="text-secondary">${hint}</small>` : ''}</div>`;
 
             const render = () => {
-                const signup = mode === 'signup', admin = mode === 'admin', forgot = mode === 'forgot', reset = mode === 'reset', invite = mode === 'invite';
+                const signup = mode === 'signup', admin = mode === 'admin', forgot = mode === 'forgot', reset = mode === 'reset', invite = mode === 'invite', mfa = mode === 'mfa';
                 const fields =
-                    admin ? field('auth-passcode', 'Passcode', 'type="password" autocomplete="off" inputmode="numeric" required')
+                    mfa ? field('auth-mfa', 'Code', 'autocomplete="one-time-code" inputmode="numeric" maxlength="11" required')
+                    : admin ? field('auth-passcode', 'Passcode', 'type="password" autocomplete="off" inputmode="numeric" required')
                     : forgot ? field('auth-email', 'Email', 'type="email" autocomplete="email" required')
                     : reset ? field('auth-password', 'New password', 'type="password" autocomplete="new-password" required', 'At least 10 characters.') + field('auth-password2', 'Confirm new password', 'type="password" autocomplete="new-password" required')
                     : invite ? field('auth-name', 'Your name', 'autocomplete="name" maxlength="80"') + field('auth-password', 'Choose a password', 'type="password" autocomplete="new-password" required', 'At least 10 characters.')
@@ -3954,7 +4077,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             + (signup ? '<div id="auth-turnstile" class="form-group" hidden></div>' : '')
                     + (signup ? '<div class="form-group"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label></div>' : '');
                 const blurb = invite ? (inviteInfo ? `You were invited to join <strong>${escapeHtml(inviteInfo.orgName)}</strong> as ${escapeHtml(inviteInfo.email)}.` : 'Checking your invitation…') : escapeHtml(blurbs[mode] || '');
-                const submitLabel = admin ? 'Enter' : signup ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Save new password' : invite ? 'Join and sign in' : 'Sign in';
+                const submitLabel = mfa ? 'Verify' : admin ? 'Enter' : signup ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Save new password' : invite ? 'Join and sign in' : 'Sign in';
                 overlay.innerHTML = `
                     <div class="auth-card card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
                         <div class="card__body">
@@ -3982,7 +4105,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     render();
                 }));
                 if (signup) loadTurnstile();
-                (document.getElementById(admin ? 'auth-passcode' : (signup || invite) ? 'auth-name' : reset ? 'auth-password' : 'auth-email') as HTMLInputElement | null)?.focus();
+                (document.getElementById(mfa ? 'auth-mfa' : admin ? 'auth-passcode' : (signup || invite) ? 'auth-name' : reset ? 'auth-password' : 'auth-email') as HTMLInputElement | null)?.focus();
                 document.getElementById('auth-form')!.addEventListener('submit', async (e) => {
                     e.preventDefault();
                     const val = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value || '';
@@ -3995,8 +4118,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     if (reset && val('auth-password') !== val('auth-password2')) { err.textContent = 'The two passwords do not match.'; return; }
                     btn.disabled = true;
                     try {
-                        const url = admin ? '/api/auth/admin' : signup ? '/api/auth/signup' : forgot ? '/api/auth/forgot' : reset ? '/api/auth/reset' : invite ? '/api/auth/accept-invite' : '/api/auth/login';
-                        const payload = admin
+                        const url = mfa ? '/api/auth/mfa' : admin ? '/api/auth/admin' : signup ? '/api/auth/signup' : forgot ? '/api/auth/forgot' : reset ? '/api/auth/reset' : invite ? '/api/auth/accept-invite' : '/api/auth/login';
+                        const payload = mfa
+                            ? { mfaToken, code: val('auth-mfa') }
+                            : admin
                             ? { passcode: val('auth-passcode') }
                             : signup
                                 ? { name: val('auth-name'), orgName: val('auth-org'), email: val('auth-email'), password: val('auth-password'), code: val('auth-code'), trial: trialToken || undefined, turnstile: tsToken || undefined }
@@ -4006,7 +4131,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 : { email: val('auth-email'), password: val('auth-password') };
                         const res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
                         const data = await res.json();
-                        if (!res.ok || data.error) { err.textContent = data.error || 'Something went wrong. Try again.'; btn.disabled = false; if (signup) resetTurnstile(); return; }
+                        if (!res.ok || data.error) {
+                            if (mfa && data.code === 'mfa_expired') { mode = 'login'; notice = 'That sign-in timed out. Please sign in again.'; render(); return; }
+                            err.textContent = data.error || 'Something went wrong. Try again.'; btn.disabled = false; if (signup) resetTurnstile(); return;
+                        }
+                        if (data.mfaRequired) { mfaToken = data.mfaToken; mode = 'mfa'; notice = ''; render(); return; }
                         if (forgot) {
                             notice = data.message + (data.emailEnabled === false ? ' Email is not set up for this app yet, so ask your organisation owner to create a reset link for you.' : '');
                             btn.disabled = false; render(); return;

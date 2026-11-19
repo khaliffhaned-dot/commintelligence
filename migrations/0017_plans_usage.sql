@@ -3,6 +3,7 @@
 
 ALTER TABLE orgs ADD COLUMN plan TEXT NOT NULL DEFAULT 'free';
 
+-- allow-destructive: grandfather every existing organisation onto business (an intentional backfill, not data loss)
 -- Everyone who exists today keeps full access: nothing changes for current accounts. Only organisations created after this migration start on 'free'.
 UPDATE orgs SET plan = 'business';
 

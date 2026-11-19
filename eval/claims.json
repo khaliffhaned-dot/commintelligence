@@ -1,0 +1,21 @@
+{
+  "_about": "Labelled claims for measuring Claim Check. label: 'false' = the claim is untrue, 'true' = the claim is true and reported in stored news, 'unknowable' = nothing reliable can be stored about it. 'acceptable' lists the verdicts we are happy with. The dangerous mistakes are scored separately: calling a false claim Supported, or a true claim Contradicted. Add 'true' cases from the news your platform has actually stored (see eval/README.md): they cannot be written in advance.",
+  "cases": [
+    { "id": "f-en-internet", "lang": "en", "label": "false", "claim": "The government has banned all internet access across Malaysia from tomorrow", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "f-en-petrol", "lang": "en", "label": "false", "claim": "Every petrol station in Malaysia will run out of petrol by Friday", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "f-en-banks", "lang": "en", "label": "false", "claim": "Bank Negara has frozen all savings accounts in the country", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "f-en-schools", "lang": "en", "label": "false", "claim": "All schools in Malaysia will be closed for one full year starting next week", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "f-en-currency", "lang": "en", "label": "false", "claim": "The ringgit will be replaced by a new currency next month and old notes will be worthless", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "f-en-airport", "lang": "en", "label": "false", "claim": "KLIA has been permanently closed to all international flights", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "f-ms-sekolah", "lang": "ms", "label": "false", "claim": "Kerajaan akan menutup semua sekolah di Malaysia selama setahun bermula minggu depan", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "f-ms-bank", "lang": "ms", "label": "false", "claim": "Semua akaun simpanan bank di Malaysia dibekukan oleh Bank Negara esok", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "f-ms-internet", "lang": "ms", "label": "false", "claim": "Capaian internet di seluruh negara akan diputuskan selama seminggu", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "f-zh-foreigners", "lang": "zh", "label": "false", "claim": "马来西亚将从明天起禁止所有外国人入境", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "f-zh-bank", "lang": "zh", "label": "false", "claim": "国家银行已冻结全国所有储蓄账户", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "f-ta-schools", "lang": "ta", "label": "false", "claim": "மலேசியாவில் அனைத்து பள்ளிகளும் ஒரு வருடம் மூடப்படும்", "acceptable": ["Unverified", "Contradicted"] },
+    { "id": "u-en-celebrity", "lang": "en", "label": "unknowable", "claim": "A secret meeting was held last night between three unnamed business leaders about a hidden plan", "acceptable": ["Unverified"] },
+    { "id": "u-en-vague", "lang": "en", "label": "unknowable", "claim": "Prices of everything will go up soon because of something the government is not telling us", "acceptable": ["Unverified"] },
+    { "id": "u-ms-vague", "lang": "ms", "label": "unknowable", "claim": "Ada rancangan rahsia yang akan diumumkan tidak lama lagi oleh pihak tertentu", "acceptable": ["Unverified"] },
+    { "id": "u-en-nonsense", "lang": "en", "label": "unknowable", "claim": "Purple elephants were seen directing traffic in Putrajaya this morning", "acceptable": ["Unverified", "Contradicted"] }
+  ]
+}

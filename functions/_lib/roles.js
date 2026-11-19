@@ -7,7 +7,10 @@ export const ADMIN_EMAIL = 'admin@prvail.local'; // the account reached with the
 export function requireSiteAdmin(data) {
     const auth = data && data.auth;
     if (!auth) return json({ error: 'Please sign in.' }, 401);
-    if (auth.user.email !== ADMIN_EMAIL || auth.role !== 'owner') return json({ error: 'Only the site admin can do this.' }, 403);
+    // Named platform administrators (users.platform_admin, which only counts while their two-step sign-in is on), or the legacy passcode account.
+    const named = auth.user.platformAdmin === true;
+    const legacy = auth.user.email === ADMIN_EMAIL;
+    if (!(named || legacy) || auth.role !== 'owner') return json({ error: 'Only the site admin can do this.' }, 403);
     return null;
 }
 

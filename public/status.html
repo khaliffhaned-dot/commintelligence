@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status · PRVAIL</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg:#fff; --fg:#1f2328; --muted:#59636e; --line:#d0d7de; --ok:#1a7f37; --bad:#b42318; --warn:#8a5a00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16181b; --fg:#e6e8eb; --muted:#9aa4af; --line:#2f353c; --ok:#4cc26a; --bad:#ff8a80; --warn:#f0b34a; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.6rem; margin:.2em 0; }
+  .banner { border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin:16px 0; font-weight:600; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  table { border-collapse:collapse; width:100%; } th,td { border-bottom:1px solid var(--line); text-align:left; padding:8px 6px; }
+  .meta { color:var(--muted); font-size:.9rem; }
+  a { color:inherit; }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="Back"><a href="/">← Back to PRVAIL</a></nav>
+  <h1>Service status</h1>
+  <div id="banner" class="banner" role="status" aria-live="polite">Checking…</div>
+  <table id="checks" hidden>
+    <thead><tr><th>Component</th><th>State</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="meta" id="time"></p>
+  <p class="meta">This page checks the live service each time you open it. It reports whether the service can reach its own database and whether the database is up to date. It shows nothing about customers.</p>
+  <script src="/status.js"></script>
+</main>
+</body>
+</html>

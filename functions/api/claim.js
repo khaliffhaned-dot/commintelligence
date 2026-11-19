@@ -4,6 +4,7 @@ import { runAI } from '../_lib/airun.js';
 import { track } from '../_lib/metrics.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { consume, limitResponse } from '../_lib/plans.js';
+import { saveCheck } from '../_lib/claims.js';
 
 const TEXT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const VERDICTS = ['Supported', 'Contradicted', 'Mixed', 'Unverified'];
@@ -71,9 +72,10 @@ async function checkClaim({ request, env, data }) {
 
     if (!evidence.length) {
         track(env, 'claim_check', ['Unverified'], [0, Date.now() - t0], data && data.auth ? data.auth.org.id : 'system');
-        return json({ ...base, verdict: 'Unverified', confidence: 'Low', risk: 'Low', riskReason: '', supporting: [], contradicting: [],
-            reasoning: 'No stored Malaysian news coverage is related to this claim, so it cannot be confirmed or refuted from the platform\'s data.' },
-            200, { 'Cache-Control': 'no-store' });
+        const result = { ...base, verdict: 'Unverified', confidence: 'Low', risk: 'Low', riskReason: '', supporting: [], contradicting: [],
+            reasoning: 'No stored Malaysian news coverage is related to this claim, so it cannot be confirmed or refuted from the platform\'s data.' };
+        result.id = await saveCheck(env, data.auth, result, env.AI_TEXT_MODEL || TEXT_MODEL);
+        return json(result, 200, { 'Cache-Control': 'no-store' });
     }
 
     const list = evidence.map((e, i) => `${i}. [${e.source}, ${new Date(e.publishedAt * 1000).toISOString().slice(0, 10)}] ${String(e.title).slice(0, 220)}`).join('\n');
@@ -121,10 +123,12 @@ Return only JSON: {"verdict":"Supported|Contradicted|Mixed|Unverified","confiden
     const confidence = verdict === 'Unverified' ? 'Low' : pick(parsed.confidence, ['Low', 'Medium'], 'Low');
 
     track(env, 'claim_check', [verdict], [n, Date.now() - t0], data && data.auth ? data.auth.org.id : 'system');
-    return json({
+    const result = {
         ...base, verdict, confidence, supporting, contradicting,
         reasoning: String(parsed.reasoning || '').slice(0, 800),
         risk: pick(parsed.risk, LEVELS, 'Low'),
         riskReason: String(parsed.riskReason || '').slice(0, 300),
-    }, 200, { 'Cache-Control': 'no-store' });
+    };
+    result.id = await saveCheck(env, data.auth, result, env.AI_TEXT_MODEL || TEXT_MODEL);
+    return json(result, 200, { 'Cache-Control': 'no-store' });
 }

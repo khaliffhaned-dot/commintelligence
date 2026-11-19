@@ -1,4 +1,5 @@
 import { audit } from '../../_lib/audit.js';
+import { createToken } from '../../_lib/tokens.js';
 import { verifyPassword, upgradePasswordHash, createSession, sessionCookie, SESSION_DAYS, allowAttempt, clientIp, validEmail, json } from '../../_lib/auth.js';
 
 // POST /api/auth/login { email, password }
@@ -30,6 +31,11 @@ export async function onRequestPost({ request, env }) {
         `SELECT o.id, o.name, m.role FROM memberships m JOIN orgs o ON o.id = m.org_id
          WHERE m.user_id = ? ORDER BY o.created_at LIMIT 1`).bind(user.id).first();
     if (!membership) return json({ error: 'This account has no organisation.' }, 403);
+
+    // Two-step sign-in: the password was right, but no session exists until the second step succeeds.
+    if (user.totp_enabled_at) {
+        return json({ ok: false, mfaRequired: true, mfaToken: await createToken(env, user.id, 'mfa') });
+    }
 
     const token = await createSession(env, user.id, membership.id, request);
     await audit(env, { orgId: membership.id, userId: user.id, actor: user.email, action: 'login.success', request });
