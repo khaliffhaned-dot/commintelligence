@@ -13,6 +13,18 @@ export const HEADLINES: Record<string, { lang: string; label: string; name: stri
     ta: { lang: 'ta', label: 'தமிழ்', name: 'தமிழ்', parts: ['மலேசியாவின் உரையாடலைத் ', 'தெளிவாகப்', ' பாருங்கள், உங்கள் தாக்கத்தை நிரூபியுங்கள்'] },
 };
 
+/** The seven checks of the image review, in the order the sample scan walks through them, and what each one found in the sample. */
+export const SCAN_STEPS: { key: string; label: string; found: 'none' | 'weak' | 'strong' }[] = [
+    { key: 'faces', label: 'Faces and eyes', found: 'none' },
+    { key: 'hands', label: 'Hands and fingers', found: 'weak' },
+    { key: 'text', label: 'Text and logos', found: 'strong' },
+    { key: 'background', label: 'Background', found: 'none' },
+    { key: 'lighting', label: 'Lighting and shadows', found: 'none' },
+    { key: 'objects', label: 'Objects and geometry', found: 'none' },
+    { key: 'textures', label: 'Textures', found: 'none' },
+];
+export const SCAN_STEP_MS = 450;
+
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 export const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
 /** The number a counter shows `t` (0 to 1) of the way through its count: whole numbers, ending exactly on the target. */
@@ -74,10 +86,37 @@ export function initLanding(root: Document = document): void {
     // 3. The product tour: tabs, with arrow keys.
     const tabs = Array.from(page.querySelectorAll<HTMLElement>('.tour [role="tab"]'));
     const panels = Array.from(page.querySelectorAll<HTMLElement>('.tour [role="tabpanel"]'));
+    // The image-authenticity scan: sample data only, nothing is sent anywhere. It plays when the tab is first opened and on "Re-scan".
+    const scan = page.querySelector<HTMLElement>('[data-scan]');
+    let timers: number[] = [];
+    let scanned = false;
+    const finishScan = () => {
+        if (!scan) return;
+        scan.classList.remove('is-scanning');
+        SCAN_STEPS.forEach((s) => {
+            scan.querySelector(`[data-step="${s.key}"]`)?.classList.add('is-done', ...(s.found === 'none' ? [] : [s.found === 'strong' ? 'is-strong' : 'is-hit']));
+            scan.querySelector(`[data-box="${s.key}"]`)?.classList.add('is-on');
+        });
+    };
+    const startScan = () => {
+        if (!scan) return;
+        timers.forEach((t) => clearTimeout(t)); timers = [];
+        scan.querySelectorAll('.is-done, .is-on, .is-hit, .is-strong').forEach((el) => el.classList.remove('is-done', 'is-on', 'is-hit', 'is-strong'));
+        if (reduced) { finishScan(); return; } // results show instantly, no sweep
+        scan.classList.add('is-scanning');
+        SCAN_STEPS.forEach((s, n) => timers.push(window.setTimeout(() => {
+            scan.querySelector(`[data-step="${s.key}"]`)?.classList.add('is-done', ...(s.found === 'none' ? [] : [s.found === 'strong' ? 'is-strong' : 'is-hit']));
+            scan.querySelector(`[data-box="${s.key}"]`)?.classList.add('is-on');
+            if (n === SCAN_STEPS.length - 1) scan.classList.remove('is-scanning');
+        }, (n + 1) * SCAN_STEP_MS)));
+    };
+    scan?.querySelector('[data-rescan]')?.addEventListener('click', startScan);
+
     const select = (i: number, focus = false) => {
         tabs.forEach((t, n) => { t.setAttribute('aria-selected', String(n === i)); t.tabIndex = n === i ? 0 : -1; });
         panels.forEach((p, n) => { p.hidden = n !== i; });
         if (focus) tabs[i].focus();
+        if (i === 2 && !scanned) { scanned = true; startScan(); }
     };
     tabs.forEach((t, i) => {
         t.addEventListener('click', () => select(i));

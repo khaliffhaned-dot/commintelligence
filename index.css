@@ -1294,3 +1294,29 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .flow__step::before { content: ''; display: block; height: 2px; background: var(--border-color); margin-bottom: 0.9rem; }
 .flow__step::after { content: ''; position: absolute; top: -4px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
 @media (max-width: 800px) { .flow { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; } .flow__step { padding-left: 1.5rem; } .flow__step::before { display: none; } .flow__step::after { top: 0.35rem; } }
+
+/* --- Landing tour: the image authenticity scan (sample data; plays once per visit to the tab, skipped under reduced motion) --- */
+.scan { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+.scan__result { grid-column: 1 / -1; }
+.scan__figure { margin: 0; }
+.scan__figure figcaption { margin-top: 0.4rem; font-size: 0.8rem; }
+.scan__img { position: relative; overflow: hidden; border-radius: var(--border-radius, 8px); border: 1px solid var(--border-color); background: var(--surface); line-height: 0; }
+.scan__img img { width: 100%; height: auto; display: block; }
+.scan__line { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(to bottom, transparent 94%, #c81e1e 100%); }
+.scan__box { position: absolute; border: 2px solid; border-radius: 4px; opacity: 0; transition: opacity 0.2s ease-out; }
+.scan__box--strong { border-color: #e03131; background: rgba(224, 49, 49, 0.12); }
+.scan__box--weak { border-color: #f59f00; background: rgba(245, 159, 0, 0.12); }
+.scan__box.is-on { opacity: 1; }
+.scan__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; font-size: 0.9rem; color: var(--text-secondary); }
+.scan__steps li::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.6rem; border-radius: 50%; border: 1.5px solid var(--text-secondary); vertical-align: baseline; }
+.scan__steps li.is-done { color: var(--text-primary); }
+.scan__steps li.is-done::before { background: var(--success-text, #2f9e44); border-color: var(--success-text, #2f9e44); }
+.scan__steps li.is-hit::before { background: #f59f00; border-color: #f59f00; }
+.scan__steps li.is-strong::before { background: #e03131; border-color: #e03131; }
+.scan__rescan { margin-top: 0.9rem; padding: 0.4rem 1rem; font: inherit; font-size: 0.85rem; color: var(--text-primary); background: transparent; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
+.scan__rescan:hover { background: var(--surface-light); }
+.scan.is-scanning .scan__result { visibility: hidden; }
+.scan.is-scanning .scan__line { opacity: 1; animation: scan-sweep 3.2s linear 1 both; }
+@keyframes scan-sweep { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+@media (min-width: 760px) { .scan { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .scan.is-scanning .scan__line { animation: none; opacity: 0; } .scan__box { transition: none; } }

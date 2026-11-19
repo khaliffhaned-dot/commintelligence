@@ -116,6 +116,23 @@
                         </ul><p class="text-secondary" style="margin:0;">Every headline links to the original article. Tags are assigned by AI from the headline and can be checked and corrected by your team.</p></div></div>
                     </div>
                     <div role="tabpanel" id="tour-panel-3" aria-labelledby="tour-tab-3" tabindex="0" hidden>
+                      <div class="scan" data-scan>
+                        <figure class="scan__figure">
+                            <div class="scan__img">
+                                <img src="/demo/sample-scene.svg" alt="Illustrated sample: a hand holding a cup, beside a shop sign" width="600" height="400">
+                                <span class="scan__line" aria-hidden="true"></span>
+                                <span class="scan__box scan__box--strong" data-box="text" aria-hidden="true" style="left:5%;top:6%;width:38%;height:21%"></span>
+                                <span class="scan__box scan__box--weak" data-box="hands" aria-hidden="true" style="left:14%;top:56%;width:34%;height:32%"></span>
+                            </div>
+                            <figcaption class="text-secondary">Sample image · illustrative annotations</figcaption>
+                        </figure>
+                        <div class="scan__side">
+                            <ol class="scan__steps" aria-label="The seven checks">
+                                <li data-step="faces">Faces and eyes</li><li data-step="hands">Hands and fingers</li><li data-step="text">Text and logos</li><li data-step="background">Background</li><li data-step="lighting">Lighting and shadows</li><li data-step="objects">Objects and geometry</li><li data-step="textures">Textures</li>
+                            </ol>
+                            <button type="button" class="scan__rescan" data-rescan>Re-scan</button>
+                        </div>
+                        <div class="scan__result" aria-live="polite">
                         <div class="card"><div class="card__header"><h3>AI visual review</h3></div><div class="card__body">
                             <div class="fx-verdict"><span class="fx-badge fx-badge--grey">Inconclusive</span> <span class="text-secondary">low confidence</span></div>
                             <div class="fx-chips"><span class="fx-chip fx-chip--warn">Reviewer A · Likely AI-generated</span><span class="fx-chip fx-chip--ok">Reviewer B · Likely authentic</span></div>
@@ -127,6 +144,8 @@
                             <p class="text-secondary" role="note" style="margin-top:1rem;">An AI opinion, not proof. It reports only located artifacts: a clean result doesn’t mean the image is real. Check Content Credentials for stronger provenance evidence.</p>
                             <p class="text-secondary fx-models">Reviewed independently by 2 AI models.</p>
                         </div></div>
+                        </div>
+                      </div>
                     </div>
                 </div>
                 <p class="tour__note">Illustration with sample data. Headlines, outlets and numbers are examples, not real coverage.</p>

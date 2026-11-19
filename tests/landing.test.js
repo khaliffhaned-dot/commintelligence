@@ -97,7 +97,9 @@ test('the dark band uses the app\'s own dark tokens, so the real components look
 
 test('motion: nothing loops, nothing moves under reduced motion, and the only motion is the counters and one sweep of the map dots', () => {
     const block = css.slice(css.indexOf('/* --- Landing page: progress, hero'));
-    assert.doesNotMatch(block, /infinite|@keyframes/, 'no loops and no keyframes in the page styles');
+    assert.doesNotMatch(block, /infinite/, 'no loops in the page styles');
+    assert.deepEqual([...block.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]), ['scan-sweep'], 'the only keyframes are the one scan sweep');
+    assert.match(block, /animation: scan-sweep 3\.2s linear 1 both/, 'and it plays once');
     assert.doesNotMatch(svg, /infinite/);
     assert.match(svg, /animation:pulse 1\.6s ease-out 2 both/, 'the sweep plays twice and stops');
     assert.match(svg, /@media \(prefers-reduced-motion:reduce\)\{\.halo\{animation:none/);
@@ -125,4 +127,28 @@ test('wiring: the script is started from the app, the progress bar exists, and n
     assert.match(tsx, /initLanding\(\);\n\s*setupEventListeners\(\);/);
     assert.match(page, /<div class="scroll-progress" aria-hidden="true"><div class="scroll-progress__bar"><\/div><\/div>/);
     assert.ok(!/<script(?![^>]*\ssrc=)[^>]*>/.test(page), 'the Content-Security-Policy allows no inline scripts');
+});
+
+// ---- the image authenticity scan in the tour ----
+
+test('scan: seven checks in order, the sample finds one strong and one weak artifact, and every check and box exists in the markup', () => {
+    const { SCAN_STEPS, SCAN_STEP_MS } = landing;
+    assert.deepEqual(SCAN_STEPS.map((s) => s.key), ['faces', 'hands', 'text', 'background', 'lighting', 'objects', 'textures']);
+    assert.deepEqual(SCAN_STEPS.filter((s) => s.found !== 'none').map((s) => [s.key, s.found]), [['hands', 'weak'], ['text', 'strong']]);
+    assert.ok(SCAN_STEP_MS >= 300 && SCAN_STEP_MS <= 600);
+    for (const s of SCAN_STEPS) assert.match(page, new RegExp(`<li data-step="${s.key}">${s.label}</li>`), s.key);
+    for (const k of ['hands', 'text']) assert.match(page, new RegExp(`data-box="${k}"`));
+    assert.match(css, /\.scan__box--strong \{ border-color: #e03131;/);
+    assert.match(css, /\.scan__box--weak \{ border-color: #f59f00;/);
+});
+
+test('scan: honest and public. Labelled as a sample, a Re-scan button, the disclaimer, no network call and no secret in the script', () => {
+    assert.match(page, /Sample image · illustrative annotations/);
+    assert.match(page, /<button type="button" class="scan__rescan" data-rescan>Re-scan<\/button>/);
+    assert.match(page, /An AI opinion, not proof\./);
+    assert.match(page, /<img src="\/demo\/sample-scene\.svg" alt="[^"]+"/);
+    assert.ok(fs.existsSync(new URL('../public/demo/sample-scene.svg', import.meta.url)));
+    assert.doesNotMatch(landingSrc, /fetch\(|XMLHttpRequest|CRON_SECRET|\/api\//, 'nothing is sent anywhere from the landing script');
+    assert.match(landingSrc, /if \(reduced\) \{ finishScan\(\); return; \}/, 'under reduced motion the results show instantly');
+    assert.match(css, /prefers-reduced-motion: reduce\) \{ \.scan\.is-scanning \.scan__line \{ animation: none/);
 });
