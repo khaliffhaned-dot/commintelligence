@@ -1,4 +1,5 @@
 import { json } from '../_lib/intel.js';
+import { mfaConfigured } from '../_lib/totp.js';
 
 // GET /api/health  (public, no session)
 // For uptime monitors and the deploy smoke test. Reveals nothing about customers: only whether the app's own dependencies answer.
@@ -27,5 +28,6 @@ export async function onRequestGet({ env }) {
     checks.ai = env.AI ? 'configured' : 'missing';
     checks.search = env.VECTORIZE ? 'configured' : 'missing';
     checks.storage = env.REPORTS ? 'configured' : 'missing';
+    checks.mfa = mfaConfigured(env) ? 'configured' : 'missing';
     return json({ ok, checks, time: new Date().toISOString() }, ok ? 200 : 503, { 'Cache-Control': 'no-store' });
 }

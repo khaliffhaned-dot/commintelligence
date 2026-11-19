@@ -11,6 +11,10 @@ test('health: public, healthy when the database and schema are ready, and reveal
     assert.equal(r.body.checks.database, 'ok');
     assert.equal(r.body.checks.schema, 'ok');
     assert.equal(r.body.checks.ai, 'missing', 'optional services are reported, not failed');
+    assert.equal(r.body.checks.mfa, 'missing', 'two-step sign-in is reported as not configured without the key');
+    env.MFA_ENCRYPTION_KEY = 'k'.repeat(40);
+    assert.equal((await api(env, 'health', 'GET', {})).body.checks.mfa, 'configured');
+    assert.ok(!JSON.stringify(r.body).includes('kkkk'), 'the key itself is never shown');
     assert.ok(!JSON.stringify(r.body).includes('Secret Client'), 'no tenant data in the response');
 });
 

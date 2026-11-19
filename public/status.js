@@ -3,7 +3,7 @@
   var table = document.getElementById('checks');
   var tbody = table.querySelector('tbody');
   var timeEl = document.getElementById('time');
-  var labels = { database: 'Database', schema: 'Database is up to date', ai: 'AI models', search: 'Search index', storage: 'Report storage' };
+  var labels = { database: 'Database', schema: 'Database is up to date', ai: 'AI models', search: 'Search index', storage: 'Report storage', mfa: 'Two-step sign-in' };
   var words = { ok: ['Operational', 'ok'], configured: ['Operational', 'ok'], fail: ['Down', 'bad'], behind: ['Update in progress', 'warn'], missing: ['Not available', 'warn'] };
 
   function row(name, state) {
