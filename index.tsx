@@ -2,6 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
 */
+import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes } from './report-layout';
 import { verifyCredentials } from './c2pa-verify';
 
 // --- Auth-aware API client ---
@@ -464,7 +465,8 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('export-vetting-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
                 'vetting-results-container',
                 'export-vetting-pdf-button',
-                'Narrative Integrity Report'
+                'Narrative Integrity Report',
+                { subtitle: 'Risk review of a piece of content', notes: ['Risk indicators are AI suggestions for a person to review. Nothing has been removed or reported because of them.'] }
             ));
         }
         
@@ -575,7 +577,8 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('export-vi-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
                 'image-analysis-results-container',
                 'export-vi-pdf-button',
-                'Visual Intelligence Report'
+                'Visual Intelligence Report',
+                { subtitle: 'Image analysis and brand-safety review', notes: ['The description and brand-safety rating are an AI opinion. A person should check them before acting.'] }
             ));
         }
         
@@ -1288,48 +1291,152 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // --- Helper & Utility Functions ---
 
+        /** Optional extras for a report: a line under the title, what period or scope it covers, and notes for its last page. */
+        interface PdfOptions { subtitle?: string; scope?: string; notes?: string[] }
+
         /**
-         * Generic PDF export handler using html2canvas and jspdf.
-         * @param elementId The ID of the element to export.
-         * @param buttonId The ID of the button that triggered the export.
-         * @param reportName The name for the exported PDF file.
+         * Builds a detailed PDF report from the results on screen: a cover page (organisation, client, date, reference and a contents list
+         * with page numbers), the results with each card kept whole on its page, a running header and "Page X of N" footer, and an
+         * "About this report" page on method and limits. The results are drawn once in light colours with the buttons left out, then cut
+         * card by card (see report-layout.ts for how cards are placed on pages). It never says which AI produced anything.
          */
-        async function handleGenericPdfExport(elementId: string, buttonId: string, reportName: string) {
+        async function handleGenericPdfExport(elementId: string, buttonId: string, reportName: string, options: PdfOptions = {}) {
             const element = document.getElementById(elementId);
             const button = document.getElementById(buttonId) as HTMLButtonElement | null;
             if (!element || !button) return;
 
             const originalButtonText = button.innerHTML;
-            button.innerHTML = '<div class="spinner"></div> Exporting...';
+            button.innerHTML = '<div class="spinner"></div> Building report...';
             button.disabled = true;
+            const sheets: HTMLElement[] = [];
 
             try {
-                const canvas = await html2canvas(element, {
-                    scale: 2, // Higher scale for better quality
-                    useCORS: true,
-                    backgroundColor: document.body.classList.contains('dark') ? '#111827' : '#F9FAFB'
-                });
-                const imgData = canvas.toDataURL('image/png');
-                const pdf = new jspdf.jsPDF({
-                    orientation: 'p',
-                    unit: 'px',
-                    format: [canvas.width, canvas.height]
-                });
-                pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-                
-                const clientName = appState.currentClient?.name.replace(/\s/g, '_') || 'Report';
-                const date = new Date().toISOString().split('T')[0];
-                pdf.save(`${reportName.replace(/\s/g, '_')}_${clientName}_${date}.pdf`);
+                const PAGE_W = 595.28, PAGE_H = 841.89, MARGIN = 40, TOP = 64, BOTTOM = 54, GAP = 10;
+                const contentW = PAGE_W - 2 * MARGIN;
+                const now = new Date();
+                const ref = reportReference(now);
+                const org = authState.org?.name || '';
+                const client = appState.currentClient?.name || '';
+                const esc = escapeHtml;
 
+                // 1. Draw the results once, in light colours, without buttons. A very tall page is drawn at a smaller scale so the canvas stays within what browsers allow.
+                const rootBox = element.getBoundingClientRect();
+                const scale = Math.max(1, Math.min(2, 15000 / Math.max(1, element.scrollHeight)));
+                const canvas: HTMLCanvasElement = await html2canvas(element, {
+                    scale, useCORS: true, backgroundColor: '#ffffff', logging: false, windowWidth: Math.max(1000, element.scrollWidth),
+                    onclone: (doc: Document) => {
+                        doc.body.classList.remove('dark');
+                        doc.querySelectorAll('button, .btn, [data-no-pdf], .headline-menu, .header-actions').forEach((n) => ((n as HTMLElement).style.display = 'none'));
+                    },
+                });
+
+                // 2. Cut it into blocks (cards), measure them, and place them on pages.
+                const isCard = (n: HTMLElement) => n.classList?.contains('card') || !!n.querySelector?.(':scope > .card');
+                const nodes = blockNodes<HTMLElement>(element, (n) => Array.from(n.children) as HTMLElement[], isCard).filter((n) => n.getBoundingClientRect().height > 2);
+                const baseScale = contentW / Math.max(1, rootBox.width);
+                const blocks = nodes.map((n) => {
+                    const r = n.getBoundingClientRect();
+                    const ptPerPx = Math.min(contentW / Math.max(1, r.width), baseScale * 1.35);
+                    const heading = n.querySelector('h2, h3, h4');
+                    return { node: n, x: (r.left - rootBox.left) * scale, y: (r.top - rootBox.top) * scale, w: r.width * scale, h: r.height * scale, ptPerPx, height: r.height * ptPerPx, title: (heading?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80) };
+                });
+                // A tall card is cut between lines, never through one: look up from the page end for a row with nothing on it.
+                const ctx2d = canvas.getContext('2d');
+                const snap = (bi: number, fromPt: number, wantPt: number) => {
+                    if (!ctx2d) return wantPt;
+                    const b = blocks[bi];
+                    const pxPerPt = scale / b.ptPerPx;
+                    const startPx = b.y + fromPt * pxPerPt, wantPx = Math.floor(wantPt * pxPerPt);
+                    const inset = Math.ceil(6 * scale), width = Math.max(1, Math.floor(b.w) - 2 * inset); // skip the card's own border and rounded corners
+                    for (let r = wantPx; r > wantPx * 0.85; r--) {
+                        const y = Math.floor(startPx + r);
+                        if (y < 0 || y >= canvas.height) continue;
+                        const row = ctx2d.getImageData(Math.floor(b.x) + inset, y, width, 1).data;
+                        let blank = true;
+                        for (let i = 0; i < row.length; i += 8) { if (row[i] < 244 || row[i + 1] < 244 || row[i + 2] < 244) { blank = false; break; } }
+                        if (blank) return r / pxPerPt;
+                    }
+                    return wantPt;
+                };
+                const { placements, pages: bodyPages } = paginate(blocks, { pageHeight: PAGE_H, top: TOP, bottom: BOTTOM, gap: GAP }, snap);
+                const toc = contents(blocks, placements, 1).slice(0, 16);
+                toc.push({ title: 'About this report', page: bodyPages + 2 });
+
+                // 3. The cover and the last page are written as HTML and drawn like the results, so any client name prints correctly.
+                const sheet = async (html: string): Promise<HTMLCanvasElement> => {
+                    const div = document.createElement('div');
+                    div.className = 'pdf-sheet';
+                    div.innerHTML = html;
+                    document.body.appendChild(div);
+                    sheets.push(div);
+                    return html2canvas(div, { scale: 2, backgroundColor: '#ffffff', logging: false, windowWidth: 794 });
+                };
+                const row = (k: string, v: string) => (v ? `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>` : '');
+                const cover = await sheet(`
+                    <div class="pdf-brand">PRVAIL</div>
+                    <p class="pdf-kicker">Communications intelligence report</p>
+                    <h1>${esc(reportName)}</h1>
+                    ${options.subtitle ? `<p class="pdf-sub">${esc(options.subtitle)}</p>` : ''}
+                    <table class="pdf-meta">${row('Organisation', org)}${row('Client', client)}${row('Scope', options.scope || '')}${row('Generated', formatStamp(now))}${row('Reference', ref)}</table>
+                    <h2>Contents</h2>
+                    <ol class="pdf-toc">${toc.map((t) => `<li><span>${esc(t.title)}</span><i></i><b>${t.page}</b></li>`).join('')}</ol>
+                    <p class="pdf-foot">Every figure in this report comes from coverage collected and stored by PRVAIL, and can be traced to its source in the application. Quote the reference above when asking about this report.</p>`);
+                const aboutNotes = (options.notes || []).map((n) => `<li>${esc(n)}</li>`).join('');
+                const about = await sheet(`
+                    <div class="pdf-brand">PRVAIL</div>
+                    <h1>About this report</h1>
+                    <h2>Where the data comes from</h2>
+                    <p>Coverage is collected from Malaysian news outlets and stored with a link to the original article. Counts, shares and trends are calculated from that stored coverage for the period shown on each page.</p>
+                    <h2>How tags are assigned</h2>
+                    <p>Sector, sentiment and audience labels are assigned automatically by AI from headlines. They can be wrong. Where your team has reviewed a tag, the correction is used in your own figures.</p>
+                    <h2>How to read the measures</h2>
+                    <p>Measures follow the AMEC Barcelona Principles V4.0: outputs, outcomes and impact are reported separately, and no advertising value equivalents (AVEs) are used. Sentiment describes the tone of an article, not the opinion of an audience. Small samples swing widely, so the sample size is shown beside measured values.</p>
+                    <h2>Limits to keep in mind</h2>
+                    <ul><li>Coverage is mainly news. It is not public opinion and not polling.</li><li>An AI opinion is not proof. It reports only what it can locate, and a clean result does not mean something is authentic or true.</li>${aboutNotes}</ul>
+                    <h2>This report</h2>
+                    <p>Reference ${esc(ref)}. Generated ${esc(formatStamp(now))}${org ? ` for ${esc(org)}` : ''}. Confidential: prepared for the organisation named above.</p>`);
+
+                // 4. Assemble the pages.
+                const pdf = new jspdf.jsPDF({ orientation: 'p', unit: 'pt', format: 'a4', compress: true });
+                pdf.setProperties({ title: `${reportName}${client ? ' - ' + client : ''}`, subject: 'PRVAIL report', author: org || 'PRVAIL', creator: 'PRVAIL', keywords: ref });
+                const fullPage = (c: HTMLCanvasElement) => pdf.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, PAGE_W, Math.min(PAGE_H, (c.height / c.width) * PAGE_W));
+                fullPage(cover);
+                const total = bodyPages + 2;
+                for (let p = 2; p <= total - 1; p++) pdf.addPage();
+                pdf.addPage();
+                for (const pl of placements) {
+                    const b = blocks[pl.block];
+                    const srcY = b.y + pl.sliceFrom / b.ptPerPx * scale, srcH = pl.sliceHeight / b.ptPerPx * scale;
+                    const slice = document.createElement('canvas');
+                    slice.width = Math.max(1, Math.round(b.w)); slice.height = Math.max(1, Math.round(srcH));
+                    const ctx = slice.getContext('2d')!;
+                    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, slice.width, slice.height);
+                    ctx.drawImage(canvas, b.x, srcY, b.w, srcH, 0, 0, slice.width, slice.height);
+                    pdf.setPage(pl.page + 1);
+                    pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', MARGIN, pl.y, (b.w / scale) * b.ptPerPx, pl.sliceHeight);
+                }
+                pdf.setPage(total);
+                fullPage(about);
+
+                // Running header and footer on every page after the cover.
+                for (let p = 2; p <= total; p++) {
+                    pdf.setPage(p);
+                    pdf.setFontSize(9); pdf.setTextColor(200, 30, 30); pdf.setFont('helvetica', 'bold'); pdf.text('PRVAIL', MARGIN, 34);
+                    pdf.setTextColor(110, 117, 125); pdf.setFont('helvetica', 'normal'); pdf.text(reportName, PAGE_W - MARGIN, 34, { align: 'right' });
+                    pdf.setDrawColor(222, 226, 230); pdf.setLineWidth(0.5); pdf.line(MARGIN, 42, PAGE_W - MARGIN, 42); pdf.line(MARGIN, PAGE_H - 40, PAGE_W - MARGIN, PAGE_H - 40);
+                    pdf.setFontSize(8); pdf.text(`Reference ${ref}`, MARGIN, PAGE_H - 26); pdf.text(`Page ${p} of ${total}`, PAGE_W - MARGIN, PAGE_H - 26, { align: 'right' });
+                }
+                pdf.save(reportFileName(reportName, client, now));
             } catch (error) {
-                console.error("PDF export failed", error);
-                showToast("Failed to export PDF.", "error");
+                console.error('PDF export failed', error);
+                showToast('Failed to export PDF.', 'error');
             } finally {
+                sheets.forEach((s) => s.remove());
                 button.innerHTML = originalButtonText;
                 button.disabled = false;
             }
         }
-        
+
         /**
          * Handles the content verification process.
          */
@@ -2060,7 +2167,8 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('export-deepfake-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
                 'deepfake-export-content',
                 'export-deepfake-pdf-button',
-                'Deepfake Detection Report'
+                'Image Authenticity Report',
+                { subtitle: 'AI-generation review and file provenance', notes: ['Findings are limited to what the reviewers can locate. Absence of findings is not proof that an image is authentic.', 'Content Credentials (C2PA), where present and valid, are stronger evidence of provenance than any visual review.', 'When the reviewers disagree, or only one responds, treat the result as inconclusive.'] }
             ));
         }
 
@@ -2254,7 +2362,8 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('export-insights-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
                 'insights-export-content',
                 'export-insights-pdf-button',
-                'Sector Analysis Report'
+                'Sector Analysis Report',
+                { subtitle: 'Coverage by sector', notes: ['Sector statistics come from stored coverage. Written commentary in this report is AI-assisted and should be reviewed by a person.'] }
             ));
             initializeMapAndCharts(data, 'insights');
         }
@@ -2301,7 +2410,8 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('export-scenario-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
                 'scenario-plan-output',
                 'export-scenario-pdf-button',
-                'Scenario Plan Report'
+                'Scenario Plan Report',
+                { subtitle: 'Response planning', notes: ['Scenarios and recommended actions are AI-assisted suggestions for a person to review. They are not facts, forecasts or advice.'] }
             ));
             // Arriving from a headline's "Plan a response": seed the scenario from that coverage.
             if (scenarioPrefill) {
@@ -2406,7 +2516,8 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('export-campaign-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
                 'campaign-plan-output',
                 'export-campaign-pdf-button',
-                'Campaign Plan'
+                'Campaign Plan',
+                { subtitle: 'Campaign planning', notes: ['The plan is an AI-assisted draft for a person to review and adapt. Check every claim before publishing.'] }
             ));
         }
         
@@ -3903,7 +4014,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     prog.innerHTML = `<p class="error-message" role="alert">${escapeHtml(err.message)}</p>`; btn.disabled = false; repBackfillRunning = false;
                 }
             });
-            document.getElementById('export-measure-pdf-button')?.addEventListener('click', () => handleGenericPdfExport('measure-export-content', 'export-measure-pdf-button', 'Measurement Report (Barcelona Principles 4.0)'));
+            document.getElementById('export-measure-pdf-button')?.addEventListener('click', () => handleGenericPdfExport('measure-export-content', 'export-measure-pdf-button', 'Measurement Report (Barcelona Principles 4.0)', { subtitle: 'Outputs, outcomes and impact', notes: ['Outcomes and organisational impact appear only where your team has entered them, with their date and source: coverage cannot show them.'] }));
             document.querySelectorAll('[data-delete-objective]').forEach(btn => btn.addEventListener('click', async () => {
                 const res = await apiFetch(`/api/objectives?id=${encodeURIComponent((btn as HTMLElement).dataset.deleteObjective || '')}`, { method: 'DELETE' });
                 if (!res.ok) { const out = await res.json().catch(() => ({})); showToast(out.error || 'Could not delete the objective.', 'error'); return; }
@@ -4498,7 +4609,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const input = container.querySelector('.claim-input') as HTMLTextAreaElement;
             const out = document.getElementById('claim-results') as HTMLElement;
             const pdfBtn = document.getElementById('claim-pdf-button') as HTMLElement;
-            pdfBtn.addEventListener('click', () => handleGenericPdfExport('claim-results', 'claim-pdf-button', 'Claim Check Report'));
+            pdfBtn.addEventListener('click', () => handleGenericPdfExport('claim-results', 'claim-pdf-button', 'Claim Check Report', { subtitle: 'Checking a claim against stored coverage', notes: ['A verdict is only as strong as the evidence cited. With no matching coverage the result is Unverified, which is not the same as false.'] }));
 
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
