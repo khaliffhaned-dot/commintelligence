@@ -19,12 +19,13 @@ export function makeDb() {
         if (/\b(LIKE|GLOB)\b/i.test(q) && args.some((a) => typeof a === 'string' && Buffer.byteLength(a) > 50)) throw new Error('D1_ERROR: LIKE or GLOB pattern too complex: SQLITE_ERROR');
     };
     const stmt = (q, args = []) => ({
+        q,
         bind: (...a) => stmt(q, a),
         first: async () => { limits(q, args); return sql.prepare(q).get(...args) ?? null; },
         all: async () => { limits(q, args); return { results: sql.prepare(q).all(...args) }; },
         run: async () => { limits(q, args); const r = sql.prepare(q).run(...args); return { meta: { changes: Number(r.changes) } }; },
     });
-    return { sql, DB: { prepare: (q) => stmt(q), batch: async (list) => { const out = []; for (const s of list) out.push(await s.run()); return out; } } };
+    return { sql, DB: { prepare: (q) => stmt(q), batch: async (list) => { const out = []; for (const s of list) out.push(/^\s*(select|with)\b/i.test(s.q) ? await s.all() : await s.run()); return out; } } };
 }
 
 /** An environment with a fresh database. `email: true` adds a fake send binding that records messages in env.outbox. */

@@ -96,15 +96,25 @@ const reviewedCols = (alias) => `COALESCE(r_sentiment.reviewer_value, ${alias}.s
  * corrected them: the organisation's own correction wins in its own numbers (and never changes another organisation's).
  * Returns [{ kind, id, title, url, source, publishedAt, sentiment, aiSentiment, reviewed, sector, audience }].
  */
-export async function fetchCandidates(db, wl, sinceTs, orgId, untilTs = null) {
+/**
+ * The two queries (stored news, stored social posts) that find candidate stories for a watchlist in a window, ready to run. Kept apart from
+ * running them so many clients' queries can be sent to the database together in one batch (see _lib/portfolio.js).
+ */
+export function candidateStatements(db, wl, sinceTs, orgId, untilTs = null) {
     const n = prefilter('i.title', wl), s = prefilter('p.text', wl);
     const until = untilTs ?? 9999999999; // exclusive end of the period; none means "up to now"
-    const [news, social] = await Promise.all([
+    return [
         db.prepare(`SELECT i.id, i.title, i.url, i.source, i.published_at AS publishedAt, ${reviewedCols('i')} FROM items i ${reviewJoins('i', 'news')} WHERE i.published_at >= ? AND i.published_at < ? AND ${n.clause} ORDER BY i.published_at DESC LIMIT ?`)
-            .bind(orgId, orgId, orgId, sinceTs, until, ...n.args, MAX_CANDIDATES).all().then((r) => r.results.map((x) => ({ ...x, kind: 'news', reviewed: !!x.reviewed }))),
+            .bind(orgId, orgId, orgId, sinceTs, until, ...n.args, MAX_CANDIDATES),
         db.prepare(`SELECT p.id, p.text AS title, p.url, COALESCE(p.label, p.channel) AS source, p.published_at AS publishedAt, ${reviewedCols('p')} FROM social_posts p ${reviewJoins('p', 'social')} WHERE p.published_at >= ? AND p.published_at < ? AND ${s.clause} ORDER BY p.published_at DESC LIMIT ?`)
-            .bind(orgId, orgId, orgId, sinceTs, until, ...s.args, MAX_CANDIDATES).all().then((r) => r.results.map((x) => ({ ...x, kind: 'social', reviewed: !!x.reviewed }))),
-    ]);
+            .bind(orgId, orgId, orgId, sinceTs, until, ...s.args, MAX_CANDIDATES),
+    ];
+}
+
+/** Turns the rows the two queries returned into candidate stories, newest first, with the row-cap bookkeeping below. */
+export function shapeCandidates(newsResults, socialResults) {
+    const news = newsResults.map((x) => ({ ...x, kind: 'news', reviewed: !!x.reviewed }));
+    const social = socialResults.map((x) => ({ ...x, kind: 'social', reviewed: !!x.reviewed }));
     let rows = [...news, ...social].sort((a, b) => b.publishedAt - a.publishedAt);
     // The newest MAX_CANDIDATES rows per source are examined. If a source hit that cap, its older rows in the period were not looked at, and
     // callers must say so instead of presenting a partial list as complete. The period really covered is only as far back as the source that
@@ -116,6 +126,12 @@ export async function fetchCandidates(db, wl, sinceTs, orgId, untilTs = null) {
     rows.truncated = coveredFrom !== null;
     rows.coveredFrom = coveredFrom;
     return rows;
+}
+
+export async function fetchCandidates(db, wl, sinceTs, orgId, untilTs = null) {
+    const [ns, ss] = candidateStatements(db, wl, sinceTs, orgId, untilTs);
+    const [news, social] = await Promise.all([ns.all(), ss.all()]);
+    return shapeCandidates(news.results, social.results);
 }
 
 const dayKey = (ts) => new Date(ts * 1000).toISOString().slice(0, 10);

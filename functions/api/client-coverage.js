@@ -2,6 +2,8 @@ import { json } from '../_lib/intel.js';
 import { loadClient } from '../_lib/clientaccess.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { auditAs } from '../_lib/audit.js';
+import { tenantKey } from '../_lib/tenant.js';
+import { PORTFOLIO_DAYS, portfolioCoverage } from '../_lib/portfolio.js';
 import { ALL_TIME_DAYS, analyze, fetchCandidates, findMentions, mentionsPage, normalizeWatchlist, parseStored, summarize, withClientName } from '../_lib/watchlist.js';
 
 const MAX_DAYS = ALL_TIME_DAYS; // up to "all time"
@@ -37,6 +39,7 @@ export function parseWindow(params, now = Math.floor(Date.now() / 1000)) {
 
 // GET  /api/client-coverage?clientId=...&days=30                  -> mentions of this client's watchlist in stored coverage (preset period)
 // GET  /api/client-coverage?clientId=...&from=2024-03-01&to=2024-03-31   -> the same for ANY dates (to defaults to today)
+// GET  /api/client-coverage?portfolio=1&days=7|30[&refresh=1][&export=csv] -> every client side by side (see _lib/portfolio.js)
 // GET  /api/client-coverage?clientId=...&<period>&export=csv        -> every mention in the period as a CSV file (written to the audit log)
 // GET  /api/client-coverage?clientId=...&<period>&list=1&offset=0&limit=25 -> the mentions themselves, a page at a time, newest first
 // POST /api/client-coverage { watchlist, days }                    -> the same for an unsaved watchlist, so it can be tried before saving
@@ -45,6 +48,7 @@ export function parseWindow(params, now = Math.floor(Date.now() / 1000)) {
 export async function onRequestGet({ request, env, data }) {
     const orgId = data.auth.org.id;
     const u = new URL(request.url);
+    if (u.searchParams.get('portfolio') === '1') return portfolio({ request, env, data, u });
     const clientId = u.searchParams.get('clientId');
     if (!clientId) return json({ error: 'Missing clientId.' }, 400);
     const client = await loadClient(env, data.auth, clientId, { columns: 'id, name, industry, watchlist' });
@@ -72,6 +76,42 @@ export async function onRequestGet({ request, env, data }) {
     return json({ ...base, coverage, generatedAt: now }, 200, { 'Cache-Control': 'no-store' });
 }
 
+const PORTFOLIO_PER_HOUR = 30;
+const PORTFOLIO_TTL = 300; // seconds a computed overview is reused (per person: what they may see differs)
+
+/** All clients side by side (see _lib/portfolio.js). `days` is 7 or 30; `refresh=1` skips the short-lived cache; `export=csv` downloads it. */
+async function portfolio({ request, env, data, u }) {
+    const orgId = data.auth.org.id;
+    const days = Number(u.searchParams.get('days') || 7);
+    if (!PORTFOLIO_DAYS.includes(days)) return json({ error: `Choose ${PORTFOLIO_DAYS.join(' or ')} days.` }, 400);
+    if (!(await allowAttempt(env, `cov-portfolio:${orgId}`, PORTFOLIO_PER_HOUR, 3600))) return json({ error: 'Too many requests. Try again shortly.' }, 429);
+
+    // Cached per organisation AND person: a person who may not see a restricted client must never be served another person's overview.
+    const key = `portfolio:${tenantKey(data, data.auth.user.id, String(days))}`;
+    let result = null;
+    if (env.CACHE && u.searchParams.get('refresh') !== '1') { try { result = await env.CACHE.get(key, 'json'); } catch (e) { console.error('portfolio cache read failed', e && e.message); } }
+    if (!result) {
+        result = await portfolioCoverage(env, data.auth, { days });
+        if (env.CACHE) { try { await env.CACHE.put(key, JSON.stringify(result), { expirationTtl: PORTFOLIO_TTL }); } catch (e) { console.error('portfolio cache write failed', e && e.message); } }
+    }
+
+    if (u.searchParams.get('export') === 'csv') {
+        const lines = [['Client', 'Industry', `Period starts (UTC)`, 'Days', 'Mentions', 'Mentions before', 'Change %', 'Positive', 'Neutral', 'Negative', 'Net sentiment', 'Net sentiment before', 'Covers only the newest stories'].join(',')];
+        for (const c of result.clients) {
+            const p = c.previous;
+            lines.push([c.name, c.industry, result.from, result.days, c.mentions, p ? p.mentions : '', p && p.mentions > 0 ? Math.round(((c.mentions - p.mentions) / p.mentions) * 100) : '',
+                c.positive, c.neutral, c.negative, c.netSentiment ?? '', p && p.netSentiment !== null ? p.netSentiment : '', c.partial ? 'Yes' : ''].map(csvCell).join(','));
+        }
+        await auditAs(env, data, request, 'coverage.export', 'all clients', `${result.clients.length} clients, ${result.days} days from ${result.from}`);
+        return new Response('﻿' + lines.join('\r\n') + '\r\n', { headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': `attachment; filename="coverage-all-clients-${result.from}_${result.days}d.csv"`,
+            'Cache-Control': 'no-store',
+        } });
+    }
+    return json(result, 200, { 'Cache-Control': 'no-store' });
+}
+
 /**
  * The same watchlist over the period just before this one, with the same length, so the screen can say what changed.
  * Not offered for "all time" (nothing comes before it), and withheld when either period was cut short by the row cap, because comparing
@@ -91,6 +131,7 @@ async function previousPeriod(env, { effective, orgId, w, now, current }) {
 
 // One spreadsheet cell. A value that starts with = + - @ (or a tab or return) would run as a formula when opened in Excel, so it gets a leading apostrophe.
 function csvCell(v) {
+    if (typeof v === 'number' && Number.isFinite(v)) return String(v); // a real number (a negative one starts with -) is data, not a formula
     let s = String(v ?? '').replace(/\r?\n/g, ' ');
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return /[",;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;

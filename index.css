@@ -1534,3 +1534,24 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .cc-insight__tag { flex: none; min-width: 3.2rem; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); }
 .cc-insight--bad .cc-insight__tag { color: var(--danger); }
 .cc-insight--good .cc-insight__tag { color: var(--success); }
+
+/* --- All Clients overview --- */
+.pf-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 1rem; margin-top: 1.5rem; align-items: start; }
+.pf-card { padding: 1.1rem 1.2rem; display: grid; gap: 0.8rem; border-left: 4px solid var(--border-color); }
+.pf-card--bad { border-left-color: var(--danger); }
+.pf-card--good { border-left-color: var(--success); }
+.pf-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.pf-card__head h3 { font-size: 1.05rem; margin: 0; }
+.pf-card__ind { font-size: 0.8rem; }
+.pf-card__nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.pf-num { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+.pf-num--neg { color: var(--danger); }
+.pf-sub { font-size: 0.75rem; line-height: 1.35; }
+.pf-flags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pf-flag { font-size: 0.75rem; font-weight: 600; padding: 2px 9px; border-radius: 10px; background: var(--surface-light); color: var(--text-secondary); }
+.pf-flag--bad { background: var(--danger-bg); color: var(--danger); }
+.pf-flag--good { background: var(--success-bg); color: var(--success); }
+.pf-neg { margin: 0; font-size: 0.85rem; line-height: 1.4; }
+.pf-quiet { margin: 0; font-size: 0.85rem; }
+.pf-card .btn { justify-self: start; padding: 0.35rem 0.8rem; font-size: 0.8rem; }

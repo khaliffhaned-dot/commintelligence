@@ -7,7 +7,7 @@ import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { COMPOSER_LANGUAGES, COMPOSER_FORMATS, COMPOSER_QUALITIES, langAttr, variantText, tagsFromText, pitchSubject, bannedFromText, examplesFromText, examplesToText } from './composer';
-import { coverageInsights, deltaText, pointsText } from './coverage-insights';
+import { coverageInsights, deltaText, pointsText, portfolioFlags, portfolioSummary, sortPortfolio, sparkPath, type PortfolioSort } from './coverage-insights';
 
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
@@ -3798,6 +3798,100 @@ const AUDIT_LABELS: { [k: string]: string } = {
         const todayYmd = () => new Date().toISOString().slice(0, 10);
         const daysAgoYmd = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
         let coverageEditing = false;
+        // --- ALL CLIENTS: every client's coverage side by side, worst news first ---
+        let portfolioDays = 7;
+        let portfolioSort: PortfolioSort = 'attention';
+        let portfolioSeq = 0;
+
+        async function renderPortfolioView(refresh = false) {
+            const container = document.getElementById('client-portfolio-view');
+            if (!container) return;
+            const seq = ++portfolioSeq;
+            const timer = window.setTimeout(() => { if (seq === portfolioSeq) container.innerHTML = `<div class="empty-state" role="status"><div class="spinner"></div><p>Reading coverage for every client…</p></div>`; }, 100);
+            let data: any;
+            try {
+                const res = await apiFetch(`/api/client-coverage?portfolio=1&days=${portfolioDays}${refresh ? '&refresh=1' : ''}`);
+                data = await readApiJson(res);
+                if (data.error) throw new Error(data.error);
+            } catch (e: any) {
+                if (seq !== portfolioSeq) return;
+                container.innerHTML = `<div class="empty-state"><h4>Couldn't load the overview</h4><p>${escapeHtml(e.message)}</p><button id="pf-retry" class="btn btn--primary" type="button">Try again</button></div>`;
+                document.getElementById('pf-retry')?.addEventListener('click', () => renderPortfolioView(true));
+                return;
+            } finally { clearTimeout(timer); }
+            if (seq !== portfolioSeq) return;
+
+            const rows: any[] = data.clients || [];
+            const sum = portfolioSummary(rows);
+            const sorted = sortPortfolio(rows, portfolioSort);
+            const kpi = (label: string, value: string, sub: string) => `<div class="card kpi"><div class="kpi__label">${label}</div><div class="kpi__value">${value}</div><div class="kpi__sub">${sub}</div></div>`;
+            const periodText = `${portfolioDays} days from ${data.from}`;
+            const card = (r: any) => {
+                const flags = portfolioFlags(r);
+                const tone = flags.some((f) => f.tone === 'bad') ? 'bad' : flags.some((f) => f.tone === 'good') ? 'good' : '';
+                const sp = sparkPath(r.series, 84, 28);
+                const delta = r.previous ? deltaText(r.mentions, r.previous.mentions) : '';
+                const net = r.netSentiment === null ? '—' : (r.netSentiment > 0 ? '+' : '') + r.netSentiment;
+                return `<article class="card pf-card pf-card--${tone || 'calm'}">
+                    <div class="pf-card__head"><div><h3>${escapeHtml(r.name)}</h3>${r.industry ? `<div class="text-secondary pf-card__ind">${escapeHtml(r.industry)}</div>` : ''}</div>
+                        <svg class="spark ${tone ? 'spark--' + tone : ''}" viewBox="0 0 84 28" role="img" aria-label="Mentions per day over the last ${portfolioDays} days"><path d="${sp.d}"/>${sp.last ? `<circle cx="${sp.last.x}" cy="${sp.last.y}" r="2.2"/>` : ''}</svg></div>
+                    <div class="pf-card__nums">
+                        <div><div class="pf-num">${r.mentions}</div><div class="text-secondary pf-sub">mentions${delta ? `<br>${escapeHtml(delta)}` : ''}</div></div>
+                        <div><div class="pf-num">${net}</div><div class="text-secondary pf-sub">net sentiment<br>${r.tagged} tagged</div></div>
+                        <div><div class="pf-num ${r.negative ? 'pf-num--neg' : ''}">${r.negative}</div><div class="text-secondary pf-sub">negative</div></div>
+                    </div>
+                    ${flags.length ? `<ul class="pf-flags">${flags.map((f) => `<li class="pf-flag pf-flag--${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul>` : ''}
+                    ${r.latestNegative ? `<p class="pf-neg"><span class="text-secondary">Latest negative:</span> ${r.latestNegative.url ? `<a href="${escapeHtml(r.latestNegative.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.latestNegative.title)}</a>` : escapeHtml(r.latestNegative.title)} <span class="text-secondary">· ${escapeHtml(r.latestNegative.source || '')}</span></p>` : ''}
+                    ${!r.mentions && !flags.length ? '<p class="text-secondary pf-quiet">No coverage in this period.</p>' : ''}
+                    <button type="button" class="btn btn--secondary" data-open-client="${escapeHtml(r.id)}">Open coverage</button>
+                </article>`;
+            };
+            container.innerHTML = `
+                <div class="view-header">
+                    <div>
+                        <h2>All Clients</h2>
+                        <p class="text-secondary">Coverage for every client you can see, with what changed since the period before. ${data.capped ? `Showing the first ${rows.length} of ${data.total} clients.` : ''} Updated ${escapeHtml(fmtWhen(data.generatedAt))}.</p>
+                    </div>
+                    <div class="pf-controls">
+                        <select id="pf-days" class="form-select" aria-label="Period">${[7, 30].map((d) => `<option value="${d}" ${d === portfolioDays ? 'selected' : ''}>Last ${d} days</option>`).join('')}</select>
+                        <select id="pf-sort" class="form-select" aria-label="Order clients by">${[['attention', 'Needs attention first'], ['mentions', 'Most mentions'], ['name', 'Name']].map(([v, l]) => `<option value="${v}" ${v === portfolioSort ? 'selected' : ''}>${l}</option>`).join('')}</select>
+                        <button id="pf-refresh" class="btn btn--secondary" type="button">Refresh</button>
+                        <button id="pf-export" class="btn btn--secondary" type="button" ${rows.length ? '' : 'disabled'}>Export CSV</button>
+                    </div>
+                </div>
+                ${rows.length ? `<div class="kpi-grid">
+                    ${kpi('Clients with coverage', `${sum.withCoverage} of ${sum.clients}`, escapeHtml(periodText))}
+                    ${kpi('Mentions', String(sum.mentions), sum.previousMentions === null ? 'no earlier period to compare' : escapeHtml(deltaText(sum.mentions, sum.previousMentions)))}
+                    ${kpi('Negative mentions', String(sum.negative), 'across all clients')}
+                    ${kpi('Need a look', String(sum.needAttention), sum.needAttention ? 'clients with bad news to check' : 'no client with bad news')}
+                </div>
+                <div class="pf-grid">${sorted.map(card).join('')}</div>` : `<div class="empty-state"><h4>No clients yet</h4><p>Add a client to see its coverage here.</p><button id="pf-go-clients" class="btn btn--primary" type="button">Go to Clients</button></div>`}`;
+
+            document.getElementById('pf-days')?.addEventListener('change', (e) => { portfolioDays = Number((e.target as HTMLSelectElement).value); renderPortfolioView(); });
+            document.getElementById('pf-sort')?.addEventListener('change', (e) => { portfolioSort = (e.target as HTMLSelectElement).value as PortfolioSort; renderPortfolioView(); });
+            document.getElementById('pf-refresh')?.addEventListener('click', () => renderPortfolioView(true));
+            document.getElementById('pf-go-clients')?.addEventListener('click', () => switchView('clients-view'));
+            container.querySelectorAll<HTMLElement>('[data-open-client]').forEach((b) => b.addEventListener('click', () => {
+                appState.currentClientId = b.dataset.openClient || null;
+                updateCurrentClient(); updateClientSwitcher();
+                switchView('client-coverage-view');
+            }));
+            document.getElementById('pf-export')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget as HTMLButtonElement;
+                btn.disabled = true;
+                try {
+                    const res = await apiFetch(`/api/client-coverage?portfolio=1&days=${portfolioDays}&export=csv`);
+                    if (!res.ok) { const out = await res.json().catch(() => ({})); throw new Error(out.error || 'Could not export.'); }
+                    const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || 'coverage-all-clients.csv';
+                    const url = URL.createObjectURL(await res.blob());
+                    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    showToast('CSV exported.');
+                } catch (err: any) { showToast(err.message || 'Could not export.', 'error'); }
+                btn.disabled = false;
+            });
+        }
+
         const COVERAGE_PERIODS: [number, string][] = [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years'], [36500, 'All time']];
         let coverageSeq = 0; // each render takes a number; a slower, older request must not paint over a newer one
         const ALL_TIME_DAYS_UI = 36500; // the "All time" period; keep in step with ALL_TIME_DAYS in the API
@@ -5567,6 +5661,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'amplify-campaign-view': renderAmplifyCampaignView,
             'amplify-composer-view': renderAmplifyComposerView,
             'client-coverage-view': renderClientCoverageView,
+            'client-portfolio-view': () => renderPortfolioView(),
             'team-members-view': renderTeamView,
             'workspace-feeds-view': renderFeedsView,
             'outreach-contacts-view': renderOutreachContactsView,
@@ -5748,6 +5843,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <ul class="sub-nav-list open">
                                 <li><a class="sub-nav-item active" data-view="dashboard-overview-view">Overview</a></li>
                                 <li><a class="sub-nav-item" data-view="client-coverage-view">Client Coverage</a></li>
+                                <li><a class="sub-nav-item" data-view="client-portfolio-view">All Clients</a></li>
                             </ul>
                         </div>
                         <div class="nav-pillar">
@@ -5872,6 +5968,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="amplify-campaign-view" class="view view-hidden"></div>
                         <div id="amplify-composer-view" class="view view-hidden"></div>
                         <div id="client-coverage-view" class="view view-hidden"></div>
+                        <div id="client-portfolio-view" class="view view-hidden"></div>
                         <div id="team-members-view" class="view view-hidden"></div>
                         <div id="workspace-feeds-view" class="view view-hidden"></div>
                         <div id="outreach-contacts-view" class="view view-hidden"></div>
