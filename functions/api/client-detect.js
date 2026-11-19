@@ -1,20 +1,34 @@
 import { json, SECTORS } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { consume, limitResponse } from '../_lib/plans.js';
-import { SiteError, detectFromSite, normalizeWebsite } from '../_lib/site.js';
+import { SiteError, detectFromSite, normalizeWebsite, organisationFromDomain } from '../_lib/site.js';
 
 const PER_ORG_PER_HOUR = 30;
 const PER_ORG_PER_DAY = 150; // each call fetches a web page and uses the AI model
 
+/** Every name worth starting a watchlist with: the organisation's own names first, then what the model found. Distinct, at most six. */
+function allNames(org, modelNames = []) {
+    const seen = new Set(), out = [];
+    for (const n of [org && org.name, org && org.legalName, ...((org && org.aliases) || []), ...modelNames]) {
+        const t = String(n || '').trim();
+        const k = t.toLowerCase();
+        if (t.length >= 2 && !seen.has(k)) { seen.add(k); out.push(t); }
+    }
+    return out.slice(0, 6);
+}
+
 // POST /api/client-detect { url }
-// Reads the client's website and suggests an industry sector and the names the business is known by, to pre-fill the
-// onboarding form. Nothing is saved. The result is a suggestion for the person to check.
+// Reads the client's website and works out WHO the organisation is (its name, legal name and other names, from the page's structured data,
+// site-name tags, title, copyright line and domain) and which industry sector it is in. It pre-fills the onboarding form. Nothing is saved.
+// The result is a suggestion for the person to check.
+// Even when the page cannot be read or the sector cannot be worked out, the response still carries `organisation` (at the least, the name the
+// domain suggests), so the form can be started from the address alone.
 export async function onRequestPost({ request, env, data }) {
     let b;
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
     const site = normalizeWebsite(b.url);
     if (site.error) return json({ error: site.error }, 400);
-    if (!env.AI) return json({ error: 'Detection is not available right now. Choose the industry yourself.', code: 'unavailable' }, 503);
+    if (!env.AI) return json({ error: 'Detection is not available right now. Choose the industry yourself.', code: 'unavailable', organisation: organisationFromDomain(site.url) }, 503);
 
     const orgId = data.auth.org.id;
     if (!(await allowAttempt(env, `site-h:${orgId}`, PER_ORG_PER_HOUR, 3600)) || !(await allowAttempt(env, `site-d:${orgId}`, PER_ORG_PER_DAY, 86400))) {
@@ -24,10 +38,12 @@ export async function onRequestPost({ request, env, data }) {
     if (!quota.ok) return limitResponse(quota, 'client_detect');
     try {
         const d = await detectFromSite(env, site.url);
-        return json({ url: site.url, sector: d.sector, confidence: d.confidence, description: d.description, names: d.names, siteName: d.siteName, sectors: SECTORS }, 200, { 'Cache-Control': 'no-store' });
+        const organisation = d.organisation && d.organisation.name ? d.organisation : organisationFromDomain(site.url);
+        return json({ url: site.url, organisation, sector: d.sector, confidence: d.confidence, description: d.description, names: allNames(organisation, d.names), siteName: d.siteName, sectors: SECTORS }, 200, { 'Cache-Control': 'no-store' });
     } catch (e) {
-        if (e instanceof SiteError) return json({ error: e.message, code: e.code, url: site.url }, e.code === 'detect_failed' || e.code === 'empty' ? 422 : 502);
+        const organisation = e && e.organisation && e.organisation.name ? e.organisation : organisationFromDomain(site.url);
+        if (e instanceof SiteError) return json({ error: e.message, code: e.code, url: site.url, organisation, names: allNames(organisation) }, e.code === 'detect_failed' || e.code === 'empty' ? 422 : 502);
         console.error('site detection failed', e && e.message);
-        return json({ error: 'Could not check the website. Choose the industry yourself.', code: 'failed', url: site.url }, 502);
+        return json({ error: 'Could not check the website. Choose the industry yourself.', code: 'failed', url: site.url, organisation, names: allNames(organisation) }, 502);
     }
 }

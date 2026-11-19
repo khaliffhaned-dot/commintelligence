@@ -131,9 +131,143 @@ export function parseDetection(parsed) {
     return { sector, confidence: Number.isFinite(conf) ? Math.min(100, Math.max(0, Math.round(conf))) : null, description: clip(p.description, 200), names };
 }
 
-/** Reads the website and asks the model which sector it belongs to. */
+// ---- Organisation name from a website -------------------------------------------------------------------------------------------
+// Several independent clues, each with a weight, then a vote: structured data (JSON-LD) beats the site-name tag, which beats the page
+// title, the copyright line and finally the domain itself. A clue that agrees with the domain name is trusted more, and generic words
+// ("Home", "Welcome", "Official Website") are never a name. No AI is involved, so it also works when the model is down or the page is
+// mostly JavaScript: the domain alone always gives a sensible starting name.
+
+const GENERIC_NAME = /^(home|homepage|welcome|official (web)?site|index|login|log in|sign in|sign up|main page|untitled|page not found|404|403|error|access denied|coming soon|under construction|just a moment)\b/i;
+const LEGAL_FORM = /\b(berhad|bhd\.?|sdn\.?\s*bhd\.?|plc|ltd\.?|limited|inc\.?|incorporated|corp\.?|corporation|llc|gmbh|pte\.?|pty\.?)\b/i;
+const ORG_TYPE = /(Organization|Organisation|Corporation|LocalBusiness|Company|Bank|Store|Restaurant|School|University|College|Hospital|Hotel|NGO|Government|Airline|Brand|Foundation|Association)/i;
+const SECOND_LEVEL = new Set(['com', 'net', 'org', 'edu', 'gov', 'co', 'ac', 'biz', 'info', 'mil', 'my', 'sg', 'id', 'uk', 'au', 'in', 'ph', 'th', 'cn', 'hk', 'tw', 'jp', 'kr', 'nz']);
+
+const normKey = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// A short single-word domain is usually an acronym (tm.com.my is TM, moh.gov.my is MOH); longer ones are capitalised (maybank is Maybank).
+const titleCase = (s) => { const words = s.split(/[-_\s]+/).filter(Boolean); return words.map((w) => (words.length === 1 && w.length <= 3 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(' '); };
+
+/** "www.public-bank.com.my" -> "public-bank". */
+export function domainLabel(host) {
+    const parts = String(host || '').toLowerCase().replace(/^www\d?\./, '').split('.').filter(Boolean);
+    while (parts.length > 1 && SECOND_LEVEL.has(parts[parts.length - 1])) parts.pop();
+    return parts.length ? parts[parts.length - 1] : '';
+}
+
+function tidyName(raw) {
+    let t = squash(String(raw ?? ''));
+    t = t.replace(/^welcome to\s+/i, '').replace(/\s*[-–—|:·»]\s*(official\s+(web)?site|home(page)?|online|portal|malaysia official)\s*$/i, '').replace(/^[\s\-–—|:·»•]+|[\s\-–—|:·»•]+$/g, '').trim();
+    if (t.length < 2 || t.length > 80 || GENERIC_NAME.test(t) || /^https?:\/\//i.test(t) || !/[A-Za-zÀ-ɏ一-鿿஀-௿]/.test(t)) return '';
+    return t;
+}
+
+function ldNodes(html) {
+    const out = [];
+    const walk = (n, depth = 0) => {
+        if (!n || typeof n !== 'object' || depth > 6) return;
+        if (Array.isArray(n)) { n.forEach((x) => walk(x, depth + 1)); return; }
+        out.push(n);
+        if (n['@graph']) walk(n['@graph'], depth + 1);
+        for (const k of ['publisher', 'provider', 'brand', 'parentOrganization', 'organizer']) if (n[k]) walk(n[k], depth + 1);
+    };
+    for (const m of String(html || '').matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+        try { walk(JSON.parse(m[1].trim())); } catch { /* ignore malformed structured data */ }
+    }
+    return out;
+}
+
+/**
+ * Works out the organisation behind a web page. Returns { name, legalName, aliases, source, confidence } where confidence is 0 to 100.
+ * `url` is the page's address (used for the domain clue). Always returns a name, because the domain is always a clue.
+ */
+export function extractOrganisation(html, url) {
+    const raw = String(html || '');
+    let host = '';
+    try { host = new URL(url).hostname; } catch { /* no usable address */ }
+    const label = domainLabel(host);
+    const cands = [];
+    const add = (name, source, score) => { const n = tidyName(name); if (n) cands.push({ name: n, source, score }); };
+
+    for (const n of ldNodes(raw)) {
+        const types = [].concat(n['@type'] || []).map(String);
+        if (!types.some((t) => ORG_TYPE.test(t))) continue;
+        add(n.name, 'structured data', 95);
+        add(n.legalName, 'structured data', 92);
+        for (const a of [].concat(n.alternateName || [])) add(a, 'structured data', 70);
+    }
+    add(metaContent(raw, 'property', 'og:site_name'), 'site name tag', 80);
+    add(metaContent(raw, 'name', 'application-name'), 'application name tag', 65);
+    add(metaContent(raw, 'name', 'apple-mobile-web-app-title'), 'app title tag', 60);
+
+    const title = squash(((raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1]) || '');
+    const segments = title.split(/\s+[|–—·»•:]\s+|\s+-\s+/).map((x) => x.trim()).filter(Boolean);
+    segments.forEach((seg, i) => add(seg, 'page title', segments.length > 1 ? (i === 0 ? 52 : 46) : 42));
+
+    const bodyText = squash(raw.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|svg)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' '));
+    const copy = /(?:©|&copy;|\(c\)|copyright)\s*(?:\d{4}(?:\s*[-–]\s*\d{4})?\s*)?([A-Z0-9À-ɏ][^|©\n]{1,70}?)(?=\.\s|\s+all rights|\s+\||\s+terms|\s+privacy|$)/i.exec(bodyText);
+    if (copy) add(copy[1].replace(/\s+all rights reserved.*$/i, ''), 'copyright line', 58);
+
+    if (label) add(titleCase(label), 'domain name', 25);
+
+    // A clue that agrees with the domain is far more likely to be the real name.
+    const lk = normKey(label);
+    for (const c of cands) {
+        const k = normKey(c.name);
+        c.agrees = lk.length >= 2 && k.length >= 2 && (k.includes(lk) || lk.includes(k));
+        if (c.agrees && lk.length >= 3 && k.length >= 3) c.score += 25;
+    }
+    if (!cands.length) return { name: '', legalName: null, aliases: [], source: 'none', confidence: 0 };
+
+    // One score per distinct name: the best clue, plus a small bonus for each other clue that agrees.
+    const byKey = new Map();
+    for (const c of cands) {
+        const k = normKey(c.name);
+        const cur = byKey.get(k);
+        if (!cur) byKey.set(k, { ...c, votes: 1 });
+        else { cur.votes++; cur.agrees = cur.agrees || c.agrees; if (c.score > cur.score) { cur.score = c.score; cur.source = c.source; cur.name = c.name; } }
+    }
+    const ranked = [...byKey.values()].map((c) => ({ ...c, total: c.score + (c.votes - 1) * 6 })).sort((a, b) => b.total - a.total);
+    let best = ranked[0];
+    // "Axiata Group Berhad" is the legal name; the brand people search for is the shorter name that sits inside it and matches the domain.
+    let legalFromBest = null;
+    if (LEGAL_FORM.test(best.name)) {
+        const bk = normKey(best.name);
+        const brand = ranked.filter((c) => c !== best && c.agrees && !LEGAL_FORM.test(c.name) && normKey(c.name).length >= 3 && bk.includes(normKey(c.name))).sort((a, b) => a.name.length - b.name.length)[0];
+        if (brand) { legalFromBest = best.name; best = brand; }
+    }
+    // A legal name ("Malayan Banking Berhad") is kept aside; the shorter brand that agrees with the domain is the name people search for.
+    const legal = ranked.find((c) => LEGAL_FORM.test(c.name) && c.name !== best.name);
+    const legalName = legalFromBest || (LEGAL_FORM.test(best.name) ? best.name : (legal ? legal.name : null));
+    // Aliases are other names the organisation is known by: structured data, site-name tags and the copyright line, or any clue that matches
+    // the domain. Descriptive page-title fragments ("Personal Banking", "Energy & Solutions") are not aliases.
+    const aliases = ranked.filter((c) => c !== best && c.name !== legalName && c.name.toLowerCase() !== best.name.toLowerCase()
+        && (c.source === 'domain name'
+            ? c.agrees && c.name.length > 3 && (normKey(best.name).includes(normKey(c.name)) || normKey(c.name).includes(normKey(best.name))) // the domain spells the same brand differently
+            : c.score >= 58 || (c.agrees && c.score >= 50))).map((c) => c.name).slice(0, 4);
+    return { name: best.name, legalName: legalName && legalName !== best.name ? legalName : null, aliases, source: best.source, confidence: Math.min(100, Math.round(best.total)) };
+}
+
+/** The name the domain alone suggests, for when the page could not be read at all. */
+export function organisationFromDomain(url) {
+    let host = '';
+    try { host = new URL(url).hostname; } catch { return { name: '', legalName: null, aliases: [], source: 'none', confidence: 0 }; }
+    const label = domainLabel(host);
+    return { name: label ? titleCase(label) : '', legalName: null, aliases: [], source: 'domain name', confidence: label ? 25 : 0 };
+}
+
+/** Reads the website: who the organisation is (no AI needed) and which sector it belongs to (asks the model). */
 export async function detectFromSite(env, url, { fetchFn = fetch } = {}) {
     const { html, finalUrl } = await fetchSite(url, fetchFn);
+    const organisation = extractOrganisation(html, finalUrl);
+    try {
+        return { ...(await classifyPage(env, finalUrl, html)), organisation };
+    } catch (e) {
+        // The sector could not be worked out, but the organisation name still helps: pass it along with the error.
+        if (e && typeof e === 'object') e.organisation = organisation;
+        throw e;
+    }
+}
+
+async function classifyPage(env, finalUrl, html) {
     const s = extractSignals(html);
     if (!s.title && !s.description && !s.headings.length && s.text.length < 40) throw new SiteError('empty', 'The page has no readable text (it may need JavaScript to load).');
 

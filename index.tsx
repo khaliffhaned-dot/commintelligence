@@ -1672,8 +1672,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const el = <T extends HTMLElement>(id?: string) => (id ? document.getElementById(id) : null) as T | null;
             const site = el<HTMLInputElement>(cfg.website), status = el(cfg.status), select = el<HTMLSelectElement>(cfg.industry);
             const nameInput = el<HTMLInputElement>(cfg.name), box = el(cfg.namesBox), list = el(cfg.namesList), check = el<HTMLInputElement>(cfg.namesCheck);
-            let touched = false, last = '', seq = 0, names: string[] = [];
+            let touched = false, last = '', seq = 0, names: string[] = [], autoName = '';
             select?.addEventListener('change', () => { touched = true; });
+            /** Puts the detected organisation name in the name box, unless the person has typed their own. A name we filled in ourselves is replaced if the address changes to another company. */
+            const fillName = (n?: string | null) => {
+                const v = String(n || '').trim();
+                if (!nameInput || !v) return;
+                const cur = nameInput.value.trim();
+                if (!cur || cur === autoName) { nameInput.value = v; autoName = v; }
+            };
 
             const say = (t: string) => { if (status) status.textContent = t; };
             const detect = async (force = false) => {
@@ -1683,21 +1690,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!force && url === last) return;
                 last = url;
                 const mine = ++seq;
-                say('Reading the website to suggest the industry…');
+                say('Reading the website to find the organisation and suggest the industry…');
                 try {
                     const res = await apiFetch('/api/client-detect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
                     const d = await res.json().catch(() => ({}));
                     if (mine !== seq) return; // a newer address was entered meanwhile
-                    if (!res.ok || d.error) { say(`${d.error || 'Could not check the website.'} Choose the industry yourself.`); return; }
+                    const org = d.organisation && d.organisation.name ? d.organisation : null;
+                    const orgNote = org ? `Organisation: ${org.name}${org.legalName ? ` (${org.legalName})` : ''}. ` : '';
+                    names = Array.isArray(d.names) ? d.names : [];
+                    if (!res.ok || d.error) {
+                        // The page or the sector could not be read, but the address alone still suggests a name.
+                        fillName(org && org.name);
+                        if (box && list) { list.textContent = names.join(', '); box.classList.toggle('hidden', !names.length); }
+                        say(`${orgNote}${d.error || 'Could not check the website.'} Choose the industry yourself.`);
+                        return;
+                    }
                     site.value = d.url; // the tidied address
                     last = d.url;
+                    fillName((org && org.name) || d.siteName);
                     if (d.sector) {
                         if (![...select.options].some(o => o.value === d.sector)) select.add(new Option(d.sector, d.sector));
                         if (!touched || !select.value) select.value = d.sector;
-                        say(`Suggested industry: ${d.sector}${d.confidence ? ` (${d.confidence}% sure)` : ''}. ${d.description || ''} Please check it before saving.`.replace(/\s+/g, ' '));
-                    } else { say('We could not tell the industry from the site. Choose it yourself.'); }
-                    if (nameInput && !nameInput.value.trim() && d.siteName) nameInput.value = d.siteName;
-                    names = Array.isArray(d.names) ? d.names : [];
+                        say(`${orgNote}Suggested industry: ${d.sector}${d.confidence ? ` (${d.confidence}% sure)` : ''}. ${d.description || ''} Please check both before saving.`.replace(/\s+/g, ' '));
+                    } else { say(`${orgNote}We could not tell the industry from the site. Choose it yourself.`); }
                     if (box && list) { list.textContent = names.join(', '); box.classList.toggle('hidden', !names.length); }
                 } catch { if (mine === seq) say('Could not check the website. Choose the industry yourself.'); }
             };
@@ -1707,7 +1722,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 detect,
                 /** Names to start a watchlist with, when the person left the box ticked. */
                 suggestedNames: () => (check && !check.checked ? [] : names),
-                reset: (opts: { url?: string; message?: string } = {}) => { touched = false; seq++; last = opts.url || ''; names = []; box?.classList.add('hidden'); say(opts.message ?? ''); },
+                reset: (opts: { url?: string; message?: string } = {}) => { touched = false; seq++; last = opts.url || ''; names = []; autoName = ''; box?.classList.add('hidden'); say(opts.message ?? ''); },
             };
         }
         let editSiteDetect: ReturnType<typeof wireSiteDetect> | null = null;
