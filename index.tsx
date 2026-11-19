@@ -7,6 +7,7 @@ import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { COMPOSER_LANGUAGES, COMPOSER_FORMATS, COMPOSER_QUALITIES, langAttr, variantText, tagsFromText, pitchSubject, bannedFromText, examplesFromText, examplesToText } from './composer';
+import { coverageInsights, deltaText, pointsText } from './coverage-insights';
 
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
@@ -3797,6 +3798,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         const todayYmd = () => new Date().toISOString().slice(0, 10);
         const daysAgoYmd = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
         let coverageEditing = false;
+        const COVERAGE_PERIODS: [number, string][] = [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years'], [36500, 'All time']];
         let coverageSeq = 0; // each render takes a number; a slower, older request must not paint over a newer one
         const ALL_TIME_DAYS_UI = 36500; // the "All time" period; keep in step with ALL_TIME_DAYS in the API
         /** Axis label in the dashboard's style: "06 Nov" for a day, "Nov 26" for a month. */
@@ -3883,6 +3885,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const kpi = (label: string, value: string, sub: string) => `<div class="card kpi"><div class="kpi__label">${label}</div><div class="kpi__value">${value}</div><div class="kpi__sub">${sub}</div></div>`;
             const ownShare = cov?.shareOfVoice?.find((v: any) => v.isClient);
             const hasRivals = (cov?.shareOfVoice?.length || 0) > 1;
+            const prev = cov?.previous || null; // the period just before this one, when it can fairly be compared
+            const mentionsDelta = prev && cov ? deltaText(cov.mentions, prev.mentions) : '';
+            const sentimentDelta = prev && cov ? pointsText(cov.netSentiment, prev.netSentiment, cov.tagged, prev.tagged) : '';
+            const insights = cov && cov.mentions > 0 ? coverageInsights(cov, client.name) : [];
+            const insightsHtml = !insights.length ? '' : `<div class="card cc-insights" style="margin-bottom:1.5rem;"><div class="card__header"><h3>What changed</h3><span class="text-secondary">${prev ? `Compared with ${escapeHtml(prev.from)} to ${escapeHtml(prev.to)}` : 'This period'}. Worked out from the numbers on this page, with no AI.</span></div>
+                <div class="card__body"><ul class="cc-insights__list">${insights.map((i) => `<li class="cc-insight cc-insight--${i.tone}"><span class="cc-insight__tag">${i.tone === 'bad' ? 'Watch' : i.tone === 'good' ? 'Good' : 'Note'}</span><span>${escapeHtml(i.text)}</span></li>`).join('')}</ul></div></div>`;
+            const periodLabel = coverageRange ? `${coverageRange.from} to ${coverageRange.to}` : (COVERAGE_PERIODS.find(([d]) => d === r.days) || [0, `Last ${r.days} days`])[1] as string;
             const mentionLi = (m: any) => `
                 <li class="mention-card"><div class="mention-card__body">
                     <div class="mention-card__source"><span class="trend-badge trend-badge--stable">${m.kind === 'social' ? 'Social' : 'News'}</span> ${escapeHtml(m.source)} <span class="text-secondary">· ${new Date(m.publishedAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
@@ -3932,8 +3941,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <p class="text-secondary">Mentions in the news and social coverage we have stored, matched to this client's watchlist.</p>
                     </div>
                     ${wl ? `<div style="display:flex; gap:0.75rem;">
-                        <select id="cc-days" aria-label="Reporting period" class="form-select">${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years'], [36500, 'All time']].map(([d, label]) => `<option value="${d}" ${!coverageRange && d === r.days ? 'selected' : ''}>${label}</option>`).join('')}<option value="custom" ${coverageRange ? 'selected' : ''}>Custom dates…</option></select>
+                        <select id="cc-days" aria-label="Reporting period" class="form-select">${COVERAGE_PERIODS.map(([d, label]) => `<option value="${d}" ${!coverageRange && d === r.days ? 'selected' : ''}>${label}</option>`).join('')}<option value="custom" ${coverageRange ? 'selected' : ''}>Custom dates…</option></select>
                         ${showForm ? '' : '<button id="cc-edit" class="btn btn--secondary" type="button">Edit watchlist</button>'}
+                        ${cov && !zero ? '<button id="cc-export-csv" class="btn btn--secondary" type="button">Export CSV</button><button id="cc-export-pdf" class="btn btn--secondary" type="button">Export PDF</button>' : ''}
                     </div>` : ''}
                 </div>
                 ${coverageRange ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body"><form id="cc-range-form" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
@@ -3946,9 +3956,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${zeroState}
                 ${zero ? termsCard : ''}
                 ${cov && !zero ? `
+                ${insightsHtml}
                 <div class="kpi-grid">
-                    ${kpi('Mentions', String(cov.mentions), `${cov.news} news · ${cov.social} social`)}
-                    ${kpi('Net sentiment', cov.netSentiment === null ? '—' : (cov.netSentiment > 0 ? '+' : '') + cov.netSentiment, cov.tagged ? `${cov.tagged} tagged mentions` : 'no tagged mentions yet')}
+                    ${kpi('Mentions', String(cov.mentions), `${cov.news} news · ${cov.social} social${mentionsDelta ? `<br>${mentionsDelta}` : ''}`)}
+                    ${kpi('Net sentiment', cov.netSentiment === null ? '—' : (cov.netSentiment > 0 ? '+' : '') + cov.netSentiment, (cov.tagged ? `${cov.tagged} tagged mentions` : 'no tagged mentions yet') + (sentimentDelta ? `<br>${sentimentDelta}` : ''))}
                     ${kpi('Share of voice', hasRivals && ownShare?.share !== null ? ownShare.share + '%' : '—', hasRivals ? 'against your named competitors' : 'add competitors to compare')}
                     ${kpi('Top source', cov.topSources[0] ? escapeHtml(cov.topSources[0].source) : '—', cov.topSources[0] ? `${cov.topSources[0].n} mentions` : 'no mentions yet')}
                 </div>
@@ -4005,6 +4016,23 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 } catch (err: any) { showToast(err.message, 'error'); btn.disabled = false; }
             });
             document.getElementById('cc-edit')?.addEventListener('click', () => { coverageEditing = true; renderClientCoverageView(); });
+            document.getElementById('cc-export-pdf')?.addEventListener('click', () => handleGenericPdfExport('client-coverage-view', 'cc-export-pdf', `Client Coverage ${client.name}`,
+                { subtitle: `Client coverage: ${client.name}`, scope: periodLabel, notes: ['Mentions are found by matching the client\'s watchlist against stored headlines and social posts. Sentiment tags are AI-made unless marked as checked by your team.'] }));
+            // The CSV is built by the server (and written to the audit log), then saved by the browser.
+            document.getElementById('cc-export-csv')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget as HTMLButtonElement;
+                btn.disabled = true;
+                try {
+                    const res = await apiFetch(`/api/client-coverage?clientId=${encodeURIComponent(client.id)}&${periodQs}&export=csv`);
+                    if (!res.ok) { const out = await res.json().catch(() => ({})); throw new Error(out.error || 'Could not export.'); }
+                    const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || 'client-coverage.csv';
+                    const url = URL.createObjectURL(await res.blob());
+                    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    showToast(res.headers.get('X-Rows-Truncated') === '1' ? 'Exported the newest stories only: more match than can be read at once. Choose a narrower period for the rest.' : 'CSV exported.');
+                } catch (err: any) { showToast(err.message || 'Could not export.', 'error'); }
+                btn.disabled = false;
+            });
             document.getElementById('wl-cancel')?.addEventListener('click', () => { coverageEditing = false; renderClientCoverageView(); });
             document.getElementById('wl-preview')?.addEventListener('click', async (e) => {
                 const btn = e.currentTarget as HTMLButtonElement; msg('');

@@ -59,10 +59,13 @@ export function normalizeWatchlist(input) {
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const HAN = /\p{Script=Han}/u;
 
-/** One regex for a group of terms: whole-word where the script uses spaces; plain substring for Chinese, which has none. */
+/**
+ * One regex for a group of terms: whole-word where the script uses spaces; plain substring for Chinese, which has none.
+ * Combining marks (the vowel signs of Tamil, accents written as separate characters) count as part of a word, so a term never matches halfway through one.
+ */
 function groupRegex(terms) {
     if (!terms.length) return null;
-    const parts = terms.map((t) => HAN.test(t) ? escapeRe(t) : `(?<![\\p{L}\\p{N}])${escapeRe(t)}(?![\\p{L}\\p{N}])`);
+    const parts = terms.map((t) => HAN.test(t) ? escapeRe(t) : `(?<![\\p{L}\\p{N}\\p{M}])${escapeRe(t)}(?![\\p{L}\\p{N}\\p{M}])`);
     return new RegExp(parts.join('|'), 'iu');
 }
 
@@ -102,10 +105,16 @@ export async function fetchCandidates(db, wl, sinceTs, orgId, untilTs = null) {
         db.prepare(`SELECT p.id, p.text AS title, p.url, COALESCE(p.label, p.channel) AS source, p.published_at AS publishedAt, ${reviewedCols('p')} FROM social_posts p ${reviewJoins('p', 'social')} WHERE p.published_at >= ? AND p.published_at < ? AND ${s.clause} ORDER BY p.published_at DESC LIMIT ?`)
             .bind(orgId, orgId, orgId, sinceTs, until, ...s.args, MAX_CANDIDATES).all().then((r) => r.results.map((x) => ({ ...x, kind: 'social', reviewed: !!x.reviewed }))),
     ]);
-    const rows = [...news, ...social].sort((a, b) => b.publishedAt - a.publishedAt);
-    // The newest MAX_CANDIDATES rows per source are examined. If a source hit that cap, older rows in the period were not looked at, and
-    // callers must say so instead of presenting a partial list as complete.
-    rows.truncated = news.length >= MAX_CANDIDATES || social.length >= MAX_CANDIDATES;
+    let rows = [...news, ...social].sort((a, b) => b.publishedAt - a.publishedAt);
+    // The newest MAX_CANDIDATES rows per source are examined. If a source hit that cap, its older rows in the period were not looked at, and
+    // callers must say so instead of presenting a partial list as complete. The period really covered is only as far back as the source that
+    // was cut reaches (the more recent of the cut sources' oldest rows). Older rows from a source that was NOT cut are left out, so every
+    // number on the screen describes the same stretch of time and "covered back to" tells the truth.
+    const cut = [news, social].filter((l) => l.length >= MAX_CANDIDATES).map((l) => Math.min(...l.map((x) => x.publishedAt)));
+    const coveredFrom = cut.length ? Math.max(...cut) : null;
+    if (coveredFrom !== null) rows = rows.filter((r) => r.publishedAt >= coveredFrom);
+    rows.truncated = coveredFrom !== null;
+    rows.coveredFrom = coveredFrom;
     return rows;
 }
 
@@ -113,7 +122,7 @@ const dayKey = (ts) => new Date(ts * 1000).toISOString().slice(0, 10);
 
 // Footer and page-title text that is never a brand name (kept in step with BOILERPLATE in site.js, which stops it being suggested).
 const BOILERPLATE_TERM = /\ball\s+rights?\s+reserved\b|©|&(?:#\d+|#x[0-9a-f]+|[a-z]{2,8});|\bcopyright\b|\bofficial\s+(?:web)?site\b|\bprivacy\s+(?:policy|notice)\b|\bterms\s+(?:of|and|&)\s+(?:use|service|conditions)\b|\bcookies?\b/i;
-const wordsOf = (s) => String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const wordsOf = (s) => String(s).toLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean);
 
 /**
  * Whether a brand term is likely to hurt matching, so the screen can say so instead of just showing zero.
@@ -164,6 +173,15 @@ export function findMentions(rows, wl) {
     return { mentions, competitors };
 }
 
+/** Just the counts needed to compare one period with another: mentions, sentiment, and each competitor's mentions. */
+export function summarize(rows, wl) {
+    const { mentions, competitors } = findMentions(rows, wl);
+    const t = { Positive: 0, Neutral: 0, Negative: 0 };
+    for (const m of mentions) if (t[m.sentiment] !== undefined) t[m.sentiment]++;
+    const tagged = t.Positive + t.Neutral + t.Negative;
+    return { mentions: mentions.length, positive: t.Positive, neutral: t.Neutral, negative: t.Negative, tagged, netSentiment: tagged ? Math.round(((t.Positive - t.Negative) / tagged) * 100) : null, competitors };
+}
+
 /** Turns candidate rows into everything the screen needs. `now` is injectable for tests. */
 export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 1000), latest = 50, windowStart, windowEnd, storedTerms = wl.include } = {}) {
     const { mentions, competitors: compCounts } = findMentions(rows, wl);
@@ -210,7 +228,7 @@ export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 100
         byDay, granularity,
         terms: termReport(mentions, wl.include, storedTerms),
         truncated: !!rows.truncated,
-        coveredFrom: rows.truncated && rows.length ? rows[rows.length - 1].publishedAt : null,
+        coveredFrom: rows.truncated ? (rows.coveredFrom ?? (rows.length ? rows[rows.length - 1].publishedAt : null)) : null,
         byAudience: [...audiences.values()].map((a) => ({ audience: a.audience, articles: a.articles, netSentiment: Math.round(((a.pos - a.neg) / a.articles) * 100) })).sort((a, b) => b.articles - a.articles),
         topSources: [...bySource.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([source, n]) => ({ source, n })),
         shareOfVoice: voice.map((v) => ({ ...v, share: total ? Math.round((v.mentions / total) * 1000) / 10 : null })),

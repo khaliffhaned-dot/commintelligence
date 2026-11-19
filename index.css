@@ -1525,3 +1525,12 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .cmp-history li > div { min-width: 0; }
 .vcard textarea { min-height: 0; resize: vertical; }
 #amplify-composer-view .card__body > .btn { align-self: flex-start; }
+
+/* --- Client Coverage: what changed --- */
+.cc-insights__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.cc-insight { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.55rem 0.8rem; border: 1px solid var(--border-color); border-left: 4px solid var(--neutral); border-radius: var(--radius-md); }
+.cc-insight--bad { border-left-color: var(--danger); }
+.cc-insight--good { border-left-color: var(--success); }
+.cc-insight__tag { flex: none; min-width: 3.2rem; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); }
+.cc-insight--bad .cc-insight__tag { color: var(--danger); }
+.cc-insight--good .cc-insight__tag { color: var(--success); }

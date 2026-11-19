@@ -21,6 +21,9 @@ Not breaking (new routes and a new plan metric):
 - **`GET /api/draft`** lists the organisation's recent drafts.
 - **`GET /api/brand-voice`** and **`PUT /api/brand-voice`** (owner only) store the organisation's tone, banned words, reading level and up to three example texts.
 - The plan usage list gains a **`draft`** metric ("Campaign drafts").
+- **`GET /api/client-coverage?...&export=csv`** returns every mention in the period as a CSV file (spreadsheet formulas defused). Each download is written to the audit log as `coverage.export`. The header `X-Rows-Truncated: 1` says the period held more stories than one request reads.
+- **`coverage.previous`** is new in the answer of `GET /api/client-coverage`: the counts for the period of the same length just before this one (`mentions`, `positive`, `neutral`, `negative`, `tagged`, `netSentiment`, `competitors`, `from`, `to`), or `null` for "all time" and whenever either period was cut short.
+- **Behaviour fix:** when one source hit the row cap, `coverage.coveredFrom` is now the oldest date that source really reached (it used to be the oldest row of any source), and rows older than that from other sources are left out so every figure covers the same stretch of time. Tamil and other combining-mark scripts no longer match halfway through a longer word.
 
 ## 2026-11-19
 
