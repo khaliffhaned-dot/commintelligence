@@ -973,6 +973,9 @@ body.dark .sub-nav-item.active { background-color: rgba(229, 62, 62, 0.15); colo
 /* Dashboard */
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
 .kpi { padding: 1.1rem 1.25rem; }
+.kpi--link { cursor: pointer; transition: border-color 0.15s ease, transform 0.15s ease; }
+.kpi--link:hover, .kpi--link:focus-visible { border-color: var(--primary); transform: translateY(-2px); outline: none; }
+.kpi--link:focus-visible { box-shadow: 0 0 0 2px var(--primary); }
 .kpi__label { font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; }
 .kpi__value { font-size: 2.1rem; font-weight: 800; line-height: 1.15; margin: 0.25rem 0; color: var(--text-primary); }
 .kpi__value--good { color: var(--success); }

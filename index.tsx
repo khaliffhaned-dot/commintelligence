@@ -865,7 +865,7 @@ document.addEventListener('DOMContentLoaded', () => {
         function autoPullOn(): boolean { try { return localStorage.getItem('autoPull') === '1'; } catch { return false; } }
         function setAutoPull(on: boolean) { try { localStorage.setItem('autoPull', on ? '1' : '0'); } catch { /* storage unavailable: stays manual */ } }
         function autoToggleHtml(): string {
-            return `<label class="auto-toggle" title="Off: news updates only when you click Pull latest. On: the page pulls by itself when data is stale."><input type="checkbox" id="auto-pull-toggle" ${autoPullOn() ? 'checked' : ''}> Auto-refresh</label>`;
+            return `<label class="auto-toggle" title="Off: news updates only when you click Pull latest. On: the page checks every minute and pulls when data is more than 10 minutes old."><input type="checkbox" id="auto-pull-toggle" ${autoPullOn() ? 'checked' : ''}> Auto-refresh (every 10m)</label>`;
         }
 
         function timeAgo(unixSeconds: number): string {
@@ -1099,6 +1099,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 </div>
                             </div>
                             <p class="mention-card__content"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.title)}</a></p>
+                            ${it.duplicates ? `<div class="text-secondary" style="font-size:0.85rem; margin-top:-0.25rem;">Also reported by ${(it.alsoIn || []).slice(0, 4).map((a: any) => `<a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.source)}</a>`).join(', ')}${it.duplicates > 4 ? ` and ${it.duplicates - 4} more` : ''}</div>` : ''}
                             <div class="mention-card__footer">
                                 ${it.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(it.sentiment.toLowerCase())}">${escapeHtml(it.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
                                 <div class="mention-card__author">${escapeHtml([it.sector, it.audience].filter(Boolean).join(' · '))}</div>
@@ -3703,15 +3704,15 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const sectorRows = Object.keys(sectorMap).map(name => ({ name, ...sectorMap[name], total: sectorMap[name].pos + sectorMap[name].neu + sectorMap[name].neg }))
                 .sort((a, b) => b.total - a.total).slice(0, 8);
 
-            const kpi = (label: string, value: string, sub: string, tone = '') =>
-                `<div class="card kpi"><div class="kpi__label">${label}</div><div class="kpi__value ${tone}">${value}</div><div class="kpi__sub">${sub}</div></div>`;
+            const kpi = (label: string, value: string, sub: string, tone = '', goto = '') =>
+                `<div class="card kpi${goto ? ' kpi--link' : ''}"${goto ? ` role="button" tabindex="0" data-goto="${goto}" aria-label="${escapeHtml(label)}: go to ${escapeHtml(goto.replace(/-view$/, '').replace(/-/g, ' '))}"` : ''}><div class="kpi__label">${label}</div><div class="kpi__value ${tone}">${value}</div><div class="kpi__sub">${sub}</div></div>`;
             const netTone = net === null ? '' : net > 5 ? 'kpi__value--good' : net < -5 ? 'kpi__value--bad' : '';
             const stale = !d.lastPull || (Date.now() / 1000 - d.lastPull) > 3600;
 
             const headlines = d.latest.map((i: any) => `
                 <li class="dash-headline">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
-                    <div class="text-secondary">${escapeHtml(i.source)} · ${timeAgo(i.publishedAt)}${i.sector ? ' · ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}</div>
+                    <div class="text-secondary">${escapeHtml(i.source)} · ${timeAgo(i.publishedAt)}${i.sector ? ' · ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` · <span class="text-secondary">also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
                 </li>`).join('');
 
             container.innerHTML = `
@@ -3722,7 +3723,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
                     <div class="header-actions">
                         ${autoToggleHtml()}
-                        <button id="dash-pull-button" class="btn btn--primary">Pull latest</button>
+                        <button id="dash-pull-button" class="btn btn--secondary">Pull latest</button>
                     </div>
                 </div>
 
@@ -3731,8 +3732,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="kpi-grid">
                     ${kpi('Articles · last 24h', String(d.articles24h), delta === null ? 'comparison available after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs previous 24h`)}
                     ${kpi('Net sentiment · 7 days', net === null ? '—' : (net > 0 ? '+' : '') + net, `${tagged} tagged articles`, netTone)}
-                                        ${kpi('Sources · 7 days', String(d.sources.length), 'outlets with coverage')}
-                    ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met}/${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'none behind target') : 'set one under Measure')}
+                    ${kpi('Sources · 7 days', String(d.sources.length), 'outlets with coverage')}
+                    ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met}/${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'none behind target') : 'set one under Measure →', '', 'measure-objectives-view')}
                 </div>
 
                 <div class="dash-grid">
@@ -3757,6 +3758,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 await pullLatestNews();
                 renderDashboardView();
             });
+            // KPI cards that carry a data-goto jump to another view (keyboard-operable).
+            container.querySelectorAll<HTMLElement>('.kpi--link[data-goto]').forEach(card => {
+                const go = () => switchView(card.dataset.goto!);
+                card.addEventListener('click', go);
+                card.addEventListener('keydown', (e) => { const k = (e as KeyboardEvent).key; if (k === 'Enter' || k === ' ') { e.preventDefault(); go(); } });
+            });
 
             const theme = document.body.classList.contains('dark') ? 'dark' : 'light';
             const axisStyle = { labels: { style: { colors: 'var(--text-secondary)' } } };
@@ -3769,17 +3776,26 @@ const AUDIT_LABELS: { [k: string]: string } = {
             };
             const emptyNote = (sel: string, text: string) => { const el = document.querySelector(sel); if (el) el.innerHTML = `<p class="text-secondary">${text}</p>`; };
 
-            // Trend: volume columns + net sentiment line
-            if (d.trend.length) {
+            // Trend: volume columns + net sentiment line, over exactly the last `trendDays` calendar days, so the axis always
+            // matches the "last 7 days" label even on days with no coverage (those show as a zero bar and a gap in the line).
+            const axisTitle = { style: { color: 'var(--text-secondary)', fontWeight: 500 } }; // ApexCharts does not theme axis titles itself
+            const trendDays = d.trendDays || 7;
+            const byDay = new Map<string, any>((d.trend || []).map((r: any) => [r.day, r]));
+            const ymdUTC = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 10);
+            const label = (ymd: string) => { const dt = new Date(ymd + 'T00:00:00Z'); return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' }); };
+            const todayTs = Math.floor(Date.now() / 1000);
+            const axisDays: string[] = [];
+            for (let i = trendDays - 1; i >= 0; i--) axisDays.push(ymdUTC(todayTs - i * 86400));
+            if (tagged) {
                 make('dashTrend', '#dash-trend-chart', {
                     series: [
-                        { name: 'Articles', type: 'column', data: d.trend.map((r: any) => r.n) },
-                        { name: 'Net sentiment', type: 'line', data: d.trend.map((r: any) => DASH_NS(r.pos, r.neg, r.n)) },
+                        { name: 'Articles', type: 'column', data: axisDays.map((day) => (byDay.get(day) || {}).n || 0) },
+                        { name: 'Net sentiment', type: 'line', data: axisDays.map((day) => { const r = byDay.get(day); return r && r.n ? DASH_NS(r.pos, r.neg, r.n) : null; }) },
                     ],
                     chart: { type: 'line', height: 300, toolbar: { show: false } },
                     stroke: { width: [0, 3], curve: 'smooth' }, markers: { size: [0, 4] }, dataLabels: { enabled: false },
-                    xaxis: { categories: d.trend.map((r: any) => r.day), ...axisStyle },
-                    yaxis: [{ title: { text: 'Articles' }, ...axisStyle }, { opposite: true, min: -100, max: 100, title: { text: 'Net sentiment' }, ...axisStyle }],
+                    xaxis: { categories: axisDays.map(label), ...axisStyle },
+                    yaxis: [{ title: { text: 'Articles', ...axisTitle }, ...axisStyle }, { opposite: true, min: -100, max: 100, title: { text: 'Net sentiment', ...axisTitle }, ...axisStyle }],
                     colors: ['var(--primary)', 'var(--warning)'],
                     legend: { position: 'top', horizontalAlign: 'right', labels: { colors: 'var(--text-secondary)' } },
                 });

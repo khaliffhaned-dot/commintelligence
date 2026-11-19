@@ -1,8 +1,11 @@
 import { SECTORS, SENTIMENTS, AUDIENCES, json } from '../_lib/intel.js';
 import { RISKS } from '../_lib/risk.js';
 import { regionByName } from '../_lib/states.js';
+import { clusterHeadlines } from '../_lib/cluster.js';
 
-// GET /api/feed?sector=&sentiment=&audience=&limit=50
+// GET /api/feed?sector=&sentiment=&audience=&limit=50&raw=1
+// By default the same story run by several outlets is grouped into one item (with `duplicates` and `alsoIn`), so the feed shows
+// signal, not the same wire copy five times. `raw=1` turns grouping off.
 export async function onRequestGet({ request, env, data }) {
     const minConf = (data && data.auth && data.auth.org.riskMinConf) ?? 60;
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
@@ -27,13 +30,18 @@ export async function onRequestGet({ request, env, data }) {
     const region = regionByName(u.searchParams.get('state'));
     if (region) { where.push('(' + region.like.map(() => 'title LIKE ?').join(' OR ') + ')'); args.push(...region.like); }
 
+    const cluster = u.searchParams.get('raw') !== '1';
+    // When grouping, pull a wider slice first so duplicates can be found, then keep `limit` grouped stories.
+    const fetchN = region ? 1000 : (cluster ? Math.min(600, limit * 4) : limit);
     const { results } = await env.DB.prepare(
         `SELECT id, title, url, source, published_at AS publishedAt, sector, sentiment, audience, classified, risk, risk_conf AS riskConf
          FROM items ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
          ORDER BY published_at DESC LIMIT ?`,
-    ).bind(...args, region ? 1000 : limit).all();
-    if (region) results.splice(0, results.length, ...results.filter((r) => region.re.test(r.title)).slice(0, limit));
+    ).bind(...args, fetchN).all();
+    let items = region ? results.filter((r) => region.re.test(r.title)) : results;
+    if (cluster) items = clusterHeadlines(items);
+    items = items.slice(0, limit);
     const last = await env.DB.prepare("SELECT value FROM meta WHERE key = 'last_pull'").first();
     const total = await env.DB.prepare('SELECT COUNT(*) AS n FROM items').first();
-    return json({ items: results, minConf, lastPull: last ? Number(last.value) : null, total: total.n }, 200, { 'Cache-Control': 'no-store' });
+    return json({ items, minConf, lastPull: last ? Number(last.value) : null, total: total.n }, 200, { 'Cache-Control': 'no-store' });
 }
