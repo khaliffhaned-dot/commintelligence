@@ -39,6 +39,13 @@ import {
   detectAIGenerated,
   analyzeMedia,
 } from "../../lib/vision.js";
+import { audit } from "../../_lib/audit.js";
+
+/** Where an image came from, for the audit log: the host of a URL, or "data-uri". Never the image, a data URI, or a URL's path or query. */
+const imageSource = (image) => {
+  if (String(image).startsWith("data:")) return "data-uri";
+  try { return new URL(image).host; } catch { return "invalid-url"; }
+};
 
 // Rate limiting via KV (uses existing CACHE namespace binding)
 const RATE_LIMIT_KEY_PREFIX = "vision_rl:";
@@ -177,13 +184,16 @@ export const onRequestPost = async (context) => {
       }
     }
 
+    const modelUsed = result.model || result.modelsUsed?.join(", ") || "unknown";
+    await audit(env, { orgId: "system", actor: "machine:vision", action: "vision.analyze", target: mode, detail: `ok · ${imageSource(image)} · ${modelUsed}`, request });
     return Response.json({
       success: true,
       result,
-      model: result.model || result.modelsUsed?.join(", ") || "unknown",
+      model: modelUsed,
     });
   } catch (err) {
     console.error("Vision analysis error:", err);
+    await audit(env, { orgId: "system", actor: "machine:vision", action: "vision.analyze", target: mode, detail: `failed · ${imageSource(image)}`, request });
     return Response.json(
       { success: false, error: "Vision analysis failed", detail: err.message },
       { status: 500 }

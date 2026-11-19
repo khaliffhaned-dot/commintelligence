@@ -54,6 +54,7 @@ export async function onRequestGet({ request, env, data }) {
     const page = items.slice(0, limit);
 
     if (csv) {
+        await auditAs(env, data, request, 'risk.export', null, `${page.length} flagged items, last ${days} days`); // a download of flagged text is recorded
         const lines = ['Source,Flag,Confidence %,Date,Text,Link'];
         for (const r of page) lines.push([r.kind, RISK_LABELS[r.risk] || r.risk, r.riskConf, new Date(r.publishedAt * 1000).toISOString().slice(0, 10), r.text, r.url || ''].map(csvCell).join(','));
         lines.push('', csvCell('Flags are AI suggestions for a person to review, not findings. Shown at confidence ' + minConf + '% or higher. Last ' + days + ' days.'));

@@ -13,7 +13,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/auth/config` | GET | anyone (rate-limited) | - | - | - | - |
 | `/api/auth/forgot` | POST | anyone (rate-limited) | - | n/a (auth flow) | yes | - |
 | `/api/auth/login` | POST | anyone (rate-limited) | - | own entries | yes | - |
-| `/api/auth/logout` | POST | anyone (rate-limited) | - | n/a (auth flow) | - | - |
+| `/api/auth/logout` | POST | anyone (rate-limited) | - | own entries | - | - |
 | `/api/auth/me` | GET | anyone (rate-limited) | - | - | - | - |
 | `/api/auth/mfa` | POST | anyone (rate-limited) | - | own entries | - | - |
 | `/api/auth/reset` | POST | anyone (rate-limited) | - | own entries | yes | - |
