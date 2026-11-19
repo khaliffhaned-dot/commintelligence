@@ -10,9 +10,9 @@ A multi-tenant media and communications intelligence platform for Malaysian agen
 
 - **Public news coverage** — Configurable RSS sources (English, Malay, selected Chinese/Tamil and specialist outlets) stored in D1. AI-tagged for sector, sentiment, stakeholder audience and ONSA-style risk flags (scam, impersonation, racial/religious hate). Semantic search via Vectorize.
 - **Client WhatsApp (the differentiator)** — A client pairs their own WhatsApp Business number. Meta delivers messages to the webhook. Text is minimised (phones/emails blanked), stored for 14 days under the organisation/client, and AI-tagged the same way as news. This is the only practical way to capture dark-social signals that public tools cannot see.
-- **Signal fusion** — Public news + client WhatsApp + YouTube/Reddit comments are tagged with the same schema so share-of-voice, risk and audience analysis can draw from both open and dark social in one place.
+- **Bayesian signal fusion** — Public news + client WhatsApp (and social) evidence is combined via a Beta-Binomial model into a posterior net sentiment with credible interval and per-channel breakdown. Weights reflect source reliability. Exposed on client objectives as `fused` and via the `fused_sentiment` metric.
 - **Social signals** — YouTube comments and Reddit posts (official APIs, credentials required). Same tagging and risk flags.
-- **Measurement** — AMEC/Barcelona-aligned volume, sentiment shares, net sentiment, share of voice. Home-state pinning for East Malaysia focus.
+- **Measurement** — AMEC/Barcelona-aligned volume, sentiment shares, net sentiment, share of voice, plus Bayesian fused sentiment. Home-state pinning for East Malaysia focus.
 - **Compliance posture** — PDPA data minimisation, audit log, owner-only export and organisation deletion, risk flags that are advisory only.
 
 The platform is intentionally conservative: it does not scrape private groups, does not store phone numbers or WhatsApp IDs, and treats risk flags as prompts for a human, never automated action.
