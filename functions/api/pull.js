@@ -6,13 +6,12 @@ import { gnewsConfigured, fetchGNews } from '../_lib/gnews.js';
 import { requireOwner } from '../_lib/roles.js';
 import { auditAs } from '../_lib/audit.js';
 
-const COOLDOWN_SECONDS = 60;      // protects the AI/news quota from button-mashing
-const MAX_CLASSIFY_PER_PULL = 72; // 6 AI calls per pull; backlog is worked off over successive pulls
+const COOLDOWN_SECONDS = 60;
+const MAX_CLASSIFY_PER_PULL = 72;
 const BATCH = 12;
-const GNEWS_COOLDOWN_SECONDS = 5400; // 90 minutes: keeps the free plan (100 requests/day) safe
+const GNEWS_COOLDOWN_SECONDS = 5400;
+
 export async function onRequestPost({ request, env, data }) {
-    // The collected news is shared by every organisation and uses shared AI and news quotas, so only an owner (or the
-    // scheduled job) may trigger a pull. Authorisation comes before configuration checks.
     if (!(data && data.cron)) {
         const denied = requireOwner(data);
         if (denied) return denied;
@@ -28,17 +27,28 @@ export async function onRequestPost({ request, env, data }) {
     await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('last_pull', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind(String(now)).run();
 
-    // 1. Fetch every feed in parallel; one failing feed must not fail the pull.
-    const fetched = await Promise.allSettled(FEEDS.map(async (f) => {
-        const res = await fetch(f.url, { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; MalaysiaIntel/1.0)' } });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return parseRss(await res.text(), 50, f.name).map((it) => ({ ...it, feed: f.url }));
+    // Fetch every feed; record health in meta so operators can see which sources are dead.
+    const feedResults = await Promise.allSettled(FEEDS.map(async (f) => {
+        const key = `feed_status:${await sha256(f.url)}`;
+        try {
+            const res = await fetch(f.url, { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; MalaysiaIntel/1.0)' } });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const items = parseRss(await res.text(), 50, f.name).map((it) => ({ ...it, feed: f.url }));
+            await env.DB.prepare("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+                .bind(key, JSON.stringify({ ts: now, ok: true, items: items.length, name: f.name })).run();
+            return items;
+        } catch (e) {
+            const msg = String(e && e.message || e).slice(0, 120);
+            await env.DB.prepare("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+                .bind(key, JSON.stringify({ ts: now, ok: false, error: msg, name: f.name })).run();
+            throw e;
+        }
     }));
-    const failed = fetched.filter((r) => r.status === 'rejected');
-    const feedErrorSamples = [...new Set(failed.map((r) => String(r.reason && r.reason.message)))].slice(0, 3);
-    const articles = fetched.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
 
-    // Optional: GNews, on its own slower schedule because of the plan's daily request cap.
+    const failed = feedResults.filter((r) => r.status === 'rejected');
+    const feedErrorSamples = [...new Set(failed.map((r) => String(r.reason && r.reason.message)))].slice(0, 3);
+    const articles = feedResults.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+
     let gnews = { configured: false };
     if (gnewsConfigured(env)) {
         const lg = await env.DB.prepare("SELECT value FROM meta WHERE key = 'last_gnews'").first();
@@ -52,7 +62,6 @@ export async function onRequestPost({ request, env, data }) {
         }
     }
 
-    // 2. De-duplicate within this pull and against what is already stored.
     const unique = new Map();
     for (const a of articles) {
         const id = await sha256(a.url);
@@ -67,7 +76,6 @@ export async function onRequestPost({ request, env, data }) {
     }
     const fresh = [...unique.values()].filter((a) => !known.has(a.id));
 
-    // 3. Store every new article untagged first, so nothing is lost if tagging is slow or fails.
     if (fresh.length) {
         const stmt = env.DB.prepare(`INSERT OR IGNORE INTO items
             (id, title, url, source, published_at, fetched_at, query, classified) VALUES (?, ?, ?, ?, ?, ?, ?, 0)`);
@@ -76,7 +84,6 @@ export async function onRequestPost({ request, env, data }) {
         }
     }
 
-    // 4. Tag the newest untagged articles (new ones plus any backlog) with AI.
     const { results: pending } = await env.DB.prepare(
         'SELECT id, title FROM items WHERE classified = 0 OR audience IS NULL ORDER BY published_at DESC LIMIT ?').bind(MAX_CLASSIFY_PER_PULL).all();
     let tagged = 0, aiFailures = 0;
@@ -94,7 +101,6 @@ export async function onRequestPost({ request, env, data }) {
     }
     const left = await env.DB.prepare('SELECT COUNT(*) AS n FROM items WHERE classified = 0 OR audience IS NULL').first();
 
-    // Add new articles to the semantic index (Vectorize). A failure here never fails the pull.
     let embedded = 0, embedError = null;
     try { embedded = await embedPending(env); } catch (e) { embedError = String((e && e.message) || e).slice(0, 120); console.error('embedding failed', embedError); }
     track(env, 'pull', [], [fresh.length, tagged, embedded, failed.length, aiFailures], data && data.auth ? data.auth.org.id : 'system');
