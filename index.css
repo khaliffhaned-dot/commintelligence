@@ -1206,19 +1206,20 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .ticker__item { display: inline-flex; align-items: center; gap: 0.6rem; flex: none; color: var(--text-secondary); font-weight: 600; font-size: 1.05rem; white-space: nowrap; transition: color 0.15s ease; }
 .ticker__item:hover { color: var(--text-primary); }
 .logo { display: inline-block; width: 1.7rem; height: 1.7rem; flex: none; background-color: currentColor; -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
-.logo--cloudflare { --logo: url('/logos/cloudflare.svg'); }
-.logo--claude { --logo: url('/logos/claude.svg'); }
-.logo--qwen { --logo: url('/logos/qwen.svg'); }
-.logo--deepseek { --logo: url('/logos/deepseek.svg'); }
-.logo--meta { --logo: url('/logos/meta.svg'); }
-.logo--google { --logo: url('/logos/google.svg'); }
-.logo--github { --logo: url('/logos/github.svg'); }
+.logo--cloudflare { --logo: url('/logos/cloudflare.svg'); background-color: #F38020; }
+.logo--claude { --logo: url('/logos/claude.svg'); background-color: #D97757; }
+.logo--qwen { --logo: url('/logos/qwen.svg'); background-color: #615CED; }
+.logo--deepseek { --logo: url('/logos/deepseek.svg'); background-color: #4D6BFE; }
+.logo--meta { --logo: url('/logos/meta.svg'); background-color: #0866FF; }
+.logo--google { --logo: url('/logos/google.svg'); background: conic-gradient(from 45deg at 50% 50%, #4285F4 0 90deg, #34A853 90deg 180deg, #FBBC05 180deg 270deg, #EA4335 270deg 360deg); }
+.logo--github { --logo: url('/logos/github.svg'); background-color: #181717; }
+.ticker.is-paused .ticker__track { animation-play-state: paused; }
+.ticker-toggle { display: block; margin: 0.75rem auto 0; padding: 0.3rem 0.9rem; font: inherit; font-size: 0.8rem; color: var(--text-secondary); background: transparent; border: 1px solid var(--border-color); border-radius: 999px; cursor: pointer; }
+.ticker-toggle:hover { color: var(--text-primary); }
 .built-on__note { max-width: 720px; margin: 1.25rem auto 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-secondary); }
-/* Reduced motion: no scrolling. The names sit still, wrapped and centred, and the duplicate that makes the loop seamless is hidden. */
+/* The ticker keeps moving by request, even when the system asks for reduced motion, but slower, and there is always a Pause button. */
 @media (prefers-reduced-motion: reduce) {
-    .ticker { -webkit-mask-image: none; mask-image: none; }
-    .ticker__track { animation: none; flex-wrap: wrap; row-gap: 1rem; min-width: 0; width: 100%; }
-    .ticker__track[aria-hidden="true"] { display: none; }
+    .ticker__track { animation-duration: 80s; }
 }
 
 /* --- PDF report sheets: drawn off-screen, always in light colours, then turned into pages --- */

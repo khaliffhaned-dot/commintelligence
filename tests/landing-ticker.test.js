@@ -35,8 +35,11 @@ test('ticker: accessible and honest. One list for screen readers, the copy hidde
     assert.match(section, /No endorsement or partnership is implied/);
     assert.match(css, /\.ticker:hover \.ticker__track, \.ticker:focus-within \.ticker__track \{ animation-play-state: paused; \}/);
     const reduce = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce) {\n    .ticker'));
-    assert.match(reduce, /\.ticker__track \{ animation: none;/);
-    assert.match(reduce, /\.ticker__track\[aria-hidden="true"\] \{ display: none; \}/);
+    assert.match(reduce, /\.ticker__track \{ animation-duration: 80s; \}/, 'it keeps moving under reduced motion, but slower');
+    assert.match(section, /<button type="button" class="ticker-toggle" data-ticker-toggle aria-pressed="false">Pause<\/button>/, 'and can always be paused');
+    assert.match(css, /\.ticker\.is-paused \.ticker__track \{ animation-play-state: paused; \}/);
+    for (const [k, c] of [['cloudflare', '#F38020'], ['claude', '#D97757'], ['qwen', '#615CED'], ['deepseek', '#4D6BFE'], ['meta', '#0866FF'], ['github', '#181717']]) assert.ok(css.includes(`.logo--${k} { --logo: url('/logos/${k}.svg'); background-color: ${c}; }`), k + ' in its own colour');
+    assert.match(css, /\.logo--google \{[^}]*conic-gradient[^}]*#4285F4[^}]*#34A853[^}]*#FBBC05[^}]*#EA4335/);
 });
 
 test('ticker: the note is generic: it does not say which AI does what, or what any product is used for, and it implies no endorsement', () => {

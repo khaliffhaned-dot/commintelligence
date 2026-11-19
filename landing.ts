@@ -85,6 +85,15 @@ export function initLanding(root: Document = document): void {
     });
     if (tabs.length) select(0);
 
+    // 3b. The ticker keeps moving; this button stops and restarts it.
+    const tickerBtn = page.querySelector<HTMLButtonElement>('[data-ticker-toggle]');
+    const ticker = page.querySelector<HTMLElement>('.ticker');
+    if (tickerBtn && ticker) tickerBtn.addEventListener('click', () => {
+        const paused = ticker.classList.toggle('is-paused');
+        tickerBtn.setAttribute('aria-pressed', String(paused));
+        tickerBtn.textContent = paused ? 'Play' : 'Pause';
+    });
+
     // 4. A thin reading-progress bar at the top of the page.
     const bar = page.querySelector<HTMLElement>('.scroll-progress__bar');
     if (bar) {
