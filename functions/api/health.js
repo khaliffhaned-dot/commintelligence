@@ -52,7 +52,7 @@ async function probes(env) {
         await env.DB.prepare('SELECT 1 FROM client_access LIMIT 1').first();
         await env.DB.prepare('SELECT user_agent FROM audit_log LIMIT 1').first();
         await env.DB.prepare('SELECT 1 FROM failed_jobs LIMIT 1').first();
-        await env.DB.prepare('SELECT 1 FROM vision_analyses LIMIT 1').first();
+        await env.DB.prepare('SELECT org_id FROM vision_analyses LIMIT 1').first();
         checks.schema = 'ok';
     } catch {
         checks.schema = 'behind';

@@ -1,16 +1,28 @@
 import { json, sha256 } from '../_lib/intel.js';
-import { requireOwner } from '../_lib/roles.js';
+import { requireSiteAdmin } from '../_lib/roles.js';
 import { auditAs } from '../_lib/audit.js';
+import { isPublicHost } from '../_lib/site.js';
 
-// Owner-only management of news sources for the communications intelligence pipeline.
+// Platform-administrator management of the news sources the whole product reads.
+// The feeds table is SHARED, platform-wide configuration: what it lists is what every organisation's monitor collects. So changing it is
+// the operator's job, not an organisation owner's (an owner of one customer must not be able to switch off, add or delete sources for
+// all the others). That is why every method here needs the platform administrator, including the listing, which is operator information.
+//
 // GET  /api/feeds          — list all feeds with health
 // POST /api/feeds          — add { name, url, lang? }
 // PATCH /api/feeds?id=<id>  — toggle active (body { active: 0|1 }, or omit to flip)
 // DELETE /api/feeds?id=<id> — remove
 // (ids are passed as a query param, like every other endpoint; Pages file routing does not match /api/feeds/<id>.)
 
+/** A feed address is fetched by the server every few minutes, so it must be a public web address: no credentials, no odd ports, no internal hosts. */
+function validFeedUrl(raw) {
+    let u;
+    try { u = new URL(raw); } catch { return false; }
+    return /^https?:$/.test(u.protocol) && !u.username && !u.password && (!u.port || ['80', '443'].includes(u.port)) && isPublicHost(u.hostname);
+}
+
 export async function onRequestGet({ env, data }) {
-    const denied = requireOwner(data);
+    const denied = requireSiteAdmin(data);
     if (denied) return denied;
     if (!env.DB) return json({ error: 'Missing D1' }, 500);
 
@@ -22,18 +34,17 @@ export async function onRequestGet({ env, data }) {
 }
 
 export async function onRequestPost({ request, env, data }) {
-    const denied = requireOwner(data);
+    const denied = requireSiteAdmin(data);
     if (denied) return denied;
     if (!env.DB) return json({ error: 'Missing D1' }, 500);
 
     const body = await request.json().catch(() => ({}));
-    const name = String(body.name || '').trim();
+    const name = String(body.name || '').trim().slice(0, 120);
     const url = String(body.url || '').trim();
     const lang = String(body.lang || '').trim().slice(0, 8) || null;
 
-    if (!name || !url || !/^https?:\/\//i.test(url)) {
-        return json({ error: 'name and a valid http(s) url are required' }, 400);
-    }
+    if (!name || !url) return json({ error: 'name and a valid http(s) url are required' }, 400);
+    if (url.length > 500 || !validFeedUrl(url)) return json({ error: 'Use a public web address (http or https), for example https://example.com/feed.' }, 400);
 
     const id = (await sha256(url)).slice(0, 16);
     const now = Math.floor(Date.now() / 1000);
@@ -50,7 +61,7 @@ export async function onRequestPost({ request, env, data }) {
 }
 
 export async function onRequestDelete({ request, env, data }) {
-    const denied = requireOwner(data);
+    const denied = requireSiteAdmin(data);
     if (denied) return denied;
     if (!env.DB) return json({ error: 'Missing D1' }, 500);
     const id = new URL(request.url).searchParams.get('id');
@@ -62,7 +73,7 @@ export async function onRequestDelete({ request, env, data }) {
 
 // Toggle: PATCH /api/feeds?id=<id> with { active: 0|1 } or an empty body to flip.
 export async function onRequestPatch({ request, env, data }) {
-    const denied = requireOwner(data);
+    const denied = requireSiteAdmin(data);
     if (denied) return denied;
     if (!env.DB) return json({ error: 'Missing D1' }, 500);
     const id = new URL(request.url).searchParams.get('id');

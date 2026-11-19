@@ -3,6 +3,7 @@ import { onRequestGet as buildReport } from './report.js';
 import { track } from '../_lib/metrics.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { requireOwner } from '../_lib/roles.js';
+import { isTenantKey } from '../_lib/tenant.js';
 
 const SNAPSHOTS_PER_ORG_PER_DAY = 24; // stops one tenant filling R2 or burning report queries
 
@@ -39,7 +40,7 @@ export async function onRequestGet({ request, env, data }) {
     const key = new URL(request.url).searchParams.get('key');
 
     if (key) {
-        if (!key.startsWith(`${orgId}/`) || key.includes('..')) return json({ error: 'Not found.' }, 404);
+        if (!isTenantKey(data, key)) return json({ error: 'Not found.' }, 404); // a key from the address must be inside this organisation's own area
         const obj = await env.REPORTS.get(key);
         if (!obj) return json({ error: 'Not found.' }, 404);
         return new Response(obj.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });

@@ -3149,9 +3149,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
         async function renderFeedsView() {
             const container = document.getElementById('workspace-feeds-view');
             if (!container) return;
-            if (authState.role !== 'owner') {
+            // The sources are shared by every organisation, so only the platform operator manages them (the API refuses anyone else).
+            const isOperator = authState.user?.email === 'admin@prvail.local' || !!authState.user?.platformAdmin;
+            if (!isOperator) {
                 container.innerHTML = `<div class="view-header"><div><h2>Workspace: News Sources</h2></div></div>
-                    <div class="empty-state"><h4>Owner only</h4><p>Only an organisation owner can manage the news sources the monitor reads.</p></div>`;
+                    <div class="empty-state"><h4>Managed by the platform</h4><p>These sources are shared by every organisation, so they are managed by the platform operator. Tell us if there is a source you would like added.</p></div>`;
                 return;
             }
             container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading news sources…</p></div>`;

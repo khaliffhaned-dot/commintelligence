@@ -166,11 +166,12 @@ export const onRequestPost = async (context) => {
     if (env.DB) {
       try {
         await env.DB.prepare(
-          `INSERT INTO vision_analyses (id, image_source, mode, result, model, created_at)
-           VALUES (?, ?, ?, ?, ?, ?)`
+          `INSERT INTO vision_analyses (id, org_id, image_source, mode, result, model, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
         )
           .bind(
             crypto.randomUUID(),
+            null, // this endpoint is called by the platform's own machine caller, not on behalf of an organisation: a system record
             image.substring(0, 500), // Truncate long base64
             mode,
             JSON.stringify(result),

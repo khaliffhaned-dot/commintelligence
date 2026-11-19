@@ -29,10 +29,10 @@ export async function onRequestPost({ request, env, data }) {
     const same = await env.DB.prepare('SELECT id FROM indicator_values WHERE indicator_id = ? AND org_id = ? AND on_date = ?').bind(ind.id, orgId, b.date).first();
     const now = Math.floor(Date.now() / 1000);
     if (same) {
-        await env.DB.prepare('UPDATE indicator_values SET value = ?, note = ?, created_by = ?, created_at = ? WHERE id = ?').bind(value, note || null, data.auth.user.id, now, same.id).run();
+        await env.DB.prepare('UPDATE indicator_values SET value = ?, note = ?, created_by = ?, created_at = ? WHERE id = ? AND org_id = ?').bind(value, note || null, data.auth.user.id, now, same.id, orgId).run();
         return json({ ok: true, id: same.id, replaced: true });
     }
-    const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM indicator_values WHERE indicator_id = ?').bind(ind.id).first();
+    const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM indicator_values WHERE indicator_id = ? AND org_id = ?').bind(ind.id, orgId).first();
     if (count.n >= MAX_VALUES) return json({ error: `Limit of ${MAX_VALUES} values per indicator reached.` }, 400);
     const id = crypto.randomUUID();
     await env.DB.prepare('INSERT INTO indicator_values (id, indicator_id, org_id, value, on_date, note, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)')
