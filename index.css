@@ -31,6 +31,8 @@
     --warning: #ffc107;
     --warning-text: #6b4a00;
     --info: #0d6efd;
+    --neutral: #7b848d;        /* neutral sentiment: grey, so it is not read as a warning */
+    --neutral-bg: #e9ecef;
     
     --success-bg: #d1e7dd;
     --danger-bg: #f8d7da;
@@ -71,6 +73,8 @@ body.dark {
     --warning: #ffc107;
     --warning-text: #ffc107;
     --info: #17a2b8;
+    --neutral: #9aa0a6;
+    --neutral-bg: #3a3b3c;
 
     --success-bg: #28a74526;
     --danger-bg: #dc354526;
@@ -807,7 +811,7 @@ body.dark .sub-nav-item.active { background-color: rgba(229, 62, 62, 0.15); colo
 .sentiment-tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
 .sentiment-tag--positive { background-color: var(--success-bg); color: var(--success); }
 .sentiment-tag--negative { background-color: var(--danger-bg); color: var(--danger); }
-.sentiment-tag--neutral { background-color: var(--warning-bg); color: var(--warning-text); }
+.sentiment-tag--neutral { background-color: var(--neutral-bg); color: var(--text-secondary); }
 .mention-card__author { font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); }
 .video-generation-grid {
     display: grid;
@@ -1009,6 +1013,23 @@ body.dark .sub-nav-item.active { background-color: rgba(229, 62, 62, 0.15); colo
 .kpi__sub { font-size: 0.85rem; color: var(--text-secondary); }
 .dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
 .dash-wide { grid-column: span 2; }
+/* Dashboard: one lead figure (net sentiment, with the mix behind it), then three supporting figures. Only cards that open something react to the pointer. */
+.dash-top { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; align-items: stretch; }
+@media (max-width: 1100px) { .dash-top { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi--lead { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .dash-top { grid-template-columns: minmax(0, 1fr); } }
+.dash-top .card:not(.kpi--link):hover, .dash-grid .card:hover { transform: none; box-shadow: var(--shadow-sm); }
+.kpi__value, .kpi__sub { font-variant-numeric: tabular-nums; }
+.kpi--lead .kpi__value { font-size: 3rem; }
+.sentbar { display: flex; height: 0.65rem; margin-top: 1rem; border-radius: 999px; overflow: hidden; background: var(--surface-light); gap: 2px; }
+.sentbar > span { display: block; min-width: 3px; }
+.sentbar__pos, .sentbar__swatch--pos { background: var(--success); }
+.sentbar__neu, .sentbar__swatch--neu { background: var(--neutral); }
+.sentbar__neg, .sentbar__swatch--neg { background: var(--danger); }
+.sentbar__legend { list-style: none; padding: 0; margin: 0.6rem 0 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.sentbar__swatch { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 2px; margin-right: 0.4rem; }
+.dash-stale { margin-bottom: 1rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--warning); background: var(--warning-bg); color: var(--text-primary); font-size: 0.9rem; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.dash-headline__meta { margin-top: 0.15rem; font-size: 0.85rem; }
+.dash-headlines .dash-list { gap: 1rem; }
 @media (max-width: 1100px) { .dash-grid { grid-template-columns: minmax(0, 1fr); } .dash-wide { grid-column: auto; } }
 .dash-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.75rem; }
 .dash-headline a { font-weight: 600; color: var(--text-primary); text-decoration: none; }

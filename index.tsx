@@ -3940,10 +3940,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
         // --- DASHBOARD: one-screen Malaysia overview built from real stored coverage ---
         const DASH_NS = (pos: number, neg: number, total: number) => (total ? Math.round(((pos - neg) / total) * 100) : null);
 
+        /** Blocks shaped like the dashboard (lead figure, three figures, trend, headlines) while the numbers load. */
+        const dashboardSkeleton = () => `<div role="status" aria-busy="true">
+            <span class="sr-only">Loading the dashboard…</span>
+            <div class="view-header"><div><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--line skeleton--short"></div></div></div>
+            <div class="dash-top"><div class="card kpi kpi--lead"><div class="skeleton skeleton--kpi"></div></div>${'<div class="card kpi"><div class="skeleton skeleton--line skeleton--short"></div><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--line"></div></div>'.repeat(3)}</div>
+            <div class="dash-grid">
+                <div class="card dash-wide"><div class="card__body"><div class="skeleton skeleton--chart"></div></div></div>
+                <div class="card"><div class="card__body">${'<div class="skeleton skeleton--row"></div>'.repeat(3)}</div></div>
+            </div></div>`;
+
         async function renderDashboardView() {
             const container = document.getElementById('dashboard-overview-view');
             if (!container) return;
-            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading dashboard…</p></div>`;
+            container.innerHTML = dashboardSkeleton();
             let d: any;
             try {
                 const res = await apiFetch('/api/overview');
@@ -3975,10 +3985,18 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const netTone = net === null ? '' : net > 5 ? 'kpi__value--good' : net < -5 ? 'kpi__value--bad' : '';
             const stale = !d.lastPull || (Date.now() / 1000 - d.lastPull) > 3600;
 
+            const share = (n: number) => (tagged ? Math.round((n / tagged) * 100) : 0);
+            const mixParts: [string, string, number][] = [['Positive', 'pos', mix.Positive], ['Neutral', 'neu', mix.Neutral], ['Negative', 'neg', mix.Negative]];
+            const leadCard = `<div class="card kpi kpi--lead"><div class="kpi__label">Net sentiment, last 7 days</div>
+                <div class="kpi__value ${netTone}">${net === null ? '—' : (net > 0 ? '+' : '') + net}</div>
+                <div class="kpi__sub">${tagged ? `Positive minus negative, across ${tagged} tagged articles` : 'No tagged articles yet'}</div>
+                ${tagged ? `<div class="sentbar" role="img" aria-label="${mixParts.map(([l, , n]) => `${l} ${share(n)}%`).join(', ')}">${mixParts.filter(([, , n]) => n > 0).map(([l, k, n]) => `<span class="sentbar__${k}" style="width:${(n / tagged) * 100}%" title="${l}: ${n}"></span>`).join('')}</div>
+                <ul class="sentbar__legend">${mixParts.map(([l, k, n]) => `<li><span class="sentbar__swatch sentbar__swatch--${k}"></span>${l} ${share(n)}% <span class="text-secondary">(${n})</span></li>`).join('')}</ul>` : ''}</div>`;
+
             const headlines = d.latest.map((i: any) => `
                 <li class="dash-headline">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
-                    <div class="text-secondary">${escapeHtml(i.source)} · ${timeAgo(i.publishedAt)}${i.sector ? ' · ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` · <span class="text-secondary">also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
+                    <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
                     ${headlineActions(i.title)}
                 </li>`).join('');
 
@@ -3986,7 +4004,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="view-header">
                     <div>
                         <h2>Malaysia Intelligence Dashboard</h2>
-                        <p class="text-secondary">${authState.org ? escapeHtml(authState.org.name) + ' · ' : ''}Real news coverage, last 7 days${d.lastPull ? ` · updated ${timeAgo(d.lastPull)}` : ''}${stale ? ` <span class="trend-badge trend-badge--stable">Data may be stale${autoPullOn() ? '' : ' · click Pull latest'}</span>` : ''}</p>
+                        <p class="text-secondary">${authState.org ? escapeHtml(authState.org.name) + '. ' : ''}News coverage from the last 7 days${d.lastPull ? `, updated ${timeAgo(d.lastPull)}` : ''}.</p>
                     </div>
                     <div class="header-actions">
                         ${autoToggleHtml()}
@@ -3994,28 +4012,28 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
                 </div>
 
+                ${stale && d.quality.total ? `<div class="dash-stale" role="status">The newest articles are more than an hour old.${autoPullOn() ? '' : ' Select Pull latest to fetch more.'}</div>` : ''}
                 ${d.quality.total ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card__body"><strong>No coverage collected yet.</strong> Click <em>Pull latest</em> to fetch Malaysian news.</div></div>`}
 
-                <div class="kpi-grid">
-                    ${kpi('Articles · last 24h', String(d.articles24h), delta === null ? 'comparison available after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs previous 24h`)}
-                    ${kpi('Net sentiment · 7 days', net === null ? '—' : (net > 0 ? '+' : '') + net, `${tagged} tagged articles`, netTone)}
-                    ${kpi('Sources · 7 days', String(d.sources.length), 'outlets with coverage')}
-                    ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met}/${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'none behind target') : 'set one under Measure →', '', 'measure-objectives-view')}
+                <div class="dash-top">
+                    ${leadCard}
+                    ${kpi('Articles in the last 24 hours', String(d.articles24h), delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% against the 24 hours before`)}
+                    ${kpi('Sources in the last 7 days', String(d.sources.length), 'Outlets with coverage')}
+                    ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met} of ${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'None behind target') : 'Set one under Measure', '', 'measure-objectives-view')}
                 </div>
 
                 <div class="dash-grid">
-                    <div class="card dash-wide"><div class="card__header"><h3>Coverage &amp; net sentiment by day</h3></div><div class="card__body"><div id="dash-trend-chart"></div></div></div>
-                    <div class="card"><div class="card__header"><h3>Sentiment mix</h3></div><div class="card__body"><div id="dash-mix-chart"></div></div></div>
-                    <div class="card dash-wide"><div class="card__header"><h3>Sectors · most covered</h3></div><div class="card__body"><div id="dash-sector-chart"></div></div></div>
-                    <div class="card dash-wide"><div class="card__header"><h3>Latest headlines</h3></div><div class="card__body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
+                    <div class="card dash-wide"><div class="card__header"><h3>Coverage and net sentiment by day</h3></div><div class="card__body"><div id="dash-trend-chart"></div></div></div>
+                    <div class="card dash-headlines"><div class="card__header"><h3>Latest headlines</h3></div><div class="card__body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
+                    <div class="card dash-wide"><div class="card__header"><h3>Most covered sectors</h3></div><div class="card__body"><div id="dash-sector-chart"></div></div></div>
                     <div class="card"><div class="card__header"><h3>Coverage &amp; trust</h3></div><div class="card__body">
                         <ul class="dash-list">
-                            <li><strong>Channels:</strong> Malaysian news outlets plus Google News Malaysia (English, Malay, Chinese, Tamil)</li>
-                            <li><strong>Social:</strong> not covered. A test of open networks (Bluesky, Mastodon) found no usable Malaysian volume.</li>
+                            <li><strong>News:</strong> RSS feeds from Malaysian outlets, plus GNews headlines in English, Chinese and Tamil when it is enabled. Malay-language coverage comes from RSS only.</li>
+                            <li><strong>Social:</strong> social posts are not counted on this page.</li>
                             <li><strong>AI-tagged:</strong> ${d.quality.total ? Math.round((d.quality.tagged / d.quality.total) * 100) : 0}% of articles</li>
-                            <li><strong>Top sources:</strong> ${d.sources.map((s: any) => `${escapeHtml(s.source)} (${s.n})`).join(', ') || '—'}</li>
+                            <li><strong>Top sources:</strong> ${d.sources.map((s: any) => `${escapeHtml(s.source)} (${s.n})`).join(', ') || 'None yet'}</li>
                         </ul>
-                        <p class="text-secondary" style="margin-top:0.75rem;">Tags are AI-assigned from headlines. See Measure → Methodology &amp; Ethics.</p>
+                        <p class="text-secondary" style="margin-top:0.75rem;">Tags are assigned by AI from headlines. How it works is under Measure, Methodology &amp; Ethics.</p>
                     </div></div>
                 </div>`;
 
@@ -4064,18 +4082,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     stroke: { width: [0, 3], curve: 'smooth' }, markers: { size: [0, 4] }, dataLabels: { enabled: false },
                     xaxis: { categories: axisDays.map(label), ...axisStyle },
                     yaxis: [{ title: { text: 'Articles', ...axisTitle }, ...axisStyle }, { opposite: true, min: -100, max: 100, title: { text: 'Net sentiment', ...axisTitle }, ...axisStyle }],
-                    colors: ['var(--primary)', 'var(--warning)'],
+                    colors: [themeColor('--neutral', '#7b848d'), themeColor('--text-primary', '#212529')],
                     legend: { position: 'top', horizontalAlign: 'right', labels: { colors: 'var(--text-secondary)' } },
                 });
             } else emptyNote('#dash-trend-chart', 'No tagged coverage yet.');
 
-            if (tagged) {
-                make('dashMix', '#dash-mix-chart', {
-                    series: [mix.Positive, mix.Neutral, mix.Negative], labels: ['Positive', 'Neutral', 'Negative'],
-                    chart: { type: 'donut', height: 300 }, colors: ['var(--success)', 'var(--warning)', 'var(--danger)'],
-                    legend: { position: 'bottom', labels: { colors: 'var(--text-secondary)' } },
-                });
-            } else emptyNote('#dash-mix-chart', 'No tagged coverage yet.');
+            if (appState.charts.dashMix) { appState.charts.dashMix.destroy(); delete appState.charts.dashMix; } // the donut was replaced by the bar in the lead figure
 
             if (sectorRows.length) {
                 make('dashSector', '#dash-sector-chart', {
@@ -4083,7 +4095,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     chart: { type: 'bar', height: Math.max(260, sectorRows.length * 38), stacked: true, toolbar: { show: false } },
                     plotOptions: { bar: { horizontal: true, barHeight: '65%' } }, dataLabels: { enabled: false },
                     xaxis: { categories: sectorRows.map(r => r.name), ...axisStyle }, yaxis: { labels: { style: { colors: 'var(--text-secondary)' }, maxWidth: 180 } },
-                    colors: ['var(--success)', 'var(--warning)', 'var(--danger)'], fill: { opacity: 1 },
+                    colors: [themeColor('--success', '#198754'), themeColor('--neutral', '#7b848d'), themeColor('--danger', '#dc3545')], fill: { opacity: 1 },
                     legend: { position: 'top', horizontalAlign: 'right', labels: { colors: 'var(--text-secondary)' } },
                 });
             } else emptyNote('#dash-sector-chart', 'No sector data yet.');
