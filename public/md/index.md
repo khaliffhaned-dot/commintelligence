@@ -1,12 +1,12 @@
 PRVAIL
 
-Communications intelligence for Malaysia
+The communications intelligence platform for Malaysia
 
 # See Malaysia's conversation clearly, and prove your impact
 
-PRVAIL gives PR and corporate-affairs teams real Malaysian news coverage, tagged by sector, sentiment and stakeholder audience, and measures your results against clear objectives, the way the AMEC Barcelona Principles recommend.
+PRVAIL is where Malaysian PR agencies and corporate-affairs teams monitor real news coverage, measure it against the objectives their clients care about, and run every account from one private, secure workspace.
 
-Real articles, linked to their source. AI tags are labelled. No advertising value equivalents (AVEs).
+In early access, by invitation. Every number links to its source, AI tags are labelled, and advertising value equivalents (AVEs) are never used.
 
 **15** Malaysian sectors tracked
 
@@ -40,9 +40,9 @@ Use the AI drafting tools for campaigns, crisis plans and stakeholder maps, then
 
 Modules
 
-## One workspace, eight modules
+## One workspace, every stage of the work
 
-Modules marked AI-assisted produce drafts for human review, not final answers.
+Listen, verify, protect, engage and measure — in one place, for every client. Modules marked AI-assisted produce drafts for human review, not final answers.
 
 Listen
 
@@ -74,11 +74,11 @@ Prepare AI-assisted
 
 A live reputation monitor for your client, built from real coverage, plus AI-assisted crisis scenarios and first-response drafts.
 
-Influence AI-assisted
+Engage AI-assisted
 
-### Communicate: campaigns and comms
+### Engage: campaigns, pitches and media
 
-Campaign structure, key messages and press and social drafts, so you reach a first version faster.
+Campaign structure, key messages and press and social drafts, plus a pitch tracker and media list — so you move from a plan to outreach faster.
 
 Verify
 
@@ -95,6 +95,26 @@ Malaysian PR is shaped by sectors, languages and audiences that generic tools we
 - **Sector-aware.** Fifteen sectors, from banking and plantation to energy, telecom, property and tourism.
 - **Four languages.** Collects headlines in English, Malay, Chinese and Tamil, and searches across them by meaning. Tagging is most accurate in English and Malay, so every tag sits next to its source.
 - **Stakeholder audiences.** Government, business, investors, consumers, civil society and workforce, as the first principle of good measurement asks.
+
+Plans
+
+## Start free, scale as your client list grows
+
+Every plan is a private, secure workspace: invite your team with owner, member and viewer roles, restrict sensitive clients to the right people, and keep each organisation's data separate behind sign-in.
+
+### Free
+
+Up to 3 clients. Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end.
+
+### Pro
+
+Up to 25 clients. For in-house teams scaling their coverage, with the full module set and reporting across every account.
+
+### Business
+
+Up to 100 clients. For agencies running many accounts at once, with room to grow the team and the client roster.
+
+PRVAIL is in early access, by invitation. Have an invite code? Get started on the free plan — talk to us when you're ready to move up.
 
 Measurement you can defend
 
@@ -126,9 +146,9 @@ Each article links to the original. Nothing is invented to fill a chart.
 
 Tags and drafts are marked as AI-assisted. Review before you rely on them.
 
-### Private workspaces
+### Private team workspaces
 
-Each organisation's objectives and settings are kept separate behind sign-in.
+Each organisation's clients, objectives and settings are separate behind sign-in. Invite your team with owner, member and viewer roles, and restrict sensitive clients to the right people.
 
 ### Data minimised
 
@@ -138,9 +158,9 @@ No author names are stored from social sources, and social posts are deleted aft
 
 ## Ready to see Malaysia's conversation clearly?
 
-Sign in to open the dashboard.
+Have an invite code? Create your workspace and run your first client on the free plan.
 
-© 2025 Nostradamus Communication All Rights Reserved.
+© 2026 Nostradamus Communication. All Rights Reserved.
 
 ---
 Source: https://peranti.app/
