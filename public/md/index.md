@@ -80,71 +80,71 @@ How it works
 
 ## From headlines to a report you can defend
 
-Four steps, and every number traces back to a real article.
+Every number traces back to a real article.
 
-### Collect
+### 1Collect
 
-Pulls headlines from Malaysian news outlets and Google News Malaysia in English, Malay, Chinese and Tamil. YouTube comments and Reddit can be connected when you are ready.
+Four languages, one feed
 
-### Tag
+### 2Tag
 
-AI labels each item by sector, sentiment and stakeholder audience. You can check every tag against the original headline.
+Sector, sentiment, audience
 
-### Measure
+### 3Measure
 
-Set measurable objectives and report outputs, outcomes and impact for your organisation.
+Against your objectives
 
-### Act
+### 4Act
 
-Use the AI drafting tools for campaigns, crisis plans and stakeholder maps, then review before you use them.
+Drafts you review
 
 Modules
 
 ## One workspace, every stage of the work
 
-Listen, verify, protect, engage and measure — in one place, for every client. Modules marked AI-assisted produce drafts for human review, not final answers.
+Modules marked AI-assisted give drafts for you to review.
 
 Listen
 
-### Monitor: live Malaysian coverage
+### Monitor
 
-A live feed of Malaysian news tagged by sector, sentiment and stakeholder audience, with filters and a link to every original article. Add YouTube comments and Reddit when connected.
+Live Malaysian news, tagged and linked.
 
 Understand
 
-### Insights: regions and sectors
+### Insights
 
-A map of coverage by state, plus sector trends, with the headlines behind every number. It reflects media coverage, not opinion polls.
+Coverage by state and sector, not polls.
 
 Measure
 
-### Measure: objectives and impact
+### Measure
 
-Set measurable objectives and track them against real coverage. Report outputs, outcomes and impact, and export a PDF for your client.
+Objectives against real coverage.
 
 Understand AI-assisted
 
-### Verify: narrative integrity
+### Verify
 
-AI-assisted checks on claims and images to help you spot misleading content and 'fitnah' early. Treat results as leads to verify, not verdicts.
+Claims and images. Leads, not verdicts.
 
 Prepare AI-assisted
 
-### Protect: reputation and crisis
+### Protect
 
-A live reputation monitor for your client, built from real coverage, plus AI-assisted crisis scenarios and first-response drafts.
+Reputation watch and crisis drafts.
 
 Engage AI-assisted
 
-### Engage: campaigns, pitches and media
+### Engage
 
-Campaign structure, key messages and press and social drafts, plus a pitch tracker and media list — so you move from a plan to outreach faster.
+From plan to pitch, faster.
 
 Verify
 
-### Due Diligence: entity search
+### Due diligence
 
-Search the Malaysian coverage the platform has stored about a person, company or topic. Every result links to its source. It is not a background check.
+Search stored coverage. Not a background check.
 
 Built for Malaysia
 
@@ -180,19 +180,19 @@ Measurement you can defend
 
 ## Aligned to the Barcelona Principles 4.0
 
-AMEC's principles are the industry's reference for communications measurement. PRVAIL is built around them.
+AMEC's reference for communications measurement.
 
-**Objectives first.** Set a measurable goal before you measure.
+Objectives first
 
-**Stakeholder audiences.** Know who you are trying to reach.
+Know your audiences
 
-**Quantitative and qualitative.** Numbers sit beside the headlines behind them.
+Numbers and headlines
 
-**No AVEs.** Advertising value equivalents are never used.
+No AVEs, ever
 
-**Outputs, outcomes, impact.** Report all three, exportable as PDF.
+Outputs, outcomes, impact
 
-**Transparency.** Sources, AI use and limits are disclosed on a methodology page.
+Open about method
 
 Trust and transparency
 
@@ -204,23 +204,36 @@ Trust and transparency
 4. **Your workspace**Private to your organisation
 5. **Reports**Exported with sources and limits
 
-### Every number has a source
+Every number links to its source
 
-Each article links to the original. Nothing is invented to fill a chart.
+AI-assisted
 
-### AI is labelled
+AI is always labelled
 
-Tags and drafts are marked as AI-assisted. Review before you rely on them.
+Private to each organisation
 
-### Private team workspaces
+*Owner**Member**Viewer*
 
-Each organisation's clients, objectives and settings are separate behind sign-in. Invite your team with owner, member and viewer roles, and restrict sensitive clients to the right people.
+14days
 
-### Data minimised
+Then social posts are deleted. No author names stored.
 
-No author names are stored from social sources, and social posts are deleted after 14 days.
+### Covered
 
-**Coverage today:** online news from Malaysian outlets and Google News Malaysia (four languages), plus YouTube comments and Reddit when connected. Facebook, TikTok, X, WhatsApp and broadcast are not covered, so results are not the whole conversation.
+- Malaysian news outlets
+- Google News Malaysia
+- YouTube comments*
+- Reddit*
+
+### Not covered
+
+- Facebook
+- TikTok
+- X
+- WhatsApp
+- Broadcast
+
+* When connected. Results are not the whole conversation.
 
 ## Ready to see Malaysia's conversation clearly?
 
