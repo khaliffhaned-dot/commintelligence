@@ -2911,7 +2911,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="card" style="margin-bottom:1.5rem;">
                     <div class="card__header"><h3>Add a contact</h3></div>
                     <div class="card__body">
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0.75rem;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="ct-name">Name</label><input id="ct-name" class="form-input" maxlength="120" /></div>
                             <div class="form-group"><label for="ct-outlet">Outlet</label><input id="ct-outlet" class="form-input" maxlength="120" placeholder="e.g. The Edge" /></div>
                             <div class="form-group"><label for="ct-beat">Beat</label><input id="ct-beat" class="form-input" maxlength="120" placeholder="e.g. Banking &amp; Finance" /></div>
@@ -3153,7 +3153,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card__body">
                         <div class="form-group"><label for="pt-subject">Subject</label><input id="pt-subject" class="form-input" maxlength="200" placeholder="e.g. Exclusive: new SME financing report" /></div>
                         <div id="pt-suggest" class="psuggest" aria-live="polite"></div>
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0.75rem;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="pt-contact">Contact</label><select id="pt-contact" class="form-select"><option value="">None</option>${contacts.map((c: any) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${c.outlet ? ' · ' + escapeHtml(c.outlet) : ''}</option>`).join('')}</select></div>
                             <div class="form-group"><label for="pt-campaign">Campaign (optional)</label><input id="pt-campaign" class="form-input" maxlength="120" value="${escapeHtml(pitchCampaign || '')}" /></div>
                             <div class="form-group"><label for="pt-client">Client</label><select id="pt-client" class="form-select"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
@@ -3479,7 +3479,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <hr style="margin:1.25rem 0;">
                 <h4>Delete this organisation</h4>
                 <p class="text-secondary">This permanently erases the organisation, its data, stored reports and every person who belongs to no other organisation. It cannot be undone. Download your data first.</p>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.75rem;">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:0.75rem;">
                     <div class="form-group"><label for="org-del-name">Type the organisation name (${escapeHtml(orgName)})</label><input id="org-del-name" class="form-input" autocomplete="off"></div>
                     <div class="form-group"><label for="org-del-pass">Your password</label><input id="org-del-pass" type="password" class="form-input" autocomplete="current-password"></div>
                 </div>
@@ -3525,7 +3525,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (!st.available) { paint('<p class="text-secondary">Two-step sign-in is not available yet. The site owner needs to finish its set-up.</p>'); return; }
             if (st.enabled) {
                 paint(`<p>Two-step sign-in is <strong>on</strong>. You need a code from your authenticator app each time you sign in. Recovery codes left: ${st.recoveryCodesLeft}.</p>
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.75rem;">
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:0.75rem;">
                         <div class="form-group"><label for="mfa-off-pass">Password</label><input id="mfa-off-pass" type="password" class="form-input" autocomplete="current-password"></div>
                         <div class="form-group"><label for="mfa-off-code">Code</label><input id="mfa-off-code" class="form-input" autocomplete="one-time-code" inputmode="numeric" maxlength="11"></div>
                     </div>
@@ -3631,7 +3631,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="card" style="margin-bottom:1.5rem;">
                     <div class="card__header"><h3>Invite someone</h3></div>
                     <div class="card__body">
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0.75rem;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="inv-email">Email</label><input id="inv-email" type="email" class="form-input" autocomplete="off" maxlength="254" /></div>
                             <div class="form-group"><label for="inv-role">Role</label><select id="inv-role" class="form-select"><option value="member">Member: uses the app</option><option value="viewer">Viewer: read-only</option><option value="owner">Owner: also manages team, objectives and data pulls</option></select></div>
                         </div>
@@ -3746,7 +3746,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="card" style="margin-bottom:1.5rem;">
                     <div class="card__header"><h3>Add a source</h3></div>
                     <div class="card__body">
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0.75rem;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="feed-name">Name</label><input id="feed-name" class="form-input" maxlength="80" placeholder="e.g. The Star" /></div>
                             <div class="form-group"><label for="feed-url">RSS URL</label><input id="feed-url" class="form-input" type="url" maxlength="400" placeholder="https://…/feed" /></div>
                             <div class="form-group"><label for="feed-lang">Language</label><select id="feed-lang" class="form-select"><option value="en">English</option><option value="ms">Malay</option><option value="zh">Chinese</option><option value="ta">Tamil</option><option value="mixed">Mixed</option></select></div>
@@ -3962,7 +3962,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card__header"><h3>${wl ? 'Edit watchlist' : 'Tell us what to look for'}</h3></div>
                     <div class="card__body">
                         <p class="text-secondary">Matching is on whole words, any capital letters, over headlines and social posts. Put one name per line. We can't see article body text, so a brand named only inside an article is missed.</p>
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:1rem;">
                             <div class="form-group"><label for="wl-include">Brand names and aliases</label><textarea id="wl-include" class="form-input" rows="5" placeholder="Maybank&#10;Malayan Banking">${escapeHtml(text.include)}</textarea><small class="text-secondary">A story that contains any of these counts as a mention.</small></div>
                             <div class="form-group"><label for="wl-exclude">Ignore stories containing <span class="text-secondary">(optional)</span></label><textarea id="wl-exclude" class="form-input" rows="5" placeholder="Maybank Foundation">${escapeHtml(text.exclude)}</textarea><small class="text-secondary">Removes look-alikes and noise.</small></div>
                             <div class="form-group"><label for="wl-competitors">Competitors <span class="text-secondary">(optional, up to 5)</span></label><textarea id="wl-competitors" class="form-input" rows="5" placeholder="CIMB&#10;Public Bank: Public Bank, PBB">${escapeHtml(text.competitors)}</textarea><small class="text-secondary">One per line. Add aliases after a colon.</small></div>
@@ -5610,14 +5610,24 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (!el || !authState.user) return;
             const unverified = authState.user.emailVerified === false;
             el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</span>${trialLeft() ? '<span class="trend-badge trend-badge--stable" title="This is a trial account">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="verify-resend-button" class="btn btn--secondary" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}<button id="logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
-            document.getElementById('verify-resend-button')?.addEventListener('click', async () => {
+            const resend = async () => {
                 const r = await apiFetch('/api/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resend: true }) });
                 const d = await r.json();
                 showToast(r.ok && !d.error ? 'Confirmation email sent. Check your inbox.' : (d.error || 'Could not send the email.'), r.ok && !d.error ? 'success' : 'error');
-            });
-            document.getElementById('logout-button')?.addEventListener('click', async () => {
+            };
+            const logout = async () => {
                 try { await apiFetch('/api/auth/logout', { method: 'POST' }); } finally { location.reload(); }
-            });
+            };
+            document.getElementById('verify-resend-button')?.addEventListener('click', resend);
+            document.getElementById('logout-button')?.addEventListener('click', logout);
+
+            // On a phone the header has no room for these, so the same controls sit at the bottom of the menu drawer (see .sidebar__account).
+            const acct = document.getElementById('nav-account');
+            if (acct) {
+                acct.innerHTML = `<div class="nav-account__who"><strong>${escapeHtml(authState.user.name || authState.user.email)}</strong><div class="text-secondary">${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</div></div>${trialLeft() ? '<span class="trend-badge trend-badge--stable">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="nav-verify-resend" class="btn btn--secondary" type="button">Confirm email</button>' : ''}<button id="nav-logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
+                document.getElementById('nav-verify-resend')?.addEventListener('click', resend);
+                document.getElementById('nav-logout-button')?.addEventListener('click', logout);
+            }
         }
 
         /** Shown when a trial has ended: nothing else in the app works, so say so plainly and offer sign-out. */
@@ -5935,6 +5945,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </ul>
                         </div>
                     </nav>
+                    <div id="nav-account" class="sidebar__account"></div>
                 </aside>
                 <div class="main-wrapper">
                     <div class="trial-banner" role="note"><strong>Trial version.</strong> Registration and approvals with the relevant Malaysian authorities are in progress. AI results can be wrong: check the source before you act. <a href="/responsible-ai.html" target="_blank" rel="noopener">Responsible AI and Legal Notice</a></div>
