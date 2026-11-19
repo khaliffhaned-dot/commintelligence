@@ -12,6 +12,7 @@ Cloudflare dashboard (secrets, WAF, DNS), penetration testing, legal review.
 - **Sensible edge hardening.** CSP, HSTS, `X-Frame-Options: DENY`, `no-store` on `/api/*`.
 - **Real test suite** (120 tests) that runs the real middleware against an in-memory database and emulates D1 limits.
 - **Trials** exist (admin-issued links, time-limited orgs).
+- **Local deploy safety net.** `npm run verify` (migrations + typecheck + tests), pre-push hook (`.githooks/pre-push`), and an optional Cloudflare Pages build command that runs the same checks before deploy. No GitHub Actions CI.
 
 ## Findings
 
@@ -21,22 +22,22 @@ Severity is about risk to a paying customer base, not to today's handful of user
 
 | # | Finding | Why it matters | Status |
 |---|---|---|---|
-| H1 | No plans, quotas or billing. Cost-bearing features (AI, embeddings, image checks) were limited only by hourly burst caps. | One customer could consume the shared AI allowance for the month; nothing can be sold. | **Foundation built** (plans, monthly metering, enforcement, `/api/plan`). Billing provider still to choose. |
+| H1 | No plans, quotas or billing. Cost-bearing features (AI, embeddings, image checks) were limited only by hourly burst caps. | One customer could consume the shared AI allowance for the month; nothing can be sold. | **Foundation built** (plans, monthly metering, enforcement, `/api/plan`). Billing provider still to choose. Plan panel component exists (`plan-panel.ts`) but is not yet wired into the UI. |
 | H2 | `POST /api/claim` and `GET /api/semantic` had no per-organisation rate limit. | Unbounded AI and embedding spend by any signed-in user. | **Fixed** in this change. |
-| H3 | Deploys on push to `main` with no CI and no migration step. There is no `.github/` directory. | Code that reads a new column ships before the migration is applied, and every sign-in fails. Tests are not a gate. | Open. |
+| H3 | Deploys on push to `main` with no migration step. | Code that reads a new column ships before the migration is applied, and every sign-in fails. | **Mitigated locally.** Pre-push hook + `npm run verify` + optional Pages build command. Migrations still must be applied manually before push. No CI. |
 | H4 | Data sourcing and licensing. Headlines are collected from outlet RSS feeds, YouTube and Reddit and stored, embedded and shown to customers. | Commercial resale of third-party content has terms and licensing implications that a free tool does not. | Open: needs legal review before charging. |
-| H5 | No customer data export or account/organisation deletion. | Malaysia's PDPA gives people access and correction rights, and enterprise buyers will ask for exit and deletion. | Open. |
+| H5 | No customer data export or account/organisation deletion. | Malaysia's PDPA gives people access and correction rights, and enterprise buyers will ask for exit and deletion. | **Export added.** Owner-only `GET /api/export` returns the organisation's own tables as JSON (audited). Organisation deletion still open. |
 
 ### Medium
 
 | # | Finding | Notes |
 |---|---|---|
-| M1 | Site admin is one shared passcode and a hard-coded `admin@prvail.local` account. No MFA for admins or users. | Rate-limited and audited, but it is a single secret that grants all-tenant control (`trials`, admin tools). |
+| M1 | Site admin is one shared passcode and a hard-coded `admin@prvail.local` account. No MFA for admins or users. | Rate-limited and audited, but it is a single secret that grants all-tenant control (`trials`, admin tools). MFA tables exist (0019). |
 | M2 | `items` and `social_posts` are shared across tenants. | Fine for public news. Confirm no tenant-specific tagging or client data is ever written to them. |
 | M3 | CSP allows scripts from unpkg, cdnjs and jsdelivr and `style-src 'unsafe-inline'`; no Subresource Integrity. | Supply-chain exposure. Self-host libraries. |
 | M4 | The rate limiter (`allowAttempt`) does a D1 read and write per request. | Adds D1 load on every limited call. Move hot limits to a Durable Object or KV counter at scale. |
-| M5 | Roles are only owner/member. Member cap is a constant (`MAX_MEMBERS = 20`), not per plan. | Needs viewer/admin roles and per-plan seats for team sales. |
-| M6 | `index.tsx` is a single 4,600-line file with all views, and no UI tests. | Slows every change and hides regressions. Split by view. |
+| M5 | Roles are only owner/member. Member cap is a constant (`MAX_MEMBERS = 20`), not per plan. | Needs viewer/admin roles and per-plan seats for team sales. (roleLabel already accepts 'viewer'.) |
+| M6 | `index.tsx` is a single large file with all views, and no UI tests. | Slows every change and hides regressions. Split by view. |
 | M7 | Claim Check verdict quality is unmeasured. | Headline-only evidence, an LLM judge, no evaluation set. Build a labelled set of local rumours and track accuracy before selling it. |
 
 ### Low
@@ -53,6 +54,8 @@ Severity is about risk to a paying customer base, not to today's handful of user
 - Enforcement on `/api/ai`, `/api/detect`, `/api/claim`. Burst limits added to `/api/claim` and `/api/semantic`.
 - Trials use the `trial` limits; the admin workspace is on `business`.
 - `tests/plans.test.js` (7 tests).
+- `plan-panel.ts`: ready-to-mount plan & usage panel (not yet imported into the SPA).
+- `GET /api/export`: owner-only organisation data export (audited).
 
 Plan limits in `plans.js` are placeholders to tune; they are not prices.
 
@@ -68,10 +71,10 @@ npx wrangler d1 migrations apply commet-intel --remote
 ## Roadmap
 
 **Phase 1: safe to charge (2 to 4 weeks)**
-1. CI on every push: tests, typecheck, and a migration check; deploy only when green. Apply migrations as a pipeline step, before the code.
+1. ~~CI~~ Local safety net is in place (verify + pre-push + optional Pages build). Keep migrations applied before push.
 2. Pick a billing provider and add: checkout, webhook, `orgs.plan` updates, grace period on failed payment, cancel/downgrade, invoices.
-3. Plan and usage screen in the app (the API exists), with upgrade prompts when a limit is near.
-4. Data export and organisation deletion (owner-initiated, audited).
+3. Wire the plan and usage screen into the app (`plan-panel.ts` is ready), with upgrade prompts when a limit is near.
+4. Data export is done (`/api/export`). Organisation deletion (owner-initiated, audited) still open.
 5. Legal: terms, privacy policy aligned to PDPA, and a review of content-source licensing (H4).
 
 **Phase 2: sellable to teams (4 to 8 weeks)**
