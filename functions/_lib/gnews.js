@@ -2,6 +2,8 @@
 // Free plan (per docs.gnews.io): 100 requests/day, 10 articles/request, 1 request/second, 12-hour delay, non-commercial use only.
 // Malay ('ms') is NOT a supported language, so Malay-language coverage still has to come from RSS.
 
+import { withBreaker, CircuitOpenError } from './circuit-breaker.js';
+
 // Four calls per cycle; the caller limits cycles to one per 90 minutes (<= ~64 requests/day).
 const CALLS = [
     { country: 'my', lang: 'en', category: 'general' },
@@ -31,9 +33,21 @@ export async function fetchGNews(env) {
         if (i) await new Promise((r) => setTimeout(r, 1100)); // stay under the 1 request/second limit
         const qs = new URLSearchParams({ ...CALLS[i], max: '10' });
         try {
-            // The key travels in a header so it never appears in a URL or in logs.
-            const res = await fetch(`https://gnews.io/api/v4/top-headlines?${qs}`, { headers: { 'X-Api-Key': env.GNEWS_API_KEY } });
-            const body = await res.json().catch(() => ({}));
+            // Through a circuit breaker: after repeated outages (5xx, timeouts, rate limits, no answer) GNews is left alone for a minute and then
+            // tested before it is trusted again, instead of spending the 100-a-day quota and four slow calls per cycle on a service that is down.
+            // A 4xx (a bad key, a used-up quota) is OUR problem, not an outage: it does not count, and is handled below as before.
+            const { res, body } = await withBreaker(env, 'gnews', async () => {
+                // The key travels in a header so it never appears in a URL or in logs.
+                const res = await fetch(`https://gnews.io/api/v4/top-headlines?${qs}`, { headers: { 'X-Api-Key': env.GNEWS_API_KEY } });
+                const body = await res.json().catch(() => ({}));
+                if (res.status >= 500 || res.status === 429 || res.status === 408) {
+                    const first = Array.isArray(body.errors) ? body.errors[0] : Object.values(body.errors || {})[0];
+                    const e = new Error(`HTTP ${res.status}: ${String(first || 'request failed').slice(0, 120)}`);
+                    e.status = res.status; e.reported = true;
+                    throw e;
+                }
+                return { res, body };
+            });
             if (!res.ok) {
                 const first = Array.isArray(body.errors) ? body.errors[0] : Object.values(body.errors || {})[0];
                 out.errors.push(`HTTP ${res.status}: ${String(first || 'request failed').slice(0, 120)}`);
@@ -47,7 +61,8 @@ export async function fetchGNews(env) {
                 out.articles.push({ title: a.title, url: a.url, source: (a.source && a.source.name) || 'GNews', publishedAt: Math.floor(published / 1000), feed: 'gnews' });
             }
         } catch (e) {
-            out.errors.push(`request failed: ${e.message}`);
+            if (e instanceof CircuitOpenError) { out.errors.push('GNews paused after repeated failures; it will be tried again shortly'); break; } // the rest of this cycle would be refused too
+            out.errors.push(e.reported ? e.message : `request failed: ${e.message}`);
         }
     }
     out.errors = [...new Set(out.errors)].slice(0, 3);

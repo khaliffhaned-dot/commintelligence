@@ -21,6 +21,8 @@
   "ai": { "binding": "AI" },
   "vectorize": [{ "binding": "VECTORIZE", "index_name": "commet-news" }],
   "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "commet_metrics" }],
+  // The same KV namespace as the app, so a circuit breaker opened here (e.g. for GNews) is seen by the app too, and the other way round.
+  "kv_namespaces": [{ "binding": "CACHE", "id": "9be867d9fd5c4ee885e2e41f0098f9eb" }],
 
   // A job that fails is retried by queue.js (30s, then 60s), then written to the failed_jobs table. max_retries leaves room for that.
   "queues": {
