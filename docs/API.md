@@ -23,6 +23,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/auth/signup` | POST | anyone (rate-limited) | - | own entries | yes | - |
 | `/api/auth/verify` | POST | anyone (rate-limited) | - | n/a (auth flow) | yes | - |
 | `/api/backfill` | GET, POST | signed in; owner for some actions | blocked | specific entries | yes | - |
+| `/api/brand-voice` | GET, PUT | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/claim-history` | GET, PATCH | signed in | blocked | specific entries | - | - |
 | `/api/claim` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/client-coverage` | GET, POST | signed in | blocked | exempt (see middleware) | yes | - |
@@ -34,6 +35,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/cron/pull` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/webhooks` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/detect` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
+| `/api/draft` | POST, GET | signed in | blocked | specific entries | yes | yes |
 | `/api/feed` | GET | signed in | - | - | - | - |
 | `/api/feeds` | GET, POST, DELETE, PATCH | platform admin | blocked | specific entries | - | - |
 | `/api/health` | GET | anyone | - | - | - | - |

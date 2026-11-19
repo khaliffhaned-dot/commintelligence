@@ -13,6 +13,15 @@ response carries an `X-API-Version: 1` header. The list of routes is `docs/API.m
   change and its date are recorded here first.
 - The WhatsApp webhook (`/webhooks/whatsapp`) is not versioned: its address is registered with Meta.
 
+## 2026-11-20
+
+Not breaking (new routes and a new plan metric):
+
+- **`POST /api/draft`** writes campaign copy (headline, body, call to action, hashtags) as 1 to 5 variants, in English, Malay, Chinese or Tamil, in the organisation's brand voice. Body: `{ brief, language?, tone?, brand?, format?, variants?, quality? }`. `quality` is `standard`, `fast` or `polish`. The answer is `{ success, id, drafts, language, latencyMs, note? }` and never names the model. Limits: 20 a minute per person (429, `Retry-After: 60`) and a monthly plan allowance (402, metric `draft`).
+- **`GET /api/draft`** lists the organisation's recent drafts.
+- **`GET /api/brand-voice`** and **`PUT /api/brand-voice`** (owner only) store the organisation's tone, banned words, reading level and up to three example texts.
+- The plan usage list gains a **`draft`** metric ("Campaign drafts").
+
 ## 2026-11-19
 
 The versioning policy starts today. The changes below were made on the same day, **before** it applied; several of them are behaviour
