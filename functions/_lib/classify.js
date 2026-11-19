@@ -1,8 +1,6 @@
 import { SECTORS, SENTIMENTS, AUDIENCES, extractJson } from './intel.js';
-import { runAI } from './airun.js';
+import { route } from './ai-router.js';
 import { RISKS, normalizeRisk } from './risk.js';
-
-const TEXT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 /**
  * Tags a batch of short texts (headlines, comments, posts, messages) with sector, sentiment, stakeholder audience and an optional
@@ -26,13 +24,13 @@ Risk rules. Judge only the words of the text itself; do not guess at who wrote i
 Texts:
 ${list}
 Return only JSON: {"results":[{"i":0,"sector":"...","sentiment":"...","audience":"...","risk":"none","risk_confidence":0}]}`;
-    const out = await runAI(env, env.AI_TEXT_MODEL || TEXT_MODEL, {
+    // The router picks the model for tagging (with a backup if it fails) and logs the call. An operator's AI_TEXT_MODEL still wins, alone.
+    const { result: out } = await route(env, 'text.tagging', {
         messages: [
             { role: 'system', content: 'You are a precise, conservative media analyst for Malaysia. Reply with one valid JSON object only.' },
             { role: 'user', content: prompt },
         ],
-        max_tokens: 2560,
-    });
+    }, { models: env.AI_TEXT_MODEL ? [env.AI_TEXT_MODEL] : undefined });
     const raw = out && out.response !== undefined ? out.response : out;
     const parsed = raw && typeof raw === 'object' ? raw : extractJson(raw);
     const results = Array.isArray(parsed.results) ? parsed.results : [];

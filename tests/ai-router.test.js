@@ -1,0 +1,140 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { route, MODEL_MAP, FALLBACKS, AIRouteError } from '../functions/_lib/ai-router.js';
+import { estimateCostUsd } from '../functions/_lib/ai-prices.js';
+
+const LLAMA_70B = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const LLAMA_8B = '@cf/meta/llama-3.1-8b-instruct-fp8';
+
+/** A fake environment: `script(model, input)` decides each answer; every call and every metric is recorded. */
+const makeEnv = (script, extra = {}) => {
+    const calls = [], points = [];
+    return {
+        calls, points,
+        AI: { run: async (model, input) => { calls.push({ model, input }); return script(model, input); } },
+        METRICS: { writeDataPoint: (p) => points.push(p) },
+        ...extra,
+    };
+};
+const chat = (text, usage) => ({ response: text, ...(usage ? { usage } : {}) });
+
+test('the model map is the one specified, task by task', () => {
+    assert.deepEqual(MODEL_MAP, {
+        'text.tagging': LLAMA_70B,
+        'text.sentiment': '@cf/huggingface/distilbert-sst-2-int8',
+        'text.summarize': LLAMA_70B,
+        'text.embeddings': '@cf/baai/bge-m3',
+        'vision.caption': '@cf/moondream/moondream3.1-9B-A2B',
+        'vision.query': '@cf/moondream/moondream3.1-9B-A2B',
+        'vision.deep': '@cf/meta/llama-3.2-11b-vision-instruct',
+        'vision.ai_detect': '@cf/meta/llama-3.2-11b-vision-instruct',
+        'translation': '@cf/meta/m2m100-1.2b',
+        'code.extract': '@cf/qwen/qwen2.5-coder-32b-instruct',
+    });
+    assert.deepEqual(Object.keys(FALLBACKS).sort(), Object.keys(MODEL_MAP).sort(), 'every task states its fallbacks, even if there are none');
+});
+
+test('route: returns the result, the model, the latency and what it cost', async () => {
+    const env = makeEnv(() => chat('{"ok":1}', { prompt_tokens: 120, completion_tokens: 30 }));
+    const r = await route(env, 'text.tagging', { messages: [{ role: 'user', content: 'tag this' }] });
+    assert.equal(r.result, '{"ok":1}');
+    assert.equal(r.model, LLAMA_70B);
+    assert.equal(r.attempts, 1);
+    assert.ok(Number.isFinite(r.latencyMs));
+    assert.deepEqual([r.cost.inputTokens, r.cost.outputTokens, r.cost.estimated], [120, 30, false], 'the model\'s own token counts are used');
+    assert.equal(r.cost.usd, null, 'no verified price for this model, so no invented cost');
+});
+
+test('route: cost in dollars where the price is known, and an override lets you add one', async () => {
+    assert.equal(estimateCostUsd('@cf/qwen/qwen2.5-coder-32b-instruct', 1000, 500), 0.00116); // $0.66 in, $1.00 out, per million tokens
+    assert.equal(estimateCostUsd('@cf/some/unknown', 1000, 1000), null);
+    const env = makeEnv(() => chat('x', { prompt_tokens: 1_000_000, completion_tokens: 1_000_000 }), { AI_PRICES: JSON.stringify({ [LLAMA_70B]: [0.29, 2.25] }) });
+    const r = await route(env, 'text.summarize', { messages: [{ role: 'user', content: 's' }] });
+    assert.equal(r.cost.usd, 2.54);
+    assert.equal(estimateCostUsd(LLAMA_70B, 10, 10, { AI_PRICES: 'not json' }), null, 'a broken override is ignored, not fatal');
+});
+
+test('route: task presets are applied, and the caller\'s own values win', async () => {
+    const env = makeEnv(() => chat('x'));
+    await route(env, 'text.tagging', { messages: [] });
+    assert.equal(env.calls[0].input.temperature, 0.1);
+    assert.equal(env.calls[0].input.max_tokens, 2560);
+    await route(env, 'text.tagging', { messages: [], temperature: 0.9, max_tokens: 50 });
+    assert.equal(env.calls[1].input.temperature, 0.9);
+    assert.equal(env.calls[1].input.max_tokens, 50);
+});
+
+test('route: when the preferred model fails, the next one answers, and the caller can see it happened', async () => {
+    const env = makeEnv((model) => { if (model === LLAMA_70B) throw new Error('3030: overloaded'); return chat('from the backup'); });
+    const r = await route(env, 'text.tagging', { messages: [] });
+    assert.equal(r.result, 'from the backup');
+    assert.equal(r.model, LLAMA_8B);
+    assert.equal(r.attempts, 2);
+    assert.deepEqual(env.calls.map((c) => c.model), [LLAMA_70B, LLAMA_8B]);
+});
+
+test('route: when nothing works it throws with every attempt, and the message leaks nothing', async () => {
+    const env = makeEnv(() => { throw new Error('secret provider detail 3030'); });
+    await assert.rejects(route(env, 'text.tagging', { messages: [] }), (e) => {
+        assert.ok(e instanceof AIRouteError);
+        assert.equal(e.attempts.length, 2);
+        assert.ok(!/3030|secret/.test(e.message), 'the message is safe to show');
+        assert.match(e.attempts[0].error, /3030/, 'the detail is kept for the logs');
+        return true;
+    });
+});
+
+test('route: a model that never answers is abandoned after the timeout', async () => {
+    const env = makeEnv((model) => (model === LLAMA_70B ? new Promise(() => {}) : chat('late but fine')));
+    const r = await route(env, 'text.summarize', { messages: [] }, { timeoutMs: 25 });
+    assert.equal(r.model, LLAMA_8B);
+});
+
+test('embeddings have no fallback model: a different one would write vectors the index cannot hold', async () => {
+    const env = makeEnv(() => { throw new Error('down'); });
+    await assert.rejects(route(env, 'text.embeddings', { text: ['a'] }), (e) => e.attempts.length === 1);
+    assert.equal(env.calls.length, 1, 'no second model was tried');
+    const ok = await route(makeEnv(() => ({ shape: [1, 2], data: [[0.1, 0.2]] })), 'text.embeddings', { text: ['a'] });
+    assert.deepEqual(ok.result, [[0.1, 0.2]]);
+});
+
+test('sentiment: one shape whichever model answers', async () => {
+    const primary = await route(makeEnv(() => [{ label: 'NEGATIVE', score: 0.2 }, { label: 'POSITIVE', score: 0.8 }]), 'text.sentiment', { text: 'great news' });
+    assert.deepEqual(primary.result, { label: 'positive', score: 0.8 });
+    const env = makeEnv((model) => { if (/distilbert/.test(model)) throw new Error('down'); return chat('NEGATIVE'); });
+    const backup = await route(env, 'text.sentiment', { text: 'terrible' });
+    assert.deepEqual(backup.result, { label: 'negative', score: null });
+    assert.equal(backup.model, LLAMA_70B);
+    assert.equal((await route(makeEnv(() => chat('maybe')), 'text.sentiment', { text: 'x' }).catch((e) => e)).name, 'AIRouteError', 'an unreadable answer is a failure, not a guess');
+});
+
+test('vision: captions and questions come back in one shape, with a vision-language fallback', async () => {
+    const img = 'https://example.com/a.jpg';
+    const caption = await route(makeEnv(() => ({ caption: 'A red car' })), 'vision.caption', { task: 'caption', image: img });
+    assert.deepEqual(caption.result, { caption: 'A red car' });
+    const env = makeEnv((model) => { if (/moondream/.test(model)) throw new Error('down'); return chat('A blue bus'); });
+    const fb = await route(env, 'vision.caption', { task: 'caption', image: img });
+    assert.deepEqual(fb.result, { caption: 'A blue bus' });
+    assert.equal(env.calls[1].input.image, img, 'the image is passed to the fallback');
+    assert.ok(Array.isArray(env.calls[1].input.messages), 'and the request is rebuilt in that model\'s own shape');
+    const noImage = await route(makeEnv(() => { throw new Error('down'); }), 'vision.caption', { task: 'caption' }).catch((e) => e);
+    assert.match(noImage.attempts[1].error, /cannot be used/, 'a fallback that cannot take the input is skipped');
+});
+
+test('every call writes a metric: task, model, outcome, latency, tokens and cost', async () => {
+    const env = makeEnv((model) => { if (model === LLAMA_70B) throw new Error('down'); return chat('ok', { prompt_tokens: 10, completion_tokens: 5 }); });
+    await route(env, 'text.tagging', { messages: [] }, { orgId: 'org-1' });
+    assert.equal(env.points.length, 2, 'the failed attempt and the one that worked');
+    const [bad, good] = env.points;
+    assert.deepEqual(bad.blobs, ['ai.call', 'text.tagging', LLAMA_70B, 'error']);
+    assert.deepEqual(good.blobs, ['ai.call', 'text.tagging', LLAMA_8B, 'ok']);
+    assert.deepEqual(good.doubles.slice(1), [10, 5, 0], 'input tokens, output tokens, cost (0 when the price is unknown)');
+    assert.deepEqual(good.indexes, ['org-1']);
+});
+
+test('route: an unknown task is a programming error, and a missing binding says so', async () => {
+    await assert.rejects(route(makeEnv(() => chat('x')), 'text.telepathy', {}), /Unknown AI task/);
+    const r = await route({ AI: undefined }, 'text.tagging', {}).catch((e) => e);
+    assert.equal(r.name, 'AIRouteError');
+    assert.match(r.attempts[0].error, /binding/);
+});

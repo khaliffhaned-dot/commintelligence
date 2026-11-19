@@ -1,5 +1,9 @@
 // One place that calls Workers AI. Routes through AI Gateway when available for caching/logging;
 // falls back to a direct call if the gateway is not set up. Always returns the usable text/response.
+// Every call is also written to Analytics Engine (event "ai.call": task, model, outcome; latency, tokens, cost) so spend can be tracked.
+import { track } from './metrics.js';
+import { estimateCostUsd, estimateTokens } from './ai-prices.js';
+
 let gatewayState = 'unknown'; // unknown | on | off  (remembered for the life of this isolate)
 
 /** Extract the usable payload from a Workers AI response. */
@@ -20,16 +24,14 @@ function normalize(out) {
     return out;
 }
 
-export async function runAI(env, model, input, cacheTtlSeconds = 600) {
-    if (!env.AI) throw new Error('Workers AI binding (AI) is missing');
-
+async function callWithGateway(env, model, input, cacheTtlSeconds) {
     const opts = { gateway: { id: env.AI_GATEWAY_ID || 'default', cacheTtl: cacheTtlSeconds } };
 
     if (gatewayState !== 'off') {
         try {
             const out = await env.AI.run(model, input, opts);
             gatewayState = 'on';
-            return normalize(out);
+            return out;
         } catch (e) {
             const msg = (e && e.message) || '';
             // Gateway-not-found / auth / network style errors → fall back once. Model errors rethrow.
@@ -39,7 +41,38 @@ export async function runAI(env, model, input, cacheTtlSeconds = 600) {
             console.warn('AI Gateway unavailable, continuing without it:', msg);
         }
     }
+    return env.AI.run(model, input);
+}
 
-    const out = await env.AI.run(model, input);
-    return normalize(out);
+/** The model's own token counts when it reports them (text models do), otherwise an estimate. */
+function usageOf(raw, input, result) {
+    const u = raw && typeof raw === 'object' && raw.usage;
+    if (u && Number.isFinite(u.prompt_tokens)) return { inputTokens: u.prompt_tokens, outputTokens: Number(u.completion_tokens) || 0, estimated: false };
+    return { inputTokens: estimateTokens(input), outputTokens: estimateTokens(result), estimated: true };
+}
+
+/**
+ * Runs a model and says what it cost. `meta` is { task, orgId } and only labels the metric. Returns { result, usage, latencyMs, costUsd }.
+ * A metrics failure never breaks the call.
+ */
+export async function runAIDetailed(env, model, input, cacheTtlSeconds = 600, meta = {}) {
+    if (!env.AI) throw new Error('Workers AI binding (AI) is missing');
+    const t0 = Date.now();
+    let raw;
+    try {
+        raw = await callWithGateway(env, model, input, cacheTtlSeconds);
+    } catch (e) {
+        track(env, 'ai.call', [meta.task || 'unlabelled', model, 'error'], [Date.now() - t0, 0, 0, 0], meta.orgId || 'system');
+        throw e;
+    }
+    const result = normalize(raw);
+    const latencyMs = Date.now() - t0;
+    const usage = usageOf(raw, input, result);
+    const costUsd = estimateCostUsd(model, usage.inputTokens, usage.outputTokens, env);
+    track(env, 'ai.call', [meta.task || 'unlabelled', model, 'ok'], [latencyMs, usage.inputTokens, usage.outputTokens, costUsd ?? 0], meta.orgId || 'system');
+    return { result, usage, latencyMs, costUsd };
+}
+
+export async function runAI(env, model, input, cacheTtlSeconds = 600, meta = {}) {
+    return (await runAIDetailed(env, model, input, cacheTtlSeconds, meta)).result;
 }
