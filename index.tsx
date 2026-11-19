@@ -6,6 +6,7 @@ import { paginate, contents, reportReference, formatStamp, reportFileName, block
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
+import { COMPOSER_LANGUAGES, COMPOSER_FORMATS, COMPOSER_QUALITIES, langAttr, variantText, tagsFromText, pitchSubject, bannedFromText, examplesFromText, examplesToText } from './composer';
 
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
@@ -2621,6 +2622,168 @@ document.addEventListener('DOMContentLoaded', () => {
                     <button id="cpl-open" class="btn btn--primary">Open the Pitch Board</button></div></div>`;
                 document.getElementById('cpl-open')?.addEventListener('click', () => { pitchCampaign = plan.campaignName; pitchView = 'board'; pitchScope = 'all'; switchView('outreach-pitches-view'); });
             });
+        }
+
+        // --- COMPOSER: campaign copy in four languages, in the organisation's brand voice ---
+        let composerLast: { id: string | null; drafts: any[]; language: string; note?: string } | null = null;
+
+        async function renderAmplifyComposerView() {
+            const container = document.getElementById('amplify-composer-view');
+            if (!container) return;
+            const opt = (list: { value: string; label: string }[], cur: string) => list.map(o => `<option value="${o.value}" ${o.value === cur ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
+            container.innerHTML = `
+                <div class="view-header"><div>
+                    <h2>Engage: Composer</h2>
+                    <p class="text-secondary">Write campaign copy in English, Bahasa Malaysia, Chinese or Tamil, in your organisation's voice. The copy is written by AI as a first draft: check every fact and figure before you use it.</p>
+                </div></div>
+                <div class="card" style="margin-bottom:1.5rem;">
+                    <div class="card__header"><h3>What do you need written?</h3></div>
+                    <div class="card__body">
+                        <div class="form-group"><label for="cmp-brief">Brief</label>
+                            <textarea id="cmp-brief" class="form-textarea" rows="4" maxlength="2000" placeholder="e.g. Launch of our new ESG report for investors and journalists. Key point: emissions down 30% since 2022 [replace with your figure]."></textarea>
+                            <div class="text-secondary" style="font-size:0.8rem;"><span id="cmp-count">0</span> / 2000</div></div>
+                        <div class="cmp-fields">
+                            <div class="form-group"><label for="cmp-language">Language</label><select id="cmp-language" class="form-select">${opt(COMPOSER_LANGUAGES, 'en')}</select></div>
+                            <div class="form-group"><label for="cmp-format">Format</label><select id="cmp-format" class="form-select">${opt(COMPOSER_FORMATS, 'general')}</select></div>
+                            <div class="form-group"><label for="cmp-variants">Options</label><select id="cmp-variants" class="form-select">${[1, 2, 3, 4, 5].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+                            <div class="form-group"><label for="cmp-quality">Quality</label><select id="cmp-quality" class="form-select">${COMPOSER_QUALITIES.map(q => `<option value="${q.value}" ${q.value === 'standard' ? 'selected' : ''}>${escapeHtml(q.label)}: ${escapeHtml(q.hint)}</option>`).join('')}</select></div>
+                            <div class="form-group"><label for="cmp-tone">Tone for this draft (optional)</label><input id="cmp-tone" class="form-input" maxlength="120" placeholder="Uses your brand voice if empty" /></div>
+                            <div class="form-group"><label for="cmp-campaign">Campaign (optional)</label><input id="cmp-campaign" class="form-input" maxlength="120" placeholder="Tags pitches you create" /></div>
+                            <div class="form-group"><label for="cmp-client">Client (optional)</label><select id="cmp-client" class="form-select"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
+                        </div>
+                        <button id="cmp-go" class="btn btn--primary">Write the copy</button> <span id="cmp-msg" class="error-message" role="alert"></span>
+                    </div>
+                </div>
+                <details class="card cmp-voice" style="margin-bottom:1.5rem;">
+                    <summary class="card__header"><h3>Brand voice</h3><span class="text-secondary" id="cmp-voice-state">Applied to every draft your team writes</span></summary>
+                    <div class="card__body">
+                        <div class="cmp-fields">
+                            <div class="form-group"><label for="bv-tone">Tone</label><input id="bv-tone" class="form-input" maxlength="120" placeholder="e.g. confident, warm, no jargon" /></div>
+                            <div class="form-group"><label for="bv-level">Reading level</label><input id="bv-level" class="form-input" maxlength="60" placeholder="e.g. plain language, Grade 8" /></div>
+                        </div>
+                        <div class="form-group"><label for="bv-banned">Words and phrases to never use (one per line, or separated by commas)</label><textarea id="bv-banned" class="form-textarea" rows="3" placeholder="cheap&#10;world-class&#10;revolutionary"></textarea></div>
+                        <div class="form-group"><label for="bv-examples">Examples of past copy that sounds like you (up to 3, separated by a line with only ---)</label><textarea id="bv-examples" class="form-textarea" rows="6"></textarea></div>
+                        <button id="bv-save" class="btn btn--primary">Save brand voice</button> <span id="bv-msg" role="status" class="text-secondary"></span>
+                        <p class="text-secondary" style="font-size:0.8rem;margin-top:0.75rem;">Only an organisation owner can save changes. Everyone on the team uses the saved voice.</p>
+                    </div>
+                </details>
+                <div id="cmp-results" aria-live="polite"></div>
+                <div class="card" style="margin-top:1.5rem;"><div class="card__header"><h3>Recent drafts</h3></div><div class="card__body" id="cmp-history"><div class="spinner"></div></div></div>`;
+
+            const brief = document.getElementById('cmp-brief') as HTMLTextAreaElement;
+            const count = document.getElementById('cmp-count')!;
+            const msg = document.getElementById('cmp-msg')!;
+            const results = document.getElementById('cmp-results')!;
+            const val = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+            brief.addEventListener('input', () => { count.textContent = String(brief.value.length); });
+
+            // --- brand voice ---
+            const fillVoice = (b: any) => {
+                (document.getElementById('bv-tone') as HTMLInputElement).value = b.tone || '';
+                (document.getElementById('bv-level') as HTMLInputElement).value = b.readingLevel || '';
+                (document.getElementById('bv-banned') as HTMLTextAreaElement).value = (b.bannedWords || []).join('\n');
+                (document.getElementById('bv-examples') as HTMLTextAreaElement).value = examplesToText(b.examples || []);
+            };
+            try {
+                const vr = await readApiJson(await apiFetch('/api/brand-voice'));
+                if (vr && vr.brand) {
+                    fillVoice(vr.brand);
+                    document.getElementById('cmp-voice-state')!.textContent = vr.set ? 'Saved. Applied to every draft your team writes.' : 'Not set yet. Add your tone and banned words to keep copy on-brand.';
+                    if (vr.brand.tone) (document.getElementById('cmp-tone') as HTMLInputElement).placeholder = vr.brand.tone;
+                }
+            } catch { /* the form still works without it */ }
+            document.getElementById('bv-save')?.addEventListener('click', async (ev) => {
+                const btn = ev.currentTarget as HTMLButtonElement, out = document.getElementById('bv-msg')!;
+                btn.disabled = true; out.textContent = ''; out.className = 'text-secondary';
+                try {
+                    const res = await apiFetch('/api/brand-voice', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+                        tone: val('bv-tone'), readingLevel: val('bv-level'), bannedWords: bannedFromText(val('bv-banned')), examples: examplesFromText(val('bv-examples')) }) });
+                    const body = await readApiJson(res);
+                    if (body.error) throw new Error(body.error);
+                    fillVoice(body.brand);
+                    out.textContent = 'Saved. It now applies to every draft your team writes.';
+                    document.getElementById('cmp-voice-state')!.textContent = 'Saved. Applied to every draft your team writes.';
+                } catch (e: any) { out.className = 'error-message'; out.textContent = e.message || 'Could not save.'; }
+                btn.disabled = false;
+            });
+
+            // --- the options, side by side ---
+            const paintResults = () => {
+                if (!composerLast) { results.innerHTML = ''; return; }
+                const lang = langAttr(composerLast.language);
+                const cards = composerLast.drafts.map((d: any, i: number) => `
+                    <article class="card vcard" data-vcard="${i}">
+                        <div class="vcard__head"><strong>Option ${i + 1}</strong></div>
+                        ${(d.warnings || []).map((w: string) => `<p class="vcard__warn" role="note">${escapeHtml(w)}</p>`).join('')}
+                        ${d.raw ? '<p class="vcard__warn" role="note">This came back as one block of text. Edit it into a headline and body, or write the copy again.</p>' : ''}
+                        <label class="vcard__label" for="vh-${i}">Headline</label><textarea id="vh-${i}" class="form-textarea" rows="2" lang="${lang}" data-vf="headline">${escapeHtml(d.headline)}</textarea>
+                        <label class="vcard__label" for="vb-${i}">Body</label><textarea id="vb-${i}" class="form-textarea" rows="7" lang="${lang}" data-vf="body">${escapeHtml(d.body)}</textarea>
+                        <label class="vcard__label" for="vc-${i}">Call to action</label><input id="vc-${i}" class="form-input" lang="${lang}" data-vf="cta" value="${escapeHtml(d.cta)}" />
+                        <label class="vcard__label" for="vt-${i}">Hashtags</label><input id="vt-${i}" class="form-input" lang="${lang}" data-vf="hashtags" value="${escapeHtml((d.hashtags || []).join(' '))}" />
+                        <div class="vcard__actions"><button class="btn btn--primary" data-copy-variant="${i}">Copy</button><button class="btn btn--secondary" data-to-pitch="${i}">Add to Pitch Board</button></div>
+                    </article>`).join('');
+                results.innerHTML = `<div class="view-header" style="margin-bottom:0.75rem;"><div><h3>Your options</h3><p class="text-secondary" style="margin:0;">Edit anything, then copy it or add it to the Pitch Board as a draft pitch.${composerLast.note ? ` <strong>${escapeHtml(composerLast.note)}</strong>` : ''}</p></div></div><div class="vgrid">${cards}</div>`;
+                const read = (i: number) => {
+                    const f = (k: string) => (results.querySelector<HTMLInputElement>(`[data-vcard="${i}"] [data-vf="${k}"]`)?.value || '');
+                    return { headline: f('headline'), body: f('body'), cta: f('cta'), hashtags: tagsFromText(f('hashtags')) };
+                };
+                results.querySelectorAll<HTMLElement>('[data-copy-variant]').forEach(b => b.addEventListener('click', () => copyText(variantText(read(Number(b.dataset.copyVariant))))));
+                results.querySelectorAll<HTMLButtonElement>('[data-to-pitch]').forEach(b => b.addEventListener('click', async () => {
+                    const v = read(Number(b.dataset.toPitch));
+                    const subject = pitchSubject(v);
+                    if (!subject) { showToast('Add a headline or some text first.', 'error'); return; }
+                    b.disabled = true;
+                    try {
+                        const res = await apiFetch('/api/pitches', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+                            subject, campaign: val('cmp-campaign'), clientId: val('cmp-client') || null, status: 'Drafted', notes: variantText(v).slice(0, 1000) }) });
+                        const out = await readApiJson(res);
+                        if (out.error) throw new Error(out.error);
+                        showToast('Added to the Pitch Board as a draft.');
+                    } catch (e: any) { showToast(e.message || 'Could not add the pitch.', 'error'); b.disabled = false; }
+                }));
+            };
+            paintResults();
+
+            document.getElementById('cmp-go')?.addEventListener('click', async (ev) => {
+                const btn = ev.currentTarget as HTMLButtonElement;
+                if (!brief.value.trim()) { msg.textContent = 'Write a brief first: what is the campaign, who is it for, and what should it achieve?'; return; }
+                msg.textContent = '';
+                btn.disabled = true; btn.textContent = 'Writing…';
+                results.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Writing your options…</p></div>`;
+                try {
+                    const res = await apiFetch('/api/draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+                        brief: brief.value, language: val('cmp-language'), format: val('cmp-format'), variants: Number(val('cmp-variants')), quality: val('cmp-quality'), tone: val('cmp-tone') }) });
+                    const out = await readApiJson(res);
+                    if (!out.success) throw new Error(out.error || 'Could not write the copy.');
+                    composerLast = { id: out.id || null, drafts: out.drafts, language: out.language, note: out.note };
+                    paintResults();
+                    loadHistory();
+                } catch (e: any) {
+                    results.innerHTML = '';
+                    msg.textContent = e.message || 'Could not write the copy. Try again.';
+                }
+                btn.disabled = false; btn.textContent = 'Write the copy';
+            });
+
+            // --- recent drafts ---
+            const historyBox = document.getElementById('cmp-history')!;
+            async function loadHistory() {
+                try {
+                    const body = await readApiJson(await apiFetch('/api/draft'));
+                    const list: any[] = body.drafts || [];
+                    historyBox.innerHTML = list.length ? `<ul class="cmp-history">${list.map((h, i) => `<li><div><strong>${escapeHtml((h.brief || '').slice(0, 110))}${(h.brief || '').length > 110 ? '…' : ''}</strong>
+                            <div class="text-secondary">${escapeHtml((COMPOSER_LANGUAGES.find(l => l.value === h.language) || { label: h.language }).label)} · ${(h.drafts || []).length} option${(h.drafts || []).length === 1 ? '' : 's'} · ${escapeHtml(fmtWhen(h.createdAt))}</div></div>
+                            <button class="btn btn--secondary" data-open-draft="${i}">Open</button></li>`).join('')}</ul>`
+                        : '<p class="text-secondary">Nothing yet. Your drafts are kept here so you can come back to them.</p>';
+                    historyBox.querySelectorAll<HTMLElement>('[data-open-draft]').forEach(b => b.addEventListener('click', () => {
+                        const h = list[Number(b.dataset.openDraft)];
+                        composerLast = { id: h.id, drafts: h.drafts, language: h.language };
+                        paintResults();
+                        results.scrollIntoView({ block: 'start' });
+                    }));
+                } catch { historyBox.innerHTML = '<p class="text-secondary">Could not load your recent drafts.</p>'; }
+            }
+            loadHistory();
         }
 
         /** Renders Due Diligence: Entity Vetting View */
@@ -5374,6 +5537,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'veritas-deepfake-view': renderVeritasDeepfakeView,
             'aegis-scenario-view': renderAegisScenarioView,
             'amplify-campaign-view': renderAmplifyCampaignView,
+            'amplify-composer-view': renderAmplifyComposerView,
             'client-coverage-view': renderClientCoverageView,
             'team-members-view': renderTeamView,
             'workspace-feeds-view': renderFeedsView,
@@ -5612,6 +5776,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="amplify-comms-view">Comms Suite</a></li>
                                 <li><a class="sub-nav-item" data-view="amplify-campaign-view">Campaign Builder</a></li>
+                                <li><a class="sub-nav-item" data-view="amplify-composer-view">Composer</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-pitches-view">Pitch Board</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-contacts-view">Media List</a></li>
                             </ul>
@@ -5677,6 +5842,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="veritas-deepfake-view" class="view view-hidden"></div>
                         <div id="aegis-scenario-view" class="view view-hidden"></div>
                         <div id="amplify-campaign-view" class="view view-hidden"></div>
+                        <div id="amplify-composer-view" class="view view-hidden"></div>
                         <div id="client-coverage-view" class="view view-hidden"></div>
                         <div id="team-members-view" class="view view-hidden"></div>
                         <div id="workspace-feeds-view" class="view view-hidden"></div>
