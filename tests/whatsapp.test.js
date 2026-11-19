@@ -194,7 +194,7 @@ test('home state: stored per client, validated, audited, and filters the news fe
     assert.equal(list[0].homeState, 'Sabah');
     assert.equal((await api(env, 'clients', 'PATCH', { cookie: u.cookie, qs: '?id=' + made.body.id, body: { homeState: 'Sarawak' } })).status, 200);
     assert.equal((await api(env, 'clients', 'PATCH', { cookie: u.cookie, qs: '?id=' + made.body.id, body: { homeState: 'Narnia' } })).status, 400);
-    assert.equal((await api(env, 'clients', 'PATCH', { cookie: u.cookie, qs: '?id=' + made.body.id, body: { industry: 'Tourism' } })).status, 200);
+    assert.equal((await api(env, 'clients', 'PATCH', { cookie: u.cookie, qs: '?id=' + made.body.id, body: { industry: 'Tourism & Hospitality' } })).status, 200);
     const log = env.sql.prepare("SELECT detail FROM audit_log WHERE action = 'client.update' ORDER BY created_at").all().map((r) => r.detail);
     assert.ok(log.some((d) => d.includes('home state: Sabah -> Sarawak')), 'home state change is audited with old and new value: ' + log);
     assert.ok(log.some((d) => d === 'industry'), 'other changes are audited by field name only');

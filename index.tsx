@@ -136,6 +136,7 @@ declare var jspdf: any;
 
 interface Client {
     id: string;
+    updatedAt?: number;
     name: string;
     industry: string;
     logoUrl?: string;
@@ -1737,8 +1738,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         async function handleEditClient(id: string, name: string, industry: string, logoUrl: string | null, website: string, homeState: string | null): Promise<boolean> {
-            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'PATCH', { name, industry, logoUrl, website, homeState }, 'Failed to update client.');
-            if (!r.ok) return false;
+            const expectedUpdatedAt = appState.clients.find(c => c.id === id)?.updatedAt;
+            const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'PATCH', { name, industry, logoUrl, website, homeState, expectedUpdatedAt }, 'Failed to update client.');
+            if (!r.ok) { if (r.data?.code === 'conflict') { await fetchClients(); renderClientsView(); } return false; }
             await fetchClients();
             showToast("Client updated successfully.", "success");
             renderClientsView();
@@ -3004,9 +3006,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
             });
             document.getElementById('wl-save')?.addEventListener('click', async (e) => {
                 const btn = e.currentTarget as HTMLButtonElement; msg(''); btn.disabled = true;
-                const res = await apiFetch(`/api/clients?id=${encodeURIComponent(client.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ watchlist: read() }) });
+                const res = await apiFetch(`/api/clients?id=${encodeURIComponent(client.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ watchlist: read(), expectedUpdatedAt: client.updatedAt }) });
                 const out = await res.json().catch(() => ({}));
-                if (!res.ok || out.error) { msg(out.error || 'Could not save the watchlist.'); btn.disabled = false; return; }
+                if (!res.ok || out.error) { msg(out.error || 'Could not save the watchlist.'); btn.disabled = false; if (out.code === 'conflict') { await fetchClients(); } return; }
                 coverageEditing = false;
                 await fetchClients();
                 showToast('Watchlist saved.');

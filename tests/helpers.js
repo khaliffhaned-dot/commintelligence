@@ -76,3 +76,10 @@ export const site = (name, extra = {}) => ({
     website: 'https://' + String(name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '.example.com',
     ...extra,
 });
+
+/** signUp, then put the organisation on the Business plan. For tests about features other than plan limits. */
+export async function bizSignUp(env, opts) {
+    const u = await signUp(env, opts);
+    env.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u.org.id);
+    return u;
+}

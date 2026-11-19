@@ -8,12 +8,17 @@ export const METRICS = {
     detect: 'Image authenticity checks',
 };
 
+// `limits` are monthly. `maxClients` is a standing cap on how many clients an organisation can hold (a downgrade never deletes any;
+// it only stops adding more).
 export const PLANS = {
-    free:     { name: 'Free',     limits: { claim_check: 10,       ai_request: 50,       detect: 5 } },
-    trial:    { name: 'Trial',    limits: { claim_check: 50,       ai_request: 300,      detect: 30 } },
-    pro:      { name: 'Pro',      limits: { claim_check: 300,      ai_request: 2000,     detect: 150 } },
-    business: { name: 'Business', limits: { claim_check: Infinity, ai_request: Infinity, detect: Infinity } },
+    free:     { name: 'Free',     maxClients: 3,   limits: { claim_check: 10,       ai_request: 50,       detect: 5 } },
+    trial:    { name: 'Trial',    maxClients: 10,  limits: { claim_check: 50,       ai_request: 300,      detect: 30 } },
+    pro:      { name: 'Pro',      maxClients: 25,  limits: { claim_check: 300,      ai_request: 2000,     detect: 150 } },
+    business: { name: 'Business', maxClients: 100, limits: { claim_check: Infinity, ai_request: Infinity, detect: Infinity } },
 };
+
+/** How many clients this organisation's plan allows. */
+export const clientLimit = (org) => PLANS[effectivePlan(org)].maxClients;
 
 /** The plan whose limits apply: an organisation on a time-limited trial gets the trial limits, otherwise its own plan. */
 export function effectivePlan(org) {
@@ -60,8 +65,10 @@ export async function usageSummary(env, org) {
     const period = currentPeriod();
     const { results } = await env.DB.prepare('SELECT metric, n FROM usage WHERE org_id = ? AND period = ?').bind(org.id, period).all();
     const used = Object.fromEntries(results.map((r) => [r.metric, r.n]));
+    const clients = (await env.DB.prepare('SELECT COUNT(*) AS n FROM clients WHERE org_id = ?').bind(org.id).first()).n;
     return {
         plan, planName: PLANS[plan].name, period, trialEndsAt: org.trialEndsAt ?? null,
+        clients: { used: clients, limit: PLANS[plan].maxClients },
         metrics: Object.keys(METRICS).map((m) => {
             const limit = limitFor(plan, m);
             return { metric: m, label: METRICS[m], used: used[m] || 0, limit: limit === Infinity ? null : limit };
