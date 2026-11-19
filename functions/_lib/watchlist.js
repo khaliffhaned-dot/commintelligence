@@ -111,6 +111,46 @@ export async function fetchCandidates(db, wl, sinceTs, orgId, untilTs = null) {
 
 const dayKey = (ts) => new Date(ts * 1000).toISOString().slice(0, 10);
 
+// Footer and page-title text that is never a brand name (kept in step with BOILERPLATE in site.js, which stops it being suggested).
+const BOILERPLATE_TERM = /\ball\s+rights?\s+reserved\b|©|&(?:#\d+|#x[0-9a-f]+|[a-z]{2,8});|\bcopyright\b|\bofficial\s+(?:web)?site\b|\bprivacy\s+(?:policy|notice)\b|\bterms\s+(?:of|and|&)\s+(?:use|service|conditions)\b|\bcookies?\b/i;
+const wordsOf = (s) => String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/**
+ * Whether a brand term is likely to hurt matching, so the screen can say so instead of just showing zero.
+ *   boilerplate  looks like website footer or page-title text, not a name
+ *   broad        one word that also sits inside another, fuller term ("Practitioners" next to "PRactitioners Malaysia"),
+ *                so it matches unrelated stories (medical practitioners) and adds nothing the full name does not
+ * Returns null for a term that looks fine. Advisory only: nothing is removed without the person choosing to.
+ */
+export function termQuality(term, allTerms = []) {
+    const t = collapse(term);
+    if (BOILERPLATE_TERM.test(t)) return { kind: 'boilerplate', note: 'Looks like website footer or title text, not a name.' };
+    const w = wordsOf(t);
+    if (w.length === 1 && !HAN.test(t)) {
+        const fuller = allTerms.map(collapse).find((o) => o.toLowerCase() !== t.toLowerCase() && wordsOf(o).length > 1 && wordsOf(o).includes(w[0]));
+        if (fuller) return { kind: 'broad', note: `One word that also sits in “${fuller}”. It may match unrelated stories.` };
+    }
+    return null;
+}
+
+/**
+ * One row per brand term: how many of the period's mentions it matches, whether it was saved by a person (as opposed to added from the
+ * client's own name), and a quality warning if it looks wrong. A term with no matches is shown as such, which is how a person finds the
+ * one that is not working.
+ */
+export function termReport(mentions, include, stored = []) {
+    const own = new Set(stored.map((t) => collapse(t).toLowerCase()));
+    return include.map((term) => {
+        const re = groupRegex([term]);
+        return {
+            term,
+            mentions: re ? mentions.reduce((n, m) => n + (re.test(m.title) ? 1 : 0), 0) : 0,
+            stored: own.has(collapse(term).toLowerCase()),
+            warning: termQuality(term, include),
+        };
+    });
+}
+
 /** Which candidate rows are mentions of the client, and how many rows mention each competitor. */
 export function findMentions(rows, wl) {
     const c = compile(wl);
@@ -125,7 +165,7 @@ export function findMentions(rows, wl) {
 }
 
 /** Turns candidate rows into everything the screen needs. `now` is injectable for tests. */
-export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 1000), latest = 50, windowStart, windowEnd } = {}) {
+export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 1000), latest = 50, windowStart, windowEnd, storedTerms = wl.include } = {}) {
     const { mentions, competitors: compCounts } = findMentions(rows, wl);
     const sentiment = { Positive: 0, Neutral: 0, Negative: 0, Untagged: 0 };
     const bySource = new Map(), perDay = new Map(), audiences = new Map();
@@ -168,6 +208,7 @@ export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 100
         reviewed: mentions.filter((m) => m.reviewed).length,
         netSentiment: tagged ? Math.round(((sentiment.Positive - sentiment.Negative) / tagged) * 100) : null,
         byDay, granularity,
+        terms: termReport(mentions, wl.include, storedTerms),
         truncated: !!rows.truncated,
         coveredFrom: rows.truncated && rows.length ? rows[rows.length - 1].publishedAt : null,
         byAudience: [...audiences.values()].map((a) => ({ audience: a.audience, articles: a.articles, netSentiment: Math.round(((a.pos - a.neg) / a.articles) * 100) })).sort((a, b) => b.articles - a.articles),

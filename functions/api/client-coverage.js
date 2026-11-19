@@ -63,7 +63,7 @@ export async function onRequestGet({ request, env, data }) {
         const limit = Math.min(100, Math.max(1, parseInt(u.searchParams.get('limit') || '25', 10) || 25));
         return json({ ...base, ...mentionsPage(rows, effective, { offset, limit }), offset, limit }, 200, { 'Cache-Control': 'no-store' });
     }
-    return json({ ...base, coverage: analyze(rows, effective, { days: w.days, now, windowStart: w.windowStart, windowEnd: w.windowEnd }), generatedAt: now }, 200, { 'Cache-Control': 'no-store' });
+    return json({ ...base, coverage: analyze(rows, effective, { days: w.days, now, windowStart: w.windowStart, windowEnd: w.windowEnd, storedTerms: watchlist ? watchlist.include : [] }), generatedAt: now }, 200, { 'Cache-Control': 'no-store' });
 }
 
 export async function onRequestPost({ request, env, data }) {

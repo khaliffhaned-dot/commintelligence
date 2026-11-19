@@ -975,6 +975,14 @@ body.dark .sub-nav-item.active { background-color: rgba(229, 62, 62, 0.15); colo
 .kpi { padding: 1.1rem 1.25rem; }
 .headline-actions { display: inline-flex; flex-wrap: wrap; gap: 0.1rem 0.15rem; align-items: center; margin-top: 0.35rem; font-size: 0.8rem; }
 .headline-actions .link-button { font-size: 0.8rem; }
+/* Collapsible card (Client Coverage: search terms, older coverage): the header is the toggle. */
+.cc-details > summary { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; cursor: pointer; list-style: none; }
+.cc-details > summary h3 { flex: 1; }
+.cc-details > summary::-webkit-details-marker { display: none; }
+.cc-details > summary::after { content: '+'; font-weight: 700; color: var(--text-secondary); }
+.cc-details[open] > summary::after { content: '–'; }
+.cc-details:not([open]) > summary { border-bottom: 0; }
+.cc-details > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .kpi--link { cursor: pointer; transition: border-color 0.15s ease, transform 0.15s ease; }
 .kpi--link:hover, .kpi--link:focus-visible { border-color: var(--primary); transform: translateY(-2px); outline: none; }
 .kpi--link:focus-visible { box-shadow: 0 0 0 2px var(--primary); }

@@ -3167,6 +3167,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
         const todayYmd = () => new Date().toISOString().slice(0, 10);
         const daysAgoYmd = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
         let coverageEditing = false;
+        let coverageSeq = 0; // each render takes a number; a slower, older request must not paint over a newer one
+        const ALL_TIME_DAYS_UI = 36500; // the "All time" period; keep in step with ALL_TIME_DAYS in the API
+        /** Axis label in the dashboard's style: "06 Nov" for a day, "Nov 26" for a month. */
+        const coverageAxisLabel = (key: string, monthly: boolean) => monthly
+            ? new Date(key + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' })
+            : new Date(key + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
 
         /** Only web addresses become links. */
         const httpUrl = (u: unknown) => /^https?:\/\//i.test(String(u || '')) ? String(u) : '#';
@@ -3193,6 +3199,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 document.getElementById('cc-go-clients')?.addEventListener('click', () => switchView('clients-view'));
                 return;
             }
+            const seq = ++coverageSeq;
             container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Reading coverage for ${escapeHtml(client.name)}…</p></div>`;
             const periodQs = coverageRange ? `from=${coverageRange.from}&to=${coverageRange.to}` : `days=${coverageDays}`;
             let r: any;
@@ -3201,9 +3208,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 r = await readApiJson(res);
                 if (r.error) throw new Error(r.error);
             } catch (e: any) {
-                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load coverage: ${escapeHtml(e.message)}</p></div>`;
+                if (seq !== coverageSeq) return;
+                container.innerHTML = `<div class="empty-state"><h4>Couldn't load coverage</h4><p>${escapeHtml(e.message)}</p><button id="cc-retry" class="btn btn--primary" type="button">Try again</button></div>`;
+                document.getElementById('cc-retry')?.addEventListener('click', () => renderClientCoverageView());
                 return;
             }
+            if (seq !== coverageSeq) return; // the person changed the period or the client while this was loading
             const wl = r.watchlist, cov = r.coverage;
             const showForm = !wl || coverageEditing;
             const text = watchlistToText(wl);
@@ -3237,8 +3247,41 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p class="mention-card__content"><a href="${escapeHtml(httpUrl(m.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.title)}</a></p>
                     <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(String(m.sentiment).toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
                     ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}${reviewControl(m)}</div>
+                    ${headlineActions(m.title)}
                 </div></li>`;
             const mentionsHtml = !cov ? '' : (cov.latest.map(mentionLi).join('') || '<li class="text-secondary">No mentions in this period.</li>');
+
+            // --- empty and diagnostic states ---
+            const zero = !!cov && cov.mentions === 0;
+            const isAllTime = !coverageRange && r.days >= ALL_TIME_DAYS_UI;
+            const canEdit = authState.role !== 'viewer';
+            const noisy = (cov?.terms || []).filter((t: any) => t.stored && t.warning);
+            const historyBody = `<p>The live feeds only reach back about three weeks. Load up to three years of Malaysian news that names ${escapeHtml(client.name)} from the GDELT public archive. It takes about five minutes and can be stopped and resumed.</p>
+                ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn--primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
+                <div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>`;
+            // Two different empties, two different next steps: nothing in THIS period (widen it) versus nothing at all (look further back, or fix the terms).
+            const zeroState = !zero ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card__body"><div class="empty-state" role="status">${isAllTime ? `
+                    <h4>No coverage found for ${escapeHtml(client.name)} yet</h4>
+                    <p>Live feeds reach back about three weeks. Load up to three years of news to find older stories.</p>
+                    ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn--primary" type="button">Load 3-year history</button><div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>' : '<p class="text-secondary">' + historyNote() + '</p>'}
+                    <button id="cc-review-terms" class="link-button" type="button">${noisy.length ? `Review ${noisy.length} search term${noisy.length === 1 ? '' : 's'} that look wrong` : 'Review search terms'}</button>` : `
+                    <h4>No coverage in this period</h4>
+                    <p>Older stories may name ${escapeHtml(client.name)}. Widen the period to check.</p>
+                    <button id="cc-show-all" class="btn btn--primary" type="button">Show all time</button>`}
+                </div></div></div>`;
+            const termRows = (cov?.terms || []).map((t: any) => `
+                <tr>
+                    <td><strong>${escapeHtml(t.term)}</strong>${t.stored ? '' : ' <span class="text-secondary">(from the client name)</span>'}</td>
+                    <td>${t.mentions ? String(t.mentions) : '<span class="text-secondary">No matches</span>'}</td>
+                    <td>${t.warning ? `<span class="trend-badge trend-badge--stable">${t.warning.kind === 'boilerplate' ? 'Not a name' : 'Too broad'}</span> <span class="text-secondary">${escapeHtml(t.warning.note)}</span>` : ''}</td>
+                </tr>`).join('');
+            const termsCard = !wl || !cov ? '' : `<details id="cc-terms" class="card cc-details" style="margin-bottom:1.5rem;" ${zero || noisy.length ? 'open' : ''}>
+                <summary class="card__header"><h3>Search terms (${cov.terms.length})</h3>${noisy.length ? `<span class="trend-badge trend-badge--stable">${noisy.length} to check</span>` : ''}</summary>
+                <div class="card__body" style="overflow-x:auto;">
+                    <table class="measure-table"><thead><tr><th>Term</th><th>Matches</th><th>Notes</th></tr></thead><tbody>${termRows}</tbody></table>
+                    ${noisy.length && canEdit ? `<button id="cc-clean-terms" class="btn btn--secondary" type="button" style="margin-top:0.75rem;">Remove ${noisy.length} noisy term${noisy.length === 1 ? '' : 's'}</button> <span id="cc-clean-msg" class="error-message" role="alert"></span>` : ''}
+                </div></details>`;
+            const historyDetails = cov && !zero && r.days > 90 ? `<details class="card cc-details" style="margin-bottom:1.5rem;"><summary class="card__header"><h3>Need older coverage?</h3></summary><div class="card__body">${historyBody}</div></details>` : '';
 
             container.innerHTML = `
                 <div class="view-header">
@@ -3258,27 +3301,26 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <span id="cc-range-msg" class="error-message" role="alert"></span></form></div></div>` : ''}
                 ${cov && cov.truncated ? `<div class="card" style="margin-bottom:1rem;" role="status"><div class="card__body"><strong>More stories match than can be read at once.</strong> This view covers the newest ones, back to ${new Date((cov.coveredFrom || 0) * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. To see older ones, choose <em>Custom dates…</em> and pick the dates you want.</div></div>` : ''}
                 ${form}
-                ${cov && r.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body">
-                    <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load up to three years of Malaysian news coverage for ${escapeHtml(client.name)} from the GDELT public archive. It takes about five minutes, can be stopped and resumed, and keeps only headlines that name the client.</p>
-                    ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn--primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
-                    <div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
-                </div></div>` : ''}
-                ${cov ? `
+                ${zeroState}
+                ${zero ? termsCard : ''}
+                ${cov && !zero ? `
                 <div class="kpi-grid">
                     ${kpi('Mentions', String(cov.mentions), `${cov.news} news · ${cov.social} social`)}
                     ${kpi('Net sentiment', cov.netSentiment === null ? '—' : (cov.netSentiment > 0 ? '+' : '') + cov.netSentiment, cov.tagged ? `${cov.tagged} tagged mentions` : 'no tagged mentions yet')}
                     ${kpi('Share of voice', hasRivals && ownShare?.share !== null ? ownShare.share + '%' : '—', hasRivals ? 'against your named competitors' : 'add competitors to compare')}
                     ${kpi('Top source', cov.topSources[0] ? escapeHtml(cov.topSources[0].source) : '—', cov.topSources[0] ? `${cov.topSources[0].n} mentions` : 'no mentions yet')}
                 </div>
-                ${cov.mentions === 0 ? `<div class="card" style="margin:1rem 0;"><div class="card__body"><strong>No mentions found.</strong> Check the spelling, add aliases, or choose a longer period. ${r.days > 90 ? 'Older coverage appears after you load the history above.' : 'Live coverage is stored from about three weeks ago; use a longer period and load the history for older articles.'}</div></div>` : ''}
                 <div class="dash-grid">
                     <div class="card dash-wide"><div class="card__header"><h3>Mentions per ${cov.granularity === 'month' ? 'month' : 'day'}</h3></div><div class="card__body"><div id="cc-daily-chart"></div></div></div>
                     <div class="card"><div class="card__header"><h3>Sentiment</h3></div><div class="card__body"><div id="cc-sentiment-chart"></div></div></div>
                     ${hasRivals ? '<div class="card"><div class="card__header"><h3>Share of voice</h3></div><div class="card__body"><div id="cc-voice-chart"></div></div></div>' : ''}
+                    ${cov.topSources.length > 1 ? `<div class="card"><div class="card__header"><h3>Top sources</h3></div><div class="card__body"><ul class="dash-list">${cov.topSources.map((s: any) => `<li>${escapeHtml(s.source)} <span class="text-secondary">· ${s.n} mention${s.n === 1 ? '' : 's'}</span></li>`).join('')}</ul></div></div>` : ''}
                     <div class="card dash-wide"><div class="card__header"><h3>Mentions, newest first</h3></div><div class="card__body"><ul id="cc-mentions" class="mention-list" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
                         <p id="cc-count" class="text-secondary" style="margin-top:0.75rem;">Showing ${cov.latest.length} of ${cov.mentions}</p>
                         ${cov.mentions > cov.latest.length ? '<button id="cc-more" class="btn btn--secondary" type="button">Show more</button>' : ''}</div></div>
-                </div>` : ''}`;
+                </div>
+                ${termsCard}
+                ${historyDetails}` : ''}`;
 
             // --- form behaviour ---
             const read = () => ({
@@ -3314,6 +3356,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     const tmp = document.createElement('ul');
                     tmp.innerHTML = out.items.map(mentionLi).join('');
                     wireReviews(tmp, renderClientCoverageView);
+                    wireHeadlineActions(tmp);
                     while (tmp.firstChild) ul.appendChild(tmp.firstChild);
                     (document.getElementById('cc-count') as HTMLElement).textContent = `Showing ${ul.children.length} of ${out.total}`;
                     if (ul.children.length >= out.total || !out.items.length) btn.remove(); else btn.disabled = false;
@@ -3346,6 +3389,28 @@ const AUDIT_LABELS: { [k: string]: string } = {
             });
 
             wireReviews(container, renderClientCoverageView);
+            wireHeadlineActions(container);
+            document.getElementById('cc-show-all')?.addEventListener('click', () => { coverageRange = null; coverageDays = ALL_TIME_DAYS_UI; renderClientCoverageView(); });
+            document.getElementById('cc-review-terms')?.addEventListener('click', () => {
+                const d = document.getElementById('cc-terms') as HTMLDetailsElement | null;
+                if (d) { d.open = true; d.scrollIntoView({ block: 'center' }); }
+            });
+            // One click removes the terms that look like page footer text or a fragment of the name. The rest of the watchlist is kept as is.
+            document.getElementById('cc-clean-terms')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget as HTMLButtonElement;
+                const note = document.getElementById('cc-clean-msg'); if (note) note.textContent = '';
+                const drop = new Set(noisy.map((t: any) => String(t.term).toLowerCase()));
+                const keep = (wl?.include || []).filter((t: string) => !drop.has(t.toLowerCase()));
+                btn.disabled = true;
+                const res = await apiFetch(`/api/clients?id=${encodeURIComponent(client.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                    // A watchlist needs at least one term: if every saved one was noise, the client's own name takes over.
+                    body: JSON.stringify({ watchlist: { ...wl, include: keep.length ? keep : [client.name] }, expectedUpdatedAt: client.updatedAt }) });
+                const out = await res.json().catch(() => ({}));
+                if (!res.ok || out.error) { if (note) note.textContent = out.error || "Couldn't update the watchlist. Try again."; btn.disabled = false; if (out.code === 'conflict') await fetchClients(); return; }
+                await fetchClients();
+                showToast(`Removed ${drop.size} noisy term${drop.size === 1 ? '' : 's'}.`);
+                renderClientCoverageView();
+            });
             document.getElementById('cc-load-history')?.addEventListener('click', async (e) => {
                 if (repBackfillRunning) return;
                 const btn = e.currentTarget as HTMLButtonElement;
@@ -3375,7 +3440,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             make('ccDaily', '#cc-daily-chart', {
                 series: [{ name: 'Mentions', data: cov.byDay.map((d: any) => d.n) }],
                 chart: { type: 'bar', height: 260, toolbar: { show: false } }, dataLabels: { enabled: false }, plotOptions: { bar: { columnWidth: '70%' } },
-                xaxis: { categories: cov.byDay.map((d: any) => cov.granularity === 'month' ? d.day : d.day.slice(5)), tickAmount: cov.granularity === 'month' ? 12 : 10, ...axisStyle }, yaxis: { ...axisStyle, forceNiceScale: true, labels: { formatter: (v: number) => String(Math.round(v)), style: { colors: 'var(--text-secondary)' } } },
+                xaxis: { categories: cov.byDay.map((d: any) => coverageAxisLabel(d.day, cov.granularity === 'month')), tickAmount: cov.granularity === 'month' ? 12 : 10, ...axisStyle }, yaxis: { ...axisStyle, forceNiceScale: true, labels: { formatter: (v: number) => String(Math.round(v)), style: { colors: 'var(--text-secondary)' } } },
                 colors: ['var(--primary)'],
             });
             const mix = cov.sentiment;

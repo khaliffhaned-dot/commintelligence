@@ -94,8 +94,19 @@ export async function fetchSite(url, fetchFn = fetch) {
     throw new SiteError('unreachable', 'The website redirected too many times.');
 }
 
-const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&nbsp;': ' ' };
-const decode = (s) => s.replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (m) => ENTITIES[m]);
+// Named entities that turn up in page titles and footers, plus every numeric one (&#8211; is an en dash, &#x2019; an apostrophe).
+// Anything unknown is left as it is rather than guessed at. WordPress titles routinely carry &#8211; between the name and "Official Website".
+const NAMED_ENTITIES = {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…', middot: '·', bull: '•',
+    lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', copy: '©', reg: '®', trade: '™',
+};
+export function decode(s) {
+    return String(s ?? '').replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]{2,8}));/g, (m, dec, hex, name) => {
+        if (name) return NAMED_ENTITIES[name.toLowerCase()] ?? m;
+        const cp = dec ? parseInt(dec, 10) : parseInt(hex, 16);
+        return cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : m;
+    });
+}
 const squash = (s) => decode(s).replace(/\s+/g, ' ').trim();
 
 function metaContent(html, attr, name) {
@@ -153,8 +164,12 @@ export function domainLabel(host) {
     return parts.length ? parts[parts.length - 1] : '';
 }
 
+// Footer and legal text that is never a name. "All Right Reserved" (a common typo) is covered by `rights?`.
+export const BOILERPLATE = /\ball\s+rights?\s+reserved\b|©|\bcopyright\b|\bprivacy\s+(policy|notice)\b|\bterms\s+(of|and|&)\s+(use|service|conditions)\b|\bcookies?\b|\bpowered\s+by\b|\bdesigned\s+by\b|\bsite\s*map\b/i;
+
 function tidyName(raw) {
     let t = squash(String(raw ?? ''));
+    if (BOILERPLATE.test(t)) return '';
     t = t.replace(/^welcome to\s+/i, '').replace(/\s*[-–—|:·»]\s*(official\s+(web)?site|home(page)?|online|portal|malaysia official)\s*$/i, '').replace(/^[\s\-–—|:·»•]+|[\s\-–—|:·»•]+$/g, '').trim();
     if (t.length < 2 || t.length > 80 || GENERIC_NAME.test(t) || /^https?:\/\//i.test(t) || !/[A-Za-zÀ-ɏ一-鿿஀-௿]/.test(t)) return '';
     return t;
@@ -203,8 +218,8 @@ export function extractOrganisation(html, url) {
     segments.forEach((seg, i) => add(seg, 'page title', segments.length > 1 ? (i === 0 ? 52 : 46) : 42));
 
     const bodyText = squash(raw.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|svg)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' '));
-    const copy = /(?:©|&copy;|\(c\)|copyright)\s*(?:\d{4}(?:\s*[-–]\s*\d{4})?\s*)?([A-Z0-9À-ɏ][^|©\n]{1,70}?)(?=\.\s|\s+all rights|\s+\||\s+terms|\s+privacy|$)/i.exec(bodyText);
-    if (copy) add(copy[1].replace(/\s+all rights reserved.*$/i, ''), 'copyright line', 58);
+    const copy = /(?:©|&copy;|\(c\)|copyright)\s*(?:\d{4}(?:\s*[-–]\s*\d{4})?\s*)?([A-Z0-9À-ɏ][^|©\n]{1,70}?)(?=\.\s|\s+all rights?|\s+\||\s+terms|\s+privacy|$)/i.exec(bodyText);
+    if (copy) add(copy[1].replace(/\s+all\s+rights?\s+reserved.*$/i, ''), 'copyright line', 58);
 
     if (label) add(titleCase(label), 'domain name', 25);
 
@@ -241,7 +256,9 @@ export function extractOrganisation(html, url) {
     // the domain. Descriptive page-title fragments ("Personal Banking", "Energy & Solutions") are not aliases.
     const aliases = ranked.filter((c) => c !== best && c.name !== legalName && c.name.toLowerCase() !== best.name.toLowerCase()
         && (c.source === 'domain name'
-            ? c.agrees && c.name.length > 3 && (normKey(best.name).includes(normKey(c.name)) || normKey(c.name).includes(normKey(best.name))) // the domain spells the same brand differently
+            // The domain may spell the same brand differently ("Publicbank" for "Public Bank"), or a longer form of it. It may NOT be a fragment of
+            // the name: "Practitioners" out of "PRactitioners Malaysia" is a common word that would match unrelated stories.
+            ? c.agrees && c.name.length > 3 && normKey(c.name).includes(normKey(best.name))
             : c.score >= 58 || (c.agrees && c.score >= 50))).map((c) => c.name).slice(0, 4);
     return { name: best.name, legalName: legalName && legalName !== best.name ? legalName : null, aliases, source: best.source, confidence: Math.min(100, Math.round(best.total)) };
 }
