@@ -44,3 +44,36 @@ test('vision: a signed-in session cookie does not open it, and other routes stil
     assert.equal(other.status, 401);
     assert.equal(other.body.error, 'Please sign in.', 'every other route keeps its original session behaviour');
 });
+
+// ---- CSRF: the X-Requested-With header is for browser sessions; a valid machine secret does not need it ----
+const noXrw = { 'X-Requested-With': '' }; // the test helper sends "fetch" by default; an empty value is as good as absent
+
+test('csrf: a valid Bearer call to vision needs no X-Requested-With header', async () => {
+    const env = makeEnv({ extra: { CRON_SECRET: SECRET } });
+    const r = await call(env, { ...bearer(SECRET), ...noXrw });
+    assert.equal(r.status, 400, 'past the CSRF guard and authentication: the route answers (it wants an image)');
+});
+
+test('csrf: vision without the header and without a valid secret is still refused (403 for the missing header, never reaching the route)', async () => {
+    const env = makeEnv({ extra: { CRON_SECRET: SECRET } });
+    assert.equal((await call(env, noXrw)).status, 403);
+    assert.equal((await call(env, { ...bearer('wrong-wrong-wrong-wrong-wrong'), ...noXrw })).status, 403, 'a made-up Bearer is not an exemption');
+});
+
+test('csrf: a session cookie without the header is blocked on every state-changing route, even with a made-up Bearer header', async () => {
+    const env = makeEnv({ extra: { CRON_SECRET: SECRET } });
+    const u = await signUp(env, { orgName: 'Csrf Co' });
+    const site = { name: 'x', website: 'https://example.com' };
+    assert.equal((await api(env, 'clients', 'POST', { cookie: u.cookie, headers: noXrw, body: site })).status, 403);
+    assert.equal((await api(env, 'clients', 'POST', { cookie: u.cookie, headers: { ...noXrw, ...bearer('anything-at-all-anything-at-all') }, body: site })).status, 403, 'a fake Authorization header does not skip the check');
+    assert.equal((await api(env, 'clients', 'POST', { cookie: u.cookie, headers: { ...noXrw, ...bearer(SECRET) }, body: site })).status, 403, 'nor does the real secret on a session route');
+    assert.notEqual((await api(env, 'clients', 'POST', { cookie: u.cookie, body: site })).status, 403, 'with the header it is allowed through');
+});
+
+test('csrf: cron needs no X-Requested-With when X-Cron-Secret is valid, and is hidden otherwise', async () => {
+    const env = makeEnv({ extra: { CRON_SECRET: SECRET } });
+    const ok = await api(env, 'cron/webhooks', 'POST', { headers: { ...noXrw, 'X-Cron-Secret': SECRET } });
+    assert.equal(ok.status, 200);
+    assert.equal((await api(env, 'cron/webhooks', 'POST', { headers: noXrw })).status, 403);
+    assert.equal((await api(env, 'cron/webhooks', 'POST', { headers: { ...noXrw, 'X-Cron-Secret': 'wrong-wrong-wrong-wrong-wrong' } })).status, 403);
+});

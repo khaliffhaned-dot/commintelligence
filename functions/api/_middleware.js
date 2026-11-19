@@ -64,11 +64,21 @@ export async function onRequest(context) {
     }
 }
 
+/** A call to /api/vision/* with a valid Bearer secret, or to /api/cron/* with a valid X-Cron-Secret. Authentication itself is unchanged and still happens below. */
+async function isMachineCall(request, env, path) {
+    if (under(path, ['/api/vision'])) return bearerAuthorized(request, env);
+    if (path.startsWith('/api/cron/')) return cronAuthorized(request, env);
+    return false;
+}
+
 async function handle(context, requestId) {
     const { request, env, next, data } = context;
     const path = unversioned(new URL(request.url).pathname); // /api/v1/x is judged exactly as /api/x: the gates below cannot be skipped by the other name
 
-    if (!isRead(request.method) && request.headers.get('X-Requested-With') !== 'fetch') {
+    // CSRF applies to requests that ride on a browser session. A machine call on the machine endpoints, carrying the shared secret (as a Bearer
+    // token or in X-Cron-Secret), is not forgeable cross-site: a foreign page cannot set those headers. It is exempt only when the secret is
+    // actually valid and only on those endpoints, so a made-up Authorization header on a cookie-session route does not skip the check.
+    if (!isRead(request.method) && request.headers.get('X-Requested-With') !== 'fetch' && !(await isMachineCall(request, env, path))) {
         return json({ error: 'Forbidden.' }, 403);
     }
     if (Number(request.headers.get('Content-Length') || 0) > MAX_BODY_BYTES) return json({ error: 'That request is too large.' }, 413);
