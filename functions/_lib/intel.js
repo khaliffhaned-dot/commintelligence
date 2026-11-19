@@ -42,6 +42,7 @@ export const FEEDS = [
     { name: 'Bernama', url: 'https://www.bernama.com/en/rssfeed.php' },
     { name: 'The Edge Malaysia', url: 'https://www.theedgemalaysia.com/feed' },
     { name: 'The Vibes', url: 'https://www.thevibes.com/feed' },
+    { name: 'Digital News Asia', url: 'https://www.digitalnewsasia.com/rss.xml' },
 
     // East Malaysia + Chinese + Tamil
     { name: 'Sarawak Tribune', url: 'https://www.sarawaktribune.com/feed/' },
@@ -50,6 +51,10 @@ export const FEEDS = [
     { name: 'Sin Chew Daily', url: 'https://www.sinchew.com.my/rss.xml' },
     { name: 'China Press', url: 'https://www.chinapress.com.my/feed' },
     { name: 'Nanyang / eNanyang', url: 'https://www.enanyang.my/feed' },
+    { name: 'Oriental Daily', url: 'https://www.orientaldaily.com.my/feed' },
+    { name: 'Guang Ming Daily', url: 'https://www.guangming.com.my/feed' },
+    { name: 'Kwong Wah Yit Poh', url: 'https://www.kwongwah.com.my/feed' },
+    { name: 'Malaysia Nanban', url: 'https://www.nanban.com.my/feed' },
 
     // Malay-language outlets (AI tagger handles BM headlines)
     { name: 'Harian Metro', url: 'https://www.hmetro.com.my/feed' },
@@ -58,6 +63,12 @@ export const FEEDS = [
     { name: 'Kosmo!', url: 'https://www.kosmo.com.my/feed/' },
     { name: 'Sinar Harian', url: 'https://www.sinarharian.com.my/feed' },
     { name: 'Astro Awani', url: 'https://www.astroawani.com/feed' },
+
+    // Related blogs & specialist sites (tech, auto, digital — high signal for Malaysian market)
+    { name: 'SoyaCincau', url: 'https://www.soyacincau.com/feed/' },
+    { name: 'Lowyat.NET', url: 'https://www.lowyat.net/feed/' },
+    { name: 'Paul Tan', url: 'https://paultan.org/feed/' },
+    { name: 'Amanz', url: 'https://cms.amanz.my/feed/' },
 ];
 
 const ENTITIES = { '&': '&', '<': '<', '>': '>', '"': '"', '&#39;': "'", ''': "'" };
