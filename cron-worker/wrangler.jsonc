@@ -1,6 +1,8 @@
 {
   // Scheduled collection. The Cron Trigger starts the NewsWorkflow, which calls the app's /api/cron/pull.
-  // Deploy:  cd cron-worker && npx wrangler deploy      (see README.md first: the secret must be set on BOTH sides)
+  // It is also the consumer of the commet-tasks queue (used when the app runs with QUEUE_PIPELINE=1; see README.md).
+  // Deploy:  cd cron-worker && npx wrangler deploy      (see README.md first: the secret must be set on BOTH sides,
+  //          and the queue must exist:  npx wrangler queues create commet-tasks)
   "name": "commet-workflow",
   "main": "src/index.js",
   "compatibility_date": "2026-10-01",
@@ -12,5 +14,17 @@
     { "name": "commet-news-workflow", "binding": "NEWS_WORKFLOW", "class_name": "NewsWorkflow" }
   ],
   "vars": { "APP_URL": "https://peranti.app" },
+
+  // What a queued collection job uses: the same database, models, search index and metrics as the app.
+  // Optional secrets, set with `wrangler secret put`: GNEWS_API_KEY (GNews jobs are skipped without it).
+  "d1_databases": [{ "binding": "DB", "database_name": "commet-intel", "database_id": "cc47c154-7607-47a5-b3b2-17ad89b26373" }],
+  "ai": { "binding": "AI" },
+  "vectorize": [{ "binding": "VECTORIZE", "index_name": "commet-news" }],
+  "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "commet_metrics" }],
+
+  // A job that fails is retried by queue.js (30s, then 60s), then written to the failed_jobs table. max_retries leaves room for that.
+  "queues": {
+    "consumers": [{ "queue": "commet-tasks", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 3 }]
+  },
   "observability": { "enabled": true }
 }
