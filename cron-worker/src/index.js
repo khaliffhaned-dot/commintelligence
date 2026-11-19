@@ -1,11 +1,12 @@
 // Scheduled collection for the app. A Cron Trigger starts a Workflow run; the Workflow asks the app to pull and tag coverage,
 // retrying with back-off, and keeps going until the tagging backlog is cleared. The app does the actual work (see rounds.js).
 // When the app is switched to the queue pipeline (QUEUE_PIPELINE=1), it queues one job per feed on commet-tasks instead, and this Worker
-// is the consumer that does them (see queue.js).
+// is the consumer that does them (see queue.js). A second, daily trigger asks the app to back up its data (see jobs.js).
 import { WorkflowEntrypoint } from 'cloudflare:workers';
 import { NonRetryableError } from 'cloudflare:workflows';
 import { runPullRounds } from './rounds.js';
 import { handleBatch } from './queue.js';
+import { callCron, jobFor } from './jobs.js';
 
 export class NewsWorkflow extends WorkflowEntrypoint {
     async run(_event, step) {
@@ -14,8 +15,15 @@ export class NewsWorkflow extends WorkflowEntrypoint {
 }
 
 export default {
-    // Fires on the schedule in wrangler.jsonc.
-    async scheduled(_controller, env, ctx) {
+    // Fires on the schedules in wrangler.jsonc: every 30 minutes (news) and once a day (backup).
+    async scheduled(controller, env, ctx) {
+        if (jobFor(controller) === 'backup') {
+            ctx.waitUntil(callCron(env, '/api/cron/backup').then(
+                (r) => console.log('daily backup', JSON.stringify(r).slice(0, 300)),
+                (e) => console.error('daily backup failed', e && e.message),
+            ));
+            return;
+        }
         ctx.waitUntil(env.NEWS_WORKFLOW.create({ params: { trigger: 'cron' } }));
     },
     // Collection jobs queued by the app. Each message is retried with a growing pause, then recorded in failed_jobs.

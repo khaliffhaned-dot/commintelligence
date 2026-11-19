@@ -64,3 +64,31 @@ Nothing changes until you do all of these, in this order:
 
 To see failures: `SELECT * FROM failed_jobs ORDER BY failed_at DESC;` in the D1 console. Entries older than 30 days are removed
 by the retention job. Per-job metrics are in Analytics Engine as the `queue.job` event.
+
+## Daily backup and clean-up
+
+A second Cron Trigger runs once a day at **19:00 UTC (03:00 in Malaysia)** and asks the app to run `POST /api/cron/backup`. It:
+
+1. Writes a snapshot of the critical tables (news, organisations, memberships, people, audit log, vision analyses) to R2 as
+   `backups/YYYY-MM-DD/<table>.json.gz`, plus a `manifest.json` with row counts and checksums. The manifest is written **last**, so a
+   backup that died part way has no manifest and is simply redone.
+2. Only if that worked: deletes backups older than 30 days. If backups are failing, the last good ones are kept.
+3. Removes data past its retention period, **after** the backup so it is already in it: failed jobs after 30 days, vision analyses
+   after 180, audit entries after 400 (the existing policy).
+
+**What a backup is not.** It contains **no passwords, salts or two-step secrets** (people are exported without them). It is a readable,
+portable copy for audit and recovery planning, not a full-fidelity restore. For that, use D1 **Time Travel** (point-in-time recovery).
+If accounts are ever restored from a backup, people must reset their passwords.
+
+**Run it by hand** (for example to test it): `curl -X POST -H "X-Cron-Secret: <the secret>" -H "X-Requested-With: fetch" https://peranti.app/api/cron/backup?force=1`
+
+**A decision for you: how long to keep news articles.** By default articles are kept forever. The news archive is shared by every
+organisation, and Client Coverage's "all time" view and the 3-year history load depend on it. To delete older articles (with their search
+vectors and review overrides), set `RETENTION_ITEMS_DAYS` on the Pages project (minimum 30, for example `365`). Do not set it to 90 unless
+you accept that nobody can look further back than that.
+
+**Erasing an organisation (right to erasure).** A platform administrator can `POST /api/admin/erase-tenant` with `{ "orgId": "...", "confirm": "<exact organisation name>" }`.
+It removes the organisation's data, its people who belong nowhere else, and its files, and leaves one record (counts only) in the audit log.
+Copies in backups disappear when those backups expire (30 days). If a backup is ever restored, erase again using the `org.erased` records.
+
+Make sure the Pages project has the R2 bucket bound as `REPORTS` (it already is) and redeploy the Worker (`npx wrangler deploy`) so it picks up the new trigger.
