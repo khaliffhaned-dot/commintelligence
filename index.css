@@ -973,7 +973,7 @@ body.dark .sub-nav-item.active { background-color: rgba(229, 62, 62, 0.15); colo
 /* Dashboard */
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
 .kpi { padding: 1.1rem 1.25rem; }
-.headline-actions { display: inline-flex; gap: 0.1rem; align-items: center; margin-top: 0.35rem; font-size: 0.8rem; }
+.headline-actions { display: inline-flex; flex-wrap: wrap; gap: 0.1rem 0.15rem; align-items: center; margin-top: 0.35rem; font-size: 0.8rem; }
 .headline-actions .link-button { font-size: 0.8rem; }
 .kpi--link { cursor: pointer; transition: border-color 0.15s ease, transform 0.15s ease; }
 .kpi--link:hover, .kpi--link:focus-visible { border-color: var(--primary); transform: translateY(-2px); outline: none; }

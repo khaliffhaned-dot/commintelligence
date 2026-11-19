@@ -2165,6 +2165,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 'export-scenario-pdf-button',
                 'Scenario Plan Report'
             ));
+            // Arriving from a headline's "Plan a response": seed the scenario from that coverage.
+            if (scenarioPrefill) {
+                const titleEl = document.getElementById('scenario-title-input') as HTMLInputElement | null;
+                const detailsEl = document.getElementById('scenario-details-input') as HTMLTextAreaElement | null;
+                if (titleEl) titleEl.value = scenarioPrefill.slice(0, 120);
+                if (detailsEl) detailsEl.value = `Potential reputational risk raised by this coverage:\n\n"${scenarioPrefill.slice(0, 300)}"\n\nDescribe the exposure, who is affected, and what has been said publicly so far.`;
+                (detailsEl || titleEl)?.scrollIntoView({ block: 'center' });
+                titleEl?.focus();
+                scenarioPrefill = null;
+            }
         }
         
         async function handleScenarioPlanGeneration() {
@@ -2604,6 +2614,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="card"><div class="card__header"><h3>Pitches (${body.pitches.length})</h3></div>
                     <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Pitch</th><th>Status</th><th>Follow-up</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
                 </div>`;
+
+            // Arriving from a headline's "Draft a pitch": seed the subject and bring the form into view.
+            if (pitchSubjectPrefill) {
+                const subj = document.getElementById('pt-subject') as HTMLInputElement | null;
+                if (subj) {
+                    subj.value = pitchSubjectPrefill.slice(0, 200);
+                    subj.scrollIntoView({ block: 'center' });
+                    subj.focus();
+                }
+                pitchSubjectPrefill = null;
+            }
 
             const patch = async (id: string, payload: any) => {
                 const res = await apiFetch(`/api/pitches?id=${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
@@ -4032,10 +4053,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
         // The target view reads and clears the prefill on render, so a plain switchView carries the context across.
         let claimCheckPrefill: string | null = null;
         let entitySearchPrefill: string | null = null;
-        /** A small row of actions for a headline: check it as a claim (→ Verify), or find all coverage of it (→ Due Diligence). */
+        let pitchSubjectPrefill: string | null = null;
+        let scenarioPrefill: string | null = null;
+        /** A small row of actions for a headline, each jumping to the module that acts on it, prefilled:
+         *  check it as a claim (→ Verify), find all coverage (→ Verify Entity Search),
+         *  draft a pitch about it (→ Engage), or plan a response to it (→ Protect). */
         function headlineActions(title: string): string {
             const t = escapeHtml(String(title || '').slice(0, 500));
-            return `<span class="headline-actions"><button type="button" class="link-button" data-action-claim="${t}">Check as claim</button><span aria-hidden="true"> · </span><button type="button" class="link-button" data-action-search="${t}">Find coverage</button></span>`;
+            const sep = '<span aria-hidden="true"> · </span>';
+            return `<span class="headline-actions">`
+                + `<button type="button" class="link-button" data-action-claim="${t}">Check as claim</button>${sep}`
+                + `<button type="button" class="link-button" data-action-search="${t}">Find coverage</button>${sep}`
+                + `<button type="button" class="link-button" data-action-pitch="${t}">Draft a pitch</button>${sep}`
+                + `<button type="button" class="link-button" data-action-risk="${t}">Plan a response</button>`
+                + `</span>`;
         }
         /** Wires the headline action buttons inside a container so they jump to the right module, prefilled. */
         function wireHeadlineActions(container: HTMLElement) {
@@ -4048,6 +4079,16 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 e.preventDefault(); e.stopPropagation();
                 entitySearchPrefill = b.dataset.actionSearch || '';
                 switchView('duediligence-vetting-view');
+            }));
+            container.querySelectorAll<HTMLElement>('[data-action-pitch]').forEach(b => b.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                pitchSubjectPrefill = b.dataset.actionPitch || '';
+                switchView('outreach-pitches-view');
+            }));
+            container.querySelectorAll<HTMLElement>('[data-action-risk]').forEach(b => b.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                scenarioPrefill = b.dataset.actionRisk || '';
+                switchView('aegis-scenario-view');
             }));
         }
 
