@@ -287,6 +287,12 @@ document.addEventListener('DOMContentLoaded', () => {
         /**
          * Initializes the Leaflet map and ApexCharts with API data.
          */
+        /**
+         * The street basemap. OpenStreetMap's own tiles need no key. (CARTO's free tiles now draw an "API KEY REQUIRED" watermark across every
+         * tile.) OpenStreetMap asks for light use only: if this page gets heavy traffic, move to a tile provider you have an account with.
+         */
+        const streetTiles = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 18 });
+
         function initializeMapAndCharts(data: any, type: 'map' | 'insights' = 'map') {
             const theme = document.body.classList.contains('dark') ? 'dark' : 'light';
             
@@ -300,13 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     appState.mapInstance = L.map('mi-map').setView([4.2105, 101.9758], 6);
 
-                    const tileUrl = theme === 'dark'
-                        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-                        : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-
-                    L.tileLayer(tileUrl, {
-                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-                    }).addTo(appState.mapInstance);
+                    streetTiles().addTo(appState.mapInstance); // dark mode darkens the tiles with CSS (body.dark .leaflet-tile-pane)
 
                     data.regionalSentiment.forEach((item: any) => {
                         // FIX: Add a check for valid coordinates to prevent Leaflet errors
@@ -4139,7 +4139,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const home: string | null = appState.currentClient?.homeState || null;
             const rows = [...d.regions].sort((a: any, b: any) => b.total - a.total);
             const listHtml = rows.filter((r: any) => r.total).map((r: any) => `
-                <li class="region-row"><div><strong>${escapeHtml(r.name)}</strong>${r.name === home ? ' <span class="trend-badge trend-badge--rising">Home state</span>' : ''}<div class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'}</div></div>${netBadge(netOf(r.pos, r.neg, r.tagged))}</li>`).join('')
+                <li class="region-row" data-region="${escapeHtml(r.name)}" tabindex="0" role="button" aria-label="Show ${escapeHtml(r.name)} on the map"><div><strong>${escapeHtml(r.name)}</strong>${r.name === home ? ' <span class="trend-badge trend-badge--rising">Home state</span>' : ''}<div class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'}</div></div>${netBadge(netOf(r.pos, r.neg, r.tagged))}</li>`).join('')
                 || '<li class="text-secondary">No headlines in the last 7 days name a state. Pull the latest news first.</li>';
 
             container.innerHTML = `
@@ -4148,7 +4148,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p class="text-secondary">Coverage by state and federal territory over the last ${d.days} days. ${d.matched} of ${d.totalArticles} stored articles name a state.</p>
                 </div></div>
                 <div class="region-layout">
-                    <div class="card"><div class="card__body"><div id="region-map" style="height:520px; border-radius: 8px;"></div></div></div>
+                    <div class="card"><div class="card__body"><div id="region-map" role="region" aria-label="Map of coverage by state" style="height:min(560px, 70vh); border-radius: 8px;"></div></div></div>
                     <div class="card"><div class="card__header"><h3>Most covered</h3></div><div class="card__body"><ul class="dash-list">${listHtml}</ul></div></div>
                 </div>
                 <p class="text-secondary" style="margin-top:1rem;">Counts come only from headlines that name the place, so national stories are not shown here. A story naming several states counts for each. Circle size is coverage volume; colour is net sentiment. Marker positions are approximate state centres.</p>`;
@@ -4156,15 +4156,89 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (appState.mapInstance) { try { appState.mapInstance.remove(); } catch { /* already gone */ } appState.mapInstance = null; }
             if (typeof L === 'undefined') return;
             const homeRegion = home ? d.regions.find((r: any) => r.name === home) : null;
-            const map = L.map('region-map').setView(homeRegion ? [homeRegion.lat, homeRegion.lng] : [4.2, 108], homeRegion ? 7 : 6);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 18 }).addTo(map);
-            d.regions.filter((r: any) => r.total).forEach((r: any) => {
-                const col = sentimentColor(netOf(r.pos, r.neg, r.tagged));
-                const popup = `<strong>${escapeHtml(r.name)}</strong><br>${r.total} articles · ${r.tagged ? 'net ' + netOf(r.pos, r.neg, r.tagged) : 'not yet tagged'}<ul style="padding-left:1rem;margin:0.4rem 0 0;">${r.latest.map((h: any) => `<li><a href="${escapeHtml(h.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(h.title)}</a></li>`).join('')}</ul>`;
-                L.circleMarker([r.lat, r.lng], { radius: 8 + Math.sqrt(r.total) * 3, color: col, fillColor: col, fillOpacity: 0.55, weight: 2 }).addTo(map).bindPopup(popup, { maxWidth: 320 });
-            });
-            if (homeRegion) L.circleMarker([homeRegion.lat, homeRegion.lng], { radius: 14 + Math.sqrt(homeRegion.total) * 3, color: themeColor('--primary', '#2563eb'), fill: false, weight: 3, dashArray: '4 4' }).addTo(map).bindTooltip(`${homeRegion.name}: home state of ${appState.currentClient?.name || 'the client'}`);
+            const map = L.map('region-map', { minZoom: 5, maxZoom: 12, zoomSnap: 0.5, maxBounds: [[-2, 93], [10, 123]], maxBoundsViscosity: 0.8 }).setView([4.2, 108], 5.5);
+            // Streets by default; "Clean" hides the street map so the shading reads on a plain background.
+            const streets = streetTiles().addTo(map);
+            L.control.layers({ Streets: streets, Clean: L.layerGroup() }, undefined, { collapsed: true, position: 'topright' }).addTo(map);
+            map.attributionControl.addAttribution('State outlines: geoBoundaries, OpenStreetMap contributors');
             appState.mapInstance = map;
+
+            const byName = new Map<string, any>(d.regions.map((r: any) => [r.name, r]));
+            const maxTotal = Math.max(1, ...d.regions.map((r: any) => r.total));
+            const popupFor = (r: any) => `<strong>${escapeHtml(r.name)}</strong><br>${r.total} article${r.total === 1 ? '' : 's'}, ${r.tagged ? 'net sentiment ' + netOf(r.pos, r.neg, r.tagged) : 'not yet tagged'}<ul style="padding-left:1rem;margin:0.4rem 0 0;">${r.latest.map((h: any) => `<li><a href="${escapeHtml(httpUrl(h.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(h.title)}</a></li>`).join('')}</ul>`;
+            const layers = new Map<string, any>();
+            const border = themeColor('--border-color', '#9aa0a6');
+
+            // The states and territories as outlines, shaded by net sentiment (colour) and coverage volume (depth). If the outlines cannot be
+            // loaded the map falls back to a circle at the centre of each state, as before.
+            const addCircles = () => d.regions.filter((r: any) => r.total).forEach((r: any) => {
+                const col = sentimentColor(netOf(r.pos, r.neg, r.tagged));
+                const m = L.circleMarker([r.lat, r.lng], { radius: 8 + Math.sqrt(r.total) * 3, color: col, fillColor: col, fillOpacity: 0.55, weight: 2 }).addTo(map).bindPopup(popupFor(r), { maxWidth: 320 });
+                layers.set(r.name, m);
+            });
+            try {
+                const res = await fetch('/data/malaysia-states.geojson');
+                if (!res.ok) throw new Error('outlines unavailable');
+                const geo = await res.json();
+                const styleFor = (name: string) => {
+                    const r = byName.get(name);
+                    const isHome = name === home;
+                    const base = r && r.total
+                        ? { fillColor: sentimentColor(netOf(r.pos, r.neg, r.tagged)), fillOpacity: 0.22 + 0.5 * Math.sqrt(r.total / maxTotal) }
+                        : { fillColor: themeColor('--text-secondary', '#888888'), fillOpacity: 0.07 };
+                    return { ...base, color: isHome ? themeColor('--primary', '#2563eb') : border, weight: isHome ? 3 : 1, dashArray: isHome ? '5 4' : null };
+                };
+                const outline = L.geoJSON(geo, {
+                    style: (f: any) => styleFor(f.properties.name),
+                    onEachFeature: (f: any, layer: any) => {
+                        const name = f.properties.name, r = byName.get(name);
+                        layers.set(name, layer);
+                        layer.bindTooltip(`${escapeHtml(name)}: ${r && r.total ? r.total + ' article' + (r.total === 1 ? '' : 's') : 'no coverage'}${name === home ? ' (home state)' : ''}`, { sticky: true });
+                        if (r && r.total) layer.bindPopup(popupFor(r), { maxWidth: 320 });
+                        layer.on({
+                            mouseover: () => layer.setStyle({ weight: 3, fillOpacity: Math.min(0.85, (styleFor(name).fillOpacity as number) + 0.15) }),
+                            mouseout: () => outline.resetStyle(layer),
+                        });
+                    },
+                }).addTo(map);
+                map.fitBounds(outline.getBounds(), { padding: [8, 8] });
+                // Federal territories are too small to see at this zoom, so they also get a marker.
+                d.regions.filter((r: any) => r.total && ['Kuala Lumpur', 'Putrajaya', 'Labuan'].includes(r.name)).forEach((r: any) => {
+                    const col = sentimentColor(netOf(r.pos, r.neg, r.tagged));
+                    L.circleMarker([r.lat, r.lng], { radius: 6 + Math.sqrt(r.total) * 2, color: col, fillColor: col, fillOpacity: 0.7, weight: 2 }).addTo(map).bindPopup(popupFor(r), { maxWidth: 320 });
+                });
+            } catch (e) {
+                console.warn('state outlines not available, showing circles', e);
+                addCircles();
+                if (homeRegion) map.setView([homeRegion.lat, homeRegion.lng], 7);
+            }
+
+            // Legend: what the colours and the depth of shading mean.
+            const legend = L.control({ position: 'bottomleft' });
+            legend.onAdd = () => {
+                const div = L.DomUtil.create('div', 'map-legend');
+                div.innerHTML = `<div class="map-legend__title">Net sentiment</div>
+                    <div><span class="map-legend__swatch" style="background:${sentimentColor(50)}"></span>Positive</div>
+                    <div><span class="map-legend__swatch" style="background:${sentimentColor(0)}"></span>Mixed</div>
+                    <div><span class="map-legend__swatch" style="background:${sentimentColor(-50)}"></span>Negative</div>
+                    <div><span class="map-legend__swatch" style="background:${sentimentColor(null)}"></span>Not yet tagged</div>
+                    <div class="map-legend__note">Deeper shade means more articles.</div>`;
+                return div;
+            };
+            legend.addTo(map);
+
+            // Choosing a state in the list zooms to it and opens its details.
+            container.querySelectorAll<HTMLElement>('[data-region]').forEach((row) => {
+                const go = () => {
+                    const layer = layers.get(row.dataset.region || '');
+                    if (!layer) return;
+                    if (layer.getBounds) map.fitBounds(layer.getBounds(), { padding: [30, 30], maxZoom: 9 }); else map.setView(layer.getLatLng(), 9);
+                    if (layer.getPopup && layer.getPopup()) layer.openPopup(layer.getBounds ? layer.getBounds().getCenter() : undefined);
+                    document.getElementById('region-map')?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                };
+                row.addEventListener('click', go);
+                row.addEventListener('keydown', (e) => { const k = (e as KeyboardEvent).key; if (k === 'Enter' || k === ' ') { e.preventDefault(); go(); } });
+            });
             setTimeout(() => map.invalidateSize(), 50);
         }
 
