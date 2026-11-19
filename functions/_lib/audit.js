@@ -28,7 +28,9 @@ export async function audit(env, { orgId, userId = null, actor = null, action, t
 }
 
 /** Shortcut for a signed-in request: takes the organisation, person and network address from it. */
-export const auditAs = (env, data, request, action, target = null, detail = null) =>
-    audit(env, { orgId: data.auth.org.id, userId: data.auth.user.id, actor: data.auth.user.email, action, target, detail, request });
+export const auditAs = (env, data, request, action, target = null, detail = null) => {
+    data._audited = true; // tells the API middleware this request already has a specific audit entry, so it adds no generic one
+    return audit(env, { orgId: data.auth.org.id, userId: data.auth.user.id, actor: data.auth.user.email, action, target, detail, request });
+};
 
 export { json };

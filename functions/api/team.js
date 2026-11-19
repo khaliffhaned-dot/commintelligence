@@ -104,8 +104,34 @@ export async function onRequestDelete({ request, env, data }) {
         const owners = await env.DB.prepare("SELECT COUNT(*) AS n FROM memberships WHERE org_id = ? AND role = 'owner'").bind(orgId).first();
         if (owners.n <= 1) return json({ error: 'An organisation needs at least one owner.' }, 400);
     }
-    await env.DB.prepare('DELETE FROM memberships WHERE org_id = ? AND user_id = ?').bind(orgId, userId).run();
+    await env.DB.batch([
+        env.DB.prepare('DELETE FROM memberships WHERE org_id = ? AND user_id = ?').bind(orgId, userId),
+        env.DB.prepare('DELETE FROM client_access WHERE org_id = ? AND user_id = ?').bind(orgId, userId),
+    ]);
     await endUserSessions(env, userId, orgId);
     await auditAs(env, data, request, 'team.remove', target.email, `role: ${target.role}`);
+    return json({ ok: true });
+}
+
+// PATCH /api/team { userId, role }   -> owner only: change a member's role (owner, member or viewer).
+// The organisation must always keep at least one owner. The change applies on the person's next request (roles are read per request,
+// not stored in the session), and is written to the audit log.
+export async function onRequestPatch({ request, env, data }) {
+    const denied = requireOwner(data);
+    if (denied) return denied;
+    let b;
+    try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
+    const orgId = data.auth.org.id;
+    const role = String(b.role || '');
+    if (!ROLES.includes(role)) return json({ error: 'Role must be owner, member or viewer.' }, 400);
+    const target = await env.DB.prepare('SELECT m.role, u.email FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.org_id = ? AND m.user_id = ?').bind(orgId, String(b.userId || '')).first();
+    if (!target) return json({ error: 'Not found.' }, 404);
+    if (target.role === role) return json({ ok: true, unchanged: true });
+    if (target.role === 'owner') {
+        const owners = await env.DB.prepare("SELECT COUNT(*) AS n FROM memberships WHERE org_id = ? AND role = 'owner'").bind(orgId).first();
+        if (owners.n <= 1) return json({ error: 'An organisation needs at least one owner. Make someone else an owner first.' }, 400);
+    }
+    await env.DB.prepare('UPDATE memberships SET role = ? WHERE org_id = ? AND user_id = ?').bind(role, orgId, String(b.userId)).run();
+    await auditAs(env, data, request, 'team.role', target.email, `${target.role} -> ${role}`);
     return json({ ok: true });
 }

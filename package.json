@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:migrations": "node --no-warnings scripts/check-migrations.mjs",
+    "docs:api": "node --no-warnings scripts/route-map.mjs",
     "verify": "npm run check:migrations && npm run typecheck && npm test",
     "test": "node --no-warnings --test \"tests/*.test.js\""
   },

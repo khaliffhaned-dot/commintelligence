@@ -1,4 +1,5 @@
-import { getAuth, json, sessionCookie } from '../_lib/auth.js';
+import { getAuth, json, sessionCookie, allowAttempt } from '../_lib/auth.js';
+import { audit } from '../_lib/audit.js';
 import { cronAuthorized } from '../_lib/cron.js';
 import { emailConfigured } from '../_lib/email.js';
 
@@ -11,17 +12,56 @@ const VIEWER_WRITES = ['/api/mfa', '/api/sessions'];
 // During a trial these spend the shared news, AI-tagging and archive quotas (the news is refreshed automatically anyway).
 const TRIAL_BLOCKED = ['/api/pull', '/api/pull-social', '/api/backfill'];
 
+// Every state-changing request that succeeds is written to the audit log automatically, unless the route already wrote a more specific
+// entry itself. These routes are exempt because they change nothing worth auditing or already keep their own record:
+//   /api/ai, /api/detect, /api/client-detect, /api/client-coverage  compute a result and store nothing of the customer's (usage is metered)
+//   /api/claim                                                       every check is stored as a claim_checks record
+//   /api/org-data                                                    deleting an organisation must leave NO audit rows behind for it; it writes a system record itself
+const AUDIT_EXEMPT = ['/api/ai', '/api/detect', '/api/client-detect', '/api/client-coverage', '/api/claim', '/api/org-data'];
+const VERB = { POST: 'create', PUT: 'update', PATCH: 'update', DELETE: 'delete' };
+const ACTION_OVERRIDES = { 'pull-social': 'collect', pull: 'collect', backfill: 'collect', 'tag-reviews': 'review', 'indicator-values': 'record' };
+
+const WRITES_PER_ORG = 600;       // state-changing requests per organisation ...
+const WRITE_WINDOW_SECONDS = 600; // ... per ten minutes. A script gone wrong cannot hammer the database.
+const MAX_BODY_BYTES = 8 * 1024 * 1024; // the largest accepted request (an image review copy); anything bigger is refused before it is read
+
+const isRead = (m) => ['GET', 'HEAD', 'OPTIONS'].includes(m);
+const under = (path, list) => list.some((p) => path === p || path.startsWith(p + '/'));
+
+/** Adds the request id to a response (cloning it if its headers are locked). */
+function withRequestId(res, requestId) {
+    try { res.headers.set('X-Request-Id', requestId); return res; } catch { /* locked headers */ }
+    const out = new Response(res.body, res);
+    out.headers.set('X-Request-Id', requestId);
+    return out;
+}
+
 // Runs before every /api/* route.
+//  0. Every request gets an id (returned as X-Request-Id and written to logs). Any unexpected error becomes a JSON 500 that quotes that id,
+//     never a bare error page, so a customer can give support one reference and we can find the exact failure.
 //  1. CSRF: state-changing requests must carry a custom header, which a cross-site form or image cannot send.
 //  2. /api/auth/* is open (sign-in, sign-up, reset). /api/cron/* needs the cron secret. Everything else needs a session.
-//  3. With email configured, unverified accounts cannot use cost-bearing features.
+//  3. Viewers are read-only; with email configured, unverified accounts cannot use cost-bearing features; trials are limited.
+//  4. State-changing requests are rate-limited per organisation and, when they succeed, audited.
 export async function onRequest(context) {
+    const requestId = crypto.randomUUID();
+    const { request } = context;
+    try {
+        return withRequestId(await handle(context, requestId), requestId);
+    } catch (e) {
+        console.error(JSON.stringify({ level: 'error', requestId, method: request.method, path: new URL(request.url).pathname, message: String((e && e.message) || e).slice(0, 300), stack: String((e && e.stack) || '').split('\n').slice(0, 4).join(' | ').slice(0, 500) }));
+        return withRequestId(json({ error: 'Something went wrong on our side. Please try again, and quote this reference if it keeps happening.', requestId, code: 'server_error' }, 500), requestId);
+    }
+}
+
+async function handle(context, requestId) {
     const { request, env, next, data } = context;
     const path = new URL(request.url).pathname;
 
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && request.headers.get('X-Requested-With') !== 'fetch') {
+    if (!isRead(request.method) && request.headers.get('X-Requested-With') !== 'fetch') {
         return json({ error: 'Forbidden.' }, 403);
     }
+    if (Number(request.headers.get('Content-Length') || 0) > MAX_BODY_BYTES) return json({ error: 'That request is too large.' }, 413);
     if (path === '/api/health') return next(); // public on purpose: uptime monitors and the deploy smoke test call it without a session
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
 
@@ -36,22 +76,35 @@ export async function onRequest(context) {
     const auth = await getAuth(request, env);
     if (!auth) return json({ error: 'Please sign in.' }, 401);
     data.auth = auth;
+    data.requestId = requestId;
 
-    if (auth.role === 'viewer' && !['GET', 'HEAD', 'OPTIONS'].includes(request.method) && !VIEWER_WRITES.some((p) => path === p || path.startsWith(p + '/'))) {
+    if (auth.role === 'viewer' && !isRead(request.method) && !under(path, VIEWER_WRITES)) {
         return json({ error: 'Your role is read-only. Ask an organisation owner if you need to make changes.', code: 'read_only' }, 403);
     }
 
-    if (emailConfigured(env) && !auth.user.emailVerified && VERIFIED_ONLY.some((p) => path === p || path.startsWith(p + '/'))) {
+    if (emailConfigured(env) && !auth.user.emailVerified && under(path, VERIFIED_ONLY)) {
         return json({ error: 'Confirm your email address first. Check your inbox for the link.', code: 'email_unverified' }, 403);
     }
     // Trial accounts stop working when the trial ends, and cannot spend shared quotas while it lasts.
     if (auth.org.trialEndsAt) {
         if (Math.floor(Date.now() / 1000) >= auth.org.trialEndsAt) return json({ error: 'Your trial has ended. Contact us to keep using PRVAIL.', code: 'trial_ended' }, 403);
-        if (request.method !== 'GET' && TRIAL_BLOCKED.some((p) => path === p || path.startsWith(p + '/'))) {
+        if (!isRead(request.method) && under(path, TRIAL_BLOCKED)) {
             return json({ error: 'Not available during a trial. The news is refreshed automatically every 30 minutes.', code: 'trial_limited' }, 403);
         }
     }
+    if (!isRead(request.method) && !(await allowAttempt(env, `w:${auth.org.id}`, WRITES_PER_ORG, WRITE_WINDOW_SECONDS))) {
+        return json({ error: 'Too many changes in a short time. Wait a few minutes and try again.', code: 'rate_limited' }, 429);
+    }
+
     const res = await next();
+
+    // Audit every successful state change that did not write its own, more specific, entry.
+    if (!isRead(request.method) && res.status < 400 && !data._audited && !under(path, AUDIT_EXEMPT)) {
+        const resource = path.replace(/^\/api\//, '').split('/')[0];
+        const id = new URL(request.url).searchParams.get('id') || new URL(request.url).searchParams.get('userId') || null;
+        await audit(env, { orgId: auth.org.id, userId: auth.user.id, actor: auth.user.email, action: `${resource}.${ACTION_OVERRIDES[resource] || VERB[request.method] || request.method.toLowerCase()}`, target: id, detail: `req ${requestId}`, request });
+    }
+
     // The session slid forward: refresh the cookie's lifetime too, so staying active keeps you signed in (up to the absolute limit).
     if (auth.session && auth.session.renewCookieSeconds) {
         const out = new Response(res.body, res);

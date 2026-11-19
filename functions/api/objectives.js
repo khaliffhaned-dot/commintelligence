@@ -70,3 +70,36 @@ export async function onRequestDelete({ request, env, data }) {
     if (!res.meta || !res.meta.changes) return json({ error: 'Not found.' }, 404);
     return json({ ok: true });
 }
+
+// PATCH /api/objectives?id=...  { name?, metric?, comparator?, target?, days?, sector?, audience? }   -> owner only
+export async function onRequestPatch({ request, env, data }) {
+    if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
+    const denied = requireOwner(data);
+    if (denied) return denied;
+    const id = new URL(request.url).searchParams.get('id');
+    if (!id) return json({ error: 'Missing id.' }, 400);
+    let b;
+    try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
+    const orgId = data.auth.org.id;
+    const cur = await env.DB.prepare('SELECT * FROM objectives WHERE id = ? AND org_id = ?').bind(id, orgId).first();
+    if (!cur || !(await canAccessClientId(env, data.auth, cur.client_id))) return json({ error: 'Not found.' }, 404);
+
+    const name = b.name !== undefined ? String(b.name || '').trim().slice(0, 120) : cur.name;
+    const metric = b.metric !== undefined ? b.metric : cur.metric;
+    const comparator = b.comparator !== undefined ? b.comparator : cur.comparator;
+    const target = b.target !== undefined ? Number(b.target) : cur.target;
+    const days = b.days !== undefined ? Math.round(Number(b.days)) : cur.days;
+    const sector = b.sector !== undefined ? (b.sector || null) : cur.sector;
+    const audience = b.audience !== undefined ? (b.audience || null) : cur.audience;
+    if (!name) return json({ error: 'Give the objective a name.' }, 400);
+    if (!Object.keys(METRICS).includes(metric)) return json({ error: 'Unknown metric.' }, 400);
+    if (!['atleast', 'atmost'].includes(comparator)) return json({ error: 'Comparator must be atleast or atmost.' }, 400);
+    if (!Number.isFinite(target)) return json({ error: 'Target must be a number.' }, 400);
+    if (!(days >= 1 && days <= 1095)) return json({ error: 'Window must be 1-1095 days (up to three years).' }, 400);
+    if (sector && !SECTORS.includes(sector)) return json({ error: 'Unknown sector.' }, 400);
+    if (audience && !AUDIENCES.includes(audience)) return json({ error: 'Unknown audience.' }, 400);
+
+    await env.DB.prepare('UPDATE objectives SET name = ?, metric = ?, comparator = ?, target = ?, days = ?, sector = ?, audience = ? WHERE id = ? AND org_id = ?')
+        .bind(name, metric, comparator, target, days, sector, audience, id, orgId).run();
+    return json({ ok: true });
+}

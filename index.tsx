@@ -2897,6 +2897,25 @@ const AUDIT_LABELS: { [k: string]: string } = {
             });
         }
 
+        /** Organisation name (owners). */
+        function renderOrgCard(el: HTMLElement | null) {
+            if (!el) return;
+            el.innerHTML = `<div class="card"><div class="card__header"><h3>Organisation</h3></div><div class="card__body">
+                <div class="form-group"><label for="org-name-input">Organisation name</label><input id="org-name-input" class="form-input" maxlength="80" value="${escapeHtml(authState.org?.name || '')}"></div>
+                <button id="org-name-save" class="btn btn--secondary" type="button">Save name</button> <span id="org-name-msg" class="error-message" role="alert"></span>
+            </div></div>`;
+            document.getElementById('org-name-save')?.addEventListener('click', async () => {
+                const msg = document.getElementById('org-name-msg') as HTMLElement;
+                msg.textContent = '';
+                const res = await apiFetch('/api/org', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: (document.getElementById('org-name-input') as HTMLInputElement).value }) });
+                const out = await readApiJson(res);
+                if (!res.ok) { msg.textContent = out.error || 'Could not rename the organisation.'; return; }
+                if (out.name && authState.org) authState.org.name = out.name;
+                renderUserMenu();
+                showToast('Organisation name saved.');
+            });
+        }
+
         async function renderTeamView() {
             const container = document.getElementById('team-members-view');
             if (!container) return;
@@ -2914,7 +2933,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const memberRows = body.members.map((m: any) => `
                 <tr>
                     <td><strong>${escapeHtml(m.name || m.email)}</strong>${m.isYou ? ' <span class="text-secondary">(you)</span>' : ''}<div class="text-secondary">${escapeHtml(m.email)}</div></td>
-                    <td>${escapeHtml(roleLabel(m.role))}</td>
+                    <td>${owner && !m.isYou ? `<select class="form-select" data-role-user="${escapeHtml(m.id)}" aria-label="Role for ${escapeHtml(m.name || m.email)}">${['member', 'viewer', 'owner'].map(r => `<option value="${r}" ${r === m.role ? 'selected' : ''}>${roleLabel(r)}</option>`).join('')}</select>` : escapeHtml(roleLabel(m.role))}</td>
                     <td>${m.verified ? 'Confirmed' : '<span class="text-secondary">Not confirmed</span>'}</td>
                     <td>${owner && !m.isYou ? `<button class="btn btn--secondary" data-reset-link="${escapeHtml(m.id)}">Reset link</button> <button class="btn btn--secondary" data-remove-member="${escapeHtml(m.id)}">Remove</button>` : ''}</td>
                 </tr>`).join('');
@@ -2956,6 +2975,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${owner ? `<div class="card"><div class="card__header"><h3>Pending invitations (${body.invites.length})</h3></div>
                     <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
                 ${authState.user?.email === 'admin@prvail.local' || authState.user?.platformAdmin ? '<div id="team-trials" style="margin-top:1.5rem;"></div>' : ''}
+                ${owner ? '<div id="team-org" style="margin-top:1.5rem;"></div>' : ''}
                 <div id="team-plan" style="margin-top:1.5rem;"></div>
                 <div id="team-mfa" style="margin-top:1.5rem;"></div>
                 <div id="team-sessions" style="margin-top:1.5rem;"></div>
@@ -2964,6 +2984,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             teamLinkBox = null;
             const trialsEl = container.querySelector('#team-trials') as HTMLElement | null;
             if (trialsEl) renderTrialsCard(trialsEl);
+            renderOrgCard(container.querySelector('#team-org') as HTMLElement | null);
             renderPlanCard(container.querySelector('#team-plan') as HTMLElement);
             renderMfaCard(container.querySelector('#team-mfa') as HTMLElement);
             renderSessionsCard(container.querySelector('#team-sessions') as HTMLElement);
@@ -2984,6 +3005,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 teamLinkBox = { title: 'Invitation created', note: out.emailed ? 'We emailed the invitation. You can also share this link yourself.' : 'Send this link to the person you are inviting.', link: out.link };
                 renderTeamView();
             });
+            container.querySelectorAll('[data-role-user]').forEach(sel => sel.addEventListener('change', async () => {
+                const res = await apiFetch('/api/team', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: (sel as HTMLElement).dataset.roleUser, role: (sel as HTMLSelectElement).value }) });
+                const out = await readApiJson(res);
+                if (!res.ok) showToast(out.error || 'Could not change the role.', 'error'); else showToast('Role updated.');
+                renderTeamView();
+            }));
             container.querySelectorAll('[data-cancel-invite]').forEach(btn => btn.addEventListener('click', async () => {
                 await apiFetch(`/api/team?inviteId=${encodeURIComponent((btn as HTMLElement).dataset.cancelInvite || '')}`, { method: 'DELETE' });
                 renderTeamView();
