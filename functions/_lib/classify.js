@@ -13,7 +13,7 @@ export async function classify(env, batch, kind = 'news headlines') {
     const list = batch.map((it, i) => `${i}. ${String(it.text).replace(/\s+/g, ' ').slice(0, 300)}`).join('\n');
     const prompt = `Classify these Malaysian ${kind}. They may be in English, Malay, Chinese, Tamil or mixed ("rojak").
 For each, return:
-- "sector": one of ${JSON.stringify(SECTORS)}
+- "sector": exactly one of ${JSON.stringify(SECTORS)}. Pick the best-fitting one. Use "Other" for general news that fits none of the specific sectors (crime, sports, entertainment, human interest, accidents, weather); use "Regulation & Policy" for government, politics, law and public administration.
 - "sentiment": tone toward the main subject, one of ${JSON.stringify(SENTIMENTS)}
 - "audience": the stakeholder audience it chiefly concerns, one of ${JSON.stringify(AUDIENCES)}
 - "risk": one of ${JSON.stringify(RISKS)}, and "risk_confidence": a number from 0 to 100.
@@ -41,7 +41,8 @@ Return only JSON: {"results":[{"i":0,"sector":"...","sentiment":"...","audience"
         const r = byIndex.get(i) || {};
         const { risk, conf } = normalizeRisk(r);
         return {
-            sector: SECTORS.includes(r.sector) ? r.sector : null,
+            // Every classified item gets a sector; an off-list or missing value becomes the catch-all "Other" rather than a blank.
+            sector: SECTORS.includes(r.sector) ? r.sector : 'Other',
             sentiment: SENTIMENTS.includes(r.sentiment) ? r.sentiment : null,
             audience: AUDIENCES.includes(r.audience) ? r.audience : null,
             risk, riskConf: conf,
