@@ -1,5 +1,6 @@
 import { json } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
+import { consume, limitResponse } from '../_lib/plans.js';
 import { track } from '../_lib/metrics.js';
 import { ALLOWED_TYPES, MAX_IMAGE_BYTES, MAX_REVIEW_BYTES, runVisualReview, sniffProvenance, verdictFor } from '../_lib/detector.js';
 
@@ -26,6 +27,8 @@ export async function onRequestPost({ request, env, data }) {
     if (!(await allowAttempt(env, `detect-h:${orgId}`, PER_ORG_PER_HOUR, 3600)) || !(await allowAttempt(env, `detect-d:${orgId}`, PER_ORG_PER_DAY, 86400))) {
         return json({ error: 'Check limit reached for your organisation. Try again later.' }, 429);
     }
+    const quota = await consume(env, data.auth, 'detect');
+    if (!quota.ok) return limitResponse(quota, 'detect');
 
     const provenance = sniffProvenance(new Uint8Array(await file.arrayBuffer()));
 

@@ -3,6 +3,7 @@
 // headlines, one automatic retry on invalid JSON, and AI Gateway caching/logging when available.
 import { json, extractJson } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
+import { consume, limitResponse } from '../_lib/plans.js';
 import { runAI } from '../_lib/airun.js';
 import { semanticSearch, semanticAvailable } from '../_lib/semantic.js';
 import { track } from '../_lib/metrics.js';
@@ -75,6 +76,8 @@ export async function onRequestPost(context) {
     if (!(await allowAttempt(env, `ai:${orgId}`, RATE_PER_ORG_PER_HOUR, 3600))) {
         return json({ error: `AI request limit reached (${RATE_PER_ORG_PER_HOUR} per hour). Try again later.` }, 429);
     }
+    const quota = await consume(env, auth, 'ai_request');
+    if (!quota.ok) return limitResponse(quota, 'ai_request');
 
     const t0 = Date.now();
     let grounding = [];

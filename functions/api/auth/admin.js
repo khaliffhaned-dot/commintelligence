@@ -43,7 +43,7 @@ export async function onRequestPost({ request, env }) {
         const { hash, salt, version } = await hashPassword(crypto.randomUUID() + crypto.randomUUID(), null, env);
         await env.DB.batch([
             env.DB.prepare('INSERT INTO users (id, email, name, password_hash, salt, created_at, hash_version) VALUES (?,?,?,?,?,?,?)').bind(userId, ADMIN_EMAIL, 'Admin', hash, salt, now, version),
-            env.DB.prepare('INSERT INTO orgs (id, name, created_at) VALUES (?,?,?)').bind(orgId, 'Admin Workspace', now),
+            env.DB.prepare('INSERT INTO orgs (id, name, created_at, plan) VALUES (?,?,?,?)').bind(orgId, 'Admin Workspace', now, 'business'),
             env.DB.prepare("INSERT INTO memberships (user_id, org_id, role) VALUES (?,?,'owner')").bind(userId, orgId),
         ]);
         user = { id: userId };

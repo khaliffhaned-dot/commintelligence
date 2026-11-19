@@ -99,7 +99,7 @@ export async function getAuth(request, env) {
     const now = Math.floor(Date.now() / 1000);
     const tokenHash = await sha256(token);
     const row = await env.DB.prepare(
-        `SELECT u.id AS userId, u.email, u.name, u.email_verified_at AS verifiedAt, o.id AS orgId, o.name AS orgName, o.trial_ends_at AS trialEndsAt, o.risk_min_conf AS riskMinConf, m.role,
+        `SELECT u.id AS userId, u.email, u.name, u.email_verified_at AS verifiedAt, o.id AS orgId, o.name AS orgName, o.trial_ends_at AS trialEndsAt, o.plan AS plan, o.risk_min_conf AS riskMinConf, m.role,
                 s.created_at AS createdAt, s.expires_at AS expiresAt, s.last_used_at AS lastUsedAt
          FROM sessions s
          JOIN users u ON u.id = s.user_id
@@ -119,7 +119,7 @@ export async function getAuth(request, env) {
             if (extend) session.renewCookieSeconds = newExpiry - now;
         } catch (e) { console.error('session touch failed', e && e.message); }
     }
-    return { user: { id: row.userId, email: row.email, name: row.name, emailVerified: !!row.verifiedAt }, org: { id: row.orgId, name: row.orgName, trialEndsAt: row.trialEndsAt ?? null, riskMinConf: row.riskMinConf ?? 60 }, role: row.role, session, _token: token };
+    return { user: { id: row.userId, email: row.email, name: row.name, emailVerified: !!row.verifiedAt }, org: { id: row.orgId, name: row.orgName, trialEndsAt: row.trialEndsAt ?? null, plan: row.plan || 'free', riskMinConf: row.riskMinConf ?? 60 }, role: row.role, session, _token: token };
 }
 
 /** Sliding-window limiter backed by D1. Returns true when the action is allowed. */

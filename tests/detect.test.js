@@ -14,6 +14,7 @@ test('image authenticity check: verdict bands, wording, provenance and failure h
     const ai = { run: async (model, input) => { seen = { model, input }; if (reply instanceof Error) throw reply; return reply; } };
     const env = makeEnv({ ai });
     const u = await signUp(env);
+    env.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u.org.id); // this test is about verdicts, not plan limits
     const post = (opts) => api(env, 'detect', 'POST', { cookie: u.cookie, formData: form(opts) });
 
     reply = { response: { aiLikelihood: 92, indicators: ['Hands look distorted', 'Warped background text'], reasoning: 'Artifacts.' } };
@@ -53,6 +54,7 @@ test('image check: a high score alone is not enough, and a generator is only rea
     let reply;
     const env = makeEnv({ ai: { run: async () => reply } });
     const u = await signUp(env);
+    env.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u.org.id); // this test is about verdicts, not plan limits
     const post = (opts) => api(env, 'detect', 'POST', { cookie: u.cookie, formData: form(opts) });
     reply = { aiLikelihood: 97, indicators: ['one vague sign'] };
     assert.equal((await post()).body.verdict, 'inconclusive', 'one sign is not enough to call it AI');

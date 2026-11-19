@@ -2,6 +2,8 @@ import { json, extractJson } from '../_lib/intel.js';
 import { semanticSearch, semanticAvailable } from '../_lib/semantic.js';
 import { runAI } from '../_lib/airun.js';
 import { track } from '../_lib/metrics.js';
+import { allowAttempt } from '../_lib/auth.js';
+import { consume, limitResponse } from '../_lib/plans.js';
 
 const TEXT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const VERDICTS = ['Supported', 'Contradicted', 'Mixed', 'Unverified'];
@@ -30,6 +32,11 @@ async function checkClaim({ request, env, data }) {
     const claim = String((body && body.claim) || '').replace(/\s+/g, ' ').trim().slice(0, 500);
     if (claim.length < 8) return json({ error: 'Enter a claim of at least 8 characters.' }, 400);
     if (!semanticAvailable(env)) return json({ error: 'Claim checking needs semantic search, which is not available right now.' }, 503);
+
+    const orgId = data && data.auth ? data.auth.org.id : 'system';
+    if (!(await allowAttempt(env, `claim-h:${orgId}`, 60, 3600))) return json({ error: 'Claim check limit reached (60 per hour). Try again later.' }, 429);
+    const quota = await consume(env, data.auth, 'claim_check');
+    if (!quota.ok) return limitResponse(quota, 'claim_check');
 
     const t0 = Date.now();
     let evidence;
