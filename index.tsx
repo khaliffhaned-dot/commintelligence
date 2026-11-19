@@ -3050,6 +3050,96 @@ const AUDIT_LABELS: { [k: string]: string } = {
             }));
         }
 
+        // --- NEWS SOURCES (owner): manage the RSS feeds the puller reads, and see each one's health. Backed by /api/feeds. ---
+        async function renderFeedsView() {
+            const container = document.getElementById('workspace-feeds-view');
+            if (!container) return;
+            if (authState.role !== 'owner') {
+                container.innerHTML = `<div class="view-header"><div><h2>Workspace: News Sources</h2></div></div>
+                    <div class="empty-state"><h4>Owner only</h4><p>Only an organisation owner can manage the news sources the monitor reads.</p></div>`;
+                return;
+            }
+            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading news sources…</p></div>`;
+            let body: any;
+            try {
+                const res = await apiFetch('/api/feeds');
+                body = await readApiJson(res);
+                if (body.error) throw new Error(body.error);
+            } catch (e: any) {
+                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the sources: ${escapeHtml(e.message)}</p></div>`;
+                return;
+            }
+            const feeds: any[] = body.feeds || [];
+            const when = (ts: number | null) => ts ? new Date(ts * 1000).toLocaleString('en-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
+            const health = (f: any) => {
+                if (f.last_ts == null) return '<span class="text-secondary">not pulled yet</span>';
+                if (f.last_ok) return `<span class="trend-badge trend-badge--rising">OK</span> <span class="text-secondary">${f.last_items ?? 0} items · ${escapeHtml(when(f.last_ts))}</span>`;
+                return `<span class="trend-badge trend-badge--declining">Failed</span> <span class="text-secondary" title="${escapeHtml(String(f.last_error || ''))}">${escapeHtml((String(f.last_error || 'error')).slice(0, 60))} · ${escapeHtml(when(f.last_ts))}</span>`;
+            };
+            const rows = feeds.map((f) => `
+                <tr>
+                    <td><strong>${escapeHtml(f.name)}</strong><div class="text-secondary"><a href="${httpUrl(f.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(f.url)}</a></div></td>
+                    <td>${escapeHtml((f.lang || '—').toUpperCase())}</td>
+                    <td>${health(f)}</td>
+                    <td><label class="switch-label"><input type="checkbox" data-toggle-feed="${escapeHtml(f.id)}" ${f.active ? 'checked' : ''} aria-label="Active" /> ${f.active ? 'On' : 'Off'}</label></td>
+                    <td><button class="btn btn--secondary" data-del-feed="${escapeHtml(f.id)}" data-feed-name="${escapeHtml(f.name)}">Remove</button></td>
+                </tr>`).join('');
+            const failing = feeds.filter((f) => f.last_ts != null && !f.last_ok).length;
+            container.innerHTML = `
+                <div class="view-header"><div>
+                    <h2>Workspace: News Sources</h2>
+                    <p class="text-secondary">The RSS feeds the monitor reads. Add, disable or remove sources and see each one's last pull — no deploy needed. ${feeds.length} source${feeds.length === 1 ? '' : 's'}${failing ? `, <span class="error-message">${failing} failing</span>` : ''}.</p>
+                </div></div>
+                <div class="card" style="margin-bottom:1.5rem;">
+                    <div class="card__header"><h3>Add a source</h3></div>
+                    <div class="card__body">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0.75rem;">
+                            <div class="form-group"><label for="feed-name">Name</label><input id="feed-name" class="form-input" maxlength="80" placeholder="e.g. The Star" /></div>
+                            <div class="form-group"><label for="feed-url">RSS URL</label><input id="feed-url" class="form-input" type="url" maxlength="400" placeholder="https://…/feed" /></div>
+                            <div class="form-group"><label for="feed-lang">Language</label><select id="feed-lang" class="form-select"><option value="en">English</option><option value="ms">Malay</option><option value="zh">Chinese</option><option value="ta">Tamil</option><option value="mixed">Mixed</option></select></div>
+                        </div>
+                        <button id="feed-add" class="btn btn--primary">Add source</button> <span id="feed-msg" class="error-message" role="alert"></span>
+                    </div>
+                </div>
+                <div class="card"><div class="card__header"><h3>Sources (${feeds.length})</h3></div>
+                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Source</th><th>Lang</th><th>Last pull</th><th>Active</th><th></th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="5" class="text-secondary">No sources yet. Add one above.</td></tr>'}</tbody></table></div></div>`;
+
+            document.getElementById('feed-add')?.addEventListener('click', async () => {
+                const msg = document.getElementById('feed-msg')!;
+                msg.textContent = '';
+                const name = (document.getElementById('feed-name') as HTMLInputElement).value.trim();
+                const url = (document.getElementById('feed-url') as HTMLInputElement).value.trim();
+                const lang = (document.getElementById('feed-lang') as HTMLSelectElement).value;
+                if (!name || !url) { msg.textContent = 'Give the source a name and an RSS URL.'; return; }
+                const res = await apiFetch('/api/feeds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, url, lang }) });
+                const out = await readApiJson(res);
+                if (!res.ok || out.error) { msg.textContent = out.error || 'Could not add the source.'; return; }
+                showToast('Source added.');
+                renderFeedsView();
+            });
+            container.querySelectorAll('[data-toggle-feed]').forEach((el) => el.addEventListener('change', async () => {
+                const id = (el as HTMLElement).dataset.toggleFeed || '';
+                const active = (el as HTMLInputElement).checked ? 1 : 0;
+                const res = await apiFetch(`/api/feeds?id=${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active }) });
+                const out = await readApiJson(res);
+                if (!res.ok || out.error) showToast(out.error || 'Could not change the source.', 'error');
+                else showToast(active ? 'Source enabled.' : 'Source disabled.');
+                renderFeedsView();
+            }));
+            container.querySelectorAll('[data-del-feed]').forEach((btn) => btn.addEventListener('click', () => {
+                const id = (btn as HTMLElement).dataset.delFeed || '';
+                const name = (btn as HTMLElement).dataset.feedName || 'this source';
+                showConfirmationModal(`Remove "${name}"? The monitor will stop reading it. Stored headlines already pulled from it stay.`, async () => {
+                    const res = await apiFetch(`/api/feeds?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+                    const out = await readApiJson(res);
+                    if (!res.ok || out.error) showToast(out.error || 'Could not remove the source.', 'error');
+                    else showToast('Source removed.');
+                    renderFeedsView();
+                });
+            }));
+        }
+
         // --- CLIENT COVERAGE: what the stored news and social coverage says about one client, from that client's watchlist ---
         let coverageDays = 30;
         let coverageRange: { from: string; to: string } | null = null; // custom dates; null means use coverageDays
@@ -4531,6 +4621,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'amplify-campaign-view': renderAmplifyCampaignView,
             'client-coverage-view': renderClientCoverageView,
             'team-members-view': renderTeamView,
+            'workspace-feeds-view': renderFeedsView,
             'outreach-contacts-view': renderOutreachContactsView,
             'outreach-pitches-view': renderOutreachPitchesView,
             'measure-objectives-view': renderMeasureObjectivesView,
@@ -4794,6 +4885,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                             <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="team-members-view">Members &amp; Invites</a></li>
+                                <li><a class="sub-nav-item" data-view="workspace-feeds-view">News Sources</a></li>
                             </ul>
                         </div>
                     </nav>
@@ -4831,6 +4923,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="amplify-campaign-view" class="view view-hidden"></div>
                         <div id="client-coverage-view" class="view view-hidden"></div>
                         <div id="team-members-view" class="view view-hidden"></div>
+                        <div id="workspace-feeds-view" class="view view-hidden"></div>
                         <div id="outreach-contacts-view" class="view view-hidden"></div>
                         <div id="outreach-pitches-view" class="view view-hidden"></div>
                         <div id="measure-objectives-view" class="view view-hidden"></div>

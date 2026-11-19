@@ -5,8 +5,9 @@ import { auditAs } from '../_lib/audit.js';
 // Owner-only management of news sources for the communications intelligence pipeline.
 // GET  /api/feeds          — list all feeds with health
 // POST /api/feeds          — add { name, url, lang? }
-// POST /api/feeds/:id      — toggle active (or PATCH-style via body { active: 0|1 })
-// DELETE /api/feeds/:id    — remove
+// PATCH /api/feeds?id=<id>  — toggle active (body { active: 0|1 }, or omit to flip)
+// DELETE /api/feeds?id=<id> — remove
+// (ids are passed as a query param, like every other endpoint; Pages file routing does not match /api/feeds/<id>.)
 
 export async function onRequestGet({ env, data }) {
     const denied = requireOwner(data);
@@ -51,19 +52,21 @@ export async function onRequestPost({ request, env, data }) {
 export async function onRequestDelete({ request, env, data }) {
     const denied = requireOwner(data);
     if (denied) return denied;
-    const id = new URL(request.url).pathname.split('/').pop();
-    if (!id || id === 'feeds') return json({ error: 'id required' }, 400);
+    if (!env.DB) return json({ error: 'Missing D1' }, 500);
+    const id = new URL(request.url).searchParams.get('id');
+    if (!id) return json({ error: 'id required' }, 400);
     const res = await env.DB.prepare('DELETE FROM feeds WHERE id = ?').bind(id).run();
     if (res.meta.changes) await auditAs(env, data, request, 'feeds.delete', id, null);
     return json({ ok: true, deleted: res.meta.changes || 0 });
 }
 
-// Simple toggle: POST /api/feeds/<id> with { active: 0|1 } or just to flip
+// Toggle: PATCH /api/feeds?id=<id> with { active: 0|1 } or an empty body to flip.
 export async function onRequestPatch({ request, env, data }) {
     const denied = requireOwner(data);
     if (denied) return denied;
-    const id = new URL(request.url).pathname.split('/').pop();
-    if (!id || id === 'feeds') return json({ error: 'id required' }, 400);
+    if (!env.DB) return json({ error: 'Missing D1' }, 500);
+    const id = new URL(request.url).searchParams.get('id');
+    if (!id) return json({ error: 'id required' }, 400);
 
     const body = await request.json().catch(() => ({}));
     let active = body.active;
