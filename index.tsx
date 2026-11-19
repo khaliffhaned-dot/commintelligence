@@ -1224,7 +1224,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                  <div class="view-header">
                     <div>
-                        <h2>Communicate: Strategic Influence & Comms Suite</h2>
+                        <h2>Engage: Strategic Influence & Comms Suite</h2>
                         <p class="text-secondary">AI-assisted content ideas, drafted for human review.</p>
                     </div>
                 </div>
@@ -2093,7 +2093,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Insights: Sector Analysis</h2>
+                        <h2>Monitor: Sector Analysis</h2>
                         <p class="text-secondary">Competitive intelligence for ${escapeHtml(appState.currentClient.name)}.</p>
                     </div>
                     <button id="export-insights-pdf-button" class="btn btn--secondary">Export as PDF</button>
@@ -2229,7 +2229,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Communicate: Campaign Builder</h2>
+                        <h2>Engage: Campaign Builder</h2>
                         <p class="text-secondary">AI-assisted campaign planning from goal to execution.</p>
                     </div>
                     <button id="export-campaign-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
@@ -2431,7 +2431,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }).join('') || `<tr><td colspan="5" class="text-secondary">No contacts yet. Add the journalists and editors you work with, or import a spreadsheet.</td></tr>`;
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Outreach: Media List</h2>
+                    <h2>Engage: Media List</h2>
                     <p class="text-secondary">Your organisation's private list of journalists and editors. Only your team can see it. Keep to business details and delete anyone who asks to be removed (PDPA).</p>
                 </div></div>
                 <div class="card" style="margin-bottom:1.5rem;">
@@ -2578,7 +2578,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Outreach: Pitch Tracker</h2>
+                    <h2>Engage: Pitch Tracker</h2>
                     <p class="text-secondary">Log each pitch, follow up on time, and link the published article. Linked articles that were collected in the feed show their source and sentiment, and the figures feed the Measure report.</p>
                 </div></div>
                 <div class="kpi-grid">
@@ -3655,7 +3655,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <table class="measure-table"><thead><tr><th>Stage</th><th>In this platform</th></tr></thead><tbody>
                             <tr><td>Objectives</td><td>Set per client or for all coverage (Objectives &amp; Report). <em>Measured.</em></td></tr>
                             <tr><td>Inputs</td><td>Budget, hours and similar. <em>Entered</em> under Outcomes &amp; Impact.</td></tr>
-                            <tr><td>Activities</td><td>Pitches sent and covered (Outreach). <em>Measured.</em> Other activities <em>entered</em>.</td></tr>
+                            <tr><td>Activities</td><td>Pitches sent and covered (Engage). <em>Measured.</em> Other activities <em>entered</em>.</td></tr>
                             <tr><td>Outputs</td><td>Mentions, sources and share of voice. <em>Measured</em> from coverage.</td></tr>
                             <tr><td>Out-takes</td><td>Tone of coverage. <em>Measured.</em> Survey recall or awareness <em>entered</em>.</td></tr>
                             <tr><td>Outcomes</td><td>Changes in attitude or behaviour. <em>Entered</em> only: coverage cannot show them.</td></tr>
@@ -3867,7 +3867,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Insights: Regional Map</h2>
+                    <h2>Monitor: Regional Map</h2>
                     <p class="text-secondary">Coverage by state and federal territory over the last ${d.days} days. ${d.matched} of ${d.totalArticles} stored articles name a state.</p>
                 </div></div>
                 <div class="region-layout">
@@ -4097,7 +4097,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // A headline's "Find coverage" action lands here with the topic prefilled and the search run.
             const preset = (entitySearchPrefill || '').slice(0, 80);
             entitySearchPrefill = null;
-            if (container) renderCoverageSearch(container, 'Due Diligence: Entity Search', 'Find what Malaysian news the platform has stored about a person, company or topic. Every result links to its source.', preset, !!preset);
+            if (container) renderCoverageSearch(container, 'Verify: Entity Search', 'Find what Malaysian news the platform has stored about a person, company or topic. Every result links to its source.', preset, !!preset);
         }
 
         /** Protect: Reputation Monitor. Every stored mention of the current client over three years, grouped. */
@@ -4723,6 +4723,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="signal-feed-view">Real-Time Feed</a></li>
                                 <li><a class="sub-nav-item" data-view="signal-image-analysis-view">Image Analysis</a></li>
+                                <li><a class="sub-nav-item" data-view="nusapulse-map-view">Regional Map</a></li>
+                                <li><a class="sub-nav-item" data-view="nusapulse-insights-view">Sector Analysis</a></li>
                             </ul>
                         </div>
                         <div class="nav-pillar">
@@ -4737,19 +4739,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <li><a class="sub-nav-item" data-view="veritas-integrity-view">Narrative Integrity</a></li>
                                 <li><a class="sub-nav-item" data-view="veritas-claim-view">Claim Check</a></li>
                                 <li><a class="sub-nav-item" data-view="veritas-deepfake-view">Deepfake Detection</a></li>
-                            </ul>
-                        </div>
-                        <div class="nav-pillar">
-                             <a class="nav-item" data-parent="nusapulse">
-                                <div class="nav-item__content">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                                    <span class="nav-item__text">Insights</span>
-                                </div>
-                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            </a>
-                             <ul class="sub-nav-list">
-                                <li><a class="sub-nav-item" data-view="nusapulse-map-view">Regional Map</a></li>
-                                <li><a class="sub-nav-item" data-view="nusapulse-insights-view">Sector Analysis</a></li>
+                                <li><a class="sub-nav-item" data-view="duediligence-vetting-view">Entity Search</a></li>
                             </ul>
                         </div>
                          <div class="nav-pillar">
@@ -4769,48 +4759,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <div class="nav-item" data-parent="amplify">
                                 <div class="nav-item__content">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
-                                    <span class="nav-item__text">Communicate</span>
+                                    <span class="nav-item__text">Engage</span>
                                 </div>
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="amplify-comms-view">Comms Suite</a></li>
                                 <li><a class="sub-nav-item" data-view="amplify-campaign-view">Campaign Builder</a></li>
-                            </ul>
-                        </div>
-                                                <div class="nav-pillar">
-                            <div class="nav-item" data-parent="duediligence">
-                                <div class="nav-item__content">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                                    <span class="nav-item__text">Due Diligence</span>
-                                </div>
-                                <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            </div>
-                            <ul class="sub-nav-list">
-                                <li><a class="sub-nav-item" data-view="duediligence-vetting-view">Entity Search</a></li>
-                            </ul>
-                        </div>
-                        <div class="nav-pillar">
-                            <div class="nav-item" data-parent="team">
-                                <div class="nav-item__content">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                                    <span class="nav-item__text">Team</span>
-                                </div>
-                                <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            </div>
-                            <ul class="sub-nav-list">
-                                <li><a class="sub-nav-item" data-view="team-members-view">Members &amp; Invites</a></li>
-                            </ul>
-                        </div>
-                        <div class="nav-pillar">
-                            <div class="nav-item" data-parent="outreach">
-                                <div class="nav-item__content">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-                                    <span class="nav-item__text">Outreach</span>
-                                </div>
-                                <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            </div>
-                            <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="outreach-pitches-view">Pitch Tracker</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-contacts-view">Media List</a></li>
                             </ul>
@@ -4827,6 +4782,18 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <li><a class="sub-nav-item" data-view="measure-objectives-view">Objectives &amp; Report</a></li>
                                 <li><a class="sub-nav-item" data-view="measure-indicators-view">Outcomes &amp; Impact</a></li>
                                 <li><a class="sub-nav-item" data-view="measure-methodology-view">Methodology &amp; Ethics</a></li>
+                            </ul>
+                        </div>
+                        <div class="nav-pillar">
+                            <div class="nav-item" data-parent="workspace">
+                                <div class="nav-item__content">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    <span class="nav-item__text">Workspace</span>
+                                </div>
+                                <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                            </div>
+                            <ul class="sub-nav-list">
+                                <li><a class="sub-nav-item" data-view="team-members-view">Members &amp; Invites</a></li>
                             </ul>
                         </div>
                     </nav>
