@@ -45,8 +45,10 @@ test('image authenticity check: verdict bands, wording, provenance and failure h
     assert.ok(!JSON.stringify(r.body).includes('3030'), 'provider errors are not leaked');
 
     assert.equal((await post({ type: 'application/pdf' })).status, 415);
-    assert.equal((await post({ size: 11 * 1024 * 1024 })).status, 413);
-    assert.equal((await post({ reviewSize: 4 * 1024 * 1024 })).status, 413);
+    assert.equal((await post({ size: 26 * 1024 * 1024 })).status, 413, 'the limit is 25 MB');
+    assert.equal((await post({ size: 12 * 1024 * 1024 })).status, 200, 'a 12 MB image is fine now');
+    const big = await post({ reviewSize: 4 * 1024 * 1024 });
+    assert.equal(big.status, 200, 'an oversize review copy is not an error: the check goes on with what it can use');
     assert.equal((await api(env, 'detect', 'POST', { formData: form() })).status, 401, 'sign-in required');
 });
 

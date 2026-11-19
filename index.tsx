@@ -2135,6 +2135,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             ${meter}
                             ${indicators ? `<h5 class="text-secondary" style="margin-bottom:0.5rem;">Signs the model pointed to</h5><ul class="dash-list">${indicators}</ul>` : ''}
                             ${r.review?.reasoning ? `<p>${escapeHtml(r.review.reasoning)}</p>` : ''}
+                            ${r.review?.models?.length ? `<p class="text-secondary">Reviewed by ${r.review.models.map((m: string) => escapeHtml(m.split('/').pop() || m)).join(' and ')}.${r.review.modelsDisagree ? ' The two models disagreed, so treat this score as uncertain.' : ''}${r.review.modelsFailed?.length ? ' One model could not answer, so this is a single review.' : ''}</p>` : ''}
                         </div>
                     </div>
                     <div class="card">

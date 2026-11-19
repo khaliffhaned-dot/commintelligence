@@ -82,6 +82,14 @@ Owners register an HTTPS address and a set of events.
 - **Known limits**: `article.matched` compares publication time with the last run, so an article published earlier but collected later is not announced; sentiment alerts rely on AI tags being present; there is no auto-disable of a permanently failing address (the breaker holds it back and the owner sees the failures in the delivery list).
 - Webhooks and deliveries are exported without the secret and erased with the organisation.
 
+### 3.10 Image analysis: two vision models, any image
+Both image modules (`/api/detect`, the AI-image check in the app, and `/api/vision/analyze`, the machine endpoint) ask **Qwen 3.8 27B** (`@cf/qwen/qwen3.8-27b`) and **GLM-5.3 Flash** (`@cf/zai-org/glm-5.3-flash`) about the same image at the same time (`_lib/vision-models.js`). The Moondream and Llama vision models are no longer used for images. Each call is logged to Analytics Engine (`ai.call`).
+- **Combining:** the AI-likelihood is the average of the two scores and the signs they name are pooled; a gap of 35 points or more is reported as a disagreement, and the verdict rules stay conservative (a high score still needs two named signs). The AI-generated check uses the middle of the two verdicts and says Inconclusive when they are more than one step apart.
+- **One model down:** the other still answers and the response lists `modelsFailed`. Cloudflare lists a **planned deprecation of GLM-5.3 Flash on 2026-11-20**. When it goes, nothing breaks, but you get single-model answers until you set `AI_VISION_MODEL_B` (for example `@cf/zai-org/glm-5.3`) on the Pages project. `AI_VISION_MODEL_A` does the same for the first slot.
+- **Any image:** uploads are judged by their first bytes, not their label (JPEG, PNG, GIF, WebP, AVIF, HEIC, BMP, TIFF, SVG, ICO), up to 25 MB; provenance markers are read from the start and end of large files. The models read JPEG, PNG, WebP and GIF; for any other format the browser's JPEG copy is reviewed when there is one, and otherwise the result says the models could not look at it and only the metadata was checked.
+- **Machine endpoint:** `image` may be a data URI of any image type or a web address. The server downloads addresses itself (public hosts only, redirects checked one by one, 25 MB cap, content must really be an image) and gives the models the picture, never the address. The audit log and `vision_analyses` record the host or "data-uri", never the image.
+- **Not verified live:** the models were tested with stand-ins only. Check one real call after deploy (the response lists `models`).
+
 ## 4. Data and migrations
 Numbered SQL files in `migrations/`, applied to production first (D1 console or connector) and recorded in `d1_migrations`; destructive statements need an explicit annotation. Recent: 0025 failed_jobs, 0026 audit user agent, 0027 vision org_id, 0028 webhooks.
 

@@ -63,7 +63,13 @@ test('audit: downloading the risk summary is recorded; browsing it is not', asyn
 
 const SECRET = 'cron-secret-0123456789abcdef-long';
 const visionEnv = (run) => makeEnv({ ai: { run }, extra: { CRON_SECRET: SECRET } });
-const callVision = (env, body) => api(env, 'vision/analyze', 'POST', { headers: { Authorization: `Bearer ${SECRET}` }, body });
+// The endpoint downloads a web address itself and gives the models the picture, so the test serves a tiny PNG for any address.
+const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+const callVision = async (env, body) => {
+    const real = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: true, status: 200, headers: new Headers(), body: new Response(PNG_BYTES).body });
+    try { return await api(env, 'vision/analyze', 'POST', { headers: { Authorization: `Bearer ${SECRET}` }, body }); } finally { globalThis.fetch = real; }
+};
 
 test('audit: a vision analysis is recorded with its mode, model and the image HOST, and never the image or the URL\'s path or query', async () => {
     const env = visionEnv(async () => ({ caption: 'A cat on a sofa' }));

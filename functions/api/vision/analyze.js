@@ -40,6 +40,7 @@ import {
   analyzeMedia,
 } from "../../lib/vision.js";
 import { audit } from "../../_lib/audit.js";
+import { loadImage, ImageError } from "../../_lib/vision-models.js";
 
 /** Where an image came from, for the audit log: the host of a URL, or "data-uri". Never the image, a data URI, or a URL's path or query. */
 const imageSource = (image) => {
@@ -95,22 +96,26 @@ export const onRequestPost = async (context) => {
     return Response.json({ success: false, error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { image, mode = "full", question, target, systemPrompt, userPrompt, options } = body;
+  const { mode = "full", question, target, systemPrompt, userPrompt, options } = body;
+  let { image } = body;
 
-  if (!image) {
+  if (!image || typeof image !== "string") {
     return Response.json(
-      { success: false, error: "Missing required field: image (public URL or base64 data URI)" },
+      { success: false, error: "Missing required field: image (web address or base64 data URI of any image type)" },
       { status: 400 }
     );
   }
 
-  // --- Validate image input ---
-  if (!image.startsWith("http") && !image.startsWith("data:image/")) {
-    return Response.json(
-      { success: false, error: "Image must be a public HTTPS URL or base64 data URI (data:image/...)" },
-      { status: 400 }
-    );
+  // --- Load the image: any image type, from a web address or a data URI. The models receive the picture itself, never an address. ---
+  const source = imageSource(image);
+  let loaded;
+  try {
+    loaded = await loadImage(image);
+  } catch (e) {
+    if (e instanceof ImageError) return Response.json({ success: false, error: e.message }, { status: e.status });
+    throw e;
   }
+  image = loaded.dataUri;
 
   // --- Route to appropriate vision function ---
   try {
@@ -172,10 +177,10 @@ export const onRequestPost = async (context) => {
           .bind(
             crypto.randomUUID(),
             null, // this endpoint is called by the platform's own machine caller, not on behalf of an organisation: a system record
-            image.substring(0, 500), // Truncate long base64
+            source, // where it came from (a host, or "data-uri"), never the image itself
             mode,
             JSON.stringify(result),
-            result.model || (Array.isArray(result.modelsUsed) ? result.modelsUsed.join(",") : "unknown"),
+            (result.models || result.modelsUsed || (result.model ? [result.model] : ["unknown"])).join(","),
             new Date().toISOString()
           )
           .run();
@@ -185,16 +190,19 @@ export const onRequestPost = async (context) => {
       }
     }
 
-    const modelUsed = result.model || result.modelsUsed?.join(", ") || "unknown";
-    await audit(env, { orgId: "system", actor: "machine:vision", action: "vision.analyze", target: mode, detail: `ok · ${imageSource(image)} · ${modelUsed}`, request });
+    const used = result.models || result.modelsUsed || (result.model ? [result.model] : []);
+    const modelUsed = used.join(", ") || "unknown";
+    await audit(env, { orgId: "system", actor: "machine:vision", action: "vision.analyze", target: mode, detail: `ok · ${source} · ${modelUsed}`, request });
     return Response.json({
       success: true,
       result,
       model: modelUsed,
+      models: used,
+      ...(result.failedModels?.length || result.modelsFailed?.length ? { modelsFailed: result.failedModels || result.modelsFailed } : {}),
     });
   } catch (err) {
     console.error("Vision analysis error:", err);
-    await audit(env, { orgId: "system", actor: "machine:vision", action: "vision.analyze", target: mode, detail: `failed · ${imageSource(image)}`, request });
+    await audit(env, { orgId: "system", actor: "machine:vision", action: "vision.analyze", target: mode, detail: `failed · ${source}`, request });
     return Response.json(
       { success: false, error: "Vision analysis failed", detail: err.message },
       { status: 500 }
