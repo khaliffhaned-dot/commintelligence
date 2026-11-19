@@ -8,9 +8,10 @@ import { runAI } from '../_lib/airun.js';
 import { semanticSearch, semanticAvailable } from '../_lib/semantic.js';
 import { track } from '../_lib/metrics.js';
 import { containsAny } from '../_lib/sqltext.js';
+import { askVisionJson } from '../_lib/vision-models.js';
+import { sniffImageMime, MODEL_READABLE } from '../_lib/imagetype.js';
 
 const DEFAULT_TEXT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-const DEFAULT_VISION_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
 const MAX_PROMPT_CHARS = 20000;
 const MAX_IMAGE_BASE64_CHARS = 6000000; // about 4.5 MB
 const RATE_PER_ORG_PER_HOUR = 120;
@@ -70,6 +71,14 @@ export async function onRequestPost(context) {
     const imageParts = Array.isArray(payload.imageParts) ? payload.imageParts : [];
     const isVision = imageParts.length > 0 && imageParts[0] && imageParts[0].data;
     if (isVision && String(imageParts[0].data || '').length > MAX_IMAGE_BASE64_CHARS) return json({ error: 'That image is too large (limit about 4.5 MB).' }, 413);
+    let imageMime = 'image/jpeg';
+    if (isVision) {
+        let head = null;
+        try { head = Uint8Array.from(atob(String(imageParts[0].data).replace(/\s+/g, '').slice(0, 64)), (c) => c.charCodeAt(0)); } catch { return json({ error: 'The image data is not valid base64.' }, 400); }
+        imageMime = sniffImageMime(head);
+        if (!imageMime) return json({ error: 'That file is not an image the AI can read.' }, 415);
+        if (!MODEL_READABLE.includes(imageMime)) return json({ error: `The AI models cannot read ${imageMime.replace('image/', '').toUpperCase()} images directly. Save it as JPEG or PNG and try again.` }, 415);
+    }
 
     const auth = data.auth || {};
     const orgId = auth.org && auth.org.id ? auth.org.id : 'anon';
@@ -89,22 +98,22 @@ export async function onRequestPost(context) {
 
     const callModel = async (extraUser) => {
         const text = prompt + (extraUser || '');
-        if (isVision) {
-            // The top-level `image` field is deprecated and fails with error 3030 ("Unable to add image when there are no
-            // user-supplied nor system-supplied messages"). The image goes inside the user message instead.
-            const img = imageParts[0];
-            const mime = /^image\/(png|jpe?g|webp|gif)$/i.test(String(img.mimeType)) ? img.mimeType : 'image/jpeg';
-            const messages = [
-                { role: 'system', content: system },
-                { role: 'user', content: [{ type: 'text', text }, { type: 'image_url', image_url: { url: `data:${mime};base64,${img.data}` } }] },
-            ];
-            return runAI(env, env.AI_VISION_MODEL || DEFAULT_VISION_MODEL, { messages, max_tokens: 2048 });
-        }
         const messages = [{ role: 'system', content: system }, { role: 'user', content: text }];
         return runAI(env, env.AI_TEXT_MODEL || DEFAULT_TEXT_MODEL, { messages, max_tokens: 2048 });
     };
 
     track(env, 'ai_request', [isVision ? 'vision' : 'text'], [grounding.length, prompt.length], orgId);
+    if (isVision) {
+        // Every vision model is asked (see _lib/vision-models.js); the answers are merged, and the response says which models answered.
+        try {
+            const out = await askVisionJson(env, { system, prompt, image: `data:${imageMime};base64,${imageParts[0].data}`, orgId });
+            track(env, 'ai_done', ['vision'], [Date.now() - t0], orgId);
+            return json({ result: out.result, grounded: grounding.length, models: out.models, ...(out.failed.length ? { modelsFailed: out.failed } : {}) });
+        } catch (e) {
+            console.error('Vision AI error', e && e.message);
+            return json({ error: 'The image could not be analysed by the AI models. Please try again; if it keeps happening the daily AI allowance may be used up.' }, 502);
+        }
+    }
     try {
         let raw = await callModel();
         // runAI already normalizes to string (or structured object for some models)

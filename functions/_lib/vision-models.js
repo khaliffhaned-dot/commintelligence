@@ -140,3 +140,47 @@ export async function askModels(env, { system, prompt, image, task, orgId, maxTo
     return { answers, failed };
 }
 
+// ---- JSON answers for the generic image-analysis screen (/api/ai with an image) ----
+
+const caution = (v) => (/high|risk|unsafe/i.test(String(v)) ? 2 : /safe/i.test(String(v)) ? 0 : 1);
+const SAFETY_LABELS = ['Safe', 'Neutral', 'High-Risk'];
+const OBJECT_KEYS = ['identifiedObjects', 'identified_objects', 'objects'];
+const SAFETY_KEYS = ['brandSafety', 'brand_safety'];
+
+/**
+ * One answer from several models' JSON replies to the same prompt. The first model's reply is the base. If the replies carry a list of
+ * identified objects it becomes the union of all of them, and a brand-safety rating becomes the most cautious one given (a single
+ * "High-Risk" is not averaged away). Everything else is the first model's.
+ */
+export function mergeVisionJson(list) {
+    const out = { ...list[0] };
+    const objectKey = OBJECT_KEYS.find((k) => list.some((j) => j && j[k] !== undefined));
+    if (objectKey) {
+        const seen = new Set(), merged = [];
+        for (const j of list) {
+            const raw = j && OBJECT_KEYS.map((k) => j[k]).find((v) => v !== undefined);
+            const items = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(',') : [];
+            for (const it of items) {
+                const t = typeof it === 'object' && it ? String(it.name ?? it.label ?? '') : String(it);
+                const key = t.trim().toLowerCase();
+                if (key && !seen.has(key)) { seen.add(key); merged.push(t.trim()); }
+            }
+        }
+        out[objectKey] = merged.slice(0, 30);
+    }
+    const safetyKey = SAFETY_KEYS.find((k) => list.some((j) => j && j[k] !== undefined));
+    if (safetyKey) out[safetyKey] = SAFETY_LABELS[Math.max(...list.map((j) => (j && SAFETY_KEYS.some((k) => j[k] !== undefined) ? caution(SAFETY_KEYS.map((k) => j[k]).find((v) => v !== undefined)) : 0)))];
+    return out;
+}
+
+/**
+ * Asks every vision model for a JSON answer and merges what came back. Throws only when no model gave usable JSON.
+ * Returns { result, models (those that answered), failed (those that did not) }.
+ */
+export async function askVisionJson(env, { system, prompt, image, orgId, maxTokens = 2500 }) {
+    const r = await askModels(env, { system, prompt, image, task: 'vision.query', orgId, maxTokens, expectJson: true });
+    const usable = r.answers.map((a) => ({ model: a.model, json: a.json || (() => { try { return extractJson(a.text); } catch { return null; } })() })).filter((x) => x.json && typeof x.json === 'object');
+    if (!usable.length) throw new Error('No vision model returned a usable answer.');
+    const answered = new Set(usable.map((u) => u.model));
+    return { result: mergeVisionJson(usable.map((u) => u.json)), models: usable.map((u) => u.model), failed: [...new Set([...r.failed.map((f) => f.model), ...r.answers.map((a) => a.model).filter((m) => !answered.has(m))])] };
+}
