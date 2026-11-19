@@ -38,7 +38,7 @@ import {
   deepAnalyze,
   detectAIGenerated,
   analyzeMedia,
-} from "../lib/vision.js";
+} from "../../lib/vision.js";
 
 // Rate limiting via KV (uses existing CACHE namespace binding)
 const RATE_LIMIT_KEY_PREFIX = "vision_rl:";
