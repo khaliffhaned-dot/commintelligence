@@ -209,7 +209,7 @@ test('home state: stored per client, validated, audited, and filters the news fe
     ins.run('d', 'Nothing about states', 'https://x.test/d', 'S', now - 3, now);
     const ids = async (state) => (await api(env, 'feed', 'GET', { cookie: u.cookie, qs: '?state=' + encodeURIComponent(state) })).body.items.map((i) => i.id);
     assert.deepEqual(await ids('Sabah'), ['a']);
-    assert.deepEqual(await ids('Perak'), ['c'], 'the whole-word, capitalised rule matches NusaPulse: silver is not the state');
+    assert.deepEqual(await ids('Perak'), ['c'], 'the whole-word, capitalised rule matches Insights: silver is not the state');
     assert.equal((await api(env, 'feed', 'GET', { cookie: u.cookie, qs: '?state=Atlantis' })).body.items.length, 4, 'an unknown state is ignored');
 });
 

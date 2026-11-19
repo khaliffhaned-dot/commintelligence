@@ -274,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // --- View Rendering Functions ---
         /**
-         * Renders the NusaPulse (Market Intelligence) dashboard.
+         * Renders the Insights (Market Intelligence) dashboard.
          */
         /**
          * Initializes the Leaflet map and ApexCharts with API data.
@@ -411,7 +411,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         /**
-         * Renders the Veritas (Content Verification) view.
+         * Renders the Verify (Content Verification) view.
          */
         function renderVeritasIntegrityView() {
             const container = document.getElementById('veritas-integrity-view');
@@ -420,7 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Veritas: Narrative Integrity Shield</h2>
+                        <h2>Verify: Narrative Integrity Shield</h2>
                         <p class="text-secondary">Detect multi-modal disinformation and 'fitnah' before it spreads.</p>
                     </div>
                     <button id="export-vetting-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
@@ -469,7 +469,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Signal: Image Analysis</h2>
+                        <h2>Monitor: Image Analysis</h2>
                         <p class="text-secondary">Analyze brand presence and sentiment in visual media.</p>
                     </div>
                     <button id="export-vi-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
@@ -572,7 +572,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         /**
-         * Renders the Veritas Propagation Map view.
+         * Renders the Verify Propagation Map view.
          */
         /**
          * Renders the Client Management view.
@@ -759,7 +759,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return `<span class="trend-badge trend-badge--declining" title="An AI suggestion for a person to review (${Number(it.riskConf)}% confident). Nothing has been hidden or reported.">⚑ ${escapeHtml(RISK_LABELS[it.risk] || it.risk)} · review</span>`;
         }
 
-        /** Veritas: counts of flagged items over a period, the organisation's threshold, a CSV for client reports and the newest flags. */
+        /** Verify: counts of flagged items over a period, the organisation's threshold, a CSV for client reports and the newest flags. */
         async function renderRiskSummary(el: HTMLElement, days = 30) {
             el.innerHTML = `<div class="card"><div class="card__header"><h3>Risk summary</h3></div><div class="card__body"><div class="spinner"></div></div></div>`;
             try {
@@ -1009,7 +1009,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Signal: Live Malaysia Feed</h2>
+                        <h2>Monitor: Live Malaysia Feed</h2>
                         <p class="text-secondary">Real Malaysian news and social coverage, AI-tagged by sector, sentiment and stakeholder audience.</p>
                         <p class="text-secondary" id="intel-feed-status">Loading…</p>
                     </div>
@@ -1091,7 +1091,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                  <div class="view-header">
                     <div>
-                        <h2>Amplify: Strategic Influence & Comms Suite</h2>
+                        <h2>Communicate: Strategic Influence & Comms Suite</h2>
                         <p class="text-secondary">AI-assisted content ideas, drafted for human review.</p>
                     </div>
                 </div>
@@ -1765,16 +1765,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // --- NEW MODULES ---
 
-        /** Renders Signal: Video Intelligence View */
-        /** Renders Signal: Video Generation View */
-        /** Renders Veritas: Deepfake Detection View */
+        /** Renders Monitor: Video Intelligence View */
+        /** Renders Monitor: Video Generation View */
+        /** Renders Verify: Deepfake Detection View */
         function renderVeritasDeepfakeView() {
             const container = document.getElementById('veritas-deepfake-view');
             if (!container) return;
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Veritas: Deepfake Detection <span class="trend-badge trend-badge--stable">Experimental</span></h2>
+                        <h2>Verify: Deepfake Detection <span class="trend-badge trend-badge--stable">Experimental</span></h2>
                         <p class="text-secondary">Reads an image's own provenance data (Content Credentials, metadata) and adds an opinion from a general AI model.</p>
                         <div class="compliance-card compliance-card--high-risk" role="note" style="margin-top:0.75rem;">
                             <div class="compliance-card__header"><span class="compliance-card__title">This tool cannot tell you that an image is real</span></div>
@@ -1936,14 +1936,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         
-        /** Renders NusaPulse: Industry Insights View */
+        /** Renders Insights: Sector Analysis View */
         function renderNusaPulseInsightsContent(data: any) {
              const container = document.getElementById('nusapulse-insights-view');
             if (!container || !appState.currentClient) { showToast('Add a client first, so the draft is written for them.', 'error'); return; }
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>NusaPulse: Industry Insights</h2>
+                        <h2>Insights: Sector Analysis</h2>
                         <p class="text-secondary">Competitive intelligence for ${escapeHtml(appState.currentClient.name)}.</p>
                     </div>
                     <button id="export-insights-pdf-button" class="btn btn--secondary">Export as PDF</button>
@@ -1966,21 +1966,21 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('export-insights-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
                 'insights-export-content',
                 'export-insights-pdf-button',
-                'Industry Insights Report'
+                'Sector Analysis Report'
             ));
             initializeMapAndCharts(data, 'insights');
         }
 
         
 
-        /** Renders Aegis: Scenario Planner View */
+        /** Renders Protect: Scenario Planner View */
         function renderAegisScenarioView() {
             const container = document.getElementById('aegis-scenario-view');
             if (!container) return;
              container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Aegis: Scenario Planner</h2>
+                        <h2>Protect: Scenario Planner</h2>
                         <p class="text-secondary">Generate detailed, multi-stage crisis response plans.</p>
                     </div>
                     <button id="export-scenario-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
@@ -2072,14 +2072,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        /** Renders Amplify: Campaign Builder View */
+        /** Renders Communicate: Campaign Builder View */
         function renderAmplifyCampaignView() {
             const container = document.getElementById('amplify-campaign-view');
             if (!container) return;
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Amplify: Campaign Builder</h2>
+                        <h2>Communicate: Campaign Builder</h2>
                         <p class="text-secondary">AI-assisted campaign planning from goal to execution.</p>
                     </div>
                     <button id="export-campaign-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
@@ -3610,7 +3610,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         const errorHtml = (msg: string) => `<div class="empty-state"><p class="error-message">${escapeHtml(msg)}</p></div>`;
         const headlineLi = (h: any) => `<li class="dash-headline"><a href="${escapeHtml(h.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(h.title)}</a><div class="text-secondary">${escapeHtml(h.source)} · ${timeAgo(h.publishedAt)}</div></li>`;
 
-        /** NusaPulse: Regional Map, from headlines that name a Malaysian state or federal territory. */
+        /** Insights: Regional Map, from headlines that name a Malaysian state or federal territory. */
         async function renderRegionalMapView() {
             const container = document.getElementById('nusapulse-map-view');
             if (!container) return;
@@ -3629,7 +3629,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>NusaPulse: Regional Map</h2>
+                    <h2>Insights: Regional Map</h2>
                     <p class="text-secondary">Coverage by state and federal territory over the last ${d.days} days. ${d.matched} of ${d.totalArticles} stored articles name a state.</p>
                 </div></div>
                 <div class="region-layout">
@@ -3653,7 +3653,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             setTimeout(() => map.invalidateSize(), 50);
         }
 
-        /** NusaPulse: Industry Insights, from stored sector statistics. */
+        /** Insights: Sector Analysis, from stored sector statistics. */
         async function renderSectorInsightsView() {
             const container = document.getElementById('nusapulse-insights-view');
             if (!container) return;
@@ -3676,7 +3676,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>NusaPulse: Industry Insights</h2>
+                    <h2>Insights: Sector Analysis</h2>
                     <p class="text-secondary">Coverage and sentiment by sector over the last 7 days, from real stored articles tagged by AI.</p>
                 </div></div>
                 <div class="card"><div class="card__body" style="overflow-x:auto;">
@@ -3699,13 +3699,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
             }));
         }
 
-        /** Veritas: Claim Check. Grounded in stored coverage only; the verdict cites headlines and spread is counted, not guessed. */
+        /** Verify: Claim Check. Grounded in stored coverage only; the verdict cites headlines and spread is counted, not guessed. */
         function renderClaimCheckView() {
             const container = document.getElementById('veritas-claim-view');
             if (!container) return;
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Veritas: Claim Check</h2>
+                    <h2>Verify: Claim Check</h2>
                     <p class="text-secondary">Paste a claim or rumour, in English, Malay, Chinese or Tamil. It is checked against the Malaysian news the platform has stored, and every point links to its source.</p>
                 </div><button id="claim-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button></div>
                 <div class="card" style="margin-bottom:1rem;"><div class="card__body">
@@ -3829,7 +3829,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (container) renderCoverageSearch(container, 'Due Diligence: Entity Search', 'Find what Malaysian news the platform has stored about a person, company or topic. Every result links to its source.', '', false);
         }
 
-        /** Aegis: Reputation Monitor. Every stored mention of the current client over three years, grouped. */
+        /** Protect: Reputation Monitor. Every stored mention of the current client over three years, grouped. */
         let repGroupBy: 'month' | 'sentiment' | 'source' | 'sector' = 'month';
         let repBackfillRunning = false, repBackfillCancel = false;
         const REP_GROUPS: { [k: string]: string } = { month: 'Month', sentiment: 'Sentiment', source: 'Outlet', sector: 'Sector' };
@@ -3943,14 +3943,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (!container) return;
             const client = appState.currentClient;
             if (!client) {
-                container.innerHTML = `<div class="view-header"><div><h2>Aegis: Reputation Monitor</h2></div></div>
+                container.innerHTML = `<div class="view-header"><div><h2>Protect: Reputation Monitor</h2></div></div>
                     <div class="empty-state"><p>Add a client to monitor how Malaysian news covers them.</p><button id="rep-add-client" class="btn btn--primary">Add a client</button></div>`;
                 document.getElementById('rep-add-client')?.addEventListener('click', () => switchView('clients-view'));
                 return;
             }
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Aegis: Reputation Monitor</h2>
+                    <h2>Protect: Reputation Monitor</h2>
                     <p class="text-secondary">Every stored news mention of ${escapeHtml(client.name)} from the last three years, grouped. Sentiment comes from the platform's AI tagging and your own corrections.</p>
                 </div></div>
                 <div class="card" style="margin-bottom:1rem;"><div class="card__body">
@@ -4444,7 +4444,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <div class="nav-item" data-parent="signal">
                                 <div class="nav-item__content">
                                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12H2a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1h2.5"/><path d="M15 13.1c.9-1.3 1.5-2.9 1.5-4.6 0-4.1-3.3-7.5-7.5-7.5S1.5 4.4 1.5 8.5c0 1.7.6 3.3 1.5 4.6L7 17v3.5a1.5 1.5 0 0 0 3 0V17l3.5-3.9Z"/><path d="M12.5 6.5A2.5 2.5 0 0 1 15 9"/><path d="M18.5 3.5A6.5 6.5 0 0 1 22 10"/></svg>
-                                    <span class="nav-item__text">Signal</span>
+                                    <span class="nav-item__text">Monitor</span>
                                 </div>
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
@@ -4457,7 +4457,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <div class="nav-item" data-parent="veritas">
                                 <div class="nav-item__content">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-                                    <span class="nav-item__text">Veritas</span>
+                                    <span class="nav-item__text">Verify</span>
                                 </div>
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
@@ -4471,20 +4471,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
                              <a class="nav-item" data-parent="nusapulse">
                                 <div class="nav-item__content">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                                    <span class="nav-item__text">NusaPulse</span>
+                                    <span class="nav-item__text">Insights</span>
                                 </div>
                                  <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </a>
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="nusapulse-map-view">Regional Map</a></li>
-                                <li><a class="sub-nav-item" data-view="nusapulse-insights-view">Industry Insights</a></li>
+                                <li><a class="sub-nav-item" data-view="nusapulse-insights-view">Sector Analysis</a></li>
                             </ul>
                         </div>
                          <div class="nav-pillar">
                             <div class="nav-item" data-parent="aegis">
                                 <div class="nav-item__content">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c-.3 0-.6.1-.8.2-.5.3-.8.8-.9 1.3l-2.5 9.1c-.2.5-.1 1.1.1 1.6.3.5.7.9 1.2 1.1l.2.1h0c.2.1.4.1.6.1h6.2c.2 0 .4 0 .6-.1h0l.2-.1c.5-.2.9-.6 1.2-1.1.3-.5.3-1.1.1-1.6l-2.5-9.1c-.1-.5-.4-1-.9-1.3C12.6 2.1 12.3 2 12 2Z"/><path d="M6 16.5c-2-1.5-3-4-2-7"/><path d="M18 16.5c2-1.5 3-4 2-7"/><path d="M12 22v-3"/><path d="M8 22h8"/></svg>
-                                    <span class="nav-item__text">Aegis</span>
+                                    <span class="nav-item__text">Protect</span>
                                 </div>
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
@@ -4497,7 +4497,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <div class="nav-item" data-parent="amplify">
                                 <div class="nav-item__content">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
-                                    <span class="nav-item__text">Amplify</span>
+                                    <span class="nav-item__text">Communicate</span>
                                 </div>
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>

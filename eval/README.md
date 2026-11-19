@@ -18,7 +18,7 @@ Use a test account on a plan with enough quota (16 cases). It writes `eval/last-
 (never confirm a false rumour, say Unverified when unsure) and cover four languages.
 
 It has **no "true" cases**, because they depend on what your platform has stored. To add them:
-1. Open a recent Malaysian story that is in your Signal Feed.
+1. Open a recent Malaysian story that is in your Monitor feed.
 2. Write the claim the way a rumour would state it, in English or Malay.
 3. Add `{ "id": "t-...", "lang": "en", "label": "true", "claim": "...", "acceptable": ["Supported"] }`.
 4. Aim for 20+ true cases and 10+ false cases about real stored stories, then re-run. Until you do, the true-claim figure is "n/a" and you should not quote accuracy externally.

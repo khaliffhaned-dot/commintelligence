@@ -46,13 +46,13 @@ Modules marked AI-assisted produce drafts for human review, not final answers.
 
 Listen
 
-### Signal: live Malaysian coverage
+### Monitor: live Malaysian coverage
 
 A live feed of Malaysian news tagged by sector, sentiment and stakeholder audience, with filters and a link to every original article. Add YouTube comments and Reddit when connected.
 
 Understand
 
-### NusaPulse: regions and sectors
+### Insights: regions and sectors
 
 A map of coverage by state, plus sector trends, with the headlines behind every number. It reflects media coverage, not opinion polls.
 
@@ -64,19 +64,19 @@ Set measurable objectives and track them against real coverage. Report outputs, 
 
 Understand AI-assisted
 
-### Veritas: narrative integrity
+### Verify: narrative integrity
 
 AI-assisted checks on claims and images to help you spot misleading content and 'fitnah' early. Treat results as leads to verify, not verdicts.
 
 Prepare AI-assisted
 
-### Aegis: reputation and crisis
+### Protect: reputation and crisis
 
 A live reputation monitor for your client, built from real coverage, plus AI-assisted crisis scenarios and first-response drafts.
 
 Influence AI-assisted
 
-### Amplify: campaigns and comms
+### Communicate: campaigns and comms
 
 Campaign structure, key messages and press and social drafts, so you reach a first version faster.
 
