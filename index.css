@@ -1161,3 +1161,27 @@ body.dark .btn--primary:hover { background-color: #a82727; border-color: #a82727
 .fx-strength--weak { background: var(--warning-bg); color: var(--warning-text); }
 .fx-strength--none { background: var(--neutral-bg); color: var(--text-secondary); }
 .fx-clean, .fx-models { font-size: 0.85rem; }
+
+/* --- Overview refinements --- */
+.headline-menu { margin-top: 0.35rem; font-size: 0.8rem; }
+.headline-menu > summary { display: inline-block; list-style: none; cursor: pointer; color: var(--text-secondary); padding: 0.1rem 0.4rem; margin-left: -0.4rem; border-radius: var(--radius-sm); }
+.headline-menu > summary::-webkit-details-marker { display: none; }
+.headline-menu > summary::after { content: ' +'; }
+.headline-menu[open] > summary::after { content: ' –'; }
+.headline-menu > summary:hover, .headline-menu[open] > summary { background: var(--surface-light); color: var(--text-primary); }
+.headline-menu > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.headline-menu .headline-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.3rem; }
+.dash-headlines .card__header { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.dash-headlines .auto-toggle { font-size: 0.85rem; }
+@media (min-width: 1101px) { .dash-sticky { position: sticky; top: 1rem; } }
+.dash-top .card.kpi:not(.kpi--lead) { display: flex; flex-direction: column; justify-content: center; }
+.header__actions { gap: 0.75rem; }
+.header__actions .btn--icon { border: 1px solid var(--border-color); background: var(--surface); color: var(--text-primary); }
+/* Sentiment pills: a little larger, and text dark (or light in dark mode) enough to read at small size. */
+.sentiment-tag { padding: 4px 10px; font-weight: 700; }
+.sentiment-tag--positive { color: #0f5132; }
+.sentiment-tag--negative { color: #842029; }
+.sentiment-tag--neutral { color: #41464b; }
+body.dark .sentiment-tag--positive { color: #7ee2a8; }
+body.dark .sentiment-tag--negative { color: #ffa8a8; }
+body.dark .sentiment-tag--neutral { color: #d5d8dc; }

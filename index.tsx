@@ -2122,7 +2122,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${notes.map((n) => `<p class="fx-note" role="note">${escapeHtml(n)}</p>`).join('')}
                 ${evidence.length ? `<h5 class="text-secondary" style="margin:1rem 0 0.4rem;">Top evidence</h5><ul class="dash-list">${evidence.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>` : ''}
                 <div style="margin-top:1rem;">${findingsHtml}</div>
-                <p class="text-secondary" role="note" style="margin-top:1rem;">An opinion from AI models, not a measurement. Findings are limited to what the models can locate. Absence of findings is not proof the image is authentic.</p>
+                <p class="text-secondary" role="note" style="margin-top:1rem;">An AI opinion, not proof. It reports only located artifacts: a clean result doesn’t mean the image is real. Check Content Credentials for stronger provenance evidence.</p>
                 <p class="text-secondary fx-models">Models used: ${escapeHtml(used || 'none')}.${(fx.rechecked || []).length ? ' A second look was taken where the first found nothing.' : ''}</p>`;
         }
 
@@ -2183,7 +2183,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="compliance-card__header"><span class="compliance-card__title">${escapeHtml(v.title)}</span></div>
                                 ${v.text ? `<p>${escapeHtml(v.text)}</p>` : ''}
                             </div>
-                            <p class="text-secondary" role="note"><strong>How much to trust this:</strong> the review is an opinion from AI models, not a measurement. Findings are limited to what the models can locate, and the tool does not call an image AI-generated without specific evidence. Absence of findings is not proof the image is authentic. Use it as a prompt to check the source, not as a verdict.</p>
+                            <p class="text-secondary" role="note"><strong>How to read this check.</strong> This panel runs the image through AI vision models that look for specific signs of generation or manipulation (hands and fingers, faces, background figures, text, lighting, geometry and texture) and reports only what they can actually locate. It is an opinion, not a measurement: a clean result does <strong>not</strong> prove the image is authentic, and a flagged result is a prompt to look closer, not a verdict. Where available, the Content Credentials (C2PA) check under File provenance is stronger evidence of provenance than any visual review. When the models disagree, or only one responds, treat the result as inconclusive.</p>
                             ${couldNotReview ? '<button type="button" class="btn btn--secondary" id="deepfake-retry">Try the review again</button>' : ''}
                             ${r.reviewError && r.verdict !== 'not_checked' ? `<p class="error-message" role="alert">${escapeHtml(r.reviewError)}</p>` : ''}
                         </div>
@@ -3576,7 +3576,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // --- charts ---
             if (!cov) return;
             const theme = document.body.classList.contains('dark') ? 'dark' : 'light';
-            const axisStyle = { labels: { style: { colors: 'var(--text-secondary)' } } };
+            const axisColor = themeColor('--text-secondary', theme === 'dark' ? '#b0b3b8' : '#565e65');
+            const axisStyle = { labels: { style: { colors: axisColor } } };
             const make = (key: string, sel: string, opts: any) => {
                 if (appState.charts[key]) appState.charts[key].destroy();
                 const el = document.querySelector(sel);
@@ -4052,13 +4053,15 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${tagged ? `<div class="sentbar" role="img" aria-label="${mixParts.map(([l, , n]) => `${l} ${share(n)}%`).join(', ')}">${mixParts.filter(([, , n]) => n > 0).map(([l, k, n]) => `<span class="sentbar__${k}" style="width:${(n / tagged) * 100}%" title="${l}: ${n}"></span>`).join('')}</div>
                 <ul class="sentbar__legend">${mixParts.map(([l, k, n]) => `<li><span class="sentbar__swatch sentbar__swatch--${k}"></span>${l} ${share(n)}% <span class="text-secondary">(${n})</span></li>`).join('')}</ul>` : ''}</div>`;
 
-            const headlines = d.latest.map((i: any) => `
+            const hideOther = (() => { try { return localStorage.getItem('prvail.dash.hideOther') === '1'; } catch { return false; } })();
+            const headlineHtml = (hide: boolean) => d.latest.filter((i: any) => !hide || i.sector !== 'Other').map((i: any) => `
                 <li class="dash-headline">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
                     <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
                     ${headlineActions(i.title)}
                 </li>`).join('');
 
+            const headlines = headlineHtml(hideOther);
             container.innerHTML = `
                 <div class="view-header">
                     <div>
@@ -4078,14 +4081,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${leadCard}
                     ${kpi('Articles in the last 24 hours', String(d.articles24h), delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% against the 24 hours before`)}
                     ${kpi('Sources in the last 7 days', String(d.sources.length), 'Outlets with coverage')}
-                    ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met} of ${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'None behind target') : 'Set one under Measure', '', 'measure-objectives-view')}
+                    ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met} of ${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'None behind target') : '<span class="link-button">Set your first objective</span>', '', 'measure-objectives-view')}
                 </div>
 
                 <div class="dash-grid">
                     <div class="card dash-wide"><div class="card__header"><h3>Coverage and net sentiment by day</h3></div><div class="card__body"><div id="dash-trend-chart"></div></div></div>
-                    <div class="card dash-headlines"><div class="card__header"><h3>Latest headlines</h3></div><div class="card__body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
-                    <div class="card dash-wide"><div class="card__header"><h3>Most covered sectors</h3></div><div class="card__body"><div id="dash-sector-chart"></div></div></div>
-                    <div class="card"><div class="card__header"><h3>Coverage &amp; trust</h3></div><div class="card__body">
+                    <div class="card dash-sectors"><div class="card__header"><h3>Most covered sectors</h3></div><div class="card__body"><div id="dash-sector-chart"></div></div></div>
+                    <div class="card dash-wide dash-headlines"><div class="card__header"><h3>Latest headlines</h3><label class="auto-toggle"><input type="checkbox" id="dash-hide-other"${hideOther ? ' checked' : ''}> Hide “Other”</label></div><div class="card__body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
+                    <div class="card dash-sticky"><div class="card__header"><h3>Coverage &amp; trust</h3></div><div class="card__body">
                         <ul class="dash-list">
                             <li><strong>News:</strong> RSS feeds from Malaysian outlets, plus GNews headlines in English, Chinese and Tamil when it is enabled. Malay-language coverage comes from RSS only.</li>
                             <li><strong>Social:</strong> social posts are not counted on this page.</li>
@@ -4109,9 +4112,17 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 card.addEventListener('keydown', (e) => { const k = (e as KeyboardEvent).key; if (k === 'Enter' || k === ' ') { e.preventDefault(); go(); } });
             });
             wireHeadlineActions(container);
+            document.getElementById('dash-hide-other')?.addEventListener('change', (e) => {
+                const hide = (e.target as HTMLInputElement).checked;
+                try { localStorage.setItem('prvail.dash.hideOther', hide ? '1' : '0'); } catch { /* the choice just is not remembered */ }
+                const list = container.querySelector('.dash-headlines .dash-list');
+                if (list) { list.innerHTML = headlineHtml(hide) || `<li class="text-secondary">${hide && d.latest.length ? 'Every headline here is tagged Other. Turn the filter off to see them.' : 'Nothing yet.'}</li>`; wireHeadlineActions(container); }
+            });
 
             const theme = document.body.classList.contains('dark') ? 'dark' : 'light';
-            const axisStyle = { labels: { style: { colors: 'var(--text-secondary)' } } };
+            const axisColor = themeColor('--text-secondary', theme === 'dark' ? '#b0b3b8' : '#565e65');
+            const axisStyle = { labels: { style: { colors: axisColor } } };
+            const wholeNumber = (v: number) => String(Math.round(v));
             const make = (key: string, sel: string, opts: any) => {
                 if (appState.charts[key]) appState.charts[key].destroy();
                 const el = document.querySelector(sel);
@@ -4123,7 +4134,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             // Trend: volume columns + net sentiment line, over exactly the last `trendDays` calendar days, so the axis always
             // matches the "last 7 days" label even on days with no coverage (those show as a zero bar and a gap in the line).
-            const axisTitle = { style: { color: 'var(--text-secondary)', fontWeight: 500 } }; // ApexCharts does not theme axis titles itself
+            const axisTitle = { style: { color: axisColor, fontWeight: 500 } }; // ApexCharts does not theme axis titles itself
             const trendDays = d.trendDays || 7;
             const byDay = new Map<string, any>((d.trend || []).map((r: any) => [r.day, r]));
             const ymdUTC = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 10);
@@ -4140,9 +4151,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     chart: { type: 'line', height: 300, toolbar: { show: false } },
                     stroke: { width: [0, 3], curve: 'smooth' }, markers: { size: [0, 4] }, dataLabels: { enabled: false },
                     xaxis: { categories: axisDays.map(label), ...axisStyle },
-                    yaxis: [{ title: { text: 'Articles', ...axisTitle }, ...axisStyle }, { opposite: true, min: -100, max: 100, title: { text: 'Net sentiment', ...axisTitle }, ...axisStyle }],
+                    yaxis: [{ min: 0, forceNiceScale: true, title: { text: 'Articles', ...axisTitle }, labels: { ...axisStyle.labels, formatter: wholeNumber } }, { opposite: true, min: -100, max: 100, tickAmount: 4, title: { text: 'Net sentiment', ...axisTitle }, labels: { ...axisStyle.labels, formatter: wholeNumber } }],
                     colors: [themeColor('--neutral', '#7b848d'), themeColor('--text-primary', '#212529')],
-                    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: 'var(--text-secondary)' } },
+                    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: axisColor } },
                 });
             } else emptyNote('#dash-trend-chart', 'No tagged coverage yet.');
 
@@ -4151,11 +4162,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (sectorRows.length) {
                 make('dashSector', '#dash-sector-chart', {
                     series: [{ name: 'Positive', data: sectorRows.map(r => r.pos) }, { name: 'Neutral', data: sectorRows.map(r => r.neu) }, { name: 'Negative', data: sectorRows.map(r => r.neg) }],
-                    chart: { type: 'bar', height: Math.max(260, sectorRows.length * 38), stacked: true, toolbar: { show: false } },
+                    chart: { type: 'bar', height: Math.max(300, sectorRows.length * 40), stacked: true, toolbar: { show: false } },
                     plotOptions: { bar: { horizontal: true, barHeight: '65%' } }, dataLabels: { enabled: false },
-                    xaxis: { categories: sectorRows.map(r => r.name), ...axisStyle }, yaxis: { labels: { style: { colors: 'var(--text-secondary)' }, maxWidth: 180 } },
+                    xaxis: { categories: sectorRows.map(r => r.name), ...axisStyle }, yaxis: { labels: { style: { colors: axisColor }, maxWidth: 130 } },
                     colors: [themeColor('--success', '#198754'), themeColor('--neutral', '#7b848d'), themeColor('--danger', '#dc3545')], fill: { opacity: 1 },
-                    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: 'var(--text-secondary)' } },
+                    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: axisColor } },
                 });
             } else emptyNote('#dash-sector-chart', 'No sector data yet.');
 
@@ -4358,13 +4369,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
          *  draft a pitch about it (→ Engage), or plan a response to it (→ Protect). */
         function headlineActions(title: string): string {
             const t = escapeHtml(String(title || '').slice(0, 500));
-            const sep = '<span aria-hidden="true"> · </span>';
-            return `<span class="headline-actions">`
-                + `<button type="button" class="link-button" data-action-claim="${t}">Check as claim</button>${sep}`
-                + `<button type="button" class="link-button" data-action-search="${t}">Find coverage</button>${sep}`
-                + `<button type="button" class="link-button" data-action-pitch="${t}">Draft a pitch</button>${sep}`
+            // One quiet "Actions" control per headline; the four actions appear when it is opened, so the feed reads as headlines first.
+            return `<details class="headline-menu"><summary>Actions</summary><span class="headline-actions">`
+                + `<button type="button" class="link-button" data-action-claim="${t}">Check as claim</button>`
+                + `<button type="button" class="link-button" data-action-search="${t}">Find coverage</button>`
+                + `<button type="button" class="link-button" data-action-pitch="${t}">Draft a pitch</button>`
                 + `<button type="button" class="link-button" data-action-risk="${t}">Plan a response</button>`
-                + `</span>`;
+                + `</span></details>`;
         }
         /** Wires the headline action buttons inside a container so they jump to the right module, prefilled. */
         function wireHeadlineActions(container: HTMLElement) {

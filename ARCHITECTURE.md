@@ -251,3 +251,8 @@ export const onRequestPost = async ({ request, env }) => {
 The Regional Map (Monitor, Regional Map) shades each Malaysian state and federal territory by net sentiment (colour) and coverage volume (depth), with a list that zooms to a state. Outlines are in `public/data/malaysia-states.geojson` (about 85 KB, 16 shapes named as in `functions/_lib/states.js`), built by `scripts/build-malaysia-geojson.mjs` from geoBoundaries (gbOpen MYS ADM1, OpenStreetMap data, ODbL 1.0); the map credits OpenStreetMap contributors. If the file cannot be loaded the map falls back to circles at each state's centre.
 
 The street basemap is OpenStreetMap's own tiles (no key). CARTO's free tiles, used before, now stamp "API KEY REQUIRED" on every tile. OpenStreetMap asks for light use only: if this view gets heavy traffic, move to a tile provider you have an account with (change `streetTiles()` in `index.tsx`; the page's CSP already allows image hosts over HTTPS). Dark mode darkens the street tiles with CSS and leaves outlines and markers alone.
+
+---
+
+## Appendix C — Feed dates
+Berita Harian and Harian Metro write Malaysian local time (UTC+8) in their RSS dates but label it UTC, so their articles used to be stored about 8 hours in the future: they topped "Latest headlines", all showed "just now", and they inflated the last-24-hours counts. `correctPublished` in `functions/_lib/intel.js` now takes 8 hours off a date more than five minutes ahead (and uses "now" if it is still ahead). Migration 0029 repaired the 950 rows already stored. If a new feed shows the same symptom, check its date label first.

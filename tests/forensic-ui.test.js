@@ -75,7 +75,9 @@ test('nothing located: a neutral "no AI-generation artifacts located", never "ve
     assert.match(html, /No AI-generation artifacts located/);
     assert.doesNotMatch(html, /<details/, 'nothing to collapse');
     assert.doesNotMatch(html, /Top evidence/, 'the placeholder text is not shown as evidence');
-    assert.match(html, /Absence of findings is not proof the image is authentic/);
+    assert.match(html, /An AI opinion, not proof/);
+    assert.match(html, /a clean result doesn’t mean the image is real/);
+    assert.match(html, /Check Content Credentials for stronger provenance evidence/);
     const banner = forensicBanner(clean, {});
     assert.equal(banner.tone, 'neutral', 'not a green "verified real"');
     assert.match(banner.title, /No AI-generation artifacts located/);
@@ -88,7 +90,7 @@ test('wording: always an opinion, never "fake" or certainty; red only for the st
         const fx = base({ verdict });
         const text = forensicViewHtml(fx) + JSON.stringify(forensicBanner(fx, {}));
         assert.doesNotMatch(text, /\bfake\b|certain(ly)?\b|definitely|proves?\b(?! the image)/i, verdict);
-        assert.match(forensicViewHtml(fx), /not a measurement/);
+        assert.match(forensicViewHtml(fx), /An AI opinion, not proof/);
     }
     assert.equal(forensicBanner(base({ verdict: 'AI-generated' }), {}).tone, 'high');
     assert.equal(forensicBanner(base({ verdict: 'Likely AI-generated' }), {}).tone, 'medium');

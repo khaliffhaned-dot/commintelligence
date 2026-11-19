@@ -31,6 +31,19 @@ const tag = (block, name) => {
     return m ? unwrap(m[1]) : '';
 };
 
+const MY_UTC_OFFSET_SECONDS = 8 * 3600;
+const FUTURE_TOLERANCE_SECONDS = 300;
+/**
+ * A publication time that is not in the future. Some Malaysian feeds (Berita Harian, Harian Metro) write local time (UTC+8) but label it UTC,
+ * which puts their articles hours ahead of now. A time more than five minutes ahead is first tried with 8 hours taken off; if it still lies
+ * ahead (a feed with a wrong clock), it becomes "now". Times that are already sensible are returned unchanged.
+ */
+export function correctPublished(ts, nowSeconds = Math.floor(Date.now() / 1000)) {
+    if (ts <= nowSeconds + FUTURE_TOLERANCE_SECONDS) return ts;
+    const local = ts - MY_UTC_OFFSET_SECONDS;
+    return local <= nowSeconds + FUTURE_TOLERANCE_SECONDS ? local : nowSeconds;
+}
+
 export function parseRss(xml, limit = 10, defaultSource = 'Unknown') {
     const out = [];
     if (!xml || typeof xml !== 'string') return out;
@@ -42,7 +55,7 @@ export function parseRss(xml, limit = 10, defaultSource = 'Unknown') {
         const url = tag(block, 'link');
         const published = Date.parse(tag(block, 'pubDate'));
         if (!title || !url || Number.isNaN(published)) continue;
-        out.push({ title, url, source: source || defaultSource, publishedAt: Math.floor(published / 1000) });
+        out.push({ title, url, source: source || defaultSource, publishedAt: correctPublished(Math.floor(published / 1000)) });
         if (out.length >= limit) break;
     }
     return out;
