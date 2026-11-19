@@ -43,6 +43,7 @@ export const FEEDS = [
     { name: 'The Edge Malaysia', url: 'https://www.theedgemalaysia.com/feed' },
     { name: 'The Vibes', url: 'https://www.thevibes.com/feed' },
     { name: 'Digital News Asia', url: 'https://www.digitalnewsasia.com/rss.xml' },
+    { name: 'iMoney', url: 'https://www.imoney.my/articles/feed' },
 
     // East Malaysia + Chinese + Tamil
     { name: 'Sarawak Tribune', url: 'https://www.sarawaktribune.com/feed/' },
