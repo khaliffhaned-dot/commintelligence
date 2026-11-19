@@ -1433,3 +1433,5 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .footer-trial { max-width: 720px; margin: 0 auto 1rem; font-size: 0.8rem; line-height: 1.5; }
 .footer-trial a { color: var(--text-secondary); text-decoration: underline; }
 .footer-trial a:hover { color: var(--text-primary); }
+.trial-banner { flex-shrink: 0; padding: 0.4rem 1.5rem; font-size: 0.8rem; line-height: 1.4; text-align: center; background: var(--warning-bg); color: var(--warning-text); border-bottom: 1px solid var(--border-color); }
+.trial-banner a { color: inherit; text-decoration: underline; font-weight: 600; }

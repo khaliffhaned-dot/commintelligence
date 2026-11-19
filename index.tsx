@@ -5431,6 +5431,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </nav>
                 </aside>
                 <div class="main-wrapper">
+                    <div class="trial-banner" role="note"><strong>Trial version.</strong> Registration and approvals with the relevant Malaysian authorities are in progress. AI results can be wrong: check the source before you act. <a href="/responsible-ai.html" target="_blank" rel="noopener">Responsible AI and Legal Notice</a></div>
                     <header class="header">
                         <h2 id="view-title">Dashboard</h2>
                         <div class="header__actions">

@@ -179,3 +179,8 @@ test('legal: the footer says this is a trial with approvals in progress, names t
     assert.match(read('../public/terms.html'), /href="\/responsible-ai\.html"/);
     assert.match(read('../public/privacy.html'), /href="\/responsible-ai\.html"/);
 });
+
+test('app: a trial-version banner sits above the header of the signed-in app, says approvals are in progress, warns about AI results and links the notice', () => {
+    assert.match(tsx, /<div class="main-wrapper">\s*<div class="trial-banner" role="note"><strong>Trial version\.<\/strong> Registration and approvals with the relevant Malaysian authorities are in progress\. AI results can be wrong: check the source before you act\. <a href="\/responsible-ai\.html" target="_blank" rel="noopener">Responsible AI and Legal Notice<\/a><\/div>\s*<header class="header">/);
+    assert.match(css, /\.trial-banner \{ flex-shrink: 0;[^}]*background: var\(--warning-bg\); color: var\(--warning-text\);/);
+});
