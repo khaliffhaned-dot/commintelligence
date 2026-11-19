@@ -32,6 +32,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/contacts` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | yes | - |
 | `/api/cron/backup` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/pull` | POST | cron secret | - | n/a (system) | - | - |
+| `/api/cron/webhooks` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/detect` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/feed` | GET | signed in | - | - | - | - |
 | `/api/feeds` | GET, POST, DELETE, PATCH | platform admin | blocked | specific entries | - | - |
@@ -62,6 +63,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/team` | GET, POST, DELETE, PATCH | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/trials` | GET, POST, PATCH, DELETE | platform admin | blocked | specific entries | - | - |
 | `/api/vision/analyze` | POST, GET | cron secret | - | n/a (system) | - | - |
+| `/api/webhooks` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/whatsapp` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/webhooks/whatsapp` | GET, POST | signed by Meta | - | n/a (system) | - | - |
 

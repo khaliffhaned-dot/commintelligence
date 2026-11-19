@@ -186,7 +186,7 @@ test('retention: failed jobs after 30 days, vision analyses after 180, audit ent
     assert.deepEqual(env.sql.prepare('SELECT id FROM failed_jobs').all().map((x) => x.id), ['f29']);
     assert.deepEqual(env.sql.prepare('SELECT id FROM vision_analyses').all().map((x) => x.id), ['v179']);
     assert.deepEqual(env.sql.prepare("SELECT id FROM audit_log WHERE id LIKE 'a%'").all().map((x) => x.id), ['a399']);
-    assert.deepEqual(RETENTION, { failedJobsDays: 30, visionAnalysesDays: 180, auditLogDays: 400 });
+    assert.deepEqual(RETENTION, { webhookDeliveriesDays: 30, failedJobsDays: 30, visionAnalysesDays: 180, auditLogDays: 400 });
 });
 
 test('retention: the news archive is KEPT by default, however old (customers load years of history on purpose)', async () => {

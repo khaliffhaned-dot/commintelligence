@@ -17,6 +17,8 @@ export const ORG_TABLES = [
     { table: 'invites', redact: ['token_hash'] },
     { table: 'audit_log' },
     { table: 'usage' },
+    { table: 'webhooks', redact: ['secret_enc'] },
+    { table: 'webhook_deliveries' },
     { table: 'vision_analyses' }, // org_id is NULL for the platform's own machine analyses, so those are never matched here
     { table: 'sessions', redact: ['token_hash'], exportAs: null }, // deleted with the organisation, not exported
     { table: 'trial_invites', redact: ['token_hash'], exportAs: null },

@@ -4,6 +4,7 @@ import { track } from '../_lib/metrics.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { requireOwner } from '../_lib/roles.js';
 import { isTenantKey } from '../_lib/tenant.js';
+import { emit } from '../_lib/webhooks.js';
 
 const SNAPSHOTS_PER_ORG_PER_DAY = 24; // stops one tenant filling R2 or burning report queries
 
@@ -13,7 +14,7 @@ const SNAPSHOTS_PER_ORG_PER_DAY = 24; // stops one tenant filling R2 or burning 
 //   GET  /api/snapshots?key=...    -> returns one snapshot (only if it belongs to this organisation)
 
 export async function onRequestPost(ctx) {
-    const { env, data } = ctx;
+    const { env, data, waitUntil } = ctx;
     const denied = requireOwner(data);
     if (denied) return denied;
     if (!env.REPORTS) return json({ error: 'Report storage is not enabled.' }, 500);
@@ -31,6 +32,7 @@ export async function onRequestPost(ctx) {
     const body = JSON.stringify({ savedAt: now.toISOString(), organisation: data.auth.org.name, savedBy: data.auth.user.email, report }, null, 2);
     await env.REPORTS.put(key, body, { httpMetadata: { contentType: 'application/json' }, customMetadata: { articles: String(report.outputs.articles), objectivesMet: String(report.impact.met), objectivesTotal: String(report.impact.total) } });
     track(env, 'snapshot_saved', [], [body.length], orgId);
+    await emit(env, orgId, 'report.ready', { key, savedAt: now.toISOString(), days: 30 }, { waitUntil }); // the saved report is the one report the platform produces ahead of being asked for
     return json({ ok: true, key });
 }
 

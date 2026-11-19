@@ -2,6 +2,7 @@ import { json } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { consume, limitResponse } from '../_lib/plans.js';
 import { track } from '../_lib/metrics.js';
+import { emit } from '../_lib/webhooks.js';
 import { ALLOWED_TYPES, MAX_IMAGE_BYTES, MAX_REVIEW_BYTES, runVisualReview, sniffProvenance, verdictFor } from '../_lib/detector.js';
 
 const PER_ORG_PER_HOUR = 30;
@@ -12,7 +13,7 @@ const LIMITATIONS = 'The AI visual review is a general-purpose model giving an o
 // POST /api/detect   multipart/form-data:
 //   file    the ORIGINAL upload; read for provenance metadata (C2PA, IPTC, EXIF), never re-encoded
 //   review  optional downscaled JPEG copy that is sent to the vision model
-export async function onRequestPost({ request, env, data }) {
+export async function onRequestPost({ request, env, data, waitUntil }) {
     const orgId = data.auth.org.id;
     let form;
     try { form = await request.formData(); } catch { return json({ error: 'Send the image as multipart form data.' }, 400); }
@@ -49,6 +50,8 @@ export async function onRequestPost({ request, env, data }) {
 
     const verdict = verdictFor({ ai: result.ai, indicators: result.indicators }, provenance);
     track(env, 'image_check', [verdict], [file.size], orgId);
+    // Webhook subscribers hear about pictures that are (or are declared to be) AI-made. Only the verdict and file facts are sent, never the image.
+    if (verdict === 'likely_ai' || verdict === 'declared_ai') await emit(env, orgId, 'ai_detected', { verdict, aiLikelihood: result.ai, indicators: result.indicators, generator: (provenance && provenance.generator) || null, fileType: file.type, fileSize: file.size }, { waitUntil });
 
     return json({
         verdict, reviewError, limitations: LIMITATIONS,

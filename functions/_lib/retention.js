@@ -8,7 +8,7 @@
 //                     90 days would silently remove what they loaded. It is a platform-wide choice, not a per-organisation one.
 import { RETENTION_DAYS as AUDIT_DAYS } from './audit.js';
 
-export const RETENTION = { failedJobsDays: 30, visionAnalysesDays: 180, auditLogDays: AUDIT_DAYS };
+export const RETENTION = { webhookDeliveriesDays: 30, failedJobsDays: 30, visionAnalysesDays: 180, auditLogDays: AUDIT_DAYS };
 export const MIN_ITEM_RETENTION_DAYS = 30; // a typo such as 1 must not be able to empty the archive
 const BATCH = 500;
 const MAX_LOOPS = 40; // at most 20,000 rows per table per run; the next run continues
@@ -54,6 +54,7 @@ export async function runRetention(env, { now = Date.now() } = {}) {
     const nowSeconds = Math.floor(now / 1000);
     const iso = (days) => new Date(now - days * 86400000).toISOString();
     const out = {};
+    out.webhookDeliveries = await deleteInBatches(env, 'webhook_deliveries', 'id', "created_at < ? AND status <> 'retrying'", [nowSeconds - RETENTION.webhookDeliveriesDays * 86400]);
     out.failedJobs = await deleteInBatches(env, 'failed_jobs', 'id', 'failed_at < ?', [iso(RETENTION.failedJobsDays)]);
     out.visionAnalyses = await deleteInBatches(env, 'vision_analyses', 'id', 'created_at < ?', [iso(RETENTION.visionAnalysesDays)]);
     out.auditLog = await deleteInBatches(env, 'audit_log', 'id', 'created_at <= ?', [nowSeconds - RETENTION.auditLogDays * 86400]);
