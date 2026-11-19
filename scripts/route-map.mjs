@@ -28,9 +28,10 @@ export function routes() {
         const src = fs.readFileSync(file, 'utf8');
         const rel = path.relative(fnDir, file).split(path.sep).join('/');
         const url = '/' + rel.replace(/\.js$/, '').replace(/\/index$/, '');
-        const methods = [...src.matchAll(/export (?:async )?function onRequest(Get|Post|Patch|Put|Delete)\b/g)].map((m) => m[1].toUpperCase());
+        // `export function onRequestPost` or `export const onRequestPost = ...`; a file that exports neither is a helper, not a route.
+        const methods = [...src.matchAll(/export (?:async function|function|const) onRequest(Get|Post|Patch|Put|Delete)\b/g)].map((m) => m[1].toUpperCase());
         const mutating = methods.filter((m) => m !== 'GET');
-        const area = url.startsWith('/api/auth/') ? 'auth' : url.startsWith('/api/cron/') ? 'cron' : url.startsWith('/webhooks/') ? 'webhook' : url === '/api/health' ? 'public' : 'session';
+        const area = url.startsWith('/api/auth/') ? 'auth' : url.startsWith('/api/cron/') || url.startsWith('/api/vision/') ? 'cron' : url.startsWith('/webhooks/') ? 'webhook' : url === '/api/health' ? 'public' : 'session';
         const own = /auditAs\(|audit\(/.test(src);
         let audit = '-';
         if (mutating.length) audit = area === 'auth' ? (own ? 'own entries' : 'n/a (auth flow)') : area === 'cron' || area === 'webhook' ? 'n/a (system)' : exempt.some((p) => url === p) ? 'exempt (see middleware)' : own ? 'specific entries' : 'automatic';
@@ -41,7 +42,7 @@ export function routes() {
             burst: /allowAttempt\(/.test(src) ? 'yes' : '-',
             plan: /consume\(|clientLimit\(/.test(src) ? 'yes' : '-',
         };
-    });
+    }).filter((r) => r.methods.length); // helpers that export no handler are not routes
 }
 
 export function buildRouteMap() {

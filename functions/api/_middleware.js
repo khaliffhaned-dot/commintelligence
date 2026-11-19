@@ -1,6 +1,6 @@
 import { getAuth, json, sessionCookie, allowAttempt } from '../_lib/auth.js';
 import { audit } from '../_lib/audit.js';
-import { cronAuthorized } from '../_lib/cron.js';
+import { cronAuthorized, bearerAuthorized } from '../_lib/cron.js';
 import { emailConfigured } from '../_lib/email.js';
 
 // Features that cost money (AI, detection, embeddings, news collection) need a confirmed email address once email is set up.
@@ -40,7 +40,8 @@ function withRequestId(res, requestId) {
 //  0. Every request gets an id (returned as X-Request-Id and written to logs). Any unexpected error becomes a JSON 500 that quotes that id,
 //     never a bare error page, so a customer can give support one reference and we can find the exact failure.
 //  1. CSRF: state-changing requests must carry a custom header, which a cross-site form or image cannot send.
-//  2. /api/auth/* is open (sign-in, sign-up, reset). /api/cron/* needs the cron secret. Everything else needs a session.
+//  2. /api/auth/* is open (sign-in, sign-up, reset). /api/cron/* needs the cron secret; /api/vision/* needs it as a Bearer token.
+//     Everything else needs a session.
 //  3. Viewers are read-only; with email configured, unverified accounts cannot use cost-bearing features; trials are limited.
 //  4. State-changing requests are rate-limited per organisation and, when they succeed, audited.
 export async function onRequest(context) {
@@ -70,6 +71,15 @@ async function handle(context, requestId) {
     if (path.startsWith('/api/cron/')) {
         if (!(await cronAuthorized(request, env))) return json({ error: 'Not found.' }, 404);
         data.cron = true;
+        return next();
+    }
+
+    // Machine endpoint (no browser session). It is authenticated here, not left to the route: a bearer token, fail closed, constant time.
+    // A cookie-less bearer call cannot be forged cross-site, and the endpoint stays unreachable unless CRON_SECRET is configured.
+    if (under(path, ['/api/vision'])) {
+        if (!(await bearerAuthorized(request, env))) return json({ success: false, error: 'Unauthorized' }, 401);
+        data.machine = true;
+        data.requestId = requestId;
         return next();
     }
 
