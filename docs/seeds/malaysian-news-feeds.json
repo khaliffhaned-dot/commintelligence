@@ -1,0 +1,268 @@
+{
+  "_comment": "Comprehensive Malaysian digital news feeds for PRVAiL/NADI (EN/MS/ZH/TA). Primary free source is Google News RSS (site: queries). No official paid API required. Update domains if outlets change. Polled via Cloudflare Cron Triggers.",
+  "version": "2026-11-19",
+  "language_groups": {
+    "en": {
+      "label": "English",
+      "notes": "National English dailies and independent digital outlets. Strong for business, politics, and urban audiences."
+    },
+    "ms": {
+      "label": "Bahasa Melayu",
+      "notes": "Mainstream Malay-language print and digital. High reach for general public and community coverage."
+    },
+    "zh": {
+      "label": "Chinese (Mandarin / Simplified)",
+      "notes": "Major Media Chinese International group + independent. High circulation in Peninsular Malaysia."
+    },
+    "ta": {
+      "label": "Tamil",
+      "notes": "Key outlets for Malaysian Indian community. Tamil Nesan defunct."
+    }
+  },
+  "feeds": [
+    {
+      "id": "thestar",
+      "name": "The Star",
+      "language": "en",
+      "domain": "thestar.com.my",
+      "website": "https://www.thestar.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Athestar.com.my&hl=en-MY&gl=MY&ceid=MY%3Aen",
+      "priority": "high",
+      "notes": "Malaysia's largest English daily. Strong national, business, and lifestyle coverage."
+    },
+    {
+      "id": "malaymail",
+      "name": "Malay Mail",
+      "language": "en",
+      "domain": "malaymail.com",
+      "website": "https://www.malaymail.com/",
+      "rss": "https://news.google.com/rss/search?q=site%3Amalaymail.com&hl=en-MY&gl=MY&ceid=MY%3Aen",
+      "priority": "high",
+      "notes": "Digital-first English outlet. Strong on politics, courts, and urban stories."
+    },
+    {
+      "id": "fmt",
+      "name": "Free Malaysia Today",
+      "language": "en",
+      "domain": "freemalaysiatoday.com",
+      "website": "https://www.freemalaysiatoday.com/",
+      "rss": "https://news.google.com/rss/search?q=site%3Afreemalaysiatoday.com&hl=en-MY&gl=MY&ceid=MY%3Aen",
+      "priority": "high",
+      "notes": "Independent bilingual (EN/MS) digital newsroom. Fast politics and analysis."
+    },
+    {
+      "id": "theedge",
+      "name": "The Edge Malaysia",
+      "language": "en",
+      "domain": "theedgemalaysia.com",
+      "website": "https://www.theedgemalaysia.com/",
+      "rss": "https://news.google.com/rss/search?q=site%3Atheedgemalaysia.com&hl=en-MY&gl=MY&ceid=MY%3Aen",
+      "priority": "high",
+      "notes": "Leading business and financial journalism."
+    },
+    {
+      "id": "nst",
+      "name": "New Straits Times",
+      "language": "en",
+      "domain": "nst.com.my",
+      "website": "https://www.nst.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Anst.com.my&hl=en-MY&gl=MY&ceid=MY%3Aen",
+      "priority": "medium",
+      "notes": "Established English daily under Media Prima group."
+    },
+    {
+      "id": "thesun",
+      "name": "The Sun",
+      "language": "en",
+      "domain": "thesundaily.my",
+      "website": "https://www.thesundaily.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Athesundaily.my&hl=en-MY&gl=MY&ceid=MY%3Aen",
+      "priority": "medium",
+      "notes": "Free tabloid-style English daily, digital-focused."
+    },
+    {
+      "id": "malaysiakini",
+      "name": "Malaysiakini",
+      "language": "en",
+      "domain": "malaysiakini.com",
+      "website": "https://www.malaysiakini.com/",
+      "rss": "https://news.google.com/rss/search?q=site%3Amalaysiakini.com&hl=en-MY&gl=MY&ceid=MY%3Aen",
+      "priority": "high",
+      "notes": "Independent multilingual (EN/MS/ZH/TA) investigative and political outlet."
+    },
+    {
+      "id": "thevibes",
+      "name": "The Vibes",
+      "language": "en",
+      "domain": "thevibes.com",
+      "website": "https://www.thevibes.com/",
+      "rss": "https://news.google.com/rss/search?q=site%3Athevibes.com&hl=en-MY&gl=MY&ceid=MY%3Aen",
+      "priority": "medium",
+      "notes": "Digital current-affairs and lifestyle site."
+    },
+    {
+      "id": "bharian",
+      "name": "Berita Harian",
+      "language": "ms",
+      "domain": "bharian.com.my",
+      "website": "https://www.bharian.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Abharian.com.my&hl=ms-MY&gl=MY&ceid=MY%3Ams",
+      "priority": "high",
+      "notes": "Major Malay-language daily. Broad national coverage."
+    },
+    {
+      "id": "hmetro",
+      "name": "Harian Metro",
+      "language": "ms",
+      "domain": "hmetro.com.my",
+      "website": "https://www.hmetro.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Ahmetro.com.my&hl=ms-MY&gl=MY&ceid=MY%3Ams",
+      "priority": "high",
+      "notes": "Popular Malay tabloid. High circulation, strong on human interest and crime."
+    },
+    {
+      "id": "sinarharian",
+      "name": "Sinar Harian",
+      "language": "ms",
+      "domain": "sinarharian.com.my",
+      "website": "https://www.sinarharian.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Asinaharian.com.my&hl=ms-MY&gl=MY&ceid=MY%3Ams",
+      "priority": "high",
+      "notes": "Karangkraf group. Strong grassroots and community coverage."
+    },
+    {
+      "id": "utusan",
+      "name": "Utusan Malaysia",
+      "language": "ms",
+      "domain": "utusan.com.my",
+      "website": "https://www.utusan.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Autusan.com.my&hl=ms-MY&gl=MY&ceid=MY%3Ams",
+      "priority": "medium",
+      "notes": "Long-established Malay daily."
+    },
+    {
+      "id": "kosmo",
+      "name": "Kosmo!",
+      "language": "ms",
+      "domain": "kosmo.com.my",
+      "website": "https://www.kosmo.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Akosmo.com.my&hl=ms-MY&gl=MY&ceid=MY%3Ams",
+      "priority": "medium",
+      "notes": "Malay tabloid under Media Mulia."
+    },
+    {
+      "id": "astroawani",
+      "name": "Astro Awani",
+      "language": "ms",
+      "domain": "astroawani.com",
+      "website": "https://www.astroawani.com/",
+      "rss": "https://news.google.com/rss/search?q=site%3Aastroawani.com&hl=ms-MY&gl=MY&ceid=MY%3Ams",
+      "priority": "high",
+      "notes": "24-hour news brand. Consistently ranked among most trusted. Strong video + digital."
+    },
+    {
+      "id": "bernama",
+      "name": "Bernama",
+      "language": "ms",
+      "domain": "bernama.com",
+      "website": "https://www.bernama.com/",
+      "rss": "https://news.google.com/rss/search?q=site%3Abernama.com&hl=ms-MY&gl=MY&ceid=MY%3Ams",
+      "priority": "high",
+      "notes": "National news agency. Official and wire-style coverage in EN/MS."
+    },
+    {
+      "id": "sinchew",
+      "name": "Sin Chew Daily",
+      "name_zh": "星洲日报",
+      "language": "zh",
+      "domain": "sinchew.com.my",
+      "website": "https://www.sinchew.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Asinchew.com.my&hl=zh-MY&gl=MY&ceid=MY%3Azh-Hans",
+      "priority": "high",
+      "notes": "Largest Chinese daily. Strong national + business coverage."
+    },
+    {
+      "id": "chinapress",
+      "name": "China Press",
+      "name_zh": "中国报",
+      "language": "zh",
+      "domain": "chinapress.com.my",
+      "website": "https://www.chinapress.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Achinapress.com.my&hl=zh-MY&gl=MY&ceid=MY%3Azh-Hans",
+      "priority": "high",
+      "notes": "Sister paper under Media Chinese International."
+    },
+    {
+      "id": "nanyang",
+      "name": "Nanyang Siang Pau / eNanyang",
+      "name_zh": "南洋商报",
+      "language": "zh",
+      "domain": "enanyang.my",
+      "website": "https://www.enanyang.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Aenanyang.my&hl=zh-MY&gl=MY&ceid=MY%3Azh-Hans",
+      "priority": "high",
+      "notes": "Business and finance focused."
+    },
+    {
+      "id": "guangming",
+      "name": "Guang Ming Daily",
+      "name_zh": "光明日报",
+      "language": "zh",
+      "domain": "guangming.com.my",
+      "website": "https://guangming.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Aguangming.com.my&hl=zh-MY&gl=MY&ceid=MY%3Azh-Hans",
+      "priority": "medium",
+      "notes": "Part of Media Chinese International group."
+    },
+    {
+      "id": "orientaldaily",
+      "name": "Oriental Daily",
+      "name_zh": "东方日报",
+      "language": "zh",
+      "domain": "orientaldaily.com.my",
+      "website": "https://www.orientaldaily.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Aorientaldaily.com.my&hl=zh-MY&gl=MY&ceid=MY%3Azh-Hans",
+      "priority": "medium",
+      "notes": "Independent Chinese daily. Digital-focused."
+    },
+    {
+      "id": "kwongwah",
+      "name": "Kwong Wah Yit Poh",
+      "name_zh": "光华日报",
+      "language": "zh",
+      "domain": "kwongwah.com.my",
+      "website": "https://www.kwongwah.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Akwongwah.com.my&hl=zh-MY&gl=MY&ceid=MY%3Azh-Hans",
+      "priority": "medium",
+      "notes": "Penang-based. Oldest surviving Chinese newspaper outside China (est. 1910)."
+    },
+    {
+      "id": "makkalosai",
+      "name": "Makkal Osai",
+      "name_ta": "மக்கள் ஓசை",
+      "language": "ta",
+      "domain": "makkalosai.com.my",
+      "website": "https://makkalosai.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Amakkalosai.com.my&hl=ta-MY&gl=MY&ceid=MY%3Ata",
+      "priority": "high",
+      "notes": "Largest Tamil daily. Strong community coverage."
+    },
+    {
+      "id": "nanban",
+      "name": "Malaysia Nanban",
+      "name_ta": "மலேசியா நண்பன்",
+      "language": "ta",
+      "domain": "nanban.com.my",
+      "website": "http://nanban.com.my/",
+      "rss": "https://news.google.com/rss/search?q=site%3Ananban.com.my&hl=ta-MY&gl=MY&ceid=MY%3Ata",
+      "priority": "high",
+      "notes": "Major Tamil daily."
+    }
+  ],
+  "usage": {
+    "recommended_poll_interval_minutes": 15,
+    "cloudflare_pattern": "Cron Trigger → fetch RSS → fast-xml-parser → normalize/dedup → D1 + Workers AI enrich → Vectorize",
+    "fallback": "If Google News RSS rate-limits, fall back to direct outlet RSS where available or GNews API (zh/ta/en already supported in gnews.js).",
+    "pdpa_note": "Public news headlines only. No personal data. Comply with ONSA / PDPA data minimisation."
+  }
+}
