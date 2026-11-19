@@ -3034,6 +3034,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         // --- CLIENT COVERAGE: what the stored news and social coverage says about one client, from that client's watchlist ---
         let coverageDays = 30;
+        let coverageRange: { from: string; to: string } | null = null; // custom dates; null means use coverageDays
+        const todayYmd = () => new Date().toISOString().slice(0, 10);
+        const daysAgoYmd = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
         let coverageEditing = false;
 
         /** Only web addresses become links. */
@@ -3062,9 +3065,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 return;
             }
             container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Reading coverage for ${escapeHtml(client.name)}…</p></div>`;
+            const periodQs = coverageRange ? `from=${coverageRange.from}&to=${coverageRange.to}` : `days=${coverageDays}`;
             let r: any;
             try {
-                const res = await apiFetch(`/api/client-coverage?clientId=${encodeURIComponent(client.id)}&days=${coverageDays}`);
+                const res = await apiFetch(`/api/client-coverage?clientId=${encodeURIComponent(client.id)}&${periodQs}`);
                 r = await readApiJson(res);
                 if (r.error) throw new Error(r.error);
             } catch (e: any) {
@@ -3098,13 +3102,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const kpi = (label: string, value: string, sub: string) => `<div class="card kpi"><div class="kpi__label">${label}</div><div class="kpi__value">${value}</div><div class="kpi__sub">${sub}</div></div>`;
             const ownShare = cov?.shareOfVoice?.find((v: any) => v.isClient);
             const hasRivals = (cov?.shareOfVoice?.length || 0) > 1;
-            const mentionsHtml = !cov ? '' : (cov.latest.map((m: any) => `
+            const mentionLi = (m: any) => `
                 <li class="mention-card"><div class="mention-card__body">
-                    <div class="mention-card__source"><span class="trend-badge trend-badge--stable">${m.kind === 'social' ? 'Social' : 'News'}</span> ${escapeHtml(m.source)} <span class="text-secondary">· ${timeAgo(m.publishedAt)}</span></div>
+                    <div class="mention-card__source"><span class="trend-badge trend-badge--stable">${m.kind === 'social' ? 'Social' : 'News'}</span> ${escapeHtml(m.source)} <span class="text-secondary">· ${new Date(m.publishedAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
                     <p class="mention-card__content"><a href="${escapeHtml(httpUrl(m.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.title)}</a></p>
                     <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(String(m.sentiment).toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
                     ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}${reviewControl(m)}</div>
-                </div></li>`).join('') || '<li class="text-secondary">No mentions in this period.</li>');
+                </div></li>`;
+            const mentionsHtml = !cov ? '' : (cov.latest.map(mentionLi).join('') || '<li class="text-secondary">No mentions in this period.</li>');
 
             container.innerHTML = `
                 <div class="view-header">
@@ -3113,10 +3118,16 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <p class="text-secondary">Mentions in the news and social coverage we have stored, matched to this client's watchlist.</p>
                     </div>
                     ${wl ? `<div style="display:flex; gap:0.75rem;">
-                        <select id="cc-days" aria-label="Reporting period" class="form-select">${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years'], [36500, 'All time']].map(([d, label]) => `<option value="${d}" ${d === r.days ? 'selected' : ''}>${label}</option>`).join('')}</select>
+                        <select id="cc-days" aria-label="Reporting period" class="form-select">${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years'], [36500, 'All time']].map(([d, label]) => `<option value="${d}" ${!coverageRange && d === r.days ? 'selected' : ''}>${label}</option>`).join('')}<option value="custom" ${coverageRange ? 'selected' : ''}>Custom dates…</option></select>
                         ${showForm ? '' : '<button id="cc-edit" class="btn btn--secondary" type="button">Edit watchlist</button>'}
                     </div>` : ''}
                 </div>
+                ${coverageRange ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body"><form id="cc-range-form" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
+                    <div class="form-group" style="margin:0;"><label for="cc-from">From</label><input id="cc-from" type="date" class="form-input" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.from)}" required></div>
+                    <div class="form-group" style="margin:0;"><label for="cc-to">To (included)</label><input id="cc-to" type="date" class="form-input" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.to)}" required></div>
+                    <button class="btn btn--primary" type="submit">Show this period</button>
+                    <span id="cc-range-msg" class="error-message" role="alert"></span></form></div></div>` : ''}
+                ${cov && cov.truncated ? `<div class="card" style="margin-bottom:1rem;" role="status"><div class="card__body"><strong>More stories match than can be read at once.</strong> This view covers the newest ones, back to ${new Date((cov.coveredFrom || 0) * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. To see older ones, choose <em>Custom dates…</em> and pick the dates you want.</div></div>` : ''}
                 ${form}
                 ${cov && r.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body">
                     <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load up to three years of Malaysian news coverage for ${escapeHtml(client.name)} from the GDELT public archive. It takes about five minutes, can be stopped and resumed, and keeps only headlines that name the client.</p>
@@ -3135,7 +3146,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card dash-wide"><div class="card__header"><h3>Mentions per ${cov.granularity === 'month' ? 'month' : 'day'}</h3></div><div class="card__body"><div id="cc-daily-chart"></div></div></div>
                     <div class="card"><div class="card__header"><h3>Sentiment</h3></div><div class="card__body"><div id="cc-sentiment-chart"></div></div></div>
                     ${hasRivals ? '<div class="card"><div class="card__header"><h3>Share of voice</h3></div><div class="card__body"><div id="cc-voice-chart"></div></div></div>' : ''}
-                    <div class="card dash-wide"><div class="card__header"><h3>Latest mentions</h3></div><div class="card__body"><ul class="mention-list" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul></div></div>
+                    <div class="card dash-wide"><div class="card__header"><h3>Mentions, newest first</h3></div><div class="card__body"><ul id="cc-mentions" class="mention-list" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
+                        <p id="cc-count" class="text-secondary" style="margin-top:0.75rem;">Showing ${cov.latest.length} of ${cov.mentions}</p>
+                        ${cov.mentions > cov.latest.length ? '<button id="cc-more" class="btn btn--secondary" type="button">Show more</button>' : ''}</div></div>
                 </div>` : ''}`;
 
             // --- form behaviour ---
@@ -3145,7 +3158,38 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 competitors: parseCompetitors((document.getElementById('wl-competitors') as HTMLTextAreaElement).value),
             });
             const msg = (t: string) => { const el = document.getElementById('wl-msg'); if (el) el.textContent = t; };
-            document.getElementById('cc-days')?.addEventListener('change', (e) => { coverageDays = Number((e.target as HTMLSelectElement).value); renderClientCoverageView(); });
+            document.getElementById('cc-days')?.addEventListener('change', (e) => {
+                const v = (e.target as HTMLSelectElement).value;
+                if (v === 'custom') coverageRange = { from: daysAgoYmd(29), to: todayYmd() };
+                else { coverageRange = null; coverageDays = Number(v); }
+                renderClientCoverageView();
+            });
+            document.getElementById('cc-range-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const from = (document.getElementById('cc-from') as HTMLInputElement).value, to = (document.getElementById('cc-to') as HTMLInputElement).value;
+                const m = document.getElementById('cc-range-msg') as HTMLElement;
+                if (!from || !to) { m.textContent = 'Choose both dates.'; return; }
+                if (from > to) { m.textContent = 'The start date must be on or before the end date.'; return; }
+                coverageRange = { from, to };
+                renderClientCoverageView();
+            });
+            document.getElementById('cc-more')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget as HTMLButtonElement;
+                const ul = document.getElementById('cc-mentions') as HTMLElement;
+                const shown = ul.children.length;
+                btn.disabled = true;
+                try {
+                    const res = await apiFetch(`/api/client-coverage?clientId=${encodeURIComponent(client.id)}&${periodQs}&list=1&offset=${shown}&limit=50`);
+                    const out = await readApiJson(res);
+                    if (!res.ok) throw new Error(out.error || 'Could not load more.');
+                    const tmp = document.createElement('ul');
+                    tmp.innerHTML = out.items.map(mentionLi).join('');
+                    wireReviews(tmp, renderClientCoverageView);
+                    while (tmp.firstChild) ul.appendChild(tmp.firstChild);
+                    (document.getElementById('cc-count') as HTMLElement).textContent = `Showing ${ul.children.length} of ${out.total}`;
+                    if (ul.children.length >= out.total || !out.items.length) btn.remove(); else btn.disabled = false;
+                } catch (err: any) { showToast(err.message, 'error'); btn.disabled = false; }
+            });
             document.getElementById('cc-edit')?.addEventListener('click', () => { coverageEditing = true; renderClientCoverageView(); });
             document.getElementById('wl-cancel')?.addEventListener('click', () => { coverageEditing = false; renderClientCoverageView(); });
             document.getElementById('wl-preview')?.addEventListener('click', async (e) => {

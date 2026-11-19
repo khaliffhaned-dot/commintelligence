@@ -93,15 +93,20 @@ const reviewedCols = (alias) => `COALESCE(r_sentiment.reviewer_value, ${alias}.s
  * corrected them: the organisation's own correction wins in its own numbers (and never changes another organisation's).
  * Returns [{ kind, id, title, url, source, publishedAt, sentiment, aiSentiment, reviewed, sector, audience }].
  */
-export async function fetchCandidates(db, wl, sinceTs, orgId) {
+export async function fetchCandidates(db, wl, sinceTs, orgId, untilTs = null) {
     const n = prefilter('i.title', wl), s = prefilter('p.text', wl);
+    const until = untilTs ?? 9999999999; // exclusive end of the period; none means "up to now"
     const [news, social] = await Promise.all([
-        db.prepare(`SELECT i.id, i.title, i.url, i.source, i.published_at AS publishedAt, ${reviewedCols('i')} FROM items i ${reviewJoins('i', 'news')} WHERE i.published_at >= ? AND ${n.clause} ORDER BY i.published_at DESC LIMIT ?`)
-            .bind(orgId, orgId, orgId, sinceTs, ...n.args, MAX_CANDIDATES).all().then((r) => r.results.map((x) => ({ ...x, kind: 'news', reviewed: !!x.reviewed }))),
-        db.prepare(`SELECT p.id, p.text AS title, p.url, COALESCE(p.label, p.channel) AS source, p.published_at AS publishedAt, ${reviewedCols('p')} FROM social_posts p ${reviewJoins('p', 'social')} WHERE p.published_at >= ? AND ${s.clause} ORDER BY p.published_at DESC LIMIT ?`)
-            .bind(orgId, orgId, orgId, sinceTs, ...s.args, MAX_CANDIDATES).all().then((r) => r.results.map((x) => ({ ...x, kind: 'social', reviewed: !!x.reviewed }))),
+        db.prepare(`SELECT i.id, i.title, i.url, i.source, i.published_at AS publishedAt, ${reviewedCols('i')} FROM items i ${reviewJoins('i', 'news')} WHERE i.published_at >= ? AND i.published_at < ? AND ${n.clause} ORDER BY i.published_at DESC LIMIT ?`)
+            .bind(orgId, orgId, orgId, sinceTs, until, ...n.args, MAX_CANDIDATES).all().then((r) => r.results.map((x) => ({ ...x, kind: 'news', reviewed: !!x.reviewed }))),
+        db.prepare(`SELECT p.id, p.text AS title, p.url, COALESCE(p.label, p.channel) AS source, p.published_at AS publishedAt, ${reviewedCols('p')} FROM social_posts p ${reviewJoins('p', 'social')} WHERE p.published_at >= ? AND p.published_at < ? AND ${s.clause} ORDER BY p.published_at DESC LIMIT ?`)
+            .bind(orgId, orgId, orgId, sinceTs, until, ...s.args, MAX_CANDIDATES).all().then((r) => r.results.map((x) => ({ ...x, kind: 'social', reviewed: !!x.reviewed }))),
     ]);
-    return [...news, ...social].sort((a, b) => b.publishedAt - a.publishedAt);
+    const rows = [...news, ...social].sort((a, b) => b.publishedAt - a.publishedAt);
+    // The newest MAX_CANDIDATES rows per source are examined. If a source hit that cap, older rows in the period were not looked at, and
+    // callers must say so instead of presenting a partial list as complete.
+    rows.truncated = news.length >= MAX_CANDIDATES || social.length >= MAX_CANDIDATES;
+    return rows;
 }
 
 const dayKey = (ts) => new Date(ts * 1000).toISOString().slice(0, 10);
@@ -120,7 +125,7 @@ export function findMentions(rows, wl) {
 }
 
 /** Turns candidate rows into everything the screen needs. `now` is injectable for tests. */
-export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 1000), latest = 50 } = {}) {
+export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 1000), latest = 50, windowStart, windowEnd } = {}) {
     const { mentions, competitors: compCounts } = findMentions(rows, wl);
     const sentiment = { Positive: 0, Neutral: 0, Negative: 0, Untagged: 0 };
     const bySource = new Map(), perDay = new Map(), audiences = new Map();
@@ -133,16 +138,20 @@ export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 100
     }
     const tagged = sentiment.Positive + sentiment.Neutral + sentiment.Negative;
     // Up to 120 days: one bar per day. Longer periods (up to three years): one bar per calendar month, so the chart stays readable.
-    const allTime = days >= ALL_TIME_DAYS;
-    const granularity = days > 120 ? 'month' : 'day';
+    const custom = windowStart !== undefined;
+    const startTs = custom ? windowStart : now - (days - 1) * 86400;
+    const endTs = custom ? windowEnd : now;
+    const allTime = !custom && days >= ALL_TIME_DAYS;
+    const spanDays = custom ? Math.max(1, Math.ceil((endTs - startTs) / 86400)) : days;
+    const granularity = spanDays > 120 ? 'month' : 'day';
     const byDay = [];
     if (granularity === 'day') {
-        for (let i = days - 1; i >= 0; i--) { const d = dayKey(now - i * 86400); byDay.push({ day: d, n: perDay.get(d) || 0 }); }
+        for (let t = startTs, guard = 0; dayKey(t) <= dayKey(endTs) && guard < 400; t += 86400, guard++) { const d = dayKey(t); byDay.push({ day: d, n: perDay.get(d) || 0 }); }
     } else {
         const perMonth = new Map();
         for (const [d, n] of perDay) perMonth.set(d.slice(0, 7), (perMonth.get(d.slice(0, 7)) || 0) + n);
         const oldest = mentions.length ? Math.min(...mentions.map((m) => m.publishedAt)) : now;
-        const first = new Date((allTime ? oldest : now - (days - 1) * 86400) * 1000), last = new Date(now * 1000);
+        const first = new Date((allTime ? oldest : startTs) * 1000), last = new Date(endTs * 1000);
         for (let y = first.getUTCFullYear(), m = first.getUTCMonth(); y < last.getUTCFullYear() || (y === last.getUTCFullYear() && m <= last.getUTCMonth()); m++) {
             if (m > 11) { m = 0; y++; }
             const k = y + '-' + String(m + 1).padStart(2, '0');
@@ -159,11 +168,22 @@ export function analyze(rows, wl, { days = 30, now = Math.floor(Date.now() / 100
         reviewed: mentions.filter((m) => m.reviewed).length,
         netSentiment: tagged ? Math.round(((sentiment.Positive - sentiment.Negative) / tagged) * 100) : null,
         byDay, granularity,
+        truncated: !!rows.truncated,
+        coveredFrom: rows.truncated && rows.length ? rows[rows.length - 1].publishedAt : null,
         byAudience: [...audiences.values()].map((a) => ({ audience: a.audience, articles: a.articles, netSentiment: Math.round(((a.pos - a.neg) / a.articles) * 100) })).sort((a, b) => b.articles - a.articles),
         topSources: [...bySource.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([source, n]) => ({ source, n })),
         shareOfVoice: voice.map((v) => ({ ...v, share: total ? Math.round((v.mentions / total) * 1000) / 10 : null })),
         latest: mentions.slice(0, latest).map((m) => ({ kind: m.kind, id: m.id, title: m.title.slice(0, 300), url: m.url, source: m.source, publishedAt: m.publishedAt, sentiment: m.sentiment || null, aiSentiment: m.aiSentiment || null, reviewed: !!m.reviewed, matchedTerm: m.matchedTerm })),
     };
+}
+
+/** One mention as the screen shows it. */
+export const mentionItem = (m) => ({ kind: m.kind, id: m.id, title: m.title.slice(0, 300), url: m.url, source: m.source, publishedAt: m.publishedAt, sentiment: m.sentiment || null, aiSentiment: m.aiSentiment || null, reviewed: !!m.reviewed, matchedTerm: m.matchedTerm });
+
+/** A page of the client's mentions in the period, newest first. `total` is every mention found, not just this page. */
+export function mentionsPage(rows, wl, { offset = 0, limit = 25 } = {}) {
+    const { mentions } = findMentions(rows, wl);
+    return { items: mentions.slice(offset, offset + limit).map(mentionItem), total: mentions.length, truncated: !!rows.truncated };
 }
 
 export const ALL_TIME_DAYS = 36500; // "all time": no start date, charted by month from the first mention
