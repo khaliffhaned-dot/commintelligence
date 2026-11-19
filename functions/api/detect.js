@@ -71,7 +71,7 @@ export async function onRequestPost({ request, env, data, waitUntil }) {
 
     return json({
         verdict, reviewError, limitations: LIMITATIONS,
-        review: { aiLikelihood: result.ai, indicators: result.indicators, reasoning: result.reasoning, models: result.models || [], modelsFailed: result.failedModels || [], modelsDisagree: !!result.disagreement },
+        review: { aiLikelihood: result.ai, indicators: result.indicators, reasoning: result.reasoning, models: result.models || [], modelsFailed: result.failedModels || [], modelsDisagree: !!result.disagreement, forensic: result.forensic || null },
         provenance,
     }, 200, { 'Cache-Control': 'no-store' });
 }

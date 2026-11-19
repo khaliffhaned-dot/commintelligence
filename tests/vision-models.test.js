@@ -241,7 +241,7 @@ test('/api/vision/analyze: any image type in, every model used, models reported'
 });
 
 test('/api/detect: any image type is checked (by its bytes, not its label), and every model reviews it', async () => {
-    const ai = fakeAI(() => ({ response: { aiLikelihood: 20, indicators: ['smooth skin'], reasoning: 'natural' } }));
+    const ai = fakeAI(() => forensic('Likely authentic', [], 70));
     const env = makeEnv({ ai });
     const u = await signUp(env);
     env.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u.org.id);
@@ -256,7 +256,7 @@ test('/api/detect: any image type is checked (by its bytes, not its label), and 
     let r = await send(ascii('\0\0\0\x1cftypheic....mif1'), 'IMG_1.HEIC', '', jpeg);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.deepEqual([...r.body.review.models].sort(), ALL);
-    assert.equal(r.body.review.aiLikelihood, 0.2);
+    assert.equal(r.body.review.aiLikelihood, 0.25);
     assert.match(ai.calls[0].input.messages[1].content[0].text, /HANDS AND FINGERS/, 'the models are given the forensic checklist');
 
     r = await send(bytesOf(0x49, 0x49, 0x2a, 0, 8, 0, 0, 0), 'scan', '', null);
@@ -267,12 +267,12 @@ test('/api/detect: any image type is checked (by its bytes, not its label), and 
     ai.calls.length = 0;
     r = await send(jpeg, 'a.jpg', 'image/jpeg', null);
     assert.equal(r.body.review.models.length, 2);
-    assert.equal(ai.calls.length, 2);
+    assert.equal(ai.calls.length, 4, 'two reviews, then a second look from each model that found nothing');
 
     assert.equal((await send(ascii('%PDF-1.7 ....'), 'x.pdf', 'application/pdf', null)).status, 415);
 
     // DeepSeek busy: Qwen alone answers, and the response says what happened
-    const half = makeEnv({ ai: fakeAI((m) => (m === QWEN ? { response: { aiLikelihood: 40, indicators: [], reasoning: '' } } : new Error('busy'))) });
+    const half = makeEnv({ ai: fakeAI((m) => (m === QWEN ? forensic('Likely authentic', [], 60) : new Error('busy'))) });
     const u2 = await signUp(half);
     half.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u2.org.id);
     const fd = new FormData(); fd.append('file', new File([jpeg], 'a.jpg', { type: 'image/jpeg' }));
@@ -280,10 +280,10 @@ test('/api/detect: any image type is checked (by its bytes, not its label), and 
     assert.deepEqual([h.body.review.models, h.body.review.modelsFailed], [[QWEN], [DEEPSEEK]]);
 
     // the models far apart: the average is used and the disagreement is reported
-    const split = makeEnv({ ai: fakeAI((m) => ({ response: { aiLikelihood: m === QWEN ? 95 : 10, indicators: [], reasoning: '' } })) });
+    const split = makeEnv({ ai: fakeAI((m) => (m === QWEN ? forensic('AI-generated', [strong(), strong('text', 'sign')], 95) : forensic('Likely authentic', [], 60))) });
     const u3 = await signUp(split);
     split.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u3.org.id);
     const fd2 = new FormData(); fd2.append('file', new File([jpeg], 'a.jpg', { type: 'image/jpeg' }));
     const s = await api(split, 'detect', 'POST', { cookie: u3.cookie, formData: fd2 });
-    assert.deepEqual([s.body.review.aiLikelihood, s.body.review.modelsDisagree, s.body.verdict], [0.525, true, 'inconclusive']);
+    assert.deepEqual([s.body.review.aiLikelihood, s.body.review.modelsDisagree, s.body.verdict], [0.5, true, 'inconclusive']);
 });

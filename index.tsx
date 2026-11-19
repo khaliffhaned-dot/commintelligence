@@ -2064,6 +2064,68 @@ document.addEventListener('DOMContentLoaded', () => {
             ));
         }
 
+        // --- Image Authenticity Check: the multi-model forensic result ---
+        // The server (functions/_lib/forensic.js) maps every finding to one of these seven areas, so the screen can group them.
+        const FORENSIC_AREAS: [string, string][] = [['hands', 'Hands and fingers'], ['faces', 'Faces and eyes'], ['background', 'Background'], ['text', 'Text and logos'], ['lighting', 'Lighting and shadows'], ['geometry', 'Objects and geometry'], ['texture', 'Textures'], ['other', 'Other']];
+        const FORENSIC_MODEL_NAMES: { [k: string]: string } = { '@cf/qwen/qwen3.8-27b': 'Qwen 3.8 27B', '@cf/deepseek-ai/deepseek-v4.1-flash-1017': 'DeepSeek V4.1 Flash' };
+        const forensicModelName = (id: string) => FORENSIC_MODEL_NAMES[id] || (String(id).split('/').pop() || String(id));
+        /** Conservative colours: red only for a strong verdict, amber for a likely one, grey for undecided, a quiet green for "likely authentic". */
+        const forensicTone = (verdict: string) => ({ 'AI-generated': 'danger', 'Likely AI-generated': 'warn', 'Inconclusive': 'grey', 'Likely authentic': 'ok' } as { [k: string]: string })[verdict] || 'grey';
+
+        /** The headline for the Result card, from the forensic verdict. Never says "fake" and never says "verified real". */
+        function forensicBanner(fx: any, pv: any): { tone: string; title: string; text: string } {
+            const conf = `${fx.confidence} confidence`;
+            if (fx.verdict === 'AI-generated') return { tone: 'high', title: `AI-generated: strong, located signs (${conf})`, text: 'Both reviews point the same way. This is an opinion from AI models, so verify the source before relying on the image.' };
+            if (fx.verdict === 'Likely AI-generated') return { tone: 'medium', title: `Likely AI-generated (${conf})`, text: 'The review located signs of AI generation, but not enough to be sure. Check the source.' };
+            if (fx.verdict === 'Likely authentic') {
+                const hasData = !!(pv.camera || pv.c2pa);
+                return { tone: 'neutral', title: `No AI-generation artifacts located (${conf})`, text: hasData
+                    ? 'The file has camera or credential data, but metadata can be copied or forged and modern AI images often look real. Not finding signs is not proof the image is authentic.'
+                    : 'This file has no camera or Content Credentials data (common for screenshots and re-shared images), so it cannot be called authentic. Not finding signs is not proof.' };
+            }
+            return { tone: 'neutral', title: `Inconclusive (${conf})`, text: fx.disagreement ? 'The models gave different answers. Check the source before relying on the image.' : 'Some signs may be present but not strong enough to call. Check the source.' };
+        }
+
+        /** The review card: overall verdict, one chip per model, the located findings grouped by area, the top evidence, and which models were used. */
+        function forensicViewHtml(fx: any): string {
+            const chip = (cls: string, text: string, title = '') => `<span class="fx-chip fx-chip--${cls}"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(text)}</span>`;
+            const perModel = Object.entries(fx.perModel || {}) as [string, any][];
+            const failed: { model: string; error: string }[] = fx.failed || [];
+            const chips = [
+                ...perModel.map(([m, pm]) => chip(forensicTone(pm.verdict), `${forensicModelName(m)} · ${pm.verdict}`, `${pm.confidence}% confident`)),
+                ...failed.map((x) => chip('muted', `${forensicModelName(x.model)} · ${x.error === 'retired' ? 'retired' : 'unavailable'}`, x.error === 'retired' ? 'This model has been retired by its provider.' : 'This model did not answer.')),
+            ].join('');
+
+            // The three states: agreement, disagreement, and one model missing.
+            const notes: string[] = [];
+            if (fx.disagreement) notes.push('The models disagreed, so treat this as inconclusive. Each model’s findings are below so you can judge.');
+            if (failed.length) notes.push('Only one model responded; confidence reduced.');
+
+            const findings: any[] = fx.findings || [];
+            const byArea = new Map<string, any[]>();
+            findings.forEach((f) => { const k = FORENSIC_AREAS.some(([key]) => key === f.category) ? f.category : 'other'; byArea.set(k, [...(byArea.get(k) || []), f]); });
+            const twoModels = perModel.length > 1;
+            const areaHtml = FORENSIC_AREAS.filter(([k]) => byArea.has(k)).map(([k, label]) => `
+                <div class="fx-area"><h5>${label}</h5><ul class="fx-list">${byArea.get(k)!.map((f) => `
+                    <li><span class="fx-strength fx-strength--${escapeHtml(f.strength)}">${escapeHtml(f.strength)}</span> ${escapeHtml(f.observation)}
+                        ${f.region ? `<div class="text-secondary">Where: ${escapeHtml(f.region)}${twoModels ? `, seen by ${escapeHtml(forensicModelName(f.model))}` : ''}</div>` : ''}</li>`).join('')}</ul></div>`).join('');
+            const clean = FORENSIC_AREAS.filter(([k]) => k !== 'other' && !byArea.has(k)).map(([, label]) => label);
+            const findingsHtml = findings.length
+                ? `<details class="fx-findings" open><summary>Findings (${findings.length})</summary>${areaHtml}${clean.length ? `<p class="text-secondary fx-clean">No findings in: ${clean.map((c) => escapeHtml(c.toLowerCase())).join(', ')}.</p>` : ''}</details>`
+                : `<p><strong>No AI-generation artifacts located.</strong> <span class="text-secondary">Checked: ${FORENSIC_AREAS.filter(([k]) => k !== 'other').map(([, l]) => escapeHtml(l.toLowerCase())).join(', ')}.</span></p>`;
+
+            const evidence = String(fx.evidence || '').split('\n').map((e) => e.trim()).filter((e) => e && e !== 'No structured findings returned.');
+            const used = (fx.models || []).map((m: string) => forensicModelName(m)).join(', ');
+            return `
+                <div class="fx-verdict"><span class="fx-badge fx-badge--${forensicTone(fx.verdict)}">${escapeHtml(fx.verdict)}</span> <span class="text-secondary">${escapeHtml(fx.confidence)} confidence</span></div>
+                <div class="fx-chips" aria-label="What each model concluded">${chips}</div>
+                ${notes.map((n) => `<p class="fx-note" role="note">${escapeHtml(n)}</p>`).join('')}
+                ${evidence.length ? `<h5 class="text-secondary" style="margin:1rem 0 0.4rem;">Top evidence</h5><ul class="dash-list">${evidence.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>` : ''}
+                <div style="margin-top:1rem;">${findingsHtml}</div>
+                <p class="text-secondary" role="note" style="margin-top:1rem;">An opinion from AI models, not a measurement. Findings are limited to what the models can locate. Absence of findings is not proof the image is authentic.</p>
+                <p class="text-secondary fx-models">Models used: ${escapeHtml(used || 'none')}.${(fx.rechecked || []).length ? ' A second look was taken where the first found nothing.' : ''}</p>`;
+        }
+
         async function handleDeepfakeDetection() {
             const button = document.getElementById('analyze-deepfake-button') as HTMLButtonElement;
             const resultsContainer = document.getElementById('deepfake-results-container');
@@ -2091,31 +2153,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const cred = await verifyCredentials(file); // signature check of Content Credentials, in this browser
                 const VERDICTS: { [k: string]: { tone: string; title: string; text: string } } = {
-                    likely_ai: { tone: 'high-risk', title: 'The AI review sees strong signs of AI generation or manipulation', text: 'Verify the source before relying on this image.' },
-                    declared_ai: { tone: 'high-risk', title: 'The file says AI was involved', text: 'Metadata in the file declares generative AI involvement.' },
+                    likely_ai: { tone: 'high', title: 'The AI review sees strong signs of AI generation or manipulation', text: 'Verify the source before relying on this image.' },
+                    declared_ai: { tone: 'high', title: 'The file says AI was involved', text: 'Metadata in the file declares generative AI involvement.' },
                     inconclusive: { tone: 'neutral', title: 'Inconclusive', text: 'Some signs are present but not strong enough to call. Check the source.' },
                     unverified: { tone: 'neutral', title: 'Nothing conclusive', text: 'The AI review saw no clear signs, but this file has no camera or Content Credentials data (common for screenshots and re-shared images), so it cannot be called authentic. Check the source.' },
                     no_strong_signals: { tone: 'neutral', title: 'No signs found, which does not make it authentic', text: 'The AI review saw nothing odd and the file has camera or credential data, but metadata can be copied or forged and modern AI images often look real. Check the source.' },
                     not_checked: { tone: 'neutral', title: 'The image could not be reviewed', text: r.reviewError || '' },
                 };
                 let v = VERDICTS[r.verdict] || VERDICTS.not_checked;
+                const fx = r.review?.forensic;
+                if (fx && r.verdict !== 'declared_ai') v = forensicBanner(fx, r.provenance || {});
                 if (cred.status === 'valid' && cred.aiGenerated) {
-                    v = { tone: 'high-risk', title: 'A signed Content Credential says this image was AI-generated', text: `Signed by ${cred.issuer || 'an unnamed signer'}${cred.generator ? ' using ' + cred.generator : ''}. The signature is intact and the file has not been changed since.` };
+                    v = { tone: 'high', title: 'A signed Content Credential says this image was AI-generated', text: `Signed by ${cred.issuer || 'an unnamed signer'}${cred.generator ? ' using ' + cred.generator : ''}. The signature is intact and the file has not been changed since.` };
                 } else if (cred.status === 'invalid') {
-                    v = { tone: 'high-risk', title: 'This image carries a Content Credential that no longer checks out', text: 'The file was altered after it was signed, or the signature is damaged. Treat the image as modified and check the source.' };
+                    v = { tone: 'high', title: 'This image carries a Content Credential that no longer checks out', text: 'The file was altered after it was signed, or the signature is damaged. Treat the image as modified and check the source.' };
                 }
                 const credRow = cred.status === 'error' ? 'could not be checked in this browser' : cred.status === 'none' ? 'none found' : cred.status === 'valid' ? `signature intact${cred.issuer ? ', signed by ' + cred.issuer : ''}${cred.aiGenerated ? ', declares AI generation' : ''}` : 'present but does not verify' + (cred.problems.length ? ' (' + cred.problems.join(', ') + ')' : '');
-                const ai = r.review?.aiLikelihood;
-                const p = ai === null || ai === undefined ? null : Math.round(ai * 100);
-                const barColor = p === null ? 'var(--border-color)' : p >= 80 ? 'var(--danger)' : p >= 30 ? 'var(--warning)' : 'var(--info)';
-                const meter = `<div style="margin-bottom:1rem;">
-                        <div class="propagation-metric"><span class="propagation-metric__label">AI-generated likelihood (AI review)</span><span class="propagation-metric__value">${p === null ? 'not available' : p + '%'}</span></div>
-                        <div style="height:8px; border-radius:4px; background:var(--border-color); overflow:hidden;" role="img" aria-label="AI-generated likelihood: ${p === null ? 'not available' : p + ' percent'}"><div style="height:100%; width:${p ?? 0}%; background:${barColor};"></div></div>
-                        <small class="text-secondary">An opinion from a general-purpose AI model, not a measurement.</small></div>`;
                 const pv = r.provenance || {};
                 const signal = (label: string, found: boolean | string | null, note: string) =>
                     `<li><strong>${label}:</strong> ${found ? 'found' : 'not found'}${typeof found === 'string' && found ? ' (' + escapeHtml(found) + ')' : ''}<div class="text-secondary">${note}</div></li>`;
-                const indicators = (r.review?.indicators || []).map((s: string) => `<li>${escapeHtml(s)}</li>`).join('');
+                const forensicCard = fx ? forensicViewHtml(fx) : `<p class="text-secondary">${escapeHtml(r.reviewError || 'The visual review did not run.')}</p>`;
+                const couldNotReview = !fx && r.verdict === 'not_checked';
 
                 resultsContainer.innerHTML = `
                     <div class="card">
@@ -2125,17 +2183,15 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="compliance-card__header"><span class="compliance-card__title">${escapeHtml(v.title)}</span></div>
                                 ${v.text ? `<p>${escapeHtml(v.text)}</p>` : ''}
                             </div>
-                            <p class="text-secondary" role="note"><strong>How much to trust this:</strong> the visual review is done by a general AI model, not a forensic detector, and it has judged AI-generated images to be real. Use it as a prompt to check the source, not as a verdict.</p>
+                            <p class="text-secondary" role="note"><strong>How much to trust this:</strong> the review is an opinion from AI models, not a measurement. Findings are limited to what the models can locate, and the tool does not call an image AI-generated without specific evidence. Absence of findings is not proof the image is authentic. Use it as a prompt to check the source, not as a verdict.</p>
+                            ${couldNotReview ? '<button type="button" class="btn btn--secondary" id="deepfake-retry">Try the review again</button>' : ''}
                             ${r.reviewError && r.verdict !== 'not_checked' ? `<p class="error-message" role="alert">${escapeHtml(r.reviewError)}</p>` : ''}
                         </div>
                     </div>
                     <div class="card">
                         <div class="card__header"><h4>AI visual review</h4></div>
                         <div class="card__body">
-                            ${meter}
-                            ${indicators ? `<h5 class="text-secondary" style="margin-bottom:0.5rem;">Signs the model pointed to</h5><ul class="dash-list">${indicators}</ul>` : ''}
-                            ${r.review?.reasoning ? `<p>${escapeHtml(r.review.reasoning)}</p>` : ''}
-                            ${r.review?.models?.length ? `<p class="text-secondary">Reviewed by ${r.review.models.map((m: string) => escapeHtml(m.split('/').pop() || m)).join(' and ')}.${r.review.modelsDisagree ? ' The two models disagreed, so treat this score as uncertain.' : ''}${r.review.modelsFailed?.length ? ' One model could not answer, so this is a single review.' : ''}</p>` : ''}
+                            ${forensicCard}
                         </div>
                     </div>
                     <div class="card">
@@ -2153,8 +2209,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="text-secondary" style="margin-top:0.5rem;">${escapeHtml(r.limitations || '')}</p>
                 `;
                 if (exportBtn) exportBtn.style.display = 'inline-flex';
+                document.getElementById('deepfake-retry')?.addEventListener('click', () => handleDeepfakeDetection());
             } catch (e: any) {
-                resultsContainer.innerHTML = `<div class="empty-state"><p class="error-message">The check failed: ${escapeHtml(e?.message || 'the service is unavailable')}</p></div>`;
+                resultsContainer.innerHTML = `<div class="empty-state" role="alert"><p class="error-message">Could not complete the review: ${escapeHtml(e?.message || 'the service is unavailable')}</p><button type="button" class="btn btn--secondary" id="deepfake-retry">Try again</button></div>`;
+                document.getElementById('deepfake-retry')?.addEventListener('click', () => handleDeepfakeDetection());
             } finally {
                 button.disabled = false;
                 button.innerHTML = 'Check Authenticity';

@@ -39,6 +39,13 @@ const norm = (v) => String(v || '').trim().toLowerCase();
 export const verdictScore = (v) => SCORE[norm(v)];
 const scoreToVerdict = (s) => (s >= 0.875 ? 'AI-generated' : s >= 0.625 ? 'Likely AI-generated' : s > 0.375 ? 'Inconclusive' : 'Likely authentic');
 
+/** The seven areas of the checklist, in order, with the label shown to people. "other" holds anything a model reported outside them. */
+export const CATEGORIES = [['hands', 'Hands and fingers'], ['faces', 'Faces and eyes'], ['background', 'Background'], ['text', 'Text and logos'], ['lighting', 'Lighting and shadows'], ['geometry', 'Objects and geometry'], ['texture', 'Textures'], ['other', 'Other']];
+const BUCKETS = [['hands', /hand|finger|digit|thumb/i], ['faces', /face|facial|eye|pupil|teeth|tooth|ear\b|ears\b|hair|skin|mouth|lip/i], ['text', /text|logo|letter|font|sign\b|writing|caption/i],
+    ['lighting', /light|shadow|reflect|highlight/i], ['texture', /textur|pattern|noise|smooth|grain/i], ['background', /background|crowd|figure|person in the|people/i], ['geometry', /geometr|object|edge|physic|symmetr|perspective|merg/i]];
+/** Maps whatever a model called a category ("Hands & fingers", "eye detail") to one of the seven keys. */
+export const categoryOf = (label) => { const t = String(label || ''); const hit = BUCKETS.find(([, re]) => re.test(t)); return hit ? hit[0] : 'other'; };
+
 /** The reply as { verdict, confidence 0-100, findings, evidence } or null when it has no usable verdict. */
 export function parseForensic(json) {
     if (!json || typeof json !== 'object') return null;
@@ -46,7 +53,7 @@ export function parseForensic(json) {
     if (!verdict) return null;
     const conf = Number(json.confidence);
     const findings = (Array.isArray(json.findings) ? json.findings : []).map((f) => ({
-        category: clip(f && f.category, 30), observation: clip(f && f.observation, 240), region: clip(f && f.region, 80),
+        category: categoryOf(f && f.category), observation: clip(f && f.observation, 240), region: clip(f && f.region, 80),
         strength: ['strong', 'weak', 'none'].includes(norm(f && f.strength)) ? norm(f.strength) : 'weak',
     })).filter((f) => f.observation).slice(0, 12);
     return { verdict, confidence: Number.isFinite(conf) ? Math.min(100, Math.max(0, conf)) : 50, findings, evidence: (Array.isArray(json.top_evidence) ? json.top_evidence : []).map((e) => clip(e, 200)).filter(Boolean).slice(0, 5) };
@@ -100,6 +107,8 @@ export async function forensicReview(env, image, ctx = {}) {
         findings: models.flatMap((m) => per[m].findings.map((f) => ({ ...f, model: m }))).slice(0, 16),
         evidence: models.flatMap((m) => per[m].evidence).filter((e, i, all) => all.indexOf(e) === i).slice(0, 5).join('\n') || 'No structured findings returned.',
         disagreement, verdicts: Object.fromEntries(models.map((m) => [m, per[m].verdict])), rechecked,
+        perModel: Object.fromEntries(models.map((m) => [m, { verdict: per[m].verdict, confidence: per[m].confidence }])),
+        failed: p1.failed, // [{ model, error: 'retired' | 'unavailable' | 'empty answer' }]
         model: models[0], models, failedModels: p1.failed.map((f) => f.model),
     };
 }

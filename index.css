@@ -1135,3 +1135,29 @@ body.dark .btn--primary:hover { background-color: #a82727; border-color: #a82727
 .rep-seg--pos { background: #2e9e5b; } .rep-seg--neu { background: #8a8f98; } .rep-seg--neg { background: #d64545; } .rep-seg--unt { background: transparent; }
 
 .btn[hidden] { display: none; }
+
+/* --- Image Authenticity Check: multi-model findings --- */
+.compliance-card--neutral { border-color: var(--border-color); background-color: var(--surface-light); }
+.fx-verdict { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.fx-badge { display: inline-block; padding: 0.3rem 0.8rem; border-radius: 999px; font-weight: 700; font-size: 0.95rem; }
+.fx-badge--danger { background: var(--danger-bg); color: var(--danger); }
+.fx-badge--warn { background: var(--warning-bg); color: var(--warning-text); }
+.fx-badge--grey { background: var(--neutral-bg); color: var(--text-secondary); }
+.fx-badge--ok { background: var(--success-bg); color: var(--success); }
+.fx-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.fx-chip { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; border: 1px solid var(--border-color); background: var(--surface); }
+.fx-chip--danger { border-color: var(--danger); color: var(--danger); }
+.fx-chip--warn { border-color: var(--warning); color: var(--warning-text); }
+.fx-chip--ok { border-color: var(--success); color: var(--success); }
+.fx-chip--muted { color: var(--text-secondary); font-weight: 500; border-style: dashed; }
+.fx-note { margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--warning); background: var(--warning-bg); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 0.9rem; }
+.fx-findings > summary { cursor: pointer; font-weight: 700; padding: 0.25rem 0; }
+.fx-findings > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.fx-area { margin-top: 0.75rem; }
+.fx-area h5 { margin: 0 0 0.3rem; }
+.fx-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.fx-strength { display: inline-block; min-width: 3.6rem; text-align: center; padding: 0.05rem 0.4rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; text-transform: none; }
+.fx-strength--strong { background: var(--danger-bg); color: var(--danger); }
+.fx-strength--weak { background: var(--warning-bg); color: var(--warning-text); }
+.fx-strength--none { background: var(--neutral-bg); color: var(--text-secondary); }
+.fx-clean, .fx-models { font-size: 0.85rem; }

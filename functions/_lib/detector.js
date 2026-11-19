@@ -4,9 +4,8 @@
 //      shown as an opinion and never as proof;
 //   2. provenance metadata found in the file itself (C2PA Content Credentials, EXIF, IPTC "AI generated" markers).
 // Neither proves an image is authentic. A clean result only means "no strong signals found".
-import { askModels } from './vision-models.js';
 import { MODEL_READABLE } from './imagetype.js';
-import { CHECKLIST } from './forensic.js';
+import { forensicReview, solid, verdictScore } from './forensic.js';
 
 export const MAX_IMAGE_BYTES = 25 * 1024 * 1024; // any image up to this size is checked (its metadata is always read)
 export const MAX_REVIEW_BYTES = 3 * 1024 * 1024; // the downscaled copy sent to the vision models
@@ -48,41 +47,15 @@ export function sniffProvenance(bytes) {
 
 const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-export const DISAGREEMENT_POINTS = 35; // when the models' scores are this far apart (of 100) they are said to disagree
-
 /**
- * Asks both vision models for a cautious visual review and combines them: the score is their average, the signs they named are pooled,
- * and a wide gap between the highest and lowest score is reported. If only one model answers, its answer is used and the result says so.
- * Returns { ai: 0..1, indicators, reasoning, models, failedModels, disagreement }.
+ * The visual review for /api/detect: the forensic review of every vision model (see forensic.js). Returns the fields the verdict rules
+ * use ({ ai: 0..1 from the verdict, indicators: only strong findings that name a region, reasoning, models, failedModels, disagreement })
+ * plus the whole forensic result for the screen ({ forensic }). A high score still needs two named signs to become "likely_ai".
  */
 export async function runVisualReview(env, base64, mimeType, ctx = {}) {
     const mime = MODEL_READABLE.includes(String(mimeType).toLowerCase()) ? String(mimeType).toLowerCase() : 'image/jpeg';
-    const prompt = `Review this image for visible signs that it was AI-generated or manipulated. Examine all of these, and name what you see and where:
-${CHECKLIST}
-
-Be honest about uncertainty: you cannot see file data and modern generators are very realistic, so use 50 when you cannot tell. "Looks natural" is not a finding, and neither is a vague feeling that it looks AI.
-Return a single valid JSON object with:
-1. "aiLikelihood": integer 0 to 100 (how likely the image is AI-generated or manipulated; 50 = cannot tell).
-2. "indicators": array of up to 5 short strings, each a specific visible sign with where it is (empty array if none).
-3. "reasoning": one short paragraph.`;
-    const { answers, failed } = await askModels(env, {
-        system: 'You are a careful image reviewer. Reply with a single valid JSON object only: no markdown, no commentary.',
-        prompt, image: `data:${mime};base64,${base64}`, task: 'vision.ai_detect', orgId: ctx.orgId, maxTokens: 1800, expectJson: true,
-    });
-    const reviews = answers.map((a) => {
-        const p = a.json || {};
-        const score = Number(p.aiLikelihood ?? p.ai_likelihood ?? p.score);
-        return Number.isFinite(score) ? { model: a.model, score: Math.min(100, Math.max(0, score)), indicators: Array.isArray(p.indicators) ? p.indicators : [], reasoning: p.reasoning } : null;
-    }).filter(Boolean);
-    if (!reviews.length) throw new Error('The AI review did not return a score.');
-    const average = reviews.reduce((s, r) => s + r.score, 0) / reviews.length;
-    const spread = Math.max(...reviews.map((r) => r.score)) - Math.min(...reviews.map((r) => r.score));
+    const f = await forensicReview(env, `data:${mime};base64,${base64}`, ctx);
     const seen = new Set();
-    const indicators = reviews.flatMap((r) => r.indicators).map((s) => clip(s, 160)).filter((s) => { const k = s.toLowerCase(); if (!s || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
-    const reasoning = reviews.length > 1 ? reviews.map((r) => clip(r.reasoning, 280)).filter(Boolean).join(' ') : clip(reviews[0].reasoning, 600);
-    return {
-        ai: average / 100, indicators, reasoning: clip(reasoning, 600),
-        models: reviews.map((r) => r.model), failedModels: [...failed.map((f) => f.model), ...answers.filter((a) => !reviews.some((r) => r.model === a.model)).map((a) => a.model)],
-        disagreement: reviews.length > 1 && spread >= DISAGREEMENT_POINTS,
-    };
+    const indicators = solid(f.findings).map((x) => clip(`${x.observation} (${x.region})`, 160)).filter((t) => { const k = t.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
+    return { ai: verdictScore(f.verdict) ?? 0.5, indicators, reasoning: clip(f.evidence, 600), models: f.models, failedModels: f.failedModels, disagreement: f.disagreement, forensic: f };
 }
