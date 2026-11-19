@@ -17,9 +17,10 @@ export const METRICS = {
     share_of_voice: 'Share of voice (%)',
 };
 
-// Direct outlet feeds. Google News RSS is not used: Google refuses requests from Cloudflare (HTTP 503), so the licensed
-// GNews API (see gnews.js) is the Google-News-style source instead. Sector, sentiment and audience are AI-tagged.
-// Feeds below were confirmed live or from recent official/Feeder sources. Failed feeds are skipped gracefully by pull.js.
+// Direct outlet feeds only. Google News RSS is blocked from Cloudflare (HTTP 503).
+// Only feeds confirmed live or from recent official/Feeder sources are listed.
+// Unverified /feed guesses for Chinese and Tamil outlets were removed — they added noise without coverage.
+// Failed feeds are tracked in meta (see pull.js) and skipped gracefully.
 export const FEEDS = [
     // English — national & business
     { name: 'Free Malaysia Today', url: 'https://www.freemalaysiatoday.com/feed' },
@@ -45,19 +46,12 @@ export const FEEDS = [
     { name: 'Digital News Asia', url: 'https://www.digitalnewsasia.com/rss.xml' },
     { name: 'iMoney', url: 'https://www.imoney.my/articles/feed' },
 
-    // East Malaysia + Chinese + Tamil
+    // East Malaysia + confirmed Chinese/Tamil
     { name: 'Sarawak Tribune', url: 'https://www.sarawaktribune.com/feed/' },
     { name: 'Malaysiakini 中文', url: 'https://www.malaysiakini.com/rss/zh/news.rss' },
     { name: 'Makkal Osai', url: 'https://makkalosai.com.my/feed/' },
-    { name: 'Sin Chew Daily', url: 'https://www.sinchew.com.my/rss.xml' },
-    { name: 'China Press', url: 'https://www.chinapress.com.my/feed' },
-    { name: 'Nanyang / eNanyang', url: 'https://www.enanyang.my/feed' },
-    { name: 'Oriental Daily', url: 'https://www.orientaldaily.com.my/feed' },
-    { name: 'Guang Ming Daily', url: 'https://www.guangming.com.my/feed' },
-    { name: 'Kwong Wah Yit Poh', url: 'https://www.kwongwah.com.my/feed' },
-    { name: 'Malaysia Nanban', url: 'https://www.nanban.com.my/feed' },
 
-    // Malay-language outlets (AI tagger handles BM headlines)
+    // Malay-language outlets
     { name: 'Harian Metro', url: 'https://www.hmetro.com.my/feed' },
     { name: 'Berita Harian', url: 'https://www.bharian.com.my/feed' },
     { name: 'Utusan Malaysia', url: 'https://www.utusan.com.my/feed/' },
@@ -65,7 +59,7 @@ export const FEEDS = [
     { name: 'Sinar Harian', url: 'https://www.sinarharian.com.my/feed' },
     { name: 'Astro Awani', url: 'https://www.astroawani.com/feed' },
 
-    // Related blogs & specialist sites (tech, auto, digital — high signal for Malaysian market)
+    // High-signal specialist sites
     { name: 'SoyaCincau', url: 'https://www.soyacincau.com/feed/' },
     { name: 'Lowyat.NET', url: 'https://www.lowyat.net/feed/' },
     { name: 'Paul Tan', url: 'https://paultan.org/feed/' },
@@ -82,6 +76,7 @@ const tag = (block, name) => {
 
 export function parseRss(xml, limit = 10, defaultSource = 'Unknown') {
     const out = [];
+    if (!xml || typeof xml !== 'string') return out;
     for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
         const block = m[1];
         const source = tag(block, 'source');
