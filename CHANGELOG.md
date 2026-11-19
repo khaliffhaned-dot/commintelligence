@@ -1,0 +1,45 @@
+# API changelog
+
+The API is **v1**. Its address is `/api/<route>`, and also `/api/v1/<route>`: the same routes, with the same rules and answers. Every
+response carries an `X-API-Version: 1` header. The list of routes is `docs/API.md`.
+
+## How changes are made
+
+- **Not breaking, can happen at any time:** a new route, a new optional parameter, a new field in an answer, a new value where clients
+  already have to cope with unknown values. Clients must ignore fields they do not know.
+- **Breaking, never in v1 once this policy applies:** removing or renaming a route, a parameter or a field; changing a field's type or
+  meaning; changing a status code a client could depend on; requiring a credential that was not required.
+- A breaking change is introduced as a new version (`/api/v2/...`). v1 keeps working alongside it for at least six months, and the
+  change and its date are recorded here first.
+- The WhatsApp webhook (`/webhooks/whatsapp`) is not versioned: its address is registered with Meta.
+
+## 2026-11-19
+
+The versioning policy starts today. The changes below were made on the same day, **before** it applied; several of them are behaviour
+changes a client of the API could notice. They are listed so nobody has to discover them.
+
+**Added**
+- `/api/v1/*` as the versioned address of every route; `X-API-Version` on every response.
+- `POST /api/cron/backup` (scheduler only): daily backup to R2, with retention. See `cron-worker/README.md`.
+- `POST /api/admin/erase-tenant` (platform administrator only): erase one organisation and everything it owns.
+- `GET /api/health?deep=1` with the scheduler's `X-Cron-Secret`: also runs a tiny real model call.
+- `POST /api/client-detect` accepts `{ "description": "..." }` instead of a website, to suggest an industry for a site that cannot be read.
+- `GET /api/client-coverage`: `coverage.terms` lists each search term with its match count and a warning if it looks wrong.
+- Audit log: new actions `logout`, `risk.export`, `vision.analyze`, `backup.completed`, `backup.failed`, `org.erased`, `circuit.open`,
+  `circuit.half_open`, `circuit.closed`; entries now record the user agent.
+
+**Changed (behaviour a client could notice)**
+- `/api/vision/analyze` (and anything under `/api/vision/`) is authenticated by the platform: `Authorization: Bearer <CRON_SECRET>`,
+  refused if no secret is configured. The admin passcode is no longer accepted as a token.
+- `POST /api/client-detect`: a website that cannot be read answers **422** (it was 502); an unexpected failure answers **500** (it was 502).
+  A bare domain (`example.com`, `www.example.com/about`) is accepted; it no longer has to start with `https://`. The same applies to the
+  `website` field when saving a client. The answer gains `via` (`site`, `archive` or `description`) and `archivedAt`.
+- `GET /api/health`: gains `status` (`healthy`, `degraded`, `unhealthy`); `checks` gains `cache`; `search` and `storage` are now live
+  checks (`ok`, `fail` or `missing`) instead of `configured`/`missing`. `ok` and the 503 rule are unchanged: only the database and the
+  schema make it 503.
+- `PATCH` and `DELETE /api/feeds` take the feed in `?id=`. The path form (`/api/feeds/<id>`) never worked on this platform.
+- `POST /api/cron/pull`: with `QUEUE_PIPELINE=1` the news pull queues one job per feed; the answer keeps its shape and gains
+  `news.queued` and `news.mode`. Off by default.
+
+**Not changed**
+- No route was moved or renamed. Existing `/api/<route>` addresses behave as before.

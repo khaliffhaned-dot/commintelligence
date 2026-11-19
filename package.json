@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "check:migrations": "node --no-warnings scripts/check-migrations.mjs",
     "docs:api": "node --no-warnings scripts/route-map.mjs",
+    "build:registry": "node --no-warnings scripts/build-api-registry.mjs",
     "verify": "npm run check:migrations && npm run typecheck && npm test",
     "test": "node --no-warnings --test \"tests/*.test.js\""
   },

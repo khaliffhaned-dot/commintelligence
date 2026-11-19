@@ -28,11 +28,20 @@ const MAX_BODY_BYTES = 8 * 1024 * 1024; // the largest accepted request (an imag
 const isRead = (m) => ['GET', 'HEAD', 'OPTIONS'].includes(m);
 const under = (path, list) => list.some((p) => path === p || path.startsWith(p + '/'));
 
-/** Adds the request id to a response (cloning it if its headers are locked). */
+// The API's version. Every response says so (X-API-Version), so a client can log it and know which contract it was talking to. The URL
+// /api/<route> IS v1, and /api/v1/<route> is the same thing under its versioned name (functions/api/v1/). A breaking change will be
+// a /api/v2/ route, with v1 kept working; see CHANGELOG.md.
+const API_VERSION = '1';
+
+/** "/api/v1/clients" is "/api/clients": every rule below is written against the unversioned path, so both names are treated identically. */
+const unversioned = (pathname) => pathname.replace(/^\/api\/v1(?=\/|$)/, '/api');
+
+/** Adds the request id and the API version to a response (cloning it if its headers are locked). */
 function withRequestId(res, requestId) {
-    try { res.headers.set('X-Request-Id', requestId); return res; } catch { /* locked headers */ }
+    try { res.headers.set('X-Request-Id', requestId); res.headers.set('X-API-Version', API_VERSION); return res; } catch { /* locked headers */ }
     const out = new Response(res.body, res);
     out.headers.set('X-Request-Id', requestId);
+    out.headers.set('X-API-Version', API_VERSION);
     return out;
 }
 
@@ -57,7 +66,7 @@ export async function onRequest(context) {
 
 async function handle(context, requestId) {
     const { request, env, next, data } = context;
-    const path = new URL(request.url).pathname;
+    const path = unversioned(new URL(request.url).pathname); // /api/v1/x is judged exactly as /api/x: the gates below cannot be skipped by the other name
 
     if (!isRead(request.method) && request.headers.get('X-Requested-With') !== 'fetch') {
         return json({ error: 'Forbidden.' }, 403);
