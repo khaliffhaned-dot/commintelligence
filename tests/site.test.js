@@ -15,10 +15,22 @@ test('normalizeWebsite: accepts full public addresses and tidies them', async ()
     assert.equal(normalizeWebsite('https://shop.example.co.uk/a/b/').url, 'https://shop.example.co.uk/a/b');
 });
 
-test('normalizeWebsite: refuses anything that is not a full public web address', async () => {
+test('normalizeWebsite: accepts any form of address people type, and adds https', async () => {
+    const { normalizeWebsite } = await load('functions/_lib/site.js');
+    for (const [typed, url] of [
+        ['citaglobal.my', 'https://citaglobal.my'],
+        ['www.citaglobal.my/about', 'https://www.citaglobal.my/about'],
+        ['//citaglobal.my', 'https://citaglobal.my'],
+        ['  Example.COM  ', 'https://example.com'],
+        ['HTTPS://CitaGlobal.my/?x=1#y', 'https://citaglobal.my'],
+        ['shop.example.co.uk/a/b/', 'https://shop.example.co.uk/a/b'],
+    ]) assert.equal(normalizeWebsite(typed).url, url, typed);
+});
+
+test('normalizeWebsite: refuses anything that is not a public web address', async () => {
     const { normalizeWebsite } = await load('functions/_lib/site.js');
     const bad = [
-        '', '   ', 'www.example.com', 'example.com', 'ftp://example.com', 'javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,hi',
+        '', '   ', 'ftp://example.com', 'javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,hi', 'mailto:a@example.com', 'example.com:8080', 'two words.com', 'localhost',
         'https://user:pass@example.com', 'https://example.com:8080', 'https://example.com:22',
         'https://localhost', 'https://localhost.', 'https://127.0.0.1', 'https://10.0.0.5', 'https://192.168.1.1/admin', 'https://169.254.169.254/latest/meta-data',
         'https://[::1]/', 'https://[fe80::1]', 'https://0x7f000001', 'https://2130706433', 'https://0177.0.0.1',
@@ -27,7 +39,7 @@ test('normalizeWebsite: refuses anything that is not a full public web address',
         'not a url at all', 'https://', 'http:/example.com',
     ];
     for (const b of bad) assert.ok(normalizeWebsite(b).error, `should be refused: ${b.slice(0, 50)}`);
-    assert.match(normalizeWebsite('www.example.com').error, /https:\/\//, 'tells the person what to do');
+    assert.match(normalizeWebsite('not a url at all').error, /www\.example\.com/, 'tells the person what to type');
 });
 
 test('fetchSite: follows safe redirects, blocks unsafe ones, and limits what it will read', async () => {
@@ -157,7 +169,8 @@ test('API /client-detect: sign-in, validation, results, rate limit and error map
         assert.deepEqual(ok.body.names, ['PayCo']);
         assert.ok(ok.body.sectors.includes('Healthcare'), 'sends the sector list for the dropdown');
 
-        for (const bad of [{}, { url: '' }, { url: 'payco.example.com' }, { url: 'https://localhost' }, { url: 'https://169.254.169.254/' }]) assert.equal((await detect(bad)).status, 400, JSON.stringify(bad));
+        for (const bad of [{}, { url: '' }, { url: 'not a website' }, { url: 'https://localhost' }, { url: 'https://169.254.169.254/' }]) assert.equal((await detect(bad)).status, 400, JSON.stringify(bad));
+        assert.equal((await detect({ url: 'payco.example.com' })).status, 200, 'a bare domain is accepted and read over https');
         assert.equal((await api(env, 'client-detect', 'POST', { cookie: u.cookie, headers: {}, body: undefined })).status, 400);
 
         respond = () => page('nope', { status: 404 });
@@ -206,7 +219,7 @@ test('API /clients: a full website and an industry are required; sites are uniqu
     const noSite = await post(a.cookie, { name: 'No Site', industry: 'Healthcare' });
     assert.equal(noSite.status, 400);
     assert.match(noSite.body.error, /website/i);
-    assert.equal((await post(a.cookie, { name: 'Bad Site', industry: 'Healthcare', website: 'clinic.example.com' })).status, 400, 'needs the full address');
+    assert.equal((await post(a.cookie, { name: 'Bad Site', industry: 'Healthcare', website: 'not a website' })).status, 400, 'a website that is not an address is refused');
     assert.equal((await post(a.cookie, { name: 'Local', industry: 'Healthcare', website: 'https://localhost' })).status, 400);
     assert.equal((await post(a.cookie, { name: 'Ip', industry: 'Healthcare', website: 'http://10.0.0.1' })).status, 400);
     const noIndustry = await post(a.cookie, { name: 'No Industry', website: 'https://noind.example.com' });
@@ -247,7 +260,7 @@ test('API /clients: editing the website, legacy clients, and import', async () =
     assert.equal(oldOne.website, null, 'legacy clients have no website yet');
 
     // a legacy client can be given its website
-    assert.equal((await patch(a.cookie, oldOne.id, { website: 'old-one.example.com' })).status, 400);
+    assert.equal((await patch(a.cookie, oldOne.id, { website: 'old one.example.com' })).status, 400);
     assert.equal((await patch(a.cookie, oldOne.id, { website: 'https://two.example.com' })).status, 409, 'cannot reuse another client\'s website');
     assert.equal((await patch(a.cookie, oldOne.id, { website: 'https://old-one.example.com/about/' })).status, 200);
     assert.equal((await api(env, 'clients', 'GET', { cookie: a.cookie })).body.clients.find((c) => c.id === oldOne.id).website, 'https://old-one.example.com/about');

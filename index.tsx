@@ -1695,14 +1695,65 @@ document.addEventListener('DOMContentLoaded', () => {
                     return label.length <= 3 ? label.toUpperCase() : label[0].toUpperCase() + label.slice(1);
                 } catch { return ''; }
             };
+            // While the site is read (it can take several seconds when the site blocks readers and an archived copy is used): nothing for the
+            // first 100ms, so a quick answer never flashes; then skeleton lines where the result will appear. The fields are marked busy.
+            let busyTimer = 0;
+            const busyEls = () => [status, select, nameInput].filter(Boolean) as HTMLElement[];
+            const busyOn = () => {
+                window.clearTimeout(busyTimer);
+                busyEls().forEach(e => e.setAttribute('aria-busy', 'true'));
+                busyTimer = window.setTimeout(() => {
+                    if (status) status.innerHTML = '<span class="skeleton skeleton--line"></span><span class="skeleton skeleton--line skeleton--short"></span><span class="sr-only">Reading the website to find the organisation and suggest the industry…</span>';
+                }, 100);
+            };
+            const busyOff = () => { window.clearTimeout(busyTimer); busyEls().forEach(e => e.removeAttribute('aria-busy')); };
+            const pickSector = (sector: string, force: boolean) => {
+                if (!select) return;
+                if (![...select.options].some(o => o.value === sector)) select.add(new Option(sector, sector));
+                if (force || !touched || !select.value) select.value = sector;
+            };
+            const confidence = (c: unknown) => (c ? ` (${c}% sure)` : '');
+            // The way out for a site that cannot be read at all: describe the business, and the industry is suggested from that.
+            let describeBox: HTMLElement | null = null;
+            const showDescribe = (show: boolean) => {
+                if (!status) return;
+                if (!describeBox) {
+                    const id = `${cfg.status}-describe`;
+                    describeBox = document.createElement('div');
+                    describeBox.className = 'hidden';
+                    describeBox.style.marginTop = '0.75rem';
+                    describeBox.innerHTML = `<label for="${id}" class="text-secondary">Or describe what the business does</label>
+                        <textarea id="${id}" class="form-textarea" rows="2" maxlength="300" placeholder="e.g. A Malaysian engineering and construction group"></textarea>
+                        <button type="button" class="btn btn--secondary" style="margin-top:0.5rem;">Suggest industry</button>`;
+                    status.insertAdjacentElement('afterend', describeBox);
+                    const ta = describeBox.querySelector('textarea') as HTMLTextAreaElement, btn = describeBox.querySelector('button') as HTMLButtonElement;
+                    btn.addEventListener('click', async () => {
+                        const description = ta.value.trim();
+                        if (description.length < 10) { say('Describe what the business does in a sentence or two.'); return; }
+                        const label = btn.textContent; btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Suggesting…';
+                        try {
+                            const res = await apiFetch('/api/client-detect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ description, name: nameInput?.value || '' }) });
+                            const d = await res.json().catch(() => ({}));
+                            if (!res.ok || d.error || !d.sector) { say(d.error || 'We could not tell the industry from that. Choose it yourself.'); return; }
+                            pickSector(d.sector, true); // they asked for this suggestion
+                            say(`Suggested industry: ${d.sector}${confidence(d.confidence)}. ${d.description || ''} Please check before saving.`.replace(/\s+/g, ' '));
+                            if (describeBox) describeBox.classList.add('hidden');
+                        } catch { say('Could not reach the checker. Check your connection, then choose the industry yourself.'); }
+                        finally { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = label; }
+                    });
+                }
+                describeBox.classList.toggle('hidden', !show);
+            };
             const detect = async (force = false) => {
                 if (!site || !select) return;
                 const url = site.value.trim();
-                if (!/^https?:\/\/\S+\.\S+/i.test(url)) return;
+                // Any form of address: "citaglobal.my", "www.citaglobal.my/about" or a full https:// one. The server adds https:// and tidies it.
+                if (!/^(https?:\/\/)?[^\s/?#:@]+\.[^\s/?#:@]+/i.test(url)) return;
                 if (!force && url === last) return;
                 last = url;
                 const mine = ++seq;
-                say('Reading the website to find the organisation and suggest the industry…');
+                showDescribe(false);
+                busyOn();
                 try {
                     const res = await apiFetch('/api/client-detect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
                     const d = await res.json().catch(() => ({}));
@@ -1713,30 +1764,34 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!res.ok || d.error) {
                         // The page or the sector could not be read, but the address alone still suggests a name. If the reply was not ours (no
                         // organisation in it), work the name out from the address here, so the form is never left blank.
-                        const fallback = org ? '' : nameFromAddress(url);
+                        const fallback = org ? '' : nameFromAddress(/^https?:\/\//i.test(url) ? url : 'https://' + url);
                         fillName((org && org.name) || fallback);
                         if (!names.length && fallback) names = [fallback];
                         if (box && list) { list.textContent = names.join(', '); box.classList.toggle('hidden', !names.length); }
                         const why = d.error || `Could not check the website (error ${res.status}).`;
                         say(`${orgNote || (fallback ? `Organisation: ${fallback}. ` : '')}${why} Choose the industry yourself.`);
+                        showDescribe(res.status !== 400); // a mistyped address is fixed by retyping it, not by describing the business
                         return;
                     }
                     site.value = d.url; // the tidied address
                     last = d.url;
                     fillName((org && org.name) || d.siteName);
+                    // When the site blocks readers, the page came from the Internet Archive's copy. Say so, with its date, so nothing is a surprise.
+                    const source = d.via === 'archive' && d.archivedAt
+                        ? `The site blocks automatic reading, so this comes from an archived copy dated ${new Date(d.archivedAt + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}. ` : '';
                     if (d.sector) {
-                        if (![...select.options].some(o => o.value === d.sector)) select.add(new Option(d.sector, d.sector));
-                        if (!touched || !select.value) select.value = d.sector;
-                        say(`${orgNote}Suggested industry: ${d.sector}${d.confidence ? ` (${d.confidence}% sure)` : ''}. ${d.description || ''} Please check both before saving.`.replace(/\s+/g, ' '));
-                    } else { say(`${orgNote}We could not tell the industry from the site. Choose it yourself.`); }
+                        pickSector(d.sector, false);
+                        say(`${orgNote}${source}Suggested industry: ${d.sector}${confidence(d.confidence)}. ${d.description || ''} Please check both before saving.`.replace(/\s+/g, ' '));
+                    } else { say(`${orgNote}${source}We could not tell the industry from the site. Choose it yourself.`); showDescribe(true); }
                     if (box && list) { list.textContent = names.join(', '); box.classList.toggle('hidden', !names.length); }
                 } catch {
                     if (mine !== seq) return;
-                    const fallback = nameFromAddress(url);
+                    const fallback = nameFromAddress(/^https?:\/\//i.test(url) ? url : 'https://' + url);
                     fillName(fallback);
                     if (fallback) { names = [fallback]; if (box && list) { list.textContent = fallback; box.classList.remove('hidden'); } }
                     say(`${fallback ? `Organisation: ${fallback}. ` : ''}Could not reach the website checker. Check your connection, then choose the industry yourself.`);
-                }
+                    showDescribe(true);
+                } finally { if (mine === seq) busyOff(); }
             };
             site?.addEventListener('blur', () => { void detect(); });
             site?.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); void detect(); } });
@@ -1744,7 +1799,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 detect,
                 /** Names to start a watchlist with, when the person left the box ticked. */
                 suggestedNames: () => (check && !check.checked ? [] : names),
-                reset: (opts: { url?: string; message?: string } = {}) => { touched = false; seq++; last = opts.url || ''; names = []; autoName = ''; box?.classList.add('hidden'); say(opts.message ?? ''); },
+                reset: (opts: { url?: string; message?: string } = {}) => { touched = false; seq++; last = opts.url || ''; names = []; autoName = ''; box?.classList.add('hidden'); busyOff(); showDescribe(false); say(opts.message ?? ''); },
             };
         }
         let editSiteDetect: ReturnType<typeof wireSiteDetect> | null = null;
@@ -3193,6 +3248,17 @@ const AUDIT_LABELS: { [k: string]: string } = {
             ? new Date(key + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' })
             : new Date(key + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
 
+        /** A skeleton shaped like Client Coverage while it loads: header, four KPI cards, two charts, a few mention rows. */
+        const coverageSkeleton = (clientName: string) => `<div role="status" aria-busy="true">
+            <span class="sr-only">Reading coverage for ${escapeHtml(clientName)}…</span>
+            <div class="view-header"><div><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--line skeleton--short"></div></div></div>
+            <div class="kpi-grid">${'<div class="card kpi"><div class="skeleton skeleton--line skeleton--short"></div><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--line"></div></div>'.repeat(4)}</div>
+            <div class="dash-grid">
+                <div class="card dash-wide"><div class="card__body"><div class="skeleton skeleton--chart"></div></div></div>
+                <div class="card"><div class="card__body"><div class="skeleton skeleton--chart"></div></div></div>
+                <div class="card dash-wide"><div class="card__body">${'<div class="skeleton skeleton--row"></div>'.repeat(3)}</div></div>
+            </div></div>`;
+
         /** Only web addresses become links. */
         const httpUrl = (u: unknown) => /^https?:\/\//i.test(String(u || '')) ? String(u) : '#';
         const splitTerms = (text: string) => text.split(/[\n,]/).map(t => t.trim()).filter(Boolean);
@@ -3219,7 +3285,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 return;
             }
             const seq = ++coverageSeq;
-            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Reading coverage for ${escapeHtml(client.name)}…</p></div>`;
+            // A fast answer shows no loader at all. After 100ms, a skeleton the shape of the page (not a spinner: this wait is usually over a second).
+            const skeletonTimer = window.setTimeout(() => { if (seq === coverageSeq) container.innerHTML = coverageSkeleton(client.name); }, 100);
             const periodQs = coverageRange ? `from=${coverageRange.from}&to=${coverageRange.to}` : `days=${coverageDays}`;
             let r: any;
             try {
@@ -3231,7 +3298,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 container.innerHTML = `<div class="empty-state"><h4>Couldn't load coverage</h4><p>${escapeHtml(e.message)}</p><button id="cc-retry" class="btn btn--primary" type="button">Try again</button></div>`;
                 document.getElementById('cc-retry')?.addEventListener('click', () => renderClientCoverageView());
                 return;
-            }
+            } finally { clearTimeout(skeletonTimer); }
             if (seq !== coverageSeq) return; // the person changed the period or the client while this was loading
             const wl = r.watchlist, cov = r.coverage;
             const showForm = !wl || coverageEditing;
@@ -5217,7 +5284,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const name = (document.getElementById('client-name-input') as HTMLInputElement).value.trim();
                 const website = (document.getElementById('add-client-website-input') as HTMLInputElement).value.trim();
                 const industry = addIndustry.value.trim();
-                if (!website) { showToast("Enter the client's full website address.", 'error'); return; }
+                if (!website) { showToast("Enter the client's website address.", 'error'); return; }
                 if (!name) { showToast('Enter the client name.', 'error'); return; }
                 if (!industry) { showToast("Choose the client's industry.", 'error'); return; }
                 const found = addSiteDetect.suggestedNames();

@@ -1,7 +1,7 @@
 import { json, SECTORS } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { consume, limitResponse } from '../_lib/plans.js';
-import { SiteError, detectFromSite, normalizeWebsite, organisationFromDomain } from '../_lib/site.js';
+import { SiteError, detectFromDescription, detectFromSite, normalizeWebsite, organisationFromDomain } from '../_lib/site.js';
 
 const PER_ORG_PER_HOUR = 30;
 const PER_ORG_PER_DAY = 150; // each call fetches a web page and uses the AI model
@@ -26,9 +26,14 @@ function allNames(org, modelNames = []) {
 export async function onRequestPost({ request, env, data }) {
     let b;
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
-    const site = normalizeWebsite(b.url);
+    // `description` is the way out for a site that cannot be read at all (it blocks readers and has no archived copy): the person writes a
+    // sentence or two about the business and the model suggests the industry from that. No address is needed then.
+    const wantsDescription = typeof b.description === 'string';
+    const site = wantsDescription && !b.url ? { url: null } : normalizeWebsite(b.url);
     if (site.error) return json({ error: site.error }, 400);
-    if (!env.AI) return json({ error: 'Detection is not available right now. Choose the industry yourself.', code: 'unavailable', organisation: organisationFromDomain(site.url) }, 503);
+    const description = wantsDescription ? b.description.replace(/\s+/g, ' ').trim() : '';
+    if (wantsDescription && description.length < 10) return json({ error: 'Describe what the business does in a sentence or two.', code: 'too_short' }, 400);
+    if (!env.AI) return json({ error: 'Detection is not available right now. Choose the industry yourself.', code: 'unavailable', organisation: site.url ? organisationFromDomain(site.url) : null }, 503);
 
     const orgId = data.auth.org.id;
     if (!(await allowAttempt(env, `site-h:${orgId}`, PER_ORG_PER_HOUR, 3600)) || !(await allowAttempt(env, `site-d:${orgId}`, PER_ORG_PER_DAY, 86400))) {
@@ -37,11 +42,15 @@ export async function onRequestPost({ request, env, data }) {
     const quota = await consume(env, data.auth, 'client_detect');
     if (!quota.ok) return limitResponse(quota, 'client_detect');
     try {
+        if (wantsDescription) {
+            const d = await detectFromDescription(env, { name: b.name, description });
+            return json({ url: site.url, sector: d.sector, confidence: d.confidence, description: d.description, names: allNames(null, d.names), via: 'description', sectors: SECTORS }, 200, { 'Cache-Control': 'no-store' });
+        }
         const d = await detectFromSite(env, site.url);
         const organisation = d.organisation && d.organisation.name ? d.organisation : organisationFromDomain(site.url);
-        return json({ url: site.url, organisation, sector: d.sector, confidence: d.confidence, description: d.description, names: allNames(organisation, d.names), siteName: d.siteName, sectors: SECTORS }, 200, { 'Cache-Control': 'no-store' });
+        return json({ url: site.url, organisation, sector: d.sector, confidence: d.confidence, description: d.description, names: allNames(organisation, d.names), siteName: d.siteName, via: d.via, archivedAt: d.archivedAt, sectors: SECTORS }, 200, { 'Cache-Control': 'no-store' });
     } catch (e) {
-        const organisation = e && e.organisation && e.organisation.name ? e.organisation : organisationFromDomain(site.url);
+        const organisation = e && e.organisation && e.organisation.name ? e.organisation : (site.url ? organisationFromDomain(site.url) : null);
         // A website that cannot be read (it blocks automatic readers, is down, is not a page) is a problem with what the person typed, not a
         // failure of ours, so it is a 422 and never a 502/504: those are what a gateway answers, and an intermediary may replace them with its
         // own page, which the browser cannot read. The body always carries the message and the name the address suggests.
