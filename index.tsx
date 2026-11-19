@@ -3579,6 +3579,68 @@ const AUDIT_LABELS: { [k: string]: string } = {
             }));
         }
 
+        /** Veritas: Claim Check. Grounded in stored coverage only; the verdict cites headlines and spread is counted, not guessed. */
+        function renderClaimCheckView() {
+            const container = document.getElementById('veritas-claim-view');
+            if (!container) return;
+            container.innerHTML = `
+                <div class="view-header"><div>
+                    <h2>Veritas: Claim Check</h2>
+                    <p class="text-secondary">Paste a claim or rumour, in English, Malay, Chinese or Tamil. It is checked against the Malaysian news the platform has stored, and every point links to its source.</p>
+                </div><button id="claim-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button></div>
+                <div class="card" style="margin-bottom:1rem;"><div class="card__body">
+                    <form class="claim-form" novalidate>
+                        <textarea class="form-textarea claim-input" aria-label="Claim to check" maxlength="500" placeholder="e.g. Bank Negara has frozen all savings accounts"></textarea>
+                        <button class="btn btn--primary" type="submit">Check claim</button>
+                    </form>
+                </div></div>
+                <div id="claim-results"></div>`;
+            const form = container.querySelector('.claim-form') as HTMLFormElement;
+            const input = container.querySelector('.claim-input') as HTMLTextAreaElement;
+            const out = document.getElementById('claim-results') as HTMLElement;
+            const pdfBtn = document.getElementById('claim-pdf-button') as HTMLElement;
+            pdfBtn.addEventListener('click', () => handleGenericPdfExport('claim-results', 'claim-pdf-button', 'Claim Check Report'));
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const claim = input.value.trim();
+                if (claim.length < 8) { out.innerHTML = errorHtml('Enter a claim of at least 8 characters.'); return; }
+                pdfBtn.style.display = 'none';
+                out.innerHTML = loadingHtml('Checking against stored coverage…');
+                let d: any;
+                try {
+                    const res = await apiFetch('/api/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ claim }) });
+                    d = await res.json();
+                    if (!res.ok || (d.error && !d.evidence)) throw new Error(d.error || 'Claim check failed.');
+                } catch (err: any) { out.innerHTML = errorHtml(err.message); return; }
+
+                const day = (t: number | null) => t ? new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'n/a';
+                const tone: Record<string, string> = { Supported: 'positive', Contradicted: 'negative', Mixed: 'neutral', Unverified: 'neutral' };
+                const item = (i: number) => { const ev = d.evidence[i]; return `<li class="dash-headline"><a href="${escapeHtml(ev.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ev.title)}</a><div class="text-secondary">${escapeHtml(ev.source)} · ${timeAgo(ev.publishedAt)} · similarity ${Math.round(ev.score * 100)}%</div></li>`; };
+                const group = (title: string, idx: number[]) => idx.length ? `<div class="card" style="margin-bottom:1rem;"><div class="card__header"><h3>${title}</h3></div><div class="card__body"><ul class="dash-list">${idx.map(item).join('')}</ul></div></div>` : '';
+                const cited = new Set<number>([...(d.supporting || []), ...(d.contradicting || [])]);
+                const related = d.evidence.map((_: any, i: number) => i).filter((i: number) => !cited.has(i));
+                const maxDay = Math.max(1, ...d.spread.timeline.map((t: any) => t.n));
+
+                out.innerHTML = `
+                    <div class="kpi-grid">
+                        <div class="card kpi"><div class="kpi__label">Verdict</div><div class="kpi__value">${d.verdict ? `<span class="sentiment-tag sentiment-tag--${tone[d.verdict]}">${escapeHtml(d.verdict)}</span>` : '—'}</div><div class="kpi__sub">${d.verdict ? 'Confidence: ' + escapeHtml(d.confidence) : 'Not produced'}</div></div>
+                        <div class="card kpi"><div class="kpi__label">Harm if false and shared</div><div class="kpi__value">${escapeHtml(d.risk || '—')}</div><div class="kpi__sub">${escapeHtml(d.riskReason || '')}</div></div>
+                        <div class="card kpi"><div class="kpi__label">Related coverage</div><div class="kpi__value">${d.spread.matches}</div><div class="kpi__sub">${d.spread.sources.length} outlet${d.spread.sources.length === 1 ? '' : 's'} · first seen ${day(d.spread.firstSeen)}</div></div>
+                    </div>
+                    <div class="card" style="margin-bottom:1rem;"><div class="card__header"><h3>Claim</h3></div><div class="card__body"><p>${escapeHtml(d.claim)}</p>${d.reasoning ? `<p style="margin-top:0.75rem;"><strong>Assessment:</strong> ${escapeHtml(d.reasoning)}</p>` : ''}${d.error ? `<p class="error-message">${escapeHtml(d.error)}</p>` : ''}</div></div>
+                    ${group('Evidence that supports it', d.supporting || [])}
+                    ${group('Evidence that contradicts it', d.contradicting || [])}
+                    ${group(cited.size ? 'Other related coverage' : 'Related coverage', related)}
+                    ${d.spread.matches ? `<div class="card" style="margin-bottom:1rem;"><div class="card__header"><h3>Spread in stored coverage</h3></div><div class="card__body">
+                        <table class="measure-table"><thead><tr><th>Date</th><th>Related articles</th><th></th></tr></thead><tbody>${d.spread.timeline.map((t: any) => `<tr><td>${escapeHtml(t.day)}</td><td>${t.n}</td><td><span style="display:inline-block;height:0.6rem;width:${Math.round((t.n / maxDay) * 100)}%;min-width:0.4rem;background:currentColor;opacity:0.5;border-radius:3px;" aria-hidden="true"></span></td></tr>`).join('')}</tbody></table>
+                        <p class="text-secondary" style="margin-top:0.75rem;">Outlets: ${d.spread.sources.map((s: any) => `${escapeHtml(s.source)} (${s.n})`).join(', ')}</p>
+                    </div></div>` : ''}
+                    <p class="text-secondary"><strong>Read this first:</strong> the verdict is based on headlines the platform has stored (${d.corpus.articles} articles, going back to ${day(d.corpus.oldest)}), not full articles and not the open web. “Unverified” means the platform has no evidence either way, not that the claim is true or false. Confirm with the original sources before publishing or responding.</p>`;
+                if (d.verdict) pdfBtn.style.display = '';
+            });
+        }
+
         /** Searches the platform's stored coverage for a name. Shared by Entity Search and Reputation Monitor. */
         async function runCoverageSearch(q: string, out: HTMLElement) {
             out.innerHTML = loadingHtml('Searching stored coverage…');
@@ -4056,6 +4118,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'aegis-reputation-view': renderReputationMonitorView,
             'duediligence-vetting-view': renderEntitySearchView,
             'veritas-integrity-view': renderVeritasIntegrityView,
+            'veritas-claim-view': renderClaimCheckView,
             'signal-feed-view': renderSignalFeedView,
             'signal-image-analysis-view': renderSignalImageAnalysisView,
             'amplify-comms-view': renderAmplifyCommsView,
@@ -4270,6 +4333,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="veritas-integrity-view">Narrative Integrity</a></li>
+                                <li><a class="sub-nav-item" data-view="veritas-claim-view">Claim Check</a></li>
                                 <li><a class="sub-nav-item" data-view="veritas-deepfake-view">Deepfake Detection</a></li>
                             </ul>
                         </div>
@@ -4387,6 +4451,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="aegis-reputation-view" class="view view-hidden"></div>
                         <div id="duediligence-vetting-view" class="view view-hidden"></div>
                         <div id="veritas-integrity-view" class="view view-hidden"></div>
+                        <div id="veritas-claim-view" class="view view-hidden"></div>
                         <div id="signal-feed-view" class="view view-hidden"></div>
                         <div id="signal-image-analysis-view" class="view view-hidden"></div>
                         <div id="amplify-comms-view" class="view view-hidden"></div>
