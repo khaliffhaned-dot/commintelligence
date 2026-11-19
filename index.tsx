@@ -5,6 +5,7 @@
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes } from './report-layout';
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
+import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest } from './engage';
 
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
@@ -2799,10 +2800,19 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        async function renderOutreachPitchesView() {
+        let pitchView: 'board' | 'list' = 'board';
+        let pitchScope: 'all' | 'client' = 'all';
+        let pitchLinkingId: string | null = null; // the card that is waiting for its article link
+
+        async function copyText(text: string) {
+            try { await navigator.clipboard.writeText(text); showToast('Copied. Paste it into your email.'); }
+            catch { showToast('Could not copy. Select the text and copy it yourself.', 'error'); }
+        }
+
+        async function renderOutreachPitchesView(quiet = false) {
             const container = document.getElementById('outreach-pitches-view');
             if (!container) return;
-            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading pitches…</p></div>`;
+            if (!quiet) container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading pitches…</p></div>`;
             let body: any, contacts: any[];
             try {
                 const [pr, cr] = await Promise.all([apiFetch('/api/pitches'), apiFetch('/api/contacts')]);
@@ -2813,13 +2823,69 @@ document.addEventListener('DOMContentLoaded', () => {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load pitches: ${escapeHtml(e.message)}</p></div>`;
                 return;
             }
-            const s = body.summary, now = Date.now() / 1000;
+            const scroller = document.getElementById('main-content');
+            const keep = quiet && scroller ? scroller.scrollTop : null;
+            paintPitches(container, body, contacts);
+            if (keep !== null && scroller) scroller.scrollTop = keep;
+        }
+
+        function paintPitches(container: HTMLElement, body: any, contacts: any[]) {
+            const nowSec = Math.floor(Date.now() / 1000);
+            const scoped = pitchScope === 'client' && !!appState.currentClientId;
+            const pitches: any[] = scoped ? body.pitches.filter((p: any) => p.clientId === appState.currentClientId) : body.pitches;
+            const counts: { [k: string]: number } = {};
+            if (scoped) pitches.forEach((p: any) => { counts[p.status] = (counts[p.status] || 0) + 1; });
+            const f = engageFunnel(scoped ? counts : body.summary.byStatus);
+            const cols = engageBoardColumns(pitches, nowSec);
+            const attention = engageAttention(pitches, nowSec);
+            const dueCount = pitches.filter((p: any) => p.status === 'Sent' && p.followupAt && p.followupAt <= nowSec).length;
             const kpi = (label: string, value: string, sub: string) => `<div class="card kpi"><div class="kpi__label">${label}</div><div class="kpi__value">${value}</div><div class="kpi__sub">${sub}</div></div>`;
             const pct = (v: number | null) => v === null ? '—' : `${v}%`;
-            const statusOptions = (cur: string) => body.statuses.filter((x: string) => x !== 'Covered' || cur === 'Covered')
+            const clientName = (id: string | null) => (appState.clients.find(c => c.id === id) || { name: '' }).name;
+            const statusOptions = (cur: string, all = false) => body.statuses.filter((x: string) => all || x !== 'Covered' || cur === 'Covered')
                 .map((x: string) => `<option value="${x}" ${x === cur ? 'selected' : ''}>${x}</option>`).join('');
-            const rows = body.pitches.map((p: any) => {
-                const due = p.status === 'Sent' && p.followupAt && p.followupAt <= now;
+
+            // --- the funnel: how far pitches get ---
+            const top = Math.max(f.drafted, f.sent, 1);
+            const frow = (label: string, n: number, note = '') => `<div class="pfun__row"><span class="pfun__label">${label}</span><span class="pfun__track"><i style="width:${Math.max(n ? 3 : 0, Math.round((n / top) * 100))}%"></i></span><b>${n}</b><span class="text-secondary pfun__note">${note}</span></div>`;
+            const funnelHtml = `<div class="card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Where pitches get to</h3></div><div class="card__body pfun">
+                ${frow('Drafted', f.drafted, 'not sent yet')}${frow('Sent', f.sent, 'went out')}${frow('Replied', f.replied, f.repliedRate === null ? '' : `${f.repliedRate}% of sent`)}${frow('Covered', f.covered, f.coveredRate === null ? '' : `${f.coveredRate}% of sent`)}</div></div>`;
+
+            // --- who needs a person today ---
+            const attHtml = attention.length ? attention.map((a) => {
+                const p = a.pitch as any, id = escapeHtml(p.id);
+                const actions = a.kind === 'followup'
+                    ? `<button class="btn btn--secondary" data-copy-followup="${id}">Copy follow-up email</button><button class="btn btn--secondary" data-snooze="${id}">Followed up, check again in 3 days</button><button class="btn btn--secondary" data-set-status="${id}" data-to="Replied">They replied</button>`
+                    : a.kind === 'awaiting-link'
+                        ? `<button class="btn btn--secondary" data-link-card="${id}">Link the article</button>`
+                        : `<button class="btn btn--secondary" data-copy-pitch="${id}">Copy pitch email</button><button class="btn btn--primary" data-set-status="${id}" data-to="Sent">Mark as sent</button>`;
+                return `<li class="patt patt--${a.kind}"><div class="patt__text"><strong>${escapeHtml(p.subject)}</strong><div class="text-secondary">${escapeHtml([a.label, p.contactName, p.clientName].filter(Boolean).join(' · '))}</div></div><div class="patt__actions">${actions}</div></li>`;
+            }).join('') : '<li class="text-secondary patt--none">Nothing is waiting. Follow-ups that fall due and drafts left unsent will show up here.</li>';
+            const attentionHtml = `<div class="card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Needs attention today${attention.length ? ` (${attention.length})` : ''}</h3></div><div class="card__body"><ul class="patt-list">${attHtml}</ul></div></div>`;
+
+            // --- the board ---
+            const cardHtml = (c: any) => {
+                const p = c.pitch, id = escapeHtml(p.id), next = engageNextStatus(p.status);
+                const linking = pitchLinkingId === p.id;
+                const meta = [p.contactName ? `${escapeHtml(p.contactName)}${p.contactOutlet ? ' · ' + escapeHtml(p.contactOutlet) : ''}` : 'No contact', p.clientName ? escapeHtml(p.clientName) : ''].filter(Boolean).join(' · ');
+                const age = p.status === 'Drafted' ? `drafted ${c.daysIn}d ago` : p.status === 'Covered' ? '' : `${c.daysIn}d since sent`;
+                return `<article class="pcard${c.due ? ' pcard--due' : ''}" draggable="true" data-card="${id}">
+                    <strong class="pcard__title">${escapeHtml(p.subject)}</strong>
+                    <div class="text-secondary pcard__meta">${meta}</div>
+                    <div class="pcard__chips">${age ? `<span class="pchip">${age}</span>` : ''}${c.due ? '<span class="pchip pchip--due">Follow-up due</span>' : p.status === 'Sent' && p.followupAt ? `<span class="pchip">follow up ${fmtDay(p.followupAt)}</span>` : ''}${p.coverageUrl ? `<a class="pchip pchip--ok" href="${escapeHtml(p.coverageUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.coverageSentiment || 'Article')}${p.coverageSource ? ' · ' + escapeHtml(p.coverageSource) : ''}</a>` : ''}</div>
+                    ${linking ? `<div class="pcard__link"><input class="form-input" data-cov-input="${id}" placeholder="Paste the article link" aria-label="Published article link" /><button class="btn btn--primary" data-cov-save="${id}">Save</button><button class="btn btn--secondary" data-cov-cancel>Cancel</button></div>` : `<div class="pcard__actions">
+                        ${next ? `<button class="btn btn--secondary" data-next="${id}" data-to="${next}">${next === 'Covered' ? 'Link article' : 'Move to ' + next}</button>` : ''}
+                        ${p.status === 'Sent' ? `<button class="btn btn--secondary" data-copy-followup="${id}">Follow-up email</button>` : p.status === 'Drafted' ? `<button class="btn btn--secondary" data-copy-pitch="${id}">Pitch email</button>` : ''}
+                        <select class="form-select" data-move="${id}" aria-label="Move this pitch to">${statusOptions(p.status, true)}</select>
+                    </div>`}
+                </article>`;
+            };
+            const boardHtml = `<div class="pboard">${(body.statuses as string[]).map((st) => `<section class="pcol" aria-label="${st}"><header class="pcol__head"><span class="trend-badge trend-badge--${PITCH_TONE[st] || 'stable'}">${st}</span><b>${cols[st as keyof typeof cols].length}</b></header>
+                <div class="pcol__body" data-drop="${st}">${cols[st as keyof typeof cols].map(cardHtml).join('') || '<div class="pcol__empty text-secondary">Drop a pitch here</div>'}</div></section>`).join('')}</div>`;
+
+            // --- the list (same data, as a table) ---
+            const rows = pitches.map((p: any) => {
+                const due = p.status === 'Sent' && p.followupAt && p.followupAt <= nowSec;
                 const coverage = p.coverageUrl
                     ? `<a href="${escapeHtml(p.coverageUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.coverageTitle || 'View article')}</a>
                        <div class="text-secondary">${escapeHtml([p.coverageSource, p.coverageSentiment].filter(Boolean).join(' · ') || 'Not in the collected feed')}</div>`
@@ -2835,22 +2901,28 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td><button class="btn btn--secondary" data-delete-pitch="${escapeHtml(p.id)}">Delete</button></td>
                 </tr>`;
             }).join('') || `<tr><td colspan="5" class="text-secondary">No pitches yet. Log one above, then link the article when it is published.</td></tr>`;
+            const listHtml = `<div class="card"><div class="card__header"><h3>Pitches (${pitches.length})</h3></div>
+                <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Pitch</th><th>Status</th><th>Follow-up</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 
+            const prefilled = !!pitchSubjectPrefill;
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Engage: Pitch Tracker</h2>
-                    <p class="text-secondary">Log each pitch, follow up on time, and link the published article. Linked articles that were collected in the feed show their source and sentiment, and the figures feed the Measure report.</p>
+                    <h2>Engage: Pitch Board</h2>
+                    <p class="text-secondary">Move each pitch from draft to coverage, follow up on time, and link the published article. Linked articles show their source and sentiment, and the figures feed the Measure report.</p>
                 </div></div>
                 <div class="kpi-grid">
-                    ${kpi('Pitches sent', String(s.sent), `${s.byStatus.Drafted} still in draft`)}
-                    ${kpi('Reply rate', pct(s.replyRate), 'replied or covered')}
-                    ${kpi('Coverage rate', pct(s.coverageRate), `${s.byStatus.Covered} pitches led to coverage`)}
-                    ${kpi('Follow-ups due', String(s.followupsDue), s.followupsDue ? 'sent pitches past their follow-up date' : 'nothing overdue')}
+                    ${kpi('Pitches sent', String(f.sent), `${f.drafted} still in draft`)}
+                    ${kpi('Reply rate', pct(f.repliedRate), 'replied or covered')}
+                    ${kpi('Coverage rate', pct(f.coveredRate), `${f.covered} pitches led to coverage`)}
+                    ${kpi('Follow-ups due', String(dueCount), dueCount ? 'sent pitches past their follow-up date' : 'nothing overdue')}
                 </div>
-                <div class="card" style="margin:1.5rem 0;">
-                    <div class="card__header"><h3>Log a pitch</h3></div>
+                <div style="margin-top:1.5rem;">${attentionHtml}</div>
+                ${funnelHtml}
+                <details class="card pnew" id="pt-new" ${prefilled ? 'open' : ''} style="margin-bottom:1.5rem;">
+                    <summary class="card__header"><h3>Log a pitch</h3></summary>
                     <div class="card__body">
                         <div class="form-group"><label for="pt-subject">Subject</label><input id="pt-subject" class="form-input" maxlength="200" placeholder="e.g. Exclusive: new SME financing report" /></div>
+                        <div id="pt-suggest" class="psuggest" aria-live="polite"></div>
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="pt-contact">Contact</label><select id="pt-contact" class="form-select"><option value="">None</option>${contacts.map((c: any) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${c.outlet ? ' · ' + escapeHtml(c.outlet) : ''}</option>`).join('')}</select></div>
                             <div class="form-group"><label for="pt-campaign">Campaign (optional)</label><input id="pt-campaign" class="form-input" maxlength="120" /></div>
@@ -2858,56 +2930,129 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div class="form-group"><label for="pt-status">Status</label><select id="pt-status" class="form-select">${['Drafted', 'Sent', 'Replied', 'Declined'].map(x => `<option>${x}</option>`).join('')}</select></div>
                             <div class="form-group"><label for="pt-followup">Follow up on</label><input id="pt-followup" type="date" class="form-input" /></div>
                         </div>
+                        <div class="form-group"><label for="pt-draft">Email to send (edit it, then copy)</label><textarea id="pt-draft" class="form-input" rows="9"></textarea></div>
+                        <button id="pt-copy" class="btn btn--secondary" type="button">Copy email</button>
                         <button id="pt-add" class="btn btn--primary">Add pitch</button> <span id="pt-msg" class="error-message" role="alert"></span>
                     </div>
+                </details>
+                <div class="ptoolbar">
+                    <div class="segment-tabs" role="group" aria-label="Show pitches as">
+                        <button type="button" class="segment-tab ${pitchView === 'board' ? 'active' : ''}" data-pview="board" aria-pressed="${pitchView === 'board'}">Board</button>
+                        <button type="button" class="segment-tab ${pitchView === 'list' ? 'active' : ''}" data-pview="list" aria-pressed="${pitchView === 'list'}">List</button>
+                    </div>
+                    ${appState.currentClientId ? `<div class="segment-tabs" role="group" aria-label="Whose pitches">
+                        <button type="button" class="segment-tab ${!scoped ? 'active' : ''}" data-pscope="all" aria-pressed="${!scoped}">All clients</button>
+                        <button type="button" class="segment-tab ${scoped ? 'active' : ''}" data-pscope="client" aria-pressed="${scoped}">${escapeHtml(clientName(appState.currentClientId) || 'This client')}</button>
+                    </div>` : ''}
                 </div>
-                <div class="card"><div class="card__header"><h3>Pitches (${body.pitches.length})</h3></div>
-                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Pitch</th><th>Status</th><th>Follow-up</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-                </div>`;
+                ${pitchView === 'board' ? boardHtml : listHtml}`;
 
             // Arriving from a headline's "Draft a pitch": seed the subject and bring the form into view.
+            const subjectEl = document.getElementById('pt-subject') as HTMLInputElement;
             if (pitchSubjectPrefill) {
-                const subj = document.getElementById('pt-subject') as HTMLInputElement | null;
-                if (subj) {
-                    subj.value = pitchSubjectPrefill.slice(0, 200);
-                    subj.scrollIntoView({ block: 'center' });
-                    subj.focus();
-                }
+                subjectEl.value = pitchSubjectPrefill.slice(0, 200);
+                subjectEl.scrollIntoView({ block: 'center' });
+                subjectEl.focus();
                 pitchSubjectPrefill = null;
             }
 
+            const byId = (id: string) => body.pitches.find((p: any) => p.id === id);
             const patch = async (id: string, payload: any) => {
                 const res = await apiFetch(`/api/pitches?id=${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
                 const out = await readApiJson(res);
                 if (out.error) { showToast(out.error, 'error'); return false; }
                 return true;
             };
+            const reload = () => renderOutreachPitchesView(true);
+            const movePitch = async (id: string, to: string) => {
+                const p = byId(id);
+                if (!p || p.status === to) return;
+                if (to === 'Covered') { pitchLinkingId = id; paintPitches(container, body, contacts); container.querySelector<HTMLInputElement>(`[data-cov-input="${id}"]`)?.focus(); return; }
+                const payload: any = { status: to };
+                if (to === 'Sent' && !p.followupAt) payload.followupDate = engageDefaultFollowup(Math.floor(Date.now() / 1000));
+                if (await patch(id, payload)) { showToast(`Moved to ${to}.`); reload(); }
+            };
+
+            // the form: who to pitch, and the email to send
+            const draft = document.getElementById('pt-draft') as HTMLTextAreaElement;
+            const contactSel = document.getElementById('pt-contact') as HTMLSelectElement;
+            const clientSel = document.getElementById('pt-client') as HTMLSelectElement;
+            let draftEdited = false;
+            const lastPitched: { [k: string]: number } = {};
+            body.pitches.forEach((p: any) => { if (p.contactId) lastPitched[p.contactId] = Math.max(lastPitched[p.contactId] || 0, p.sentAt || p.createdAt || 0); });
+            const refreshDraft = () => {
+                if (draftEdited) return;
+                const c = contacts.find((x: any) => x.id === contactSel.value);
+                draft.value = subjectEl.value.trim() ? engagePitchEmail({ subject: subjectEl.value.trim(), contactName: c ? c.name : null, clientName: clientName(clientSel.value) || null }) : '';
+            };
+            const suggest = () => {
+                const box = document.getElementById('pt-suggest')!;
+                const list = engageSuggest(subjectEl.value, contacts.map((c: any) => ({ ...c, lastPitchedAt: lastPitched[c.id] || null })), Math.floor(Date.now() / 1000));
+                box.innerHTML = list.length ? `<span class="text-secondary">Who to pitch:</span> ` + list.map((s) => `<button type="button" class="psuggest__chip" data-pick="${escapeHtml(s.contact.id)}"><strong>${escapeHtml(s.contact.name)}</strong>${s.contact.outlet ? ' · ' + escapeHtml(s.contact.outlet) : ''}<span class="text-secondary"> ${escapeHtml(s.reasons.join(', '))}</span></button>`).join('')
+                    : (subjectEl.value.trim().length > 8 && contacts.length ? '<span class="text-secondary">No one on your media list covers this beat. Add the beat to a contact to see suggestions.</span>' : '');
+                box.querySelectorAll<HTMLElement>('[data-pick]').forEach((b) => b.addEventListener('click', () => { contactSel.value = b.dataset.pick || ''; refreshDraft(); }));
+            };
+            subjectEl.addEventListener('input', () => { suggest(); refreshDraft(); });
+            contactSel.addEventListener('change', refreshDraft);
+            clientSel.addEventListener('change', refreshDraft);
+            draft.addEventListener('input', () => { draftEdited = true; });
+            if (subjectEl.value) { suggest(); refreshDraft(); }
+            document.getElementById('pt-copy')?.addEventListener('click', () => copyText(draft.value));
+
             document.getElementById('pt-add')?.addEventListener('click', async () => {
                 const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+                const status = v('pt-status');
+                const followup = v('pt-followup') || (status === 'Sent' ? engageDefaultFollowup(nowSec) : '');
                 const res = await apiFetch('/api/pitches', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ subject: v('pt-subject'), contactId: v('pt-contact'), campaign: v('pt-campaign'), clientId: v('pt-client') || null, status: v('pt-status'), followupDate: v('pt-followup') }) });
+                    body: JSON.stringify({ subject: v('pt-subject'), contactId: v('pt-contact'), campaign: v('pt-campaign'), clientId: v('pt-client') || null, status, followupDate: followup }) });
                 const out = await res.json();
                 if (out.error) { document.getElementById('pt-msg')!.textContent = out.error; return; }
-                renderOutreachPitchesView();
+                showToast('Pitch added.');
+                reload();
             });
+
+            // board and attention actions
+            container.querySelectorAll<HTMLElement>('[data-pview]').forEach((b) => b.addEventListener('click', () => { pitchView = (b.dataset.pview as 'board' | 'list'); paintPitches(container, body, contacts); }));
+            container.querySelectorAll<HTMLElement>('[data-pscope]').forEach((b) => b.addEventListener('click', () => { pitchScope = (b.dataset.pscope as 'all' | 'client'); paintPitches(container, body, contacts); }));
+            container.querySelectorAll<HTMLElement>('[data-next]').forEach((b) => b.addEventListener('click', () => movePitch(b.dataset.next!, b.dataset.to!)));
+            container.querySelectorAll<HTMLSelectElement>('[data-move]').forEach((el) => el.addEventListener('change', () => movePitch(el.dataset.move!, el.value)));
+            container.querySelectorAll<HTMLElement>('[data-set-status]').forEach((b) => b.addEventListener('click', () => movePitch(b.dataset.setStatus!, b.dataset.to!)));
+            container.querySelectorAll<HTMLElement>('[data-link-card]').forEach((b) => b.addEventListener('click', () => { pitchView = 'board'; pitchLinkingId = b.dataset.linkCard!; paintPitches(container, body, contacts); container.querySelector<HTMLInputElement>(`[data-cov-input="${pitchLinkingId}"]`)?.focus(); }));
+            container.querySelectorAll<HTMLElement>('[data-cov-cancel]').forEach((b) => b.addEventListener('click', () => { pitchLinkingId = null; paintPitches(container, body, contacts); }));
+            container.querySelectorAll<HTMLElement>('[data-copy-followup]').forEach((b) => b.addEventListener('click', () => { const p = byId(b.dataset.copyFollowup!); if (p) copyText(engageFollowUpEmail(p)); }));
+            container.querySelectorAll<HTMLElement>('[data-copy-pitch]').forEach((b) => b.addEventListener('click', () => { const p = byId(b.dataset.copyPitch!); if (p) copyText(engagePitchEmail({ subject: p.subject, contactName: p.contactName, clientName: p.clientName })); }));
+            container.querySelectorAll<HTMLElement>('[data-snooze]').forEach((b) => b.addEventListener('click', async () => { if (await patch(b.dataset.snooze!, { followupDate: engageDefaultFollowup(nowSec) })) { showToast('Next follow-up in 3 days.'); reload(); } }));
+
+            // drag a card to another column
+            container.querySelectorAll<HTMLElement>('[data-card]').forEach((card) => {
+                card.addEventListener('dragstart', (e) => { e.dataTransfer?.setData('text/plain', card.dataset.card || ''); card.classList.add('is-dragging'); });
+                card.addEventListener('dragend', () => card.classList.remove('is-dragging'));
+            });
+            container.querySelectorAll<HTMLElement>('[data-drop]').forEach((zone) => {
+                zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('is-over'); });
+                zone.addEventListener('dragleave', () => zone.classList.remove('is-over'));
+                zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('is-over'); const id = e.dataTransfer?.getData('text/plain'); if (id) movePitch(id, zone.dataset.drop!); });
+            });
+
+            // list view controls
             container.querySelectorAll<HTMLSelectElement>('[data-status]').forEach(el => el.addEventListener('change', async () => {
-                if (await patch(el.dataset.status!, { status: el.value })) renderOutreachPitchesView();
+                if (await patch(el.dataset.status!, { status: el.value })) reload();
             }));
             container.querySelectorAll<HTMLSelectElement>('[data-pitch-client]').forEach(el => el.addEventListener('change', async () => {
                 if (await patch(el.dataset.pitchClient!, { clientId: el.value || null })) showToast('Client updated.');
             }));
             container.querySelectorAll<HTMLInputElement>('[data-followup]').forEach(el => el.addEventListener('change', async () => {
-                if (await patch(el.dataset.followup!, { followupDate: el.value })) renderOutreachPitchesView();
+                if (await patch(el.dataset.followup!, { followupDate: el.value })) reload();
             }));
             container.querySelectorAll('[data-cov-save]').forEach(btn => btn.addEventListener('click', async () => {
                 const id = (btn as HTMLElement).dataset.covSave!;
                 const input = container.querySelector<HTMLInputElement>(`[data-cov-input="${id}"]`);
-                if (input && await patch(id, { coverageUrl: input.value })) renderOutreachPitchesView();
+                if (input && await patch(id, { coverageUrl: input.value })) { pitchLinkingId = null; showToast('Article linked. Pitch marked as covered.'); reload(); }
             }));
             container.querySelectorAll('[data-delete-pitch]').forEach(btn => btn.addEventListener('click', () => {
                 showConfirmationModal('Delete this pitch?', async () => {
                     await apiFetch(`/api/pitches?id=${encodeURIComponent((btn as HTMLElement).dataset.deletePitch || '')}`, { method: 'DELETE' });
-                    renderOutreachPitchesView();
+                    reload();
                 });
             }));
         }
@@ -5397,7 +5542,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="amplify-comms-view">Comms Suite</a></li>
                                 <li><a class="sub-nav-item" data-view="amplify-campaign-view">Campaign Builder</a></li>
-                                <li><a class="sub-nav-item" data-view="outreach-pitches-view">Pitch Tracker</a></li>
+                                <li><a class="sub-nav-item" data-view="outreach-pitches-view">Pitch Board</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-contacts-view">Media List</a></li>
                             </ul>
                         </div>
