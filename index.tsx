@@ -4,6 +4,7 @@
 */
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes } from './report-layout';
 import { verifyCredentials } from './c2pa-verify';
+import { initLanding } from './landing';
 
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
@@ -5653,6 +5654,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         }
         
         // Initial setup for the landing page
+        initLanding();
         setupEventListeners();
 
     } catch (error) {

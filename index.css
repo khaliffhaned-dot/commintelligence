@@ -1238,3 +1238,58 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .pdf-toc i { flex: 1; border-bottom: 1px dotted #adb5bd; transform: translateY(-3px); }
 .pdf-toc b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .pdf-foot { margin-top: 36px; font-size: 12px !important; color: #6c757d !important; }
+
+/* --- Landing page: progress, hero, proof, product tour, bento, data flow --- */
+/* Motion here follows the motion skill: only transform and opacity, nothing loops, and everything stops under reduced motion. The hero map's
+   dots sweep once when the page loads (inside hero-map.svg, a documented exception to the 100-300ms tokens: it is a single orchestrated moment). */
+.scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60; pointer-events: none; }
+.scroll-progress__bar { height: 100%; background: var(--primary); transform-origin: left center; transform: scaleX(0); will-change: transform; }
+
+.lang-toggle { display: inline-flex; gap: 0.25rem; margin: 0 0 1.5rem; padding: 0.2rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--surface); }
+.lang-toggle button { border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.3rem 0.8rem; border-radius: var(--radius-sm); cursor: pointer; }
+.lang-toggle button:hover { color: var(--text-primary); }
+.lang-toggle button[aria-pressed="true"] { background: var(--surface-light); color: var(--text-primary); }
+.lang-toggle button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.hero-headline { min-height: 2.2em; }
+.hero-map { max-width: 960px; margin: 2.5rem auto 0; }
+.hero-map img { display: block; width: 100%; height: auto; }
+
+.ave-mark { position: relative; display: inline-block; color: var(--primary); font-weight: 800; padding: 0 0.15em; }
+.ave-mark::after { content: ''; position: absolute; left: -4%; right: -4%; top: 52%; height: 0.09em; background: currentColor; border-radius: 2px; transform: rotate(-10deg); }
+
+.landing-dark { --background: #18191a; --surface: #242526; --surface-light: #3a3b3c; --border-color: #4b5563; --primary: #e53e3e; --text-primary: #e4e6eb; --text-secondary: #b0b3b8;
+    --success: #28a745; --danger: #f87171; --warning: #ffc107; --warning-text: #ffc107; --success-bg: #28a74526; --danger-bg: #dc354526; --warning-bg: #ffc10726; --neutral: #9aa0a6; --neutral-bg: #3a3b3c;
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.2); background: var(--background); color: var(--text-primary); padding: 5rem 2rem; }
+.landing-dark .features-headline, .landing-dark h3, .landing-dark h5 { color: var(--text-primary); }
+.landing-dark .features-subheadline { color: var(--text-secondary); }
+.landing-dark .sentiment-tag--positive { color: #7ee2a8; }
+.landing-dark .sentiment-tag--negative { color: #ffa8a8; }
+.landing-dark .sentiment-tag--neutral { color: #d5d8dc; }
+.tour__tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; margin: 2rem 0 1.25rem; }
+.tour__tabs [role="tab"] { border: 1px solid transparent; background: transparent; color: var(--text-secondary); font: inherit; font-weight: 600; padding: 0.55rem 1.1rem; border-radius: var(--radius-md); cursor: pointer; }
+.tour__tabs [role="tab"]:hover { color: var(--text-primary); }
+.tour__tabs [role="tab"][aria-selected="true"] { background: var(--surface); border-color: var(--border-color); color: var(--text-primary); }
+.tour__tabs [role="tab"]:focus-visible, .tour__frame [role="tabpanel"]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.tour__frame { max-width: 980px; margin: 0 auto; padding: 1.25rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--background); text-align: left; }
+.tour__frame .dash-top { grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)); }
+.tour__frame .card:hover { transform: none; box-shadow: var(--shadow-sm); }
+.tour__frame a { pointer-events: none; }
+.tour__note { max-width: 980px; margin: 0.9rem auto 0; font-size: 0.85rem; color: var(--text-secondary); text-align: center; }
+@media (max-width: 760px) { .tour__frame .dash-top { grid-template-columns: minmax(0, 1fr); } .landing-dark { padding: 3.5rem 1rem; } }
+
+/* Modules as a bento: one lead card, the rest in a hierarchy of widths. One column on small screens. */
+@media (min-width: 960px) {
+    .features-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .features-grid .feature-card:nth-child(1) { grid-column: span 4; }
+    .features-grid .feature-card:nth-child(2), .features-grid .feature-card:nth-child(3), .features-grid .feature-card:nth-child(4), .features-grid .feature-card:nth-child(5) { grid-column: span 2; }
+    .features-grid .feature-card:nth-child(6), .features-grid .feature-card:nth-child(7) { grid-column: span 3; }
+    .features-grid .feature-card:nth-child(1) .feature-card__title { font-size: 1.5rem; }
+}
+
+/* The data flow: five steps in order, joined by a line. */
+.flow { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 2.5rem 0 0; padding: 0; counter-reset: flow; }
+.flow__step { position: relative; display: flex; flex-direction: column; gap: 0.3rem; padding: 0 0.75rem 0 0; font-size: 0.9rem; color: var(--text-secondary); }
+.flow__step strong { color: var(--text-primary); font-size: 1rem; }
+.flow__step::before { content: ''; display: block; height: 2px; background: var(--border-color); margin-bottom: 0.9rem; }
+.flow__step::after { content: ''; position: absolute; top: -4px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+@media (max-width: 800px) { .flow { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; } .flow__step { padding-left: 1.5rem; } .flow__step::before { display: none; } .flow__step::after { top: 0.35rem; } }

@@ -13,9 +13,11 @@
 </head>
 <body>
     <div id="landing-page">
+        <div class="scroll-progress" aria-hidden="true"><div class="scroll-progress__bar"></div></div>
         <header class="landing-header">
             <div class="landing-logo">PRVAIL</div>
             <nav class="landing-nav">
+                <a class="landing-nav__link" href="#tour">Product</a>
                 <a class="landing-nav__link" href="#how">How it works</a>
                 <a class="landing-nav__link" href="#modules">Modules</a>
                 <a class="landing-nav__link" href="#measurement">Measurement</a>
@@ -31,19 +33,26 @@
         <main class="landing-hero">
             <p class="section-kicker">The communications intelligence platform for Malaysia</p>
             <h1 class="hero-headline">See Malaysia's conversation <span class="ai-highlight">clearly</span>, and prove your impact</h1>
+            <div class="lang-toggle" role="group" aria-label="Show the headline in another language">
+                <button type="button" data-lang-btn="en" aria-pressed="true">EN</button>
+                <button type="button" data-lang-btn="ms" aria-pressed="false" lang="ms">BM</button>
+                <button type="button" data-lang-btn="zh" aria-pressed="false" lang="zh-Hans">中文</button>
+                <button type="button" data-lang-btn="ta" aria-pressed="false" lang="ta">தமிழ்</button>
+            </div>
             <p class="hero-subheadline">PRVAIL is where Malaysian PR agencies and corporate-affairs teams monitor real news coverage, measure it against the objectives their clients care about, and run every account from one private, secure workspace.</p>
             <div class="hero-cta">
                 <button class="btn btn--primary btn--lg" data-launch>Get started</button>
                 <a class="btn btn--secondary btn--lg" href="#how">See how it works</a>
             </div>
             <p class="hero-note">In early access, by invitation. Every number links to its source, AI tags are labelled, and advertising value equivalents (AVEs) are never used.</p>
+            <div class="hero-map"><img src="/hero-map.svg" alt="" width="1000" height="330" decoding="async"></div>
         </main>
 
         <section class="stats-strip" aria-label="At a glance">
-            <div class="stat"><div class="stat__value">15</div><div class="stat__label">Malaysian sectors tracked</div></div>
-            <div class="stat"><div class="stat__value">7</div><div class="stat__label">Stakeholder audiences</div></div>
-            <div class="stat"><div class="stat__value">7</div><div class="stat__label">Barcelona Principles mapped</div></div>
-            <div class="stat"><div class="stat__value">0</div><div class="stat__label">AVEs, by design</div></div>
+            <div class="stat"><div class="stat__value" data-count="15">15</div><div class="stat__label">Malaysian sectors tracked</div></div>
+            <div class="stat"><div class="stat__value" data-count="7">7</div><div class="stat__label">Stakeholder audiences</div></div>
+            <div class="stat"><div class="stat__value" data-count="7">7</div><div class="stat__label">Barcelona Principles mapped</div></div>
+            <div class="stat stat--ave"><div class="stat__value"><span class="sr-only">0</span><span class="ave-mark" aria-hidden="true">AVE</span></div><div class="stat__label">AVEs used, by design</div></div>
         </section>
 
         <section class="built-on" aria-labelledby="built-on-title">
@@ -73,6 +82,54 @@
                 </ul>
             </div>
             <p class="built-on__note">A selection of the products and services behind PRVAIL. Names and logos belong to their owners and are shown only to say what PRVAIL is built on or with. No endorsement or partnership is implied.</p>
+        </section>
+
+        <section class="landing-dark tour" id="tour" aria-labelledby="tour-title">
+            <div class="features-inner-container">
+                <p class="section-kicker">The product</p>
+                <h2 id="tour-title" class="features-headline">See the work, not just the claims</h2>
+                <p class="features-subheadline">Three screens your team uses every day. The numbers here are sample data, there to show the layout.</p>
+                <div class="tour__tabs" role="tablist" aria-label="Product screens">
+                    <button type="button" role="tab" id="tour-tab-1" aria-controls="tour-panel-1" aria-selected="true">Dashboard</button>
+                    <button type="button" role="tab" id="tour-tab-2" aria-controls="tour-panel-2" aria-selected="false" tabindex="-1">Coverage feed</button>
+                    <button type="button" role="tab" id="tour-tab-3" aria-controls="tour-panel-3" aria-selected="false" tabindex="-1">Image authenticity</button>
+                </div>
+                <div class="tour__frame">
+                    <div role="tabpanel" id="tour-panel-1" aria-labelledby="tour-tab-1" tabindex="0">
+                        <div class="dash-top">
+                            <div class="card kpi kpi--lead"><div class="kpi__label">Net sentiment, last 7 days</div>
+                                <div class="kpi__row"><div class="kpi__value kpi__value--good">+24</div><svg class="spark spark--good" viewBox="0 0 84 28" role="img" aria-label="Net sentiment per day, drifting up from a dip mid-week"><path d="M3 6L16 9L29 22L42 14L55 10L68 15L81 12"/><circle cx="81" cy="12" r="2.2"/></svg></div>
+                                <div class="kpi__sub">Positive minus negative, across 412 tagged articles</div>
+                                <div class="sentbar" role="img" aria-label="Positive 46%, neutral 32%, negative 22%"><span class="sentbar__pos" style="width:46%"></span><span class="sentbar__neu" style="width:32%"></span><span class="sentbar__neg" style="width:22%"></span></div>
+                                <ul class="sentbar__legend"><li><span class="sentbar__swatch sentbar__swatch--pos"></span>Positive 46%</li><li><span class="sentbar__swatch sentbar__swatch--neu"></span>Neutral 32%</li><li><span class="sentbar__swatch sentbar__swatch--neg"></span>Negative 22%</li></ul></div>
+                            <div class="card kpi"><div class="kpi__label">Articles in the last 24 hours</div><div class="kpi__row"><div class="kpi__value">148</div><svg class="spark" viewBox="0 0 84 28" role="img" aria-label="Articles per day, rising"><path d="M3 22L16 20L29 17L42 15L55 11L68 8L81 5"/><circle cx="81" cy="5" r="2.2"/></svg></div><div class="kpi__sub">▲ 12% against the 24 hours before</div></div>
+                            <div class="card kpi"><div class="kpi__label">Sources in the last 7 days</div><div class="kpi__row"><div class="kpi__value">19</div></div><div class="kpi__sub">Outlets with coverage</div></div>
+                        </div>
+                        <div class="card dash-glance"><div class="card__header"><h3>This week at a glance</h3></div><div class="card__body"><ul class="dash-list"><li>148 articles in the last 24 hours, 12% more than the 24 hours before.</li><li>Coverage leans positive over the last 7 days (net sentiment +24 across 412 tagged articles).</li><li>Most covered sector: Finance (84 tagged articles).</li></ul><p class="text-secondary" style="margin:0;">Written from the numbers on the page by fixed rules. No AI model is involved and nothing is estimated.</p></div></div>
+                    </div>
+                    <div role="tabpanel" id="tour-panel-2" aria-labelledby="tour-tab-2" tabindex="0" hidden>
+                        <div class="card"><div class="card__header"><h3>Latest headlines</h3></div><div class="card__body"><ul class="dash-list">
+                            <li class="dash-headline"><a href="#tour" tabindex="-1">A bank launches a new savings product for first-time earners</a><div class="dash-headline__meta text-secondary">Sample Outlet, 14 min ago, Finance <span class="sentiment-tag sentiment-tag--positive">Positive</span></div></li>
+                            <li class="dash-headline"><a href="#tour" tabindex="-1">Residents ask for faster relief after flooding in the east coast</a><div class="dash-headline__meta text-secondary">Sample Outlet, 40 min ago, Society <span class="sentiment-tag sentiment-tag--negative">Negative</span> <span class="text-secondary">Also in 2 other outlets</span></div></li>
+                            <li class="dash-headline"><a href="#tour" tabindex="-1">A plantation group reports quarterly results in line with forecasts</a><div class="dash-headline__meta text-secondary">Sample Outlet, 1 hour ago, Plantation <span class="sentiment-tag sentiment-tag--neutral">Neutral</span></div></li>
+                        </ul><p class="text-secondary" style="margin:0;">Every headline links to the original article. Tags are assigned by AI from the headline and can be checked and corrected by your team.</p></div></div>
+                    </div>
+                    <div role="tabpanel" id="tour-panel-3" aria-labelledby="tour-tab-3" tabindex="0" hidden>
+                        <div class="card"><div class="card__header"><h3>AI visual review</h3></div><div class="card__body">
+                            <div class="fx-verdict"><span class="fx-badge fx-badge--grey">Inconclusive</span> <span class="text-secondary">low confidence</span></div>
+                            <div class="fx-chips"><span class="fx-chip fx-chip--warn">Reviewer A · Likely AI-generated</span><span class="fx-chip fx-chip--ok">Reviewer B · Likely authentic</span></div>
+                            <p class="fx-note" role="note">The reviewers disagreed, so treat this as inconclusive. Each reviewer’s findings are below so you can judge.</p>
+                            <details class="fx-findings" open><summary>Findings (2)</summary>
+                                <div class="fx-area"><h5>Hands and fingers</h5><ul class="fx-list"><li><span class="fx-strength fx-strength--weak">weak</span> Fingers appear to merge with the cup<div class="text-secondary">Where: left hand, seen by Reviewer A</div></li></ul></div>
+                                <div class="fx-area"><h5>Text and logos</h5><ul class="fx-list"><li><span class="fx-strength fx-strength--strong">strong</span> Lettering on the shop sign is warped<div class="text-secondary">Where: sign, top left, seen by Reviewer A</div></li></ul></div>
+                                <p class="text-secondary fx-clean">No findings in: faces and eyes, background, lighting and shadows, objects and geometry, textures.</p></details>
+                            <p class="text-secondary" role="note" style="margin-top:1rem;">An AI opinion, not proof. It reports only located artifacts: a clean result doesn’t mean the image is real. Check Content Credentials for stronger provenance evidence.</p>
+                            <p class="text-secondary fx-models">Reviewed independently by 2 AI models.</p>
+                        </div></div>
+                    </div>
+                </div>
+                <p class="tour__note">Illustration with sample data. Headlines, outlets and numbers are examples, not real coverage.</p>
+            </div>
         </section>
 
         <section class="landing-section" id="how">
@@ -207,6 +264,13 @@
             <div class="features-inner-container">
                 <p class="section-kicker">Trust and transparency</p>
                 <h2 class="features-headline">Clear about what it knows, and what it doesn't</h2>
+                <ol class="flow" aria-label="How data moves through PRVAIL">
+                    <li class="flow__step"><strong>News outlets</strong><span>Headlines from Malaysian outlets</span></li>
+                    <li class="flow__step"><strong>Collected</strong><span>Stored with a link to the original</span></li>
+                    <li class="flow__step"><strong>Tagged</strong><span>By AI, and labelled as AI</span></li>
+                    <li class="flow__step"><strong>Your workspace</strong><span>Private to your organisation</span></li>
+                    <li class="flow__step"><strong>Reports</strong><span>Exported with sources and limits</span></li>
+                </ol>
                 <div class="trust-grid">
                     <div class="trust-card"><h3>Every number has a source</h3><p>Each article links to the original. Nothing is invented to fill a chart.</p></div>
                     <div class="trust-card"><h3>AI is labelled</h3><p>Tags and drafts are marked as AI-assisted. Review before you rely on them.</p></div>

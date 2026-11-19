@@ -1,0 +1,97 @@
+// Behaviour for the landing page. Everything here is an enhancement: the page reads fully without it (counters show their final numbers,
+// the headline is in English, every tab panel but the first is hidden by the markup). Motion is limited to two moments, each played once:
+// the counters counting up, and (in the map picture itself) a single sweep of the dots. Nothing else moves on its own, and under reduced
+// motion neither moves; the language toggle, the tabs and the progress bar are not motion and still work.
+
+export type HeadlineParts = [string, string, string]; // before, the highlighted word, after
+
+/** The headline in each language the platform collects in. Parts, so the highlighted word keeps its style in every language. */
+export const HEADLINES: Record<string, { lang: string; label: string; name: string; parts: HeadlineParts }> = {
+    en: { lang: 'en', label: 'EN', name: 'English', parts: ["See Malaysia's conversation ", 'clearly', ', and prove your impact'] },
+    ms: { lang: 'ms', label: 'BM', name: 'Bahasa Melayu', parts: ['Lihat perbualan Malaysia dengan ', 'jelas', ', dan buktikan impak anda'] },
+    zh: { lang: 'zh-Hans', label: '中文', name: '中文', parts: ['', '清晰', '看见马来西亚的舆论，并证明您的影响力'] },
+    ta: { lang: 'ta', label: 'தமிழ்', name: 'தமிழ்', parts: ['மலேசியாவின் உரையாடலைத் ', 'தெளிவாகப்', ' பாருங்கள், உங்கள் தாக்கத்தை நிரூபியுங்கள்'] },
+};
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+export const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
+/** The number a counter shows `t` (0 to 1) of the way through its count: whole numbers, ending exactly on the target. */
+export const countAt = (target: number, t: number) => Math.round(target * easeOutCubic(t));
+/** How far down the page the reader is, 0 to 1. A page that fits the window is 0. */
+export const scrollRatio = (scrollTop: number, scrollHeight: number, clientHeight: number) => {
+    const room = scrollHeight - clientHeight;
+    return room > 0 ? clamp01(scrollTop / room) : 0;
+};
+/** Which tab a key moves to (arrows wrap around, Home and End jump), or null for any other key. */
+export function tabAfterKey(index: number, key: string, count: number): number | null {
+    if (key === 'ArrowRight' || key === 'ArrowDown') return (index + 1) % count;
+    if (key === 'ArrowLeft' || key === 'ArrowUp') return (index - 1 + count) % count;
+    if (key === 'Home') return 0;
+    if (key === 'End') return count - 1;
+    return null;
+}
+
+export function initLanding(root: Document = document): void {
+    const page = root.getElementById('landing-page');
+    if (!page) return;
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // 1. Counters: count up once, when they come into view. The markup already holds the final number.
+    const counters = Array.from(page.querySelectorAll<HTMLElement>('[data-count]'));
+    const run = (el: HTMLElement) => {
+        const target = Number(el.dataset.count);
+        if (!Number.isFinite(target)) return;
+        const t0 = performance.now(), ms = 1100;
+        const step = (now: number) => {
+            const t = (now - t0) / ms;
+            el.textContent = String(countAt(target, t));
+            if (t < 1) requestAnimationFrame(step); else el.textContent = String(target);
+        };
+        el.textContent = '0';
+        requestAnimationFrame(step);
+    };
+    if (!reduced && 'IntersectionObserver' in window && counters.length) {
+        const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); run(e.target as HTMLElement); } }), { threshold: 0.6 });
+        counters.forEach((c) => io.observe(c));
+    }
+
+    // 2. The headline in four languages.
+    const h1 = page.querySelector<HTMLElement>('.hero-headline');
+    const buttons = Array.from(page.querySelectorAll<HTMLButtonElement>('[data-lang-btn]'));
+    const show = (key: string) => {
+        const h = HEADLINES[key];
+        if (!h1 || !h) return;
+        h1.textContent = '';
+        const [before, word, after] = h.parts;
+        if (before) h1.appendChild(root.createTextNode(before));
+        const hi = root.createElement('span'); hi.className = 'ai-highlight'; hi.textContent = word; h1.appendChild(hi);
+        if (after) h1.appendChild(root.createTextNode(after));
+        h1.lang = h.lang;
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.langBtn === key)));
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.langBtn || 'en')));
+
+    // 3. The product tour: tabs, with arrow keys.
+    const tabs = Array.from(page.querySelectorAll<HTMLElement>('.tour [role="tab"]'));
+    const panels = Array.from(page.querySelectorAll<HTMLElement>('.tour [role="tabpanel"]'));
+    const select = (i: number, focus = false) => {
+        tabs.forEach((t, n) => { t.setAttribute('aria-selected', String(n === i)); t.tabIndex = n === i ? 0 : -1; });
+        panels.forEach((p, n) => { p.hidden = n !== i; });
+        if (focus) tabs[i].focus();
+    };
+    tabs.forEach((t, i) => {
+        t.addEventListener('click', () => select(i));
+        t.addEventListener('keydown', (e) => { const to = tabAfterKey(i, (e as KeyboardEvent).key, tabs.length); if (to !== null) { e.preventDefault(); select(to, true); } });
+    });
+    if (tabs.length) select(0);
+
+    // 4. A thin reading-progress bar at the top of the page.
+    const bar = page.querySelector<HTMLElement>('.scroll-progress__bar');
+    if (bar) {
+        let queued = false;
+        const update = () => { queued = false; const el = root.documentElement; bar.style.transform = `scaleX(${scrollRatio(el.scrollTop || window.scrollY, el.scrollHeight, el.clientHeight).toFixed(4)})`; };
+        window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+        update();
+    }
+
+}

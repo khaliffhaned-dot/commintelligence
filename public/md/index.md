@@ -8,13 +8,21 @@ PRVAIL is where Malaysian PR agencies and corporate-affairs teams monitor real n
 
 In early access, by invitation. Every number links to its source, AI tags are labelled, and advertising value equivalents (AVEs) are never used.
 
-**15** Malaysian sectors tracked
+15
 
-**7** Stakeholder audiences
+Malaysian sectors tracked
 
-**7** Barcelona Principles mapped
+7
 
-**0** AVEs, by design
+Stakeholder audiences
+
+7
+
+Barcelona Principles mapped
+
+0
+
+AVEs used, by design
 
 ## Built on, and built with
 
@@ -29,6 +37,44 @@ In early access, by invitation. Every number links to its source, AI tags are la
 - GitHub
 
 A selection of the products and services behind PRVAIL. Names and logos belong to their owners and are shown only to say what PRVAIL is built on or with. No endorsement or partnership is implied.
+
+The product
+
+## See the work, not just the claims
+
+Three screens your team uses every day. The numbers here are sample data, there to show the layout.
+
+Net sentiment, last 7 days
+
++24
+
+Positive minus negative, across 412 tagged articles
+
+- Positive 46%
+- Neutral 32%
+- Negative 22%
+
+Articles in the last 24 hours
+
+148
+
+▲ 12% against the 24 hours before
+
+Sources in the last 7 days
+
+19
+
+Outlets with coverage
+
+### This week at a glance
+
+- 148 articles in the last 24 hours, 12% more than the 24 hours before.
+- Coverage leans positive over the last 7 days (net sentiment +24 across 412 tagged articles).
+- Most covered sector: Finance (84 tagged articles).
+
+Written from the numbers on the page by fixed rules. No AI model is involved and nothing is estimated.
+
+Illustration with sample data. Headlines, outlets and numbers are examples, not real coverage.
 
 How it works
 
@@ -151,6 +197,12 @@ AMEC's principles are the industry's reference for communications measurement. P
 Trust and transparency
 
 ## Clear about what it knows, and what it doesn't
+
+1. **News outlets**Headlines from Malaysian outlets
+2. **Collected**Stored with a link to the original
+3. **Tagged**By AI, and labelled as AI
+4. **Your workspace**Private to your organisation
+5. **Reports**Exported with sources and limits
 
 ### Every number has a source
 
