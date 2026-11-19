@@ -5601,7 +5601,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             });
              document.getElementById('disclaimer-link')?.addEventListener('click', (e) => {
                 e.preventDefault();
-                showInfoModal('Responsible AI Disclaimer', '<p>This platform uses generative AI. While we strive for accuracy, the information provided may sometimes be incorrect or incomplete. Please verify critical information independently.</p>');
+                window.open('/responsible-ai.html', '_blank', 'noopener');
             });
             
             // --- Add Client Modal ---

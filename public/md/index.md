@@ -239,6 +239,8 @@ Then social posts are deleted. No author names stored.
 
 Have an invite code? Create your workspace and run your first client on the free plan.
 
+**Trial version.** Registration and approvals with the relevant Malaysian authorities are in progress and not yet complete. AI results can be wrong and are not legal, financial or forensic advice. Built with the Personal Data Protection Act 2010, the Communications and Multimedia Act 1998 and the Cyber Security Act 2024 in mind. [Read the full notice](https://peranti.app/responsible-ai.html).
+
 © 2026 Nostradamus Communication. All Rights Reserved.
 
 ---

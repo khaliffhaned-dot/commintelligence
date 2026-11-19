@@ -1430,3 +1430,6 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .hero-dark .stat--ave .stat__value { color: var(--primary); }
 @media (max-width: 640px) { .dot-grid { --dot-gap: 26px; --glow-w: 90%; --glow-h: 40%; } }
 .hero-dark .section-kicker { color: #ff7b7b; }
+.footer-trial { max-width: 720px; margin: 0 auto 1rem; font-size: 0.8rem; line-height: 1.5; }
+.footer-trial a { color: var(--text-secondary); text-decoration: underline; }
+.footer-trial a:hover { color: var(--text-primary); }

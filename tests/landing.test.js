@@ -165,3 +165,17 @@ test('hero: dark dot grid with an amber glow, in pure CSS (static, no script or 
     assert.match(css, /\.hero-dark \.lang-toggle button\[aria-pressed="true"\] \{ background: #fff; color: #18191a; \}/);
     assert.match(css, /\.hero-dark \.section-kicker \{ color: #ff7b7b; \}/);
 });
+
+test('legal: the footer says this is a trial with approvals in progress, names the laws, and links the full notice, which covers each law, AI limits and liability', () => {
+    const footer = html.slice(html.indexOf('<footer class="landing-footer">'), html.indexOf('</footer>'));
+    assert.match(footer, /Trial version\.<\/strong> Registration and approvals with the relevant Malaysian authorities are in progress and not yet complete\./);
+    assert.match(footer, /Personal Data Protection Act 2010[\s\S]*Communications and Multimedia Act 1998[\s\S]*Cyber Security Act 2024/);
+    assert.match(footer, /href="\/responsible-ai\.html"/);
+    assert.match(footer, /Responsible AI and Legal Notice/);
+    assert.match(tsx, /disclaimer-link'\)\?\.addEventListener\('click', \(e\) => \{\s*e\.preventDefault\(\);\s*window\.open\('\/responsible-ai\.html'/);
+    const legal = read('../public/responsible-ai.html');
+    for (const t of [/Personal Data Protection Act 2010 \(Act 709\)/, /Personal Data Protection Commissioner/, /Communications and Multimedia Act 1998 \(Act 588\)/, /MCMC/, /Online Safety Act 2025/, /Cyber Security Act 2024 \(Act 854\)/, /NACSA|National Cyber Security Agency/, /Copyright Act 1987/, /National Guidelines on AI Governance and Ethics/, /trial \(beta\) version/, /not complete\. Nothing on this site states or implies that PRVAIL is registered, licensed, approved or endorsed/, /opinion, not proof/, /Limit of liability/, /Draft for review/]) assert.match(legal, t);
+    assert.doesNotMatch(legal, /qwen|deepseek|llama|glm|cloudflare|claude|anthropic/i, 'no AI product is named');
+    assert.match(read('../public/terms.html'), /href="\/responsible-ai\.html"/);
+    assert.match(read('../public/privacy.html'), /href="\/responsible-ai\.html"/);
+});

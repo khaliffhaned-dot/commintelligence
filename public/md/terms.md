@@ -43,7 +43,11 @@ To the extent the law allows, the service is provided "as is", and we are not li
 
 You may stop using the service and ask us to close your account at any time. We may suspend or end accounts that break these terms.
 
-## 9. Governing law and contact
+## 9. Trial version and legal notice
+
+PRVAIL is a trial version. Registration and approvals with the relevant Malaysian authorities are in progress and not yet complete. The [Responsible AI and Legal Notice](https://peranti.app/responsible-ai.html) is part of these terms. It sets out the laws we build with in mind, how AI results should be used, your responsibilities, and our limit of liability.
+
+## 10. Governing law and contact
 
 These terms are governed by the laws of Malaysia [confirm with your lawyer]. Questions: [contact email].
 
