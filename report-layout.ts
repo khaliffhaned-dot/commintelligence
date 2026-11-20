@@ -97,3 +97,20 @@ export function blockNodes<T>(root: T, children: (n: T) => T[], isCard: (n: T) =
     top.forEach((k) => walk(k, 0));
     return out;
 }
+
+/**
+ * Which items go on which sheet, in order, for pages that are written as HTML (the cover and the About page). Each item is kept whole and a sheet is
+ * filled until the next item will not fit. An item taller than a whole sheet gets one to itself and is listed in `tooTall`, so the caller can shrink it
+ * instead of cutting it. Heights and `usable` are in the same unit.
+ */
+export function packPages(heights: number[], usable: number): { pages: number[][]; tooTall: number[] } {
+    const pages: number[][] = [], tooTall: number[] = [];
+    let current: number[] = [], used = 0;
+    heights.forEach((h, i) => {
+        if (h > usable) tooTall.push(i);
+        if (current.length && used + h > usable) { pages.push(current); current = []; used = 0; }
+        current.push(i); used += h;
+    });
+    if (current.length) pages.push(current);
+    return { pages: pages.length ? pages : [[]], tooTall };
+}

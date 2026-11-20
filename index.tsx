@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
 */
-import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes } from './report-layout';
+import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages } from './report-layout';
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
@@ -1328,26 +1328,44 @@ document.addEventListener('DOMContentLoaded', () => {
                 const esc = escapeHtml;
 
                 // 1. Draw the results once, in light colours, without buttons. A very tall page is drawn at a smaller scale so the canvas stays within what browsers allow.
-                const rootBox = element.getBoundingClientRect();
+                // The cards are measured on the very copy that is drawn (buttons already hidden, tables already fitted), so what is cut and placed
+                // below is exactly what is in the picture. Measuring the live page instead drifted whenever the copy came out a different height.
                 const scale = Math.max(1, Math.min(2, 15000 / Math.max(1, element.scrollHeight)));
+                const isCard = (n: HTMLElement) => n.classList?.contains('card') || !!n.querySelector?.(':scope > .card');
+                let measured: { left: number; top: number; width: number; height: number; title: string }[] = [];
+                let rootWidth = Math.max(1, element.getBoundingClientRect().width);
                 const canvas: HTMLCanvasElement = await html2canvas(element, {
                     scale, useCORS: true, backgroundColor: '#ffffff', logging: false, windowWidth: Math.max(1000, element.scrollWidth),
                     onclone: (doc: Document) => {
                         doc.body.classList.remove('dark');
                         doc.querySelectorAll('button, .btn, [data-no-pdf], .headline-menu, .header-actions').forEach((n) => ((n as HTMLElement).style.display = 'none'));
+                        const root = doc.getElementById(elementId) as HTMLElement | null;
+                        if (!root) return;
+                        // Nothing may scroll or hide inside a picture: a scrolling table shows in full, fitted to its card, and long words wrap.
+                        const view = doc.defaultView!;
+                        root.querySelectorAll<HTMLElement>('*').forEach((n) => { const o = view.getComputedStyle(n).overflowX; if (o === 'auto' || o === 'scroll') { n.style.overflow = 'visible'; n.style.maxWidth = '100%'; } });
+                        root.querySelectorAll<HTMLElement>('table').forEach((t) => { t.style.width = '100%'; t.style.tableLayout = 'fixed'; });
+                        root.querySelectorAll<HTMLElement>('td, th, li, p, a, strong, h2, h3, h4').forEach((c) => { c.style.overflowWrap = 'anywhere'; });
+                        root.querySelectorAll<HTMLElement>('img, svg, canvas').forEach((i) => { i.style.maxWidth = '100%'; });
+                        const rb = root.getBoundingClientRect();
+                        rootWidth = Math.max(1, rb.width);
+                        measured = blockNodes<HTMLElement>(root, (n) => Array.from(n.children) as HTMLElement[], isCard).map((n) => {
+                            const r = n.getBoundingClientRect(), heading = n.querySelector('h2, h3, h4');
+                            return { left: r.left - rb.left, top: r.top - rb.top, width: r.width, height: r.height, title: (heading?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80) };
+                        }).filter((m) => m.height > 2 && m.width > 2);
                     },
                 });
 
-                // 2. Cut it into blocks (cards), measure them, and place them on pages.
-                const isCard = (n: HTMLElement) => n.classList?.contains('card') || !!n.querySelector?.(':scope > .card');
-                const nodes = blockNodes<HTMLElement>(element, (n) => Array.from(n.children) as HTMLElement[], isCard).filter((n) => n.getBoundingClientRect().height > 2);
-                const baseScale = contentW / Math.max(1, rootBox.width);
-                const blocks = nodes.map((n) => {
-                    const r = n.getBoundingClientRect();
-                    const ptPerPx = Math.min(contentW / Math.max(1, r.width), baseScale * 1.35);
-                    const heading = n.querySelector('h2, h3, h4');
-                    return { node: n, x: (r.left - rootBox.left) * scale, y: (r.top - rootBox.top) * scale, w: r.width * scale, h: r.height * scale, ptPerPx, height: r.height * ptPerPx, title: (heading?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80) };
+                // 2. Cut it into blocks (cards) and place them on pages.
+                const baseScale = contentW / rootWidth;
+                const blocks = measured.map((m) => {
+                    const ptPerPx = Math.min(contentW / Math.max(1, m.width), baseScale * 1.35); // never wider than the text area, never blown up
+                    return { x: m.left * scale, y: m.top * scale, w: m.width * scale, h: m.height * scale, ptPerPx, height: m.height * ptPerPx, title: m.title };
                 });
+                if (!blocks.length) { // the copy could not be measured: place the whole picture as one block rather than nothing
+                    const ptPerPx = contentW / Math.max(1, canvas.width / scale);
+                    blocks.push({ x: 0, y: 0, w: canvas.width, h: canvas.height, ptPerPx, height: (canvas.height / scale) * ptPerPx, title: '' });
+                }
                 // A tall card is cut between lines, never through one: look up from the page end for a row with nothing on it.
                 const ctx2d = canvas.getContext('2d');
                 const snap = (bi: number, fromPt: number, wantPt: number) => {
@@ -1367,20 +1385,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     return wantPt;
                 };
                 const { placements, pages: bodyPages } = paginate(blocks, { pageHeight: PAGE_H, top: TOP, bottom: BOTTOM, gap: GAP }, snap);
-                const toc = contents(blocks, placements, 1).slice(0, 16);
-                toc.push({ title: 'About this report', page: bodyPages + 2 });
-
-                // 3. The cover and the last page are written as HTML and drawn like the results, so any client name prints correctly.
-                const sheet = async (html: string): Promise<HTMLCanvasElement> => {
-                    const div = document.createElement('div');
-                    div.className = 'pdf-sheet';
-                    div.innerHTML = html;
-                    document.body.appendChild(div);
-                    sheets.push(div);
-                    return html2canvas(div, { scale: 2, backgroundColor: '#ffffff', logging: false, windowWidth: 794 });
-                };
+                // 3. The cover and the About page are written as HTML and drawn like the results, so any client name prints correctly. An A4 sheet at
+                // 96 dpi is 794 x 1123 px. If their content is longer than one sheet it flows onto more sheets, kept whole by block, and never cut off.
+                const SHEET_H = 1123, SHEET_PAD = 72, usablePx = SHEET_H - 2 * SHEET_PAD;
                 const row = (k: string, v: string) => (v ? `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>` : '');
-                const cover = await sheet(`
+                const coverHtml = (toc: { title: string; page: number }[]) => `
                     <div class="pdf-brand">PRVAIL</div>
                     <p class="pdf-kicker">Communications intelligence report</p>
                     <h1>${esc(reportName)}</h1>
@@ -1388,9 +1397,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <table class="pdf-meta">${row('Organisation', org)}${row('Client', client)}${row('Scope', options.scope || '')}${row('Generated', formatStamp(now))}${row('Reference', ref)}</table>
                     <h2>Contents</h2>
                     <ol class="pdf-toc">${toc.map((t) => `<li><span>${esc(t.title)}</span><i></i><b>${t.page}</b></li>`).join('')}</ol>
-                    <p class="pdf-foot">Every figure in this report comes from coverage collected and stored by PRVAIL, and can be traced to its source in the application. Quote the reference above when asking about this report.</p>`);
+                    <p class="pdf-foot">Every figure in this report comes from coverage collected and stored by PRVAIL, and can be traced to its source in the application. Quote the reference above when asking about this report.</p>`;
                 const aboutNotes = (options.notes || []).map((n) => `<li>${esc(n)}</li>`).join('');
-                const about = await sheet(`
+                const aboutHtml = `
                     <div class="pdf-brand">PRVAIL</div>
                     <h1>About this report</h1>
                     <h2>Where the data comes from</h2>
@@ -1402,16 +1411,52 @@ document.addEventListener('DOMContentLoaded', () => {
                     <h2>Limits to keep in mind</h2>
                     <ul><li>Coverage is mainly news. It is not public opinion and not polling.</li><li>An AI opinion is not proof. It reports only what it can locate, and a clean result does not mean something is authentic or true.</li>${aboutNotes}</ul>
                     <h2>This report</h2>
-                    <p>Reference ${esc(ref)}. Generated ${esc(formatStamp(now))}${org ? ` for ${esc(org)}` : ''}. Confidential: prepared for the organisation named above.</p>`);
+                    <p>Reference ${esc(ref)}. Generated ${esc(formatStamp(now))}${org ? ` for ${esc(org)}` : ''}. Confidential: prepared for the organisation named above.</p>`;
+                const flow = (html: string) => {
+                    const div = document.createElement('div');
+                    div.className = 'pdf-sheet pdf-sheet--flow';
+                    div.innerHTML = html;
+                    document.body.appendChild(div);
+                    sheets.push(div);
+                    const kids = Array.from(div.children) as HTMLElement[];
+                    const heights = kids.map((k) => { const cs = getComputedStyle(k); return k.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0); });
+                    return { div, kids, groups: packPages(heights, usablePx).pages };
+                };
+                const pageCount = (html: string) => { const f = flow(html); f.div.remove(); return f.groups.length; };
+                const sheetPages = async (html: string): Promise<HTMLCanvasElement[]> => {
+                    const { div, kids, groups } = flow(html);
+                    const full: HTMLCanvasElement = await html2canvas(div, { scale: 2, backgroundColor: '#ffffff', logging: false, windowWidth: 794 });
+                    const k = full.width / 794; // canvas pixels per css pixel
+                    return groups.map((g) => {
+                        const first = kids[g[0]], last = kids[g[g.length - 1]];
+                        const top = first ? first.offsetTop - (parseFloat(getComputedStyle(first).marginTop) || 0) : 0;
+                        const srcH = first && last ? Math.max(1, last.offsetTop + last.offsetHeight - top) : 1;
+                        const fit = Math.min(1, usablePx / srcH); // a block taller than a whole sheet is shrunk to fit, never cut
+                        const page = document.createElement('canvas');
+                        page.width = Math.round(794 * k); page.height = Math.round(SHEET_H * k);
+                        const c = page.getContext('2d')!;
+                        c.fillStyle = '#ffffff'; c.fillRect(0, 0, page.width, page.height);
+                        c.drawImage(full, 0, top * k, full.width, srcH * k, 0, SHEET_PAD * k, full.width * fit, srcH * k * fit);
+                        return page;
+                    });
+                };
+                // The contents list needs page numbers, which depend on how many sheets the cover takes, which depends on the list: the list's height
+                // does not change with the numbers, so count the sheets first, then write the real numbers.
+                const draft = contents(blocks, placements, 1).slice(0, 16);
+                draft.push({ title: 'About this report', page: 0 });
+                const coverPages = pageCount(coverHtml(draft));
+                const toc = contents(blocks, placements, coverPages).slice(0, 16);
+                toc.push({ title: 'About this report', page: coverPages + bodyPages + 1 });
+                const coverSheets = await sheetPages(coverHtml(toc));
+                const aboutSheets = await sheetPages(aboutHtml);
+                const total = coverSheets.length + bodyPages + aboutSheets.length;
 
-                // 4. Assemble the pages.
+                // 4. Assemble the pages: strict A4 (595.28 x 841.89 pt). Every picture is kept inside the margins and above the footer.
                 const pdf = new jspdf.jsPDF({ orientation: 'p', unit: 'pt', format: 'a4', compress: true });
                 pdf.setProperties({ title: `${reportName}${client ? ' - ' + client : ''}`, subject: 'PRVAIL report', author: org || 'PRVAIL', creator: 'PRVAIL', keywords: ref });
-                const fullPage = (c: HTMLCanvasElement) => pdf.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, PAGE_W, Math.min(PAGE_H, (c.height / c.width) * PAGE_W));
-                fullPage(cover);
-                const total = bodyPages + 2;
-                for (let p = 2; p <= total - 1; p++) pdf.addPage();
-                pdf.addPage();
+                const fullPage = (c: HTMLCanvasElement) => pdf.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, PAGE_W, PAGE_H);
+                for (let p = 2; p <= total; p++) pdf.addPage();
+                coverSheets.forEach((c, i) => { pdf.setPage(i + 1); fullPage(c); });
                 for (const pl of placements) {
                     const b = blocks[pl.block];
                     const srcY = b.y + pl.sliceFrom / b.ptPerPx * scale, srcH = pl.sliceHeight / b.ptPerPx * scale;
@@ -1420,14 +1465,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     const ctx = slice.getContext('2d')!;
                     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, slice.width, slice.height);
                     ctx.drawImage(canvas, b.x, srcY, b.w, srcH, 0, 0, slice.width, slice.height);
-                    pdf.setPage(pl.page + 1);
-                    pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', MARGIN, pl.y, (b.w / scale) * b.ptPerPx, pl.sliceHeight);
+                    pdf.setPage(pl.page + coverSheets.length);
+                    const w = Math.min(contentW, (b.w / scale) * b.ptPerPx), h = Math.min(pl.sliceHeight, PAGE_H - BOTTOM - pl.y);
+                    pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', MARGIN, pl.y, w, h);
                 }
-                pdf.setPage(total);
-                fullPage(about);
+                aboutSheets.forEach((c, i) => { pdf.setPage(coverSheets.length + bodyPages + i + 1); fullPage(c); });
 
                 // Running header and footer on every page after the cover.
-                for (let p = 2; p <= total; p++) {
+                for (let p = coverSheets.length + 1; p <= total; p++) {
                     pdf.setPage(p);
                     pdf.setFontSize(9); pdf.setTextColor(200, 30, 30); pdf.setFont('helvetica', 'bold'); pdf.text('PRVAIL', MARGIN, 34);
                     pdf.setTextColor(110, 117, 125); pdf.setFont('helvetica', 'normal'); pdf.text(reportName, PAGE_W - MARGIN, 34, { align: 'right' });

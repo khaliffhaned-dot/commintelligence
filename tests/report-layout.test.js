@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { transformSync } from 'esbuild';
 
 const code = transformSync(fs.readFileSync(new URL('../report-layout.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }).code;
-const { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, myDate } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, myDate, packPages } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
 const rules = { pageHeight: 800, top: 60, bottom: 50, gap: 10 }; // 690 usable
 const blk = (height, title = '') => ({ height, title });
@@ -108,4 +108,21 @@ test('every export button passes details for its report (a subtitle and notes fo
     assert.ok(!app.includes("'Deepfake Detection Report'"));
     assert.equal((app.match(/subtitle: '/g) || []).length >= 8, true, 'the callers say what each report is');
     assert.ok(calls.length >= 8);
+});
+
+test('packPages: keeps blocks whole, starts a new sheet when one does not fit, and flags a block taller than a sheet', () => {
+    assert.deepEqual(packPages([100, 200, 300], 700).pages, [[0, 1, 2]]);
+    assert.deepEqual(packPages([400, 400, 100], 700).pages, [[0], [1, 2]]);
+    const tall = packPages([200, 900, 100], 700);
+    assert.deepEqual(tall.pages, [[0], [1], [2]]);
+    assert.deepEqual(tall.tooTall, [1]);
+    assert.deepEqual(packPages([], 700).pages, [[]]);
+});
+
+test('the PDF export measures on the drawn copy, flows the cover and About onto extra A4 sheets and clamps pictures inside the margins', () => {
+    const app = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    assert.ok(app.includes('packPages'));
+    assert.ok(app.includes('coverSheets.length + bodyPages + aboutSheets.length'));
+    assert.ok(app.includes('PAGE_H - BOTTOM - pl.y'));
+    assert.ok(app.includes('Math.min(contentW'));
 });

@@ -1659,3 +1659,7 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .ms-template:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .ms-template .text-secondary { font-size: 0.8rem; }
 .obj-grid:not(.show-more) .ms-more { display: none; }
+
+/* The cover and About pages flow onto more A4 sheets when they are longer than one (see handleGenericPdfExport). */
+.pdf-sheet--flow { height: auto; min-height: 1123px; overflow: visible; }
+.pdf-sheet--flow > * { break-inside: avoid; }
