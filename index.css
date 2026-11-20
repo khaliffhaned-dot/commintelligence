@@ -1756,3 +1756,10 @@ body.dark { --brand-teal: #2DD4BF; }
     #landing-page .trust-card, #landing-page .faq__item, #landing-page .stat, #landing-page .tour__frame, #landing-page .scan-card, #landing-page .cta-band,
     #landing-page .landing-features .feature-card, #landing-page .plan-card, #landing-page .flow__step, #landing-page .landing-header { background: #121a24; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* Phones: a smaller base size, which every rem-based size follows. Form fields stay at 16px so iPhones do not zoom in when one is tapped. */
+@media (max-width: 768px) {
+    html { font-size: 14px; }
+    body { font-size: 1rem; }
+    input, select, textarea { font-size: 16px; }
+}
