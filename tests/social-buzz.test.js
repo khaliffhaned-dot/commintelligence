@@ -13,7 +13,7 @@ test('topic names: lower case, only allowed characters, spaces as dashes', () =>
 test('reading a reply: counts, a weighted sentiment from per-network scores, networks in order, and nothing invented when a field is missing', () => {
     const p = parseTopic({ data: { num_posts: 281, interactions_24h: 323325, num_contributors: 198, types_count: { tiktok: 129, x: 99, youtube: 40, reddit: 0 }, types_sentiment: { tiktok: 60, x: 40, youtube: 80 } } });
     assert.deepEqual([p.available, p.mentions, p.interactions, p.contributors], [true, 281, 323325, 198]);
-    assert.deepEqual(p.byNetwork.map((x) => x.network), ['tiktok', 'x', 'youtube'], 'zero counts left out, biggest first');
+    assert.deepEqual(p.byNetwork.map((x) => x.network), ['TikTok', 'X', 'YouTube'], 'zero counts left out, biggest first, with friendly names');
     assert.equal(p.sentiment, Math.round((129 * 60 + 99 * 40 + 40 * 80) / 268));
     assert.equal(parseTopic({ data: { sentiment: 140, num_posts: 1 } }).sentiment, 100, 'kept inside 0 to 100');
     const none = parseTopic({ data: {} });
@@ -117,4 +117,34 @@ test('not set up: an owner is told what the site can see (a misspelt name, an em
     assert.equal(mb.code, 'not_configured');
     assert.equal(mb.hint, undefined);
     assert.match(read('../index.tsx'), /s\.error \+ \(s\.hint \? ' ' \+ s\.hint : ''\)/);
+});
+
+test('posts: friendly network names, up to 8 posts with web-address links only, and a separate cached lookup', async () => {
+    const { networkLabel, parsePosts, fetchPosts, parseTopic } = await import('../functions/_lib/social-buzz.js');
+    assert.deepEqual(['youtube-video', 'tweet', 'tiktok-video', 'reddit-post', 'NEWS', 'weird-thing'].map(networkLabel), ['YouTube', 'X', 'TikTok', 'Reddit', 'News', 'weird-thing']);
+    assert.deepEqual(parseTopic({ data: { num_posts: 1, types_count: { 'youtube-video': 1 } } }).byNetwork, [{ network: 'YouTube', n: 1 }]);
+    const posts = parsePosts({ data: Array.from({ length: 10 }, (_, i) => ({ post_title: ` Post  ${i} `, post_link: i === 1 ? 'javascript:alert(1)' : 'https://x.com/a/' + i, post_type: 'tweet', creator_display_name: 'Ann', interactions_24h: 5, post_created: 1800000000 })) });
+    assert.equal(posts.length, 8);
+    assert.deepEqual([posts[0].title, posts[0].url, posts[0].network, posts[0].creator, posts[0].interactions], ['Post 0', 'https://x.com/a/0', 'X', 'Ann', 5]);
+    assert.equal(posts[1].url, null, 'only web addresses become links');
+    assert.deepEqual(parsePosts({ data: [{}] }), []);
+    const calls = [];
+    const f = async (url, init) => { calls.push(url); return { status: 200, ok: true, json: async () => ({ data: [{ post_title: 'x', post_link: 'https://a.test/1' }] }) }; };
+    assert.equal((await fetchPosts({ LUNARCRUSH_API_KEY: 'k' }, 'umno', f)).length, 1);
+    assert.equal(calls[0], 'https://lunarcrush.com/api4/public/topic/umno/posts/v1');
+    assert.deepEqual(await fetchPosts({ LUNARCRUSH_API_KEY: 'k' }, 'x', async () => ({ status: 404, ok: false, json: async () => ({}) })), []);
+    await assert.rejects(fetchPosts({ LUNARCRUSH_API_KEY: 'k' }, 'x', async () => ({ status: 401, ok: false, json: async () => ({}) })), /not set up correctly/);
+
+    const { env, u, id, kv } = await setup({ LUNARCRUSH_API_KEY: 'k' });
+    const realFetch = globalThis.fetch; let n = 0;
+    globalThis.fetch = async () => { n++; return { status: 200, ok: true, json: async () => ({ data: [{ post_title: 'Hello', post_link: 'https://x.com/p/1' }] }) }; };
+    try {
+        const a = await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: `?clientId=${id}&posts=1` });
+        assert.deepEqual([a.status, a.body.posts[0].url, a.body.cached, a.body.term], [200, 'https://x.com/p/1', false, 'Citaglobal']);
+        assert.equal((await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: `?clientId=${id}&posts=1` })).body.cached, true);
+        assert.equal(n, 1);
+        assert.deepEqual([...kv.keys()], ['social-posts:citaglobal'], 'kept apart from the numbers');
+    } finally { globalThis.fetch = realFetch; }
+    const tsx = read('../index.tsx');
+    for (const t of [/id="cc-social-posts"/, /&posts=1/, /Show top posts/, /target="_blank" rel="noopener noreferrer">\$\{escapeHtml\(p\.title \|\| 'Open the post'\)/, /check each one is really about this client/]) assert.match(tsx, t);
 });

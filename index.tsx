@@ -4212,8 +4212,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${insightsHtml}
                 <div class="card" id="cc-social-card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Social buzz, worldwide</h3></div><div class="card__body">
                     <p class="text-secondary" style="margin-top:0;">Live mentions and mood across X, TikTok, YouTube, Reddit and news around the world, for ${escapeHtml(client.name)}. This is global data: a small local brand may show little or nothing, and a name shared with other things can be mixed up with them. Each check uses one credit and is reused for 30 minutes.</p>
-                    <button id="cc-social-go" class="btn btn--secondary" type="button">Check social buzz</button>
-                    <div id="cc-social-out" aria-live="polite" style="margin-top:0.75rem;"></div></div></div>
+                    <button id="cc-social-go" class="btn btn--secondary" type="button">Check social buzz</button> <button id="cc-social-posts" class="btn btn--secondary" type="button">Show top posts</button>
+                    <div id="cc-social-out" aria-live="polite" style="margin-top:0.75rem;"></div><div id="cc-social-list" aria-live="polite" style="margin-top:0.75rem;"></div></div></div>
                 <div class="kpi-grid">
                     ${kpi('Mentions', String(cov.mentions), `${cov.news} news · ${cov.social} social${mentionsDelta ? `<br>${mentionsDelta}` : ''}`)}
                     ${kpi('Net sentiment', cov.netSentiment === null ? '—' : (cov.netSentiment > 0 ? '+' : '') + cov.netSentiment, (cov.tagged ? `${cov.tagged} tagged mentions` : 'no tagged mentions yet') + (sentimentDelta ? `<br>${sentimentDelta}` : ''))}
@@ -4273,6 +4273,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 } catch (err: any) { showToast(err.message, 'error'); btn.disabled = false; }
             });
             document.getElementById('cc-edit')?.addEventListener('click', () => { coverageEditing = true; renderClientCoverageView(); });
+            document.getElementById('cc-social-posts')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget as HTMLButtonElement, box = document.getElementById('cc-social-list')!;
+                btn.disabled = true; box.innerHTML = '<div class="spinner"></div>';
+                try {
+                    const s = await readApiJson(await apiFetch(`/api/social-pulse?clientId=${encodeURIComponent(client.id)}&posts=1`));
+                    if (s.error) throw new Error(s.error + (s.hint ? ' ' + s.hint : ''));
+                    const posts: any[] = s.posts || [];
+                    box.innerHTML = posts.length ? `<ul class="au-list">${posts.map((p) => `<li><div>${p.url ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.title || 'Open the post')}</a>` : escapeHtml(p.title)}
+                        <div class="text-secondary au-list__ctx">${[p.network, p.creator, p.interactions != null ? p.interactions.toLocaleString('en-GB') + ' engagements' : '', p.at ? new Date(p.at * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''].filter(Boolean).map((x) => escapeHtml(String(x))).join(' · ')}</div></div></li>`).join('')}</ul>
+                        <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">${s.cached ? 'Reused from a check in the last 30 minutes. ' : ''}Worldwide posts that mention “${escapeHtml(s.term)}”: check each one is really about this client.</p>`
+                        : `<p class="text-secondary">No posts were found for “${escapeHtml(s.term)}”.</p>`;
+                } catch (err: any) { box.innerHTML = `<p class="error-message">${escapeHtml(err.message || 'Could not load the posts.')}</p>`; }
+                btn.disabled = false;
+            });
             document.getElementById('cc-social-go')?.addEventListener('click', async (e) => {
                 const btn = e.currentTarget as HTMLButtonElement, out = document.getElementById('cc-social-out')!;
                 btn.disabled = true; out.innerHTML = '<div class="spinner"></div>';
