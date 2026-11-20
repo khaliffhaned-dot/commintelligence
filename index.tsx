@@ -5824,12 +5824,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     e.preventDefault();
                     const val = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value || '';
                     const err = document.getElementById('auth-error')!;
+                    const say = (m: string) => { err.textContent = m; err.setAttribute('role', 'alert'); err.scrollIntoView?.({ block: 'center' }); };
                     const btn = document.getElementById('auth-submit') as HTMLButtonElement;
                     err.textContent = '';
-                    if (signup && !(document.getElementById('auth-consent') as HTMLInputElement | null)?.checked) { err.textContent = 'Please accept the Terms of Service and Privacy Policy to continue.'; return; }
+                    if (signup && !(document.getElementById('auth-consent') as HTMLInputElement | null)?.checked) { say('Please accept the Terms of Service and Privacy Policy to continue.'); return; }
                     const tsToken = (document.querySelector('#auth-turnstile input[name="cf-turnstile-response"]') as HTMLInputElement | null)?.value || '';
-                    if (signup && document.getElementById('auth-turnstile') && !tsToken) { err.textContent = 'Please wait for the bot check to finish, then try again.'; return; }
-                    if (reset && val('auth-password') !== val('auth-password2')) { err.textContent = 'The two passwords do not match.'; return; }
+                    const tsBox = document.getElementById('auth-turnstile');
+                    if (signup && tsBox && !tsBox.hidden && !tsToken) { say('Please wait for the bot check to finish, then try again.'); return; }
+                    if (reset && val('auth-password') !== val('auth-password2')) { say('The two passwords do not match.'); return; }
                     btn.disabled = true;
                     try {
                         const url = mfa ? '/api/auth/mfa' : admin ? '/api/auth/admin' : signup ? '/api/auth/signup' : forgot ? '/api/auth/forgot' : reset ? '/api/auth/reset' : invite ? '/api/auth/accept-invite' : '/api/auth/login';
@@ -5847,7 +5849,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         const data = await res.json();
                         if (!res.ok || data.error) {
                             if (mfa && data.code === 'mfa_expired') { mode = 'login'; notice = 'That sign-in timed out. Please sign in again.'; render(); return; }
-                            err.textContent = data.error || 'Something went wrong. Try again.'; btn.disabled = false; if (signup) resetTurnstile(); return;
+                            say(data.error || 'Something went wrong. Try again.'); btn.disabled = false; if (signup) resetTurnstile(); return;
                         }
                         if (data.mfaRequired) { mfaToken = data.mfaToken; mode = 'mfa'; notice = ''; render(); return; }
                         if (forgot) {
@@ -5861,7 +5863,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         closeOverlay(false);
                         onSuccess();
                     } catch {
-                        err.textContent = 'Could not reach the server. Check your connection and try again.';
+                        say('Could not reach the server. Check your connection and try again.');
                         btn.disabled = false;
                         if (signup) resetTurnstile();
                     }
