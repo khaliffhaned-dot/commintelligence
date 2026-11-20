@@ -148,3 +148,38 @@ test('posts: friendly network names, up to 8 posts with web-address links only, 
     const tsx = read('../index.tsx');
     for (const t of [/id="cc-social-posts"/, /&posts=1/, /Show top posts/, /target="_blank" rel="noopener noreferrer">\$\{escapeHtml\(p\.title \|\| 'Open the post'\)/, /check each one is really about this client/]) assert.match(tsx, t);
 });
+
+test('trial accounts: 5 social lookups a day that spend a credit (numbers and posts together), cached results are free, and a normal plan is not held to 5', async () => {
+    const { env, u, id, kv } = await setup({ LUNARCRUSH_API_KEY: 'k' });
+    const realFetch = globalThis.fetch; let calls = 0;
+    globalThis.fetch = async () => { calls++; return { status: 200, ok: true, json: async () => ({ data: { num_posts: 1 } }) }; };
+    const get = (extra = '') => api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: `?clientId=${id}${extra}` });
+    try {
+        env.sql.prepare('UPDATE orgs SET plan = ?, trial_ends_at = ? WHERE id = ?').run('free', Math.floor(Date.now() / 1000) + 86400 * 7, u.org.id);
+        for (let i = 0; i < 4; i++) { kv.clear(); assert.equal((await get()).status, 200, 'lookup ' + (i + 1)); }
+        assert.equal((await get('&posts=1')).status, 200, 'the 5th lookup, a posts lookup, counts with the numbers');
+        assert.equal(calls, 5);
+        assert.equal((await get('&posts=1')).body.cached, true, 'a reused result is free even after the limit');
+        kv.clear();
+        const sixth = await get();
+        assert.deepEqual([sixth.status, sixth.body.code, sixth.body.limit], [429, 'trial_daily_limit', 5]);
+        assert.match(sixth.body.error, /Trial accounts can check social buzz 5 times a day/);
+        assert.equal(calls, 5, 'the sixth cost nothing');
+
+        env.sql.prepare('UPDATE orgs SET plan = ?, trial_ends_at = NULL WHERE id = ?').run('business', u.org.id);
+        kv.clear();
+        assert.equal((await get()).status, 200, 'a paid plan is not held to the trial limit');
+    } finally { globalThis.fetch = realFetch; }
+});
+
+test('the landing page says what is covered now: social buzz and clips are in, live capture and Facebook are not', () => {
+    const html = read('../index.html');
+    const cov = html.slice(html.indexOf('<div class="cov"'), html.indexOf('</section>', html.indexOf('<div class="cov"')));
+    assert.match(cov, /Social buzz: X, TikTok, YouTube, Reddit, Instagram†/);
+    assert.match(cov, /Broadcast, podcast and video clips you add‡/);
+    assert.match(cov, /<h3>Not covered<\/h3><ul class="cov__list cov__list--no"><li>Facebook<\/li><li>WhatsApp<\/li><li>Live broadcast capture<\/li><\/ul>/);
+    assert.match(cov, /a small local brand may show little or nothing/);
+    assert.match(cov, /PRVAIL does not record live broadcasts/);
+    assert.doesNotMatch(cov, /<li>TikTok<\/li>|<li>X<\/li>/, 'TikTok and X are no longer listed as not covered');
+    assert.match(html, /plus worldwide social buzz and audio or video clips\./);
+});

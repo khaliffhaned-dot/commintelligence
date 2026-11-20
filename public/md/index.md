@@ -108,7 +108,7 @@ Listen
 
 ### Monitor
 
-Live Malaysian news, tagged and linked.
+Live Malaysian news, tagged and linked, plus worldwide social buzz and audio or video clips.
 
 Understand
 
@@ -222,18 +222,17 @@ Then social posts are deleted. No author names stored.
 
 - Malaysian news outlets
 - Google News Malaysia
-- YouTube comments*
-- Reddit*
+- YouTube comments and Reddit*
+- Social buzz: X, TikTok, YouTube, Reddit, Instagram†
+- Broadcast, podcast and video clips you add‡
 
 ### Not covered
 
 - Facebook
-- TikTok
-- X
 - WhatsApp
-- Broadcast
+- Live broadcast capture
 
-* When connected. Results are not the whole conversation.
+* When connected. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation.
 
 ## Ready to see Malaysia's conversation clearly?
 
