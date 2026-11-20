@@ -353,7 +353,7 @@ body.dark .btn--secondary:hover { border-color: var(--surface-light); }
 .sidebar__title-container { display: flex; flex-direction: column; align-items: flex-start; }
 .sidebar__logo-wrapper { display: flex; align-items: baseline; gap: 4px; }
 .sidebar__title { font-size: 1.75rem; font-weight: 800; letter-spacing: -1.5px; }
-.sidebar__title-v { color: var(--primary); }
+.sidebar__title-v, .wm-v { color: var(--brand-teal); font-size: 1.18em; line-height: 1; }
 .sidebar__tagline { font-size: 0.75rem; color: var(--text-secondary); font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
 .sidebar__nav { flex-grow: 1; overflow-y: auto; }
 
@@ -1690,3 +1690,8 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .palette-button { display: inline-flex; align-items: center; gap: 0.5rem; }
 .palette-button kbd { font: inherit; font-size: 0.75rem; padding: 0 0.35rem; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-secondary); }
 @media (max-width: 720px) { .palette-button kbd { display: none; } }
+
+/* Wordmark: the V is slightly larger, in teal. #0F766E is 5.5:1 on white, #2DD4BF is 9:1 on the dark surface. */
+:root { --brand-teal: #0F766E; }
+body.dark { --brand-teal: #2DD4BF; }
+.landing-dark .landing-logo, .hero-dark .landing-logo { --brand-teal: #2DD4BF; }

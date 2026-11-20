@@ -6126,7 +6126,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="sidebar__header">
                         <div class="sidebar__title-container">
                             <div class="sidebar__logo-wrapper">
-                                <span class="sidebar__title">PR<span class="sidebar__title-v">V</span>AIL</span>
+                                <span class="sidebar__title">PR<span class="sidebar__title-v">V</span>AiL</span>
                             </div>
                             <span class="sidebar__tagline">Comms Intelligence</span>
                         </div>
