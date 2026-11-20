@@ -1795,6 +1795,15 @@ document.addEventListener('DOMContentLoaded', () => {
          * Sets up the logo uploader functionality for a given modal.
          * @param prefix 'add-client' or 'edit-client'
          */
+        /** Puts a logo found on the client's website into the logo box, unless a logo is already there. The person can still remove it or upload their own. */
+        function applyDetectedLogo(prefix: string, dataUrl: string) {
+            if (prefix !== 'add-client' || appState.modalLogoDataUrl) return;
+            const dropzone = document.getElementById(`${prefix}-logo-dropzone`), preview = document.getElementById(`${prefix}-logo-preview`), img = document.getElementById(`${prefix}-logo-preview-img`) as HTMLImageElement | null;
+            if (!dropzone || !preview || !img) return;
+            appState.modalLogoDataUrl = dataUrl; img.src = dataUrl;
+            dropzone.classList.add('hidden'); preview.classList.remove('hidden');
+            showToast('Logo found on the website. Remove it to upload your own.');
+        }
         function setupLogoUploader(prefix: string) {
             const input = document.getElementById(`${prefix}-logo-input`) as HTMLInputElement;
             const dropzone = document.getElementById(`${prefix}-logo-dropzone`);
@@ -1929,6 +1938,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const org = d.organisation && d.organisation.name ? d.organisation : null;
                     const orgNote = org ? `Organisation: ${org.name}${org.legalName ? ` (${org.legalName})` : ''}. ` : '';
                     names = Array.isArray(d.names) ? d.names : [];
+                    if (d.logo && /^data:image\//.test(d.logo)) applyDetectedLogo(cfg.website.replace(/-website-input$/, ''), d.logo); // found on the site itself, even when the industry could not be read
                     if (!res.ok || d.error) {
                         // The page or the sector could not be read, but the address alone still suggests a name. If the reply was not ours (no
                         // organisation in it), work the name out from the address here, so the form is never left blank.
@@ -5787,7 +5797,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     : forgot ? field('auth-email', 'Email', 'type="email" autocomplete="email" required')
                     : reset ? field('auth-password', 'New password', 'type="password" autocomplete="new-password" required', 'At least 10 characters.') + field('auth-password2', 'Confirm new password', 'type="password" autocomplete="new-password" required')
                     : invite ? field('auth-name', 'Your name', 'autocomplete="name" maxlength="80"') + field('auth-password', 'Choose a password', 'type="password" autocomplete="new-password" required', 'At least 10 characters.')
-                    : (signup ? field('auth-name', 'Your name', 'autocomplete="name" maxlength="80"') + field('auth-org', 'Organisation', 'autocomplete="organization" maxlength="80" required') : '')
+                    : (signup ? field('auth-name', 'Your name', 'autocomplete="name" maxlength="80"') + field('auth-org', 'Organisation', 'autocomplete="off" placeholder="Your organisation\'s name" maxlength="80" required') : '')
                         + field('auth-email', 'Email', 'type="email" autocomplete="email" required')
                         + field('auth-password', 'Password', `type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" required`, signup ? 'At least 10 characters.' : '')
                         + (signup && trialToken ? '<p class="success-message">You have been invited to a free trial. Your account will work for a few days.</p>' : '')

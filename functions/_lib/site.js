@@ -333,13 +333,63 @@ export async function detectFromSite(env, url, { fetchFn = fetch } = {}) {
     }
     const base = via === 'archive' ? url : page.finalUrl; // the address (not the archive's) is the clue for the organisation's name
     const organisation = extractOrganisation(page.html, base);
+    const logo = await fetchLogo(extractLogoCandidates(page.html, base), fetchFn); // best effort: a missing logo never stops the rest
     try {
-        return { ...(await classifyPage(env, base, page.html)), organisation, via, archivedAt };
+        return { ...(await classifyPage(env, base, page.html)), organisation, logo, via, archivedAt };
     } catch (e) {
         // The sector could not be worked out, but the organisation name still helps: pass it along with the error.
-        if (e && typeof e === 'object') { e.organisation = organisation; e.via = via; }
+        if (e && typeof e === 'object') { e.organisation = organisation; e.logo = logo; e.via = via; }
         throw e;
     }
+}
+
+// ---- The client's logo, found on its own website so nobody has to upload one ----
+const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+export const MAX_LOGO_BYTES = 100000; // a data URL of this is well under the 150,000 characters the clients API accepts
+const attrOf = (tag, name) => { const m = tag.match(new RegExp('[\\s"\']' + name + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? (m[2] ?? m[3] ?? m[4] ?? '') : ''; };
+const rasterUrl = (u) => !/\.(svg|ico)(\?|#|$)/i.test(u);
+
+/** Likely logo addresses on a page, best first: the logo named in the page's structured data, then touch icons and icons, largest first. Only http(s), never SVG or ICO. */
+export function extractLogoCandidates(html, baseUrl) {
+    const out = [];
+    const add = (raw) => { try { const u = new URL(String(raw).trim(), baseUrl); if ((u.protocol === 'http:' || u.protocol === 'https:') && rasterUrl(u.href) && !out.includes(u.href)) out.push(u.href); } catch { /* not an address */ } };
+    for (const m of String(html).matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+        try {
+            const walk = (n) => { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(walk); if (n.logo) add(typeof n.logo === 'string' ? n.logo : n.logo.url || n.logo.contentUrl || ''); Object.values(n).forEach(walk); };
+            walk(JSON.parse(m[1]));
+        } catch { /* not valid JSON */ }
+    }
+    const links = [...String(html).matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]).map((t) => ({ rel: attrOf(t, 'rel').toLowerCase(), href: attrOf(t, 'href'), size: parseInt((attrOf(t, 'sizes').match(/(\d+)x\d+/) || [])[1] || '0', 10) }))
+        .filter((l) => l.href);
+    const touch = links.filter((l) => l.rel.includes('apple-touch-icon')).sort((a, b) => b.size - a.size);
+    const icons = links.filter((l) => /(^|\s)icon(\s|$)/.test(l.rel) && !l.rel.includes('apple')).sort((a, b) => b.size - a.size);
+    touch.forEach((l) => add(l.href)); icons.forEach((l) => add(l.href));
+    add('/apple-touch-icon.png');
+    return out.slice(0, 6);
+}
+
+/** Downloads the first usable candidate as a data URL: a public address, a PNG/JPEG/WebP/GIF, small. Null if none works. Never throws. */
+export async function fetchLogo(candidates, fetchFn = fetch) {
+    for (const first of candidates) {
+        let current = first;
+        try {
+            for (let hop = 0; hop <= 3; hop++) {
+                if (normalizeWebsite(current).error) break; // an internal or invalid address is never fetched
+                const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 4000);
+                let res;
+                try { res = await fetchFn(current, { redirect: 'manual', signal: ctl.signal, headers: { 'User-Agent': 'PRVAILBot/1.0 (client onboarding)', Accept: 'image/*' } }); } finally { clearTimeout(timer); }
+                if ([301, 302, 303, 307, 308].includes(res.status)) { const loc = res.headers.get('Location'); if (!loc) break; current = new URL(loc, current).toString(); continue; }
+                if (!res.ok) break;
+                const type = String(res.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+                if (!LOGO_TYPES.includes(type)) break;
+                const buf = new Uint8Array(await res.arrayBuffer());
+                if (!buf.length || buf.length > MAX_LOGO_BYTES) break;
+                let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+                return `data:${type};base64,${btoa(bin)}`;
+            }
+        } catch { /* try the next candidate */ }
+    }
+    return null;
 }
 
 /** For a site that cannot be read at all: the sector from a sentence or two the person wrote about the business. */
