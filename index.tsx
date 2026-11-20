@@ -4279,7 +4279,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 try {
                     const res = await apiFetch(`/api/social-pulse?clientId=${encodeURIComponent(client.id)}`);
                     const s = await readApiJson(res);
-                    if (s.error) throw new Error(s.error);
+                    if (s.error) throw new Error(s.error + (s.hint ? ' ' + s.hint : ''));
                     const n = (v: number | null) => v === null || v === undefined ? '—' : v.toLocaleString('en-GB');
                     out.innerHTML = !s.available
                         ? `<p><strong>No social data found for “${escapeHtml(s.term)}”.</strong> It is not tracked worldwide, or too small to show. That says nothing about local news coverage, which is above.</p>`

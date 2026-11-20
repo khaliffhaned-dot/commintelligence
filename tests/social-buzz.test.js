@@ -91,3 +91,30 @@ test('the screen: a card in Client Coverage that checks only when asked, and say
     for (const t of [/id="cc-social-go"/, /\/api\/social-pulse\?clientId=/, /Social buzz, worldwide/, /Each check uses one credit and is reused for 30 minutes/, /may show little or nothing/, /No social data found for/, /Worldwide data, so check it is really about this client/, /positive share, an AI estimate/]) assert.match(tsx, t);
     assert.doesNotMatch(tsx.slice(tsx.indexOf('cc-social-go')), /api\/social-pulse[^`]*\bterm=/, 'the screen never sends a typed topic');
 });
+
+test('not set up: an owner is told what the site can see (a misspelt name, an empty value, or nothing), other people are not, and a blank value is not a key; names only, never values', async () => {
+    const { env, u, id } = await setup();
+    const hint = async () => (await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: '?clientId=' + id })).body;
+    let b = await hint();
+    assert.deepEqual(b.code, 'not_configured');
+    assert.match(b.hint, /does not have a setting named LUNARCRUSH_API_KEY.*Production.*redeploy/);
+    env.LUNARCRUSH_API_KE = 'SECRET-VALUE'; // a typo
+    b = await hint();
+    assert.match(b.hint, /does not have LUNARCRUSH_API_KEY\. It does have: LUNARCRUSH_API_KE\. Check the spelling\./);
+    assert.doesNotMatch(JSON.stringify(b), /SECRET-VALUE/);
+    delete env.LUNARCRUSH_API_KE;
+    env.LUNARCRUSH_API_KEY = '   ';
+    assert.match((await hint()).hint, /exists on this site but is empty/);
+    const member = await (async () => { // a member is not an owner and gets no hint
+        const { sha256 } = await import('../functions/_lib/intel.js');
+        const mid = crypto.randomUUID(), token = 'tok-' + mid, now = Math.floor(Date.now() / 1000);
+        env.sql.prepare('INSERT INTO users (id, email, name, password_hash, salt, created_at, email_verified_at) VALUES (?,?,?,?,?,?,?)').run(mid, 'm@example.com', 'M', 'ab'.repeat(32), '00'.repeat(16), now, now);
+        env.sql.prepare('INSERT INTO memberships (user_id, org_id, role) VALUES (?,?,?)').run(mid, u.org.id, 'member');
+        env.sql.prepare('INSERT INTO sessions (token_hash, user_id, org_id, created_at, expires_at, last_used_at) VALUES (?,?,?,?,?,?)').run(await sha256(token), mid, u.org.id, now, now + 99999, now);
+        return { cookie: 'session=' + token };
+    })();
+    const mb = (await api(env, 'social-pulse', 'GET', { cookie: member.cookie, qs: '?clientId=' + id })).body;
+    assert.equal(mb.code, 'not_configured');
+    assert.equal(mb.hint, undefined);
+    assert.match(read('../index.tsx'), /s\.error \+ \(s\.hint \? ' ' \+ s\.hint : ''\)/);
+});

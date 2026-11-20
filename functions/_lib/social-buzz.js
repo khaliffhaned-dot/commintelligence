@@ -27,7 +27,12 @@ export function parseTopic(body) {
 }
 
 export class SocialError extends Error { constructor(message, status = 502) { super(message); this.name = 'SocialError'; this.status = status; } }
-export const configured = (env) => !!(env && env.LUNARCRUSH_API_KEY);
+export const configured = (env) => !!(env && typeof env.LUNARCRUSH_API_KEY === 'string' && env.LUNARCRUSH_API_KEY.trim());
+
+/** For an owner who has added the key and still sees "not set up": the setting names on this deployment that look like it (names only, never values). */
+export function lookalikeSettings(env) {
+    return Object.keys(env || {}).filter((k) => /lunar|crush/i.test(k)).slice(0, 5);
+}
 
 /** Fetches one topic. Returns the parsed numbers, or { available: false } when the service has nothing on it. Never includes the key or upstream error text. */
 export async function fetchTopic(env, slug, fetchFn = fetch) {
