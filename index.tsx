@@ -5898,6 +5898,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         }
 
         /** Resolves once the visitor has a valid session, showing the sign-in screen if they do not. */
+        let emailLinkOpened = false;
         async function ensureSignedIn(): Promise<void> {
             const links = takeEmailLinks();
             if (links.verify) {
@@ -6391,7 +6392,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 setupEventListeners(); // Re-attach listeners to the newly rendered DOM
                 initializeApp();
             }));
-            
+            // A link from an email or invitation (trial, invite, reset password, verify) goes straight to its screen, once, without a click on Sign in.
+            if (!emailLinkOpened && /[?&](trial|invite|reset|verify)=/.test(location.search)) {
+                emailLinkOpened = true;
+                setTimeout(() => document.querySelector<HTMLElement>('[data-launch]')?.click(), 0);
+            }
+
             // Theme Toggle
             const themeToggleButton = document.getElementById('theme-toggle-button');
             if (themeToggleButton) {
