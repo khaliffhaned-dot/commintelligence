@@ -43,3 +43,34 @@ test('stream: with credentials it asks Cloudflare for a private, time-limited di
         assert.doesNotMatch(JSON.stringify(bad.body), /secret-token|acct1/);
     } finally { globalThis.fetch = real; }
 });
+
+test('stream: playback and linking are scoped to the organisation, only link videos made for it, and the player address is a short-lived signed one', async () => {
+    const env = makeEnv({ extra: { STREAM_ACCOUNT_ID: 'acct1', STREAM_API_TOKEN: 'secret-token' } });
+    const u = await bizSignUp(env, { orgName: 'Video Agency' });
+    const orgId = env.sql.prepare('SELECT id FROM orgs').get().id;
+    const ins = env.sql.prepare("INSERT INTO audio_transcripts (id, org_id, source, kind, language, duration_sec, segments, created_at) VALUES (?,?,?,?,?,?,?,?)");
+    ins.run('clip1', orgId, 'TV', 'video', 'auto', 60, '[]', 1); ins.run('clip2', 'other-org', 'TV', 'video', 'auto', 60, '[]', 1);
+    const uid = 'a'.repeat(32), real = globalThis.fetch;
+    const send = async (method, qs, body) => {
+        const request = new Request('https://app.example.com/api/stream' + qs, { method, body: body ? JSON.stringify(body) : undefined, headers: { Cookie: u.cookie, 'X-Requested-With': 'fetch', 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.9.9.9' } });
+        const data = {}; const h = ROUTES['/api/stream']['onRequest' + method[0] + method.slice(1).toLowerCase()];
+        const res = await mw.onRequest({ request, env, data, next: () => h({ request, env, data }) });
+        return { status: res.status, body: await res.json().catch(() => null) };
+    };
+    try {
+        globalThis.fetch = async (url) => new Response(JSON.stringify({ success: true, result: { meta: { org: String(url).includes(uid) ? 'someone-else' : orgId } } }), { status: 200 });
+        assert.equal((await send('PATCH', '', { clipId: 'clip1', uid })).status, 403, 'a video made for another organisation is refused');
+        assert.equal((await send('PATCH', '', { clipId: 'clip2', uid })).status, 404, 'a clip of another organisation is not found');
+        assert.equal((await send('PATCH', '', { clipId: 'clip1', uid: 'nope' })).status, 400);
+        globalThis.fetch = async () => new Response(JSON.stringify({ success: true, result: { meta: { org: orgId } } }), { status: 200 });
+        assert.equal((await send('PATCH', '', { clipId: 'clip1', uid })).status, 200);
+        assert.equal(env.sql.prepare('SELECT stream_uid FROM audio_transcripts WHERE id = ?').get('clip1').stream_uid, uid);
+        let tokenBody = null;
+        globalThis.fetch = async (url, init) => { tokenBody = JSON.parse(init.body); return new Response(JSON.stringify({ success: true, result: { token: 'tok123' } }), { status: 200 }); };
+        const g = await send('GET', '?clip=clip1');
+        assert.equal(g.body.url, 'https://iframe.videodelivery.net/tok123');
+        assert.ok(tokenBody.exp > Date.now() / 1000 && tokenBody.exp < Date.now() / 1000 + 3700);
+        assert.equal((await send('GET', '?clip=clip2')).status, 404);
+        assert.doesNotMatch(JSON.stringify(g.body), /secret-token/);
+    } finally { globalThis.fetch = real; }
+});

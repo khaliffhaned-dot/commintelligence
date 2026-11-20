@@ -2877,9 +2877,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (out.error) throw new Error(out.error);
                     audioCurrentId = out.id;
                     let screen = '';
-                    if (video && file.size <= 50 * 1024 * 1024) { // keep the picture too, so the clip can be watched next to its transcript
+                    if (video) { // keep the picture too: through Stream when it is set up (any size), otherwise up to 50 MB in our own storage
                         msg.textContent = 'Saving the video…';
-                        try { await apiFetch(`/api/audio-file?id=${encodeURIComponent(out.id)}`, { method: 'POST', headers: { 'Content-Type': file.type || 'video/mp4' }, body: file }); } catch { /* the clip stands with its sound only */ }
+                        let saved = false;
+                        try {
+                            const cfg = await readApiJson(await apiFetch('/api/stream'));
+                            if (cfg.enabled) {
+                                const up = await readApiJson(await apiFetch('/api/stream', { method: 'POST' }));
+                                if (!up.error) {
+                                    const fd = new FormData(); fd.append('file', file);
+                                    const sent = await fetch(up.uploadURL, { method: 'POST', body: fd });
+                                    if (sent.ok) { const ln = await readApiJson(await apiFetch('/api/stream', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clipId: out.id, uid: up.uid }) })); saved = !ln.error; }
+                                }
+                            }
+                        } catch { /* fall back below */ }
+                        if (!saved && file.size <= 50 * 1024 * 1024) {
+                            try { await apiFetch(`/api/audio-file?id=${encodeURIComponent(out.id)}`, { method: 'POST', headers: { 'Content-Type': file.type || 'video/mp4' }, body: file }); } catch { /* the clip stands with its sound only */ }
+                        }
                     }
                     if (video) { // a few frames, to find a client shown or named on screen but never spoken
                         msg.textContent = 'Looking at the video…';
@@ -2934,10 +2948,10 @@ document.addEventListener('DOMContentLoaded', () => {
                             ${(t.topics || []).length ? `<ul class="pf-flags">${(t.topics as string[]).map((x) => `<li class="pf-flag">${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
                             <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">The summary and topics are written by AI from the transcript. Check them before you use them.</p></div></div>` : ''}
                         <div class="card"><div class="card__body">
-                            ${t.hasVideo ? `<video id="au-el" class="au-video" controls playsinline preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}&video=1"></video>` : t.hasAudio ? `<audio id="au-el" preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}"></audio>` : '<p class="vcard__warn" role="note">The audio file is not available for this clip. The transcript is shown without playback.</p>'}
+                            ${t.hasStream && !t.hasVideo ? '<div id="au-stream" class="au-stream" role="region" aria-label="Video player" aria-live="polite"><p class="text-secondary">Loading the video…</p></div>' : ''}${t.hasVideo ? `<video id="au-el" class="au-video" controls playsinline preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}&video=1"></video>` : t.hasAudio ? `<audio id="au-el" preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}"></audio>` : '<p class="vcard__warn" role="note">The audio file is not available for this clip. The transcript is shown without playback.</p>'}
                             <div class="au-track"><div class="au-ribbon" aria-hidden="true">${ribbonHtml}</div><div class="au-ticks">${tickHtml}</div>
-                                <input id="au-seek" type="range" min="0" max="${Math.max(1, t.durationSec)}" step="1" value="0" aria-label="Seek" ${t.hasAudio ? '' : 'disabled'} /></div>
-                            <div class="au-bar"><button id="au-play" type="button" class="btn btn--primary" aria-label="Play" ${t.hasAudio ? '' : 'disabled'}>Play</button><span id="au-time" class="au-time">0:00 / ${fmtAudioTime(t.durationSec)}</span>
+                                <input id="au-seek" type="range" min="0" max="${Math.max(1, t.durationSec)}" step="1" value="0" aria-label="Seek" ${t.hasAudio ? '' : 'disabled'} ${t.hasStream && !t.hasVideo ? 'hidden' : ''} /></div>
+                            <div class="au-bar" ${t.hasStream && !t.hasVideo ? 'hidden' : ''}><button id="au-play" type="button" class="btn btn--primary" aria-label="Play" ${t.hasAudio ? '' : 'disabled'}>Play</button><span id="au-time" class="au-time">0:00 / ${fmtAudioTime(t.durationSec)}</span>
                                 <span class="au-speeds" role="group" aria-label="Speed">${[1, 1.5, 2].map((s) => `<button type="button" class="btn btn--secondary" data-speed="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</span></div>
                             <p class="text-secondary au-legend">The ribbon shows where the brand is mentioned: <span class="au-chip au-chip--pos">▲ positive</span> <span class="au-chip au-chip--neu">● neutral</span> <span class="au-chip au-chip--neg">▼ negative</span>. Sentiment is an AI estimate.</p>
                         </div></div>
@@ -2950,8 +2964,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const el = document.getElementById('au-el') as HTMLAudioElement | null;
             const play = document.getElementById('au-play') as HTMLButtonElement, seek = document.getElementById('au-seek') as HTMLInputElement, timeEl = document.getElementById('au-time')!;
+            // A video kept in Stream plays in its own private player. Clicking a mention or the transcript reloads it at that second.
+            let streamBase = '';
+            const streamBox = document.getElementById('au-stream');
+            const showStreamAt = (sec: number) => { if (streamBase && streamBox) streamBox.innerHTML = `<iframe class="au-video" src="${escapeHtml(streamBase)}?startTime=${Math.floor(sec)}&autoplay=${sec > 0 ? 'true' : 'false'}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Video"></iframe>`; };
+            if (streamBox) {
+                apiFetch(`/api/stream?clip=${encodeURIComponent(id)}`).then(readApiJson).then((r: any) => { if (r.error) throw new Error(r.error); streamBase = r.url; showStreamAt(0); })
+                    .catch((e: any) => { streamBox.innerHTML = `<p class="vcard__warn" role="note">${escapeHtml(e.message || 'The video could not be loaded.')} The transcript is still available.</p>`; });
+            }
             const seekTo = (sec: number, flashId?: string) => {
                 if (el) { el.currentTime = clampAudioTime(sec, t.durationSec); }
+                if (streamBase) showStreamAt(clampAudioTime(sec, t.durationSec));
                 const idx = activeAudioSegment(segs, sec);
                 markActive(idx);
                 if (flashId) { const b = body.querySelector<HTMLElement>(`[data-mention="${CSS.escape(flashId)}"]`); if (b && !reduced) { b.classList.remove('au-flash'); void b.offsetWidth; b.classList.add('au-flash'); } b?.focus({ preventScroll: true }); }

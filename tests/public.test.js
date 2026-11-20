@@ -100,6 +100,6 @@ test('CSP allows exactly what the Content Credentials check needs, and nothing b
     assert.match(csp, /script-src [^;]*'wasm-unsafe-eval'/, 'WebAssembly may compile');
     assert.ok(!csp.replace("'wasm-unsafe-eval'", '').includes('unsafe-eval'), 'plain unsafe-eval is not allowed');
     assert.match(csp, /worker-src 'self' blob:/, 'the library runs in a worker made from a blob');
-    assert.match(csp, /connect-src 'self'(;|$)/, 'network access stays same-origin');
+    assert.match(csp, /connect-src 'self' https:\/\/upload\.videodelivery\.net(;|$)/, 'network access stays same-origin, plus the one address large videos are sent to');
     assert.ok(!/script-src[^;]*'unsafe-inline'/.test(csp), 'no inline scripts');
 });
