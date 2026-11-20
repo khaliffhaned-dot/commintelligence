@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PRVAIL · Communications Intelligence Platform for Malaysia</title>
     <meta name="description" content="The communications intelligence platform for Malaysian PR agencies and corporate-affairs teams. Monitor coverage in four languages, measure against the AMEC Barcelona Principles, and run every client from one private workspace. Free to start.">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#c62828">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="PRVAIL">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="stylesheet" href="index.css">
     <link rel="icon" href="https://assets.codepen.io/33946/prvail-logo-icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -23,6 +29,7 @@
                 <a class="landing-nav__link" href="#measurement">Measurement</a>
                 <a class="landing-nav__link" href="#trust">Trust</a>
                 <a class="landing-nav__link" href="#plans">Plans</a>
+                <button type="button" class="btn btn--secondary" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>
                 <button id="launch-button" class="btn btn--primary" data-launch>
                     Sign in
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>

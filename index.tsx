@@ -5,6 +5,7 @@
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages } from './report-layout';
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
+import { initInstall } from './install-app';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { initMobileNav } from './mobile-nav';
 import { OBJECTIVE_TEMPLATES, measureSteps, nextStep as measureNext, progress as measureProgress, shortFingerprint } from './measure-guide';
@@ -5894,7 +5895,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const el = document.getElementById('user-menu-container');
             if (!el || !authState.user) return;
             const unverified = authState.user.emailVerified === false;
-            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</span>${trialLeft() ? '<span class="trend-badge trend-badge--stable" title="This is a trial account">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="verify-resend-button" class="btn btn--secondary" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}<button id="logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
+            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</span>${trialLeft() ? '<span class="trend-badge trend-badge--stable" title="This is a trial account">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="verify-resend-button" class="btn btn--secondary" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}${'<button type="button" class="btn btn--secondary" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
             const resend = async () => {
                 const r = await apiFetch('/api/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resend: true }) });
                 const d = await r.json();
@@ -5909,7 +5910,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // On a phone the header has no room for these, so the same controls sit at the bottom of the menu drawer (see .sidebar__account).
             const acct = document.getElementById('nav-account');
             if (acct) {
-                acct.innerHTML = `<div class="nav-account__who"><strong>${escapeHtml(authState.user.name || authState.user.email)}</strong><div class="text-secondary">${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</div></div>${trialLeft() ? '<span class="trend-badge trend-badge--stable">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="nav-verify-resend" class="btn btn--secondary" type="button">Confirm email</button>' : ''}<button id="nav-logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
+                acct.innerHTML = `<div class="nav-account__who"><strong>${escapeHtml(authState.user.name || authState.user.email)}</strong><div class="text-secondary">${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</div></div>${trialLeft() ? '<span class="trend-badge trend-badge--stable">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="nav-verify-resend" class="btn btn--secondary" type="button">Confirm email</button>' : ''}${'<button type="button" class="btn btn--secondary" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="nav-logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
                 document.getElementById('nav-verify-resend')?.addEventListener('click', resend);
                 document.getElementById('nav-logout-button')?.addEventListener('click', logout);
             }
@@ -6466,6 +6467,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         // Initial setup for the landing page
         initLanding();
         setupEventListeners();
+        initInstall((m) => showToast(m));
 
     } catch (error) {
         if (error instanceof Error) {

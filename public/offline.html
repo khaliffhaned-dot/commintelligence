@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRVAIL · Offline</title>
+    <meta name="theme-color" content="#c62828">
+    <style>
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #fff; color: #1f2933; text-align: center; padding: 1rem; }
+        main { max-width: 26rem; }
+        h1 { font-size: 1.4rem; margin: 0 0 .5rem; }
+        p { color: #52606d; line-height: 1.5; }
+        button { background: #c62828; color: #fff; border: 0; border-radius: 6px; padding: .7rem 1.2rem; font-size: 1rem; cursor: pointer; }
+        button:focus-visible { outline: 3px solid #1f2933; outline-offset: 2px; }
+        @media (prefers-color-scheme: dark) { body { background: #14181c; color: #e6e9ec; } p { color: #aab2ba; } }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>You are offline</h1>
+        <p>PRVAIL needs an internet connection to load your coverage, because everything is kept private on the server. Reconnect and try again.</p>
+        <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+</body>
+</html>
