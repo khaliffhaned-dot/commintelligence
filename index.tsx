@@ -556,6 +556,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             dropzone.classList.add('hidden');
                             previewContainer.classList.remove('hidden');
                             analyzeButton.disabled = false;
+                            void handleImageAnalysis(); // straight to the analysis: the prompt box is optional
                         }
                     }).catch((err) => showToast(err.message || 'Could not read that image.', 'error'));
                 }
@@ -1652,7 +1653,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (exportButton) exportButton.style.display = 'none';
 
             try {
-                const userPrompt = promptInput.value.trim() || "Analyze this image in detail. Describe what you see, identify key objects and concepts, and assess its brand safety.";
+                const userPrompt = promptInput.value.trim() || "Briefly describe what you see, name the key objects, and assess brand safety.";
                 const prompt = `
                     Analyze the image based on this prompt: "${userPrompt}".
                     Return a single valid JSON object with the following keys:
@@ -2229,6 +2230,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     dropzone?.classList.add('hidden');
                     previewContainer?.classList.remove('hidden');
                     analyzeButton.disabled = false;
+                    void handleDeepfakeDetection(); // straight to the check: nothing to write or fill in
                 }
             };
             dropzone?.addEventListener('click', () => fileInput.click());

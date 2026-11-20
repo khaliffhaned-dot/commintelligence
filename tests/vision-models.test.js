@@ -91,7 +91,8 @@ test('askModels: reads OpenAI-style replies, replies with JSON in text, and repl
 
 test('the forensic checklist covers all seven areas and asks for located findings; it does not tell the model to assume the image is fake', () => {
     for (const area of ['HANDS AND FINGERS', 'FACES AND EYES', 'BACKGROUND', 'TEXT AND LOGOS', 'LIGHTING AND SHADOWS', 'OBJECTS AND GEOMETRY', 'TEXTURES']) assert.ok(CHECKLIST.includes(area), area);
-    assert.ok(FORENSIC_USER.includes(CHECKLIST) && /region/.test(FORENSIC_USER));
+    assert.ok(/hands/i.test(FORENSIC_USER) && /region/.test(FORENSIC_USER) && /at most 3 findings/.test(FORENSIC_USER), 'a short question that still asks for located findings');
+    assert.ok(FORENSIC_USER.length < 800, 'short: no long checklist to hold the models up');
     assert.doesNotMatch(FORENSIC_USER, /skeptical by default|assume the image (is|may be) (synthetic|fake)/i);
 });
 
@@ -128,23 +129,22 @@ test('detectAIGenerated: agreement gives one verdict; wide disagreement gives In
     await assert.rejects(detectAIGenerated({ AI: fakeAI(() => ({ response: 'no json at all' })) }, dataUri(PNG)), /usable verdict/);
 });
 
-test('detectAIGenerated: only a model that found nothing gets a second look, and the second look cannot manufacture a verdict', async () => {
-    // Qwen is sure; DeepSeek finds nothing on the first look. The second look (asked only of DeepSeek) brings back a hunch with no located findings.
-    const ai = fakeAI((m, input) => {
-        const second = /found no clear signs/.test(JSON.stringify(input.messages));
-        if (m === QWEN) return forensic('AI-generated', 90, [strong(), strong('text', 'sign')]);
-        return second ? forensic('AI-generated', 95, [{ observation: 'feels synthetic', region: '', strength: 'strong' }]) : forensic('Likely authentic', 60, []);
-    });
+test('detectAIGenerated: one fast pass, both models at once, no second look', async () => {
+    const ai = fakeAI((m) => (m === QWEN ? forensic('AI-generated', 90, [strong(), strong('text', 'sign')]) : forensic('Likely authentic', 60, [])));
     const r = await detectAIGenerated({ AI: ai }, dataUri(PNG));
-    assert.deepEqual(r.rechecked, [DEEPSEEK]);
-    assert.equal(ai.calls.filter((c) => c.model === QWEN).length, 1, 'the model that already found something is not asked again');
-    assert.equal(ai.calls.filter((c) => c.model === DEEPSEEK).length, 2);
-    assert.equal(r.verdicts[DEEPSEEK], 'Likely authentic', 'an unsupported hunch did not change DeepSeek\'s verdict');
-    assert.equal(r.disagreement, true);
-    // with solid findings the second look does count
-    const ai2 = fakeAI((m, input) => (/found no clear signs/.test(JSON.stringify(input.messages)) ? forensic('Likely AI-generated', 80, [strong(), strong('background', 'crowd')]) : forensic('Likely authentic', 60, [])));
-    const r2 = await detectAIGenerated({ AI: ai2 }, dataUri(PNG));
-    assert.deepEqual([r2.verdict, r2.rechecked.length, Object.values(r2.verdicts).every((v) => v === 'Likely AI-generated')], ['Likely AI-generated', 2, true]);
+    assert.deepEqual(r.rechecked, []);
+    assert.equal(ai.calls.filter((c) => c.model === QWEN).length, 1);
+    assert.equal(ai.calls.filter((c) => c.model === DEEPSEEK).length, 1, 'the model that found nothing is not asked again');
+    assert.equal(r.verdicts[DEEPSEEK], 'Likely authentic');
+    assert.equal(r.disagreement, true, 'the two opinions are both shown when they differ');
+});
+
+test('a model that is too slow is left out after the time limit, and the other model\'s answer is still shown', async () => {
+    const { askModels } = await import('../functions/_lib/vision-models.js');
+    const ai = { calls: [], run: async (m) => { if (m === DEEPSEEK) return new Promise(() => {}); return { response: JSON.stringify({ ok: 1 }) }; } };
+    const r = await askModels({ AI: ai }, { prompt: 'x', image: dataUri(PNG), task: 't', expectJson: true, timeoutMs: 50 });
+    assert.deepEqual(r.answers.map((x) => x.model), [QWEN]);
+    assert.deepEqual(r.failed.map((x) => [x.model, x.error]), [[DEEPSEEK, 'unavailable']]);
 });
 
 test('detectObjects: boxes come back as fractions of the image whether the model used 0-1 or a 0-1000 grid', async () => {
@@ -258,7 +258,7 @@ test('/api/detect: any image type is checked (by its bytes, not its label), and 
     assert.deepEqual(r.body.review.models, ['r1', 'r2']);
     assert.equal(r.body.review.aiLikelihood, 0.25);
     assert.doesNotMatch(JSON.stringify(r.body), /qwen|deepseek|llama|glm|@cf\//i, 'the response names no model');
-    assert.match(ai.calls[0].input.messages[1].content[0].text, /HANDS AND FINGERS/, 'the models are given the forensic checklist');
+    assert.match(ai.calls[0].input.messages[1].content[0].text, /Is this image AI-generated or manipulated\?/, 'the models are asked one short question');
 
     r = await send(bytesOf(0x49, 0x49, 0x2a, 0, 8, 0, 0, 0), 'scan', '', null);
     assert.equal(r.status, 200);
@@ -268,7 +268,7 @@ test('/api/detect: any image type is checked (by its bytes, not its label), and 
     ai.calls.length = 0;
     r = await send(jpeg, 'a.jpg', 'image/jpeg', null);
     assert.equal(r.body.review.models.length, 2);
-    assert.equal(ai.calls.length, 4, 'two reviews, then a second look from each model that found nothing');
+    assert.equal(ai.calls.length, 2, 'one review from each model, and no second look');
 
     assert.equal((await send(ascii('%PDF-1.7 ....'), 'x.pdf', 'application/pdf', null)).status, 415);
 

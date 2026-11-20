@@ -7,6 +7,8 @@
 // moves the verdict. The result is still an opinion from how the picture looks, never proof.
 import { askModels } from './vision-models.js';
 
+export const REVIEW_TIMEOUT_MS = 40000; // a model that has not answered by then is left out, so the other one's answer is shown without a long wait
+
 export const FORENSIC_SYSTEM = `You are a forensic image analyst who looks for signs of AI generation, deepfakes and manipulation.
 Be thorough and specific. Do not assume the image is real and do not assume it is synthetic: report what you can actually see.
 "Looks natural" and "looks AI" are not findings. A finding names a specific observation and the region of the image where it is.
@@ -21,11 +23,10 @@ export const CHECKLIST = `1. HANDS AND FINGERS: count digits, check joints, look
 6. OBJECTS AND GEOMETRY: melting edges, objects merging, impossible physics, symmetry artifacts.
 7. TEXTURES: repeating patterns, inconsistent noise, plastic skin.`;
 
-export const FORENSIC_USER = `Examine this image across ALL of these categories. For each thing you find, say what you see, where (region), and whether it is a strong, weak or no indicator of AI generation:
-${CHECKLIST}
+export const FORENSIC_USER = `Is this image AI-generated or manipulated? Take a quick look at hands, faces, background, text, lighting and textures, and report only what you can point to (at most 3 findings, each one short, with where it is).
 
 Reply with ONLY this JSON:
-{"verdict":"AI-generated"|"Likely AI-generated"|"Inconclusive"|"Likely authentic","confidence":0-100,"findings":[{"category":"hands","observation":"...","region":"...","strength":"strong"|"weak"|"none"}],"top_evidence":["...","..."]}
+{"verdict":"AI-generated"|"Likely AI-generated"|"Inconclusive"|"Likely authentic","confidence":0-100,"findings":[{"category":"hands","observation":"...","region":"...","strength":"strong"|"weak"|"none"}],"top_evidence":["..."]}
 Use an empty findings array if nothing stands out.`;
 
 export const RECHECK_USER = `A first review of this image found no clear signs of AI generation. Look again, more carefully, at hands, faces, background figures, text, lighting, geometry and texture.
@@ -80,13 +81,13 @@ export function mergeForensic(first, second) {
  *   verdicts {model: verdict}, rechecked [models], model, models, failedModels }.
  */
 export async function forensicReview(env, image, ctx = {}) {
-    const p1 = await askModels(env, { system: FORENSIC_SYSTEM, prompt: FORENSIC_USER, image, task: 'vision.ai_detect', orgId: ctx.orgId, maxTokens: 2500, expectJson: true });
+    const p1 = await askModels(env, { system: FORENSIC_SYSTEM, prompt: FORENSIC_USER, image, task: 'vision.ai_detect', orgId: ctx.orgId, maxTokens: 700, expectJson: true, timeoutMs: REVIEW_TIMEOUT_MS });
     const per = {};
     for (const a of p1.answers) { const r = parseForensic(a.json); if (r) per[a.model] = r; }
     if (!Object.keys(per).length) throw new Error('The review did not return a usable verdict.');
 
     // Second look, only for the models that found nothing.
-    const lenient = Object.keys(per).filter((m) => (RANK[norm(per[m].verdict)] ?? 1) <= 1);
+    const lenient = []; // a second look is no longer taken: it doubled the wait, and one fast pass by both models is what is wanted
     const rechecked = [];
     if (lenient.length) {
         try {

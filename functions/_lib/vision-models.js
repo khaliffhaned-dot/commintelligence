@@ -114,7 +114,7 @@ export function jsonOf(result) {
  * Returns { answers: [{ model, text, json }], failed: [{ model, error }] }. Throws only when no model answered. A retired model is skipped.
  * `image` is a data URI from loadImage. Provider error text is kept out of the result (it can carry request details).
  */
-export async function askModels(env, { system, prompt, image, task, orgId, maxTokens = 2000, expectJson = false, only = null }) {
+export async function askModels(env, { system, prompt, image, task, orgId, maxTokens = 2000, expectJson = false, only = null, timeoutMs = 0 }) {
     if (!env.AI) throw new Error('Workers AI binding (AI) is missing');
     const messages = [
         ...(system ? [{ role: 'system', content: system }] : []),
@@ -122,7 +122,8 @@ export async function askModels(env, { system, prompt, image, task, orgId, maxTo
     ];
     const all = [...new Set(visionModels(env))].filter((m) => !only || only.includes(m));
     const models = all.filter((m) => !retired.has(m));
-    const settled = await Promise.allSettled(models.map((model) => runAIDetailed(env, model, { messages, max_tokens: maxTokens, temperature: 0.2, ...(MODEL_PARAMS[model] || {}) }, 600, { task, orgId })));
+    const withLimit = (p) => (timeoutMs > 0 ? Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), timeoutMs))]) : p);
+    const settled = await Promise.allSettled(models.map((model) => withLimit(runAIDetailed(env, model, { messages, max_tokens: maxTokens, temperature: 0.2, ...(MODEL_PARAMS[model] || {}) }, 600, { task, orgId }))));
     const answers = [], failed = all.filter((m) => retired.has(m)).map((model) => ({ model, error: 'retired' }));
     settled.forEach((s, i) => {
         if (s.status === 'fulfilled') {
@@ -177,8 +178,8 @@ export function mergeVisionJson(list) {
  * Asks every vision model for a JSON answer and merges what came back. Throws only when no model gave usable JSON.
  * Returns { result, models (those that answered), failed (those that did not) }.
  */
-export async function askVisionJson(env, { system, prompt, image, orgId, maxTokens = 2500 }) {
-    const r = await askModels(env, { system, prompt, image, task: 'vision.query', orgId, maxTokens, expectJson: true });
+export async function askVisionJson(env, { system, prompt, image, orgId, maxTokens = 1200 }) {
+    const r = await askModels(env, { system, prompt, image, task: 'vision.query', orgId, maxTokens, expectJson: true, timeoutMs: 45000 });
     const usable = r.answers.map((a) => ({ model: a.model, json: a.json || (() => { try { return extractJson(a.text); } catch { return null; } })() })).filter((x) => x.json && typeof x.json === 'object');
     if (!usable.length) throw new Error('No vision model returned a usable answer.');
     const answered = new Set(usable.map((u) => u.model));
