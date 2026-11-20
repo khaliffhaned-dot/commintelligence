@@ -248,7 +248,7 @@ Yes. Use the Install app button in the header. On Chrome, Edge and Android it in
 
 Can I speak instead of typing?
 
-Yes. Where you see a Speak button, press it and talk in English, Bahasa Melayu, Chinese or Tamil. Your browser turns your voice into text, using its own speech service, so check your browser's privacy terms. PRVAiL receives and keeps only the text, never the audio. Browsers without speech recognition do not show the button.
+Yes. Where you see a Speak button, press it and talk in English, Bahasa Melayu, Chinese or Tamil. The recording is turned into text by PRVAiL itself, not by your browser, and is then discarded. Only the text is kept, in the box you spoke into. Voice typing counts towards a monthly allowance on your plan.
 
 Whose data is it, and who can see it?
 

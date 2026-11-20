@@ -9,15 +9,16 @@ export const METRICS = {
     client_detect: 'Client website checks',
     draft: 'Campaign drafts',
     audio_clip: 'Audio clips',
+    voice: 'Voice typing',
 };
 
 // `limits` are monthly. `maxClients` is a standing cap on how many clients an organisation can hold (a downgrade never deletes any;
 // it only stops adding more).
 export const PLANS = {
-    free:     { name: 'Free',     maxClients: 3,   limits: { claim_check: 10,       ai_request: 50,       detect: 5,        client_detect: 5, draft: 15, audio_clip: 3 } },
-    trial:    { name: 'Trial',    maxClients: 10,  limits: { claim_check: 50,       ai_request: 300,      detect: 30,       client_detect: 30, draft: 60, audio_clip: 15 } },
-    pro:      { name: 'Pro',      maxClients: 25,  limits: { claim_check: 300,      ai_request: 2000,     detect: 150,      client_detect: 200, draft: 500, audio_clip: 150 } },
-    business: { name: 'Business', maxClients: 100, limits: { claim_check: Infinity, ai_request: Infinity, detect: Infinity, client_detect: Infinity, draft: Infinity, audio_clip: Infinity } },
+    free:     { name: 'Free',     maxClients: 3,   limits: { claim_check: 10,       ai_request: 50,       detect: 5,        client_detect: 5, draft: 15, audio_clip: 3, voice: 30 } },
+    trial:    { name: 'Trial',    maxClients: 10,  limits: { claim_check: 50,       ai_request: 300,      detect: 30,       client_detect: 30, draft: 60, audio_clip: 15, voice: 100 } },
+    pro:      { name: 'Pro',      maxClients: 25,  limits: { claim_check: 300,      ai_request: 2000,     detect: 150,      client_detect: 200, draft: 500, audio_clip: 150, voice: 1000 } },
+    business: { name: 'Business', maxClients: 100, limits: { claim_check: Infinity, ai_request: Infinity, detect: Infinity, client_detect: Infinity, draft: Infinity, audio_clip: Infinity, voice: Infinity } },
 };
 
 /** How many clients this organisation's plan allows. */

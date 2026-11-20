@@ -6471,7 +6471,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
         initLanding();
         setupEventListeners();
         initInstall((m) => showToast(m));
-        initVoice((m, isError) => showToast(m, isError ? 'error' : 'success'));
+        initVoice(async (clip, language) => { // voice typing: PRVAiL's own transcription; the recording is not kept
+            const out = await readApiJson(await apiFetch('/api/speech?language=' + encodeURIComponent(language), { method: 'POST', headers: { 'Content-Type': clip.type.split(';')[0] || 'audio/webm' }, body: clip }));
+            if (out.error) throw new Error(out.error);
+            return String(out.text || '');
+        }, (m, isError) => showToast(m, isError ? 'error' : 'success'));
         // Ctrl+K: modules, clients and actions, read from what the menu already offers so it never drifts from it.
         initCommandPalette(() => {
             const out: Command[] = [];
