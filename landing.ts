@@ -124,6 +124,15 @@ export function initLanding(root: Document = document): void {
     });
     if (tabs.length) select(0);
 
+    // 3c. FAQ: topic chips show only the questions for that topic.
+    const chips = Array.from(page.querySelectorAll<HTMLButtonElement>('[data-faq-filter]'));
+    const faqItems = Array.from(page.querySelectorAll<HTMLElement>('[data-faq-topic]'));
+    chips.forEach((chip) => chip.addEventListener('click', () => {
+        const topic = chip.dataset.faqFilter || 'all';
+        chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        faqItems.forEach((d) => { d.hidden = topic !== 'all' && d.dataset.faqTopic !== topic; });
+    }));
+
     // 4. A thin reading-progress bar at the top of the page.
     const bar = page.querySelector<HTMLElement>('.scroll-progress__bar');
     if (bar) {

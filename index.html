@@ -29,6 +29,7 @@
                 <a class="landing-nav__link" href="#measurement">Measurement</a>
                 <a class="landing-nav__link" href="#trust">Trust</a>
                 <a class="landing-nav__link" href="#plans">Plans</a>
+                <a class="landing-nav__link" href="#faq">FAQ</a>
                 <button type="button" class="btn btn--secondary" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>
                 <button id="launch-button" class="btn btn--primary" data-launch>
                     Sign in
@@ -334,6 +335,34 @@
                     <div class="cov__col"><h3>Not covered</h3><ul class="cov__list cov__list--no"><li>Facebook</li><li>WhatsApp</li><li>Live broadcast capture</li></ul></div>
                     <p class="cov__note">* When connected. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation.</p>
                 </div>
+            </div>
+        </section>
+
+        <section class="landing-section faq" id="faq" aria-labelledby="faq-title">
+            <div class="features-inner-container">
+                <p class="section-kicker">Questions</p>
+                <h2 class="features-headline" id="faq-title">Straight answers before you start</h2>
+                <div class="faq__filters" role="group" aria-label="Filter questions by topic">
+                    <button type="button" class="faq__chip" data-faq-filter="all" aria-pressed="true">All</button>
+                    <button type="button" class="faq__chip" data-faq-filter="start" aria-pressed="false">Getting started</button>
+                    <button type="button" class="faq__chip" data-faq-filter="data" aria-pressed="false">Data and privacy</button>
+                    <button type="button" class="faq__chip" data-faq-filter="ai" aria-pressed="false">AI and accuracy</button>
+                    <button type="button" class="faq__chip" data-faq-filter="plans" aria-pressed="false">Plans</button>
+                </div>
+                <div class="faq__list">
+                    <details class="faq__item" data-faq-topic="start" open><summary>Who is PRVAiL for?</summary><p>Malaysian PR agencies and in-house corporate-affairs or public-sector comms teams that watch coverage for several clients or brands, and need to show what their work achieved.</p></details>
+                    <details class="faq__item" data-faq-topic="start"><summary>How do I try it?</summary><p>Trials are by invitation. You get a private link that opens a short trial workspace. Add a client, name the brands and terms to watch, and coverage starts to appear. Trial limits are lower than paid plans.</p></details>
+                    <details class="faq__item" data-faq-topic="start"><summary>Can I install it as an app?</summary><p>Yes. Use the Install app button in the header. On Chrome, Edge and Android it installs in one click. On iPhone, tap Share in Safari, then Add to Home Screen.</p></details>
+                    <details class="faq__item" data-faq-topic="data"><summary>Whose data is it, and who can see it?</summary><p>Each organisation has a private workspace behind sign-in. Owners, members and viewers get different permissions, and sensitive clients can be limited to named people. The owner can download everything the organisation holds, or delete it.</p></details>
+                    <details class="faq__item" data-faq-topic="data"><summary>Where is my data kept?</summary><p>On Cloudflare infrastructure, which may be outside Malaysia, including the AI processing. Registration and approvals with the relevant Malaysian authorities are in progress. The full notice covers the laws we build with in mind.</p></details>
+                    <details class="faq__item" data-faq-topic="data"><summary>How long do you keep things?</summary><p>Some logs are removed automatically, for example delivery logs after 30 days and the audit trail after 400 days. Your clips, reports and tags stay until you delete them. Archived clients are purged after a retention period.</p></details>
+                    <details class="faq__item" data-faq-topic="ai"><summary>How accurate is the AI?</summary><p>AI tags, sentiment and summaries are estimates and can be wrong. Sentiment is shown with its confidence, never as fact. Check anything important against the source link before it goes to a client.</p></details>
+                    <details class="faq__item" data-faq-topic="ai"><summary>Does Claim Check decide what is true?</summary><p>No. It compares a claim with coverage already stored on the platform and shows the headlines it relied on. With no evidence the answer is Unverified, never a guess.</p></details>
+                    <details class="faq__item" data-faq-topic="ai"><summary>Do you use advertising value equivalents (AVEs)?</summary><p>No. Measurement follows the AMEC Barcelona Principles: outcomes against your objectives, not a made-up money value for coverage.</p></details>
+                    <details class="faq__item" data-faq-topic="plans"><summary>What does it cost, and what are the limits?</summary><p>Free covers up to 3 clients, Pro up to 25 and Business up to 100. Monthly limits apply to claim checks, AI requests, audio clips and similar heavy actions, and are higher on higher plans. Social buzz is on demand rather than always on.</p></details>
+                    <details class="faq__item" data-faq-topic="plans"><summary>What happens if I outgrow a plan?</summary><p>Nothing is deleted. A plan only caps how many clients you can add and how much heavy analysis you run each month, so you can upgrade when you are ready.</p></details>
+                </div>
+                <p class="faq__more">Still unsure? Write to <a href="mailto:hello@peranti.app">hello@peranti.app</a> or read the <a href="/responsible-ai.html" target="_blank" rel="noopener">Responsible AI and Legal Notice</a>.</p>
             </div>
         </section>
 

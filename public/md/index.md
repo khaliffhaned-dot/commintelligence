@@ -230,6 +230,56 @@ Then social posts are deleted. No author names stored.
 
 * When connected. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation.
 
+Questions
+
+## Straight answers before you start
+
+Who is PRVAiL for?
+
+Malaysian PR agencies and in-house corporate-affairs or public-sector comms teams that watch coverage for several clients or brands, and need to show what their work achieved.
+
+How do I try it?
+
+Trials are by invitation. You get a private link that opens a short trial workspace. Add a client, name the brands and terms to watch, and coverage starts to appear. Trial limits are lower than paid plans.
+
+Can I install it as an app?
+
+Yes. Use the Install app button in the header. On Chrome, Edge and Android it installs in one click. On iPhone, tap Share in Safari, then Add to Home Screen.
+
+Whose data is it, and who can see it?
+
+Each organisation has a private workspace behind sign-in. Owners, members and viewers get different permissions, and sensitive clients can be limited to named people. The owner can download everything the organisation holds, or delete it.
+
+Where is my data kept?
+
+On Cloudflare infrastructure, which may be outside Malaysia, including the AI processing. Registration and approvals with the relevant Malaysian authorities are in progress. The full notice covers the laws we build with in mind.
+
+How long do you keep things?
+
+Some logs are removed automatically, for example delivery logs after 30 days and the audit trail after 400 days. Your clips, reports and tags stay until you delete them. Archived clients are purged after a retention period.
+
+How accurate is the AI?
+
+AI tags, sentiment and summaries are estimates and can be wrong. Sentiment is shown with its confidence, never as fact. Check anything important against the source link before it goes to a client.
+
+Does Claim Check decide what is true?
+
+No. It compares a claim with coverage already stored on the platform and shows the headlines it relied on. With no evidence the answer is Unverified, never a guess.
+
+Do you use advertising value equivalents (AVEs)?
+
+No. Measurement follows the AMEC Barcelona Principles: outcomes against your objectives, not a made-up money value for coverage.
+
+What does it cost, and what are the limits?
+
+Free covers up to 3 clients, Pro up to 25 and Business up to 100. Monthly limits apply to claim checks, AI requests, audio clips and similar heavy actions, and are higher on higher plans. Social buzz is on demand rather than always on.
+
+What happens if I outgrow a plan?
+
+Nothing is deleted. A plan only caps how many clients you can add and how much heavy analysis you run each month, so you can upgrade when you are ready.
+
+Still unsure? Write to hello@peranti.app or read the [Responsible AI and Legal Notice](https://peranti.app/responsible-ai.html).
+
 ## Ready to see Malaysia's conversation clearly?
 
 Have an invite code? Create your workspace and run your first client on the free plan.
