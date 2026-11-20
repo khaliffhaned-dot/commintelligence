@@ -6,6 +6,7 @@ import { paginate, contents, reportReference, formatStamp, reportFileName, block
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initInstall } from './install-app';
+import { initCommandPalette, type Command } from './command-palette';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { initMobileNav } from './mobile-nav';
 import { OBJECTIVE_TEMPLATES, measureSteps, nextStep as measureNext, progress as measureProgress, shortFingerprint } from './measure-guide';
@@ -6241,6 +6242,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <button type="button" id="nav-toggle" class="btn btn--icon nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
                         <h2 id="view-title">Dashboard</h2>
                         <div class="header__actions">
+                            <button type="button" class="btn btn--secondary palette-button" data-open-palette aria-label="Search and jump"><span>Search</span><kbd>Ctrl K</kbd></button>
                             <div id="user-menu-container" class="user-menu"></div>
                             <div id="client-switcher-container">
                                 <!-- Client switcher is rendered here -->
@@ -6468,6 +6470,21 @@ const AUDIT_LABELS: { [k: string]: string } = {
         initLanding();
         setupEventListeners();
         initInstall((m) => showToast(m));
+        // Ctrl+K: modules, clients and actions, read from what the menu already offers so it never drifts from it.
+        initCommandPalette(() => {
+            const out: Command[] = [];
+            document.querySelectorAll<HTMLElement>('.sub-nav-item[data-view]').forEach((a) => {
+                const group = a.closest('li.nav-item, .nav-group, ul')?.parentElement?.querySelector('.nav-item__text')?.textContent?.trim() || 'Go to';
+                out.push({ id: a.dataset.view || '', label: (a.textContent || '').trim(), group: 'Go to', hint: group, run: () => a.click() });
+            });
+            document.querySelectorAll<HTMLElement>('.client-switcher__item[data-client-id]').forEach((li) => {
+                const name = (li.querySelector('.client-switcher__name')?.textContent || li.textContent || '').trim();
+                if (name && !li.classList.contains('active')) out.push({ id: li.dataset.clientId || '', label: 'Switch to ' + name, group: 'Clients', run: () => li.click() });
+            });
+            const theme = document.getElementById('theme-toggle-button');
+            if (theme) out.push({ id: 'theme', label: 'Toggle light or dark theme', group: 'Actions', run: () => theme.click() });
+            return out;
+        }, () => !!authState.user);
 
     } catch (error) {
         if (error instanceof Error) {
