@@ -7,6 +7,7 @@ import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { initMobileNav } from './mobile-nav';
+import { extractWav, isVideoFile, MAX_UPLOAD_BYTES } from './media-extract';
 import { SENTIMENT_MARK as AUDIO_MARK, fmtTime as fmtAudioTime, clampTime as clampAudioTime, seekBy as audioSeekBy, filterMentions as filterAudioMentions, ticks as audioTicks, ribbon as audioRibbon, activeSegment as activeAudioSegment, splitSegment as splitAudioSegment, mentionLabel as audioMentionLabel, type Mention as AudioMention, type Segment as AudioSegment } from './audio-view';
 import { COMPOSER_LANGUAGES, COMPOSER_FORMATS, COMPOSER_QUALITIES, langAttr, variantText, tagsFromText, pitchSubject, bannedFromText, examplesFromText, examplesToText } from './composer';
 import { coverageInsights, deltaText, pointsText, portfolioFlags, portfolioSummary, sortPortfolio, sparkPath, type PortfolioSort } from './coverage-insights';
@@ -2798,9 +2799,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!container) return;
             container.innerHTML = `<div class="view-header"><div><h2>Monitor: Audio Coverage</h2><p class="text-secondary">Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.</p></div></div>
                 <details class="card pnew" id="au-add" style="margin-bottom:1rem;"><summary class="card__header"><h3>Add a clip</h3></summary><div class="card__body">
-                    <p class="text-secondary">Upload a broadcast or podcast clip (MP3, M4A, WAV, OGG, WebM or FLAC, up to 8 MB). AI transcribes it, your clients' names are searched for, and each mention is rated. This takes about a minute. Check the transcript before you rely on it.</p>
+                    <p class="text-secondary">Upload a broadcast or podcast clip, or a video clip (audio up to 8 MB; video up to about 4 minutes). For a video, only its sound is read, in your browser, and the video itself is not uploaded. AI transcribes it, your clients' names are searched for, and each mention is rated, with a short summary and topics. It does not read on-screen text, logos or pictures. This takes about a minute. Check the transcript before you rely on it.</p>
                     <div class="cmp-fields">
-                        <div class="form-group"><label for="au-file">Audio file</label><input id="au-file" type="file" accept="audio/*" class="form-input" /></div>
+                        <div class="form-group"><label for="au-file">Audio or video file</label><input id="au-file" type="file" accept="audio/*,video/*" class="form-input" /></div>
                         <div class="form-group"><label for="au-source">Where it is from</label><input id="au-source" class="form-input" maxlength="120" placeholder="e.g. Bernama Radio, morning news" /></div>
                         <div class="form-group"><label for="au-lang">Language</label><select id="au-lang" class="form-select"><option value="auto">Detect it</option><option value="en">English</option><option value="ms">Bahasa Malaysia</option><option value="zh">中文</option><option value="ta">தமிழ்</option></select></div>
                     </div>
@@ -2812,12 +2813,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 const file = (document.getElementById('au-file') as HTMLInputElement).files?.[0];
                 const src = (document.getElementById('au-source') as HTMLInputElement).value.trim();
                 msg.className = 'error-message';
-                if (!file) { msg.textContent = 'Choose an audio file.'; return; }
-                if (file.size > 8 * 1024 * 1024) { msg.textContent = 'That clip is over 8 MB. Trim it or save it at a lower quality.'; return; }
+                if (!file) { msg.textContent = 'Choose an audio or video file.'; return; }
+                const video = isVideoFile(file);
+                if (!video && file.size > MAX_UPLOAD_BYTES) { msg.textContent = 'That clip is over 8 MB. Trim it or save it at a lower quality.'; return; }
                 if (!src) { msg.textContent = 'Say where the clip is from.'; return; }
-                btn.disabled = true; msg.className = 'text-secondary'; msg.textContent = 'Transcribing… this can take a minute.';
+                btn.disabled = true; msg.className = 'text-secondary'; msg.textContent = video ? 'Reading the sound from the video…' : 'Transcribing… this can take a minute.';
                 try {
-                    const res = await apiFetch(`/api/audio?source=${encodeURIComponent(src)}&language=${encodeURIComponent((document.getElementById('au-lang') as HTMLSelectElement).value)}`, { method: 'POST', headers: { 'Content-Type': file.type || 'audio/mpeg' }, body: file });
+                    let payload: BodyInit = file, type = file.type || 'audio/mpeg';
+                    if (video) { const { wav } = await extractWav(file); payload = wav; type = 'audio/wav'; msg.textContent = 'Transcribing… this can take a minute.'; }
+                    const res = await apiFetch(`/api/audio?source=${encodeURIComponent(src)}&language=${encodeURIComponent((document.getElementById('au-lang') as HTMLSelectElement).value)}${video ? '&kind=video' : ''}`, { method: 'POST', headers: { 'Content-Type': type }, body: payload });
                     const out = await readApiJson(res);
                     if (out.error) throw new Error(out.error);
                     audioCurrentId = out.id;
@@ -2855,9 +2859,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const tickHtml = audioTicks(t.durationSec, mentions).map((k) => `<button type="button" class="au-tick au-tick--${markOf(k.sentiment).cls}" style="left:${k.pct}%" data-tick="${escapeHtml(k.id)}" aria-label="Jump to mention at ${fmtAudioTime((mentions.find((m) => m.id === k.id) || { startSec: 0 }).startSec)}"></button>`).join('');
             const ribbonHtml = audioRibbon(t.durationSec, mentions).map((r) => `<i class="au-r au-r--${r.sentiment ? markOf(r.sentiment).cls : 'none'}"></i>`).join('');
             const listHtml = () => { const shown = filterAudioMentions(mentions, audioFilter); return shown.length ? `<ul class="au-list">${shown.map((m) => { const k = markOf(m.sentiment); return `<li><div><strong>${escapeHtml(m.entity)}</strong> <span class="au-chip au-chip--${k.cls}">${k.symbol} ${k.label}</span><div class="text-secondary au-list__ctx">${escapeHtml(m.context || '')}</div></div><button type="button" class="btn btn--secondary" data-jump="${escapeHtml(m.id)}" aria-label="Jump to ${escapeHtml(audioMentionLabel(m))}">${fmtAudioTime(m.startSec)}</button></li>`; }).join('')}</ul>` : '<p class="text-secondary">No mentions match this filter.</p>'; };
-            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="form-select">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-delete" class="btn btn--secondary" type="button">Delete clip</button></div>
+            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="form-select">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${c.kind === 'video' ? 'Video · ' : ''}${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-delete" class="btn btn--secondary" type="button">Delete clip</button></div>
                 <div class="au-layout" id="au-root" tabindex="0" aria-label="Audio player. Space plays or pauses, left and right arrows move 5 seconds.">
                     <div class="au-left">
+                        ${t.summary || (t.topics || []).length || t.kind === 'video' ? `<div class="card"><div class="card__header"><h3>About this clip</h3></div><div class="card__body">
+                            ${t.kind === 'video' ? '<p class="text-secondary" style="margin-top:0;">A video clip, analysed through what is said. Playback is of its sound. On-screen text, logos and pictures are not read.</p>' : ''}
+                            ${t.summary ? `<p>${escapeHtml(t.summary)}</p>` : ''}
+                            ${(t.topics || []).length ? `<ul class="pf-flags">${(t.topics as string[]).map((x) => `<li class="pf-flag">${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
+                            <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">The summary and topics are written by AI from the transcript. Check them before you use them.</p></div></div>` : ''}
                         <div class="card"><div class="card__body">
                             ${t.hasAudio ? `<audio id="au-el" preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}"></audio>` : '<p class="vcard__warn" role="note">The audio file is not available for this clip. The transcript is shown without playback.</p>'}
                             <div class="au-track"><div class="au-ribbon" aria-hidden="true">${ribbonHtml}</div><div class="au-ticks">${tickHtml}</div>

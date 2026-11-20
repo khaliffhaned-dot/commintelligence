@@ -3,7 +3,7 @@ import { allowAttempt } from '../_lib/auth.js';
 import { consume, limitResponse } from '../_lib/plans.js';
 import { clientScope } from '../_lib/clientaccess.js';
 import { tenantKey } from '../_lib/tenant.js';
-import { AUDIO_TYPES, MAX_AUDIO_BYTES, findAudioMentions, parseTranscription, rateMentions, transcribe } from '../_lib/audio.js';
+import { AUDIO_TYPES, MAX_AUDIO_BYTES, findAudioMentions, parseTranscription, rateMentions, summarizeClip, transcribe } from '../_lib/audio.js';
 
 const SENTIMENTS = ['Positive', 'Neutral', 'Negative'];
 const LANGUAGES = ['auto', 'en', 'ms', 'zh', 'ta'];
@@ -12,7 +12,7 @@ const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 // GET    /api/audio             -> this organisation's audio clips, newest first, each with its number of mentions
 // GET    /api/audio?id=...      -> one clip: its transcript segments and its mentions in time order
-// POST   /api/audio?source=...&language=auto|en|ms|zh|ta   (body: the audio file itself, up to 8 MB)
+// POST   /api/audio?source=...&language=auto|en|ms|zh|ta[&kind=video]   (body: the audio file itself, up to 8 MB; for a video, the sound taken from it)
 //                               -> stores the clip, transcribes it, finds mentions of this organisation's clients and rates each one
 // DELETE /api/audio?id=...      -> removes the clip, its transcript and its mentions
 // The sentiment on a mention is an AI estimate with a confidence, not a fact. The audio itself is at /api/audio-file?id=...
@@ -21,17 +21,17 @@ export async function onRequestGet({ request, env, data }) {
     const id = new URL(request.url).searchParams.get('id');
     if (!id) {
         const { results } = await env.DB.prepare(
-            `SELECT t.id, t.source, t.language, t.duration_sec AS durationSec, t.created_at AS createdAt, (t.audio_key IS NOT NULL) AS hasAudio,
+            `SELECT t.id, t.source, t.kind, t.language, t.duration_sec AS durationSec, t.created_at AS createdAt, (t.audio_key IS NOT NULL) AS hasAudio,
                     (SELECT COUNT(*) FROM audio_mentions m WHERE m.transcript_id = t.id AND m.org_id = t.org_id) AS mentions
              FROM audio_transcripts t WHERE t.org_id = ? ORDER BY t.created_at DESC LIMIT 100`,
         ).bind(orgId).all();
         return json({ transcripts: results.map((r) => ({ ...r, hasAudio: !!r.hasAudio })), maxBytes: MAX_AUDIO_BYTES }, 200, { 'Cache-Control': 'no-store' });
     }
-    const t = await env.DB.prepare('SELECT id, source, language, duration_sec AS durationSec, segments, created_at AS createdAt, (audio_key IS NOT NULL) AS hasAudio FROM audio_transcripts WHERE id = ? AND org_id = ?').bind(id, orgId).first();
+    const t = await env.DB.prepare('SELECT id, source, kind, language, summary, topics, duration_sec AS durationSec, segments, created_at AS createdAt, (audio_key IS NOT NULL) AS hasAudio FROM audio_transcripts WHERE id = ? AND org_id = ?').bind(id, orgId).first();
     if (!t) return json({ error: 'Not found.' }, 404);
     const { results } = await env.DB.prepare('SELECT id, entity, context, start_sec AS startSec, sentiment, confidence FROM audio_mentions WHERE transcript_id = ? AND org_id = ? ORDER BY start_sec LIMIT 500').bind(id, orgId).all();
     const mentions = results.map((m) => ({ ...m, sentiment: SENTIMENTS.includes(m.sentiment) ? m.sentiment : 'Neutral' }));
-    return json({ transcript: { id: t.id, source: t.source, language: t.language, durationSec: t.durationSec, createdAt: t.createdAt, hasAudio: !!t.hasAudio, segments: parseSegments(t.segments) }, mentions }, 200, { 'Cache-Control': 'no-store' });
+    return json({ transcript: { id: t.id, source: t.source, kind: t.kind, summary: t.summary || null, topics: parseSegments(t.topics), language: t.language, durationSec: t.durationSec, createdAt: t.createdAt, hasAudio: !!t.hasAudio, segments: parseSegments(t.segments) }, mentions }, 200, { 'Cache-Control': 'no-store' });
 }
 
 export async function onRequestPost({ request, env, data }) {
@@ -69,12 +69,13 @@ async function upload({ request, env, data }) {
 
     const sc = clientScope(auth, 'c.id');
     const clients = (await env.DB.prepare(`SELECT c.id, c.name, c.watchlist FROM clients c WHERE c.org_id = ? AND c.archived_at IS NULL AND ${sc.clause} LIMIT 100`).bind(orgId, ...sc.args).all()).results;
-    const mentions = await rateMentions(env, findAudioMentions(segments, clients), orgId);
+    const kind = u.searchParams.get('kind') === 'video' ? 'video' : 'audio'; // a video is analysed through its sound
+    const [mentions, summary] = await Promise.all([rateMentions(env, findAudioMentions(segments, clients), orgId), summarizeClip(env, segments, orgId)]);
 
     const id = crypto.randomUUID(), now = Math.floor(Date.now() / 1000), key = tenantKey(data, 'audio', id);
     await env.REPORTS.put(key, bytes, { httpMetadata: { contentType: type } });
-    const stmts = [env.DB.prepare('INSERT INTO audio_transcripts (id, org_id, source, language, duration_sec, segments, audio_key, created_at) VALUES (?,?,?,?,?,?,?,?)')
-        .bind(id, orgId, source, language === 'auto' ? 'auto' : language, durationSec, JSON.stringify(segments), key, now)];
+    const stmts = [env.DB.prepare('INSERT INTO audio_transcripts (id, org_id, source, kind, language, duration_sec, segments, audio_key, summary, topics, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(id, orgId, source, kind, language === 'auto' ? 'auto' : language, durationSec, JSON.stringify(segments), key, summary ? summary.summary : null, JSON.stringify(summary ? summary.topics : []), now)];
     for (const m of mentions) stmts.push(env.DB.prepare('INSERT INTO audio_mentions (id, org_id, transcript_id, entity, context, start_sec, sentiment, confidence) VALUES (?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), orgId, id, m.entity, m.context, m.startSec, m.sentiment, m.confidence));
     await env.DB.batch(stmts);
     return json({ ok: true, id, durationSec, mentions: mentions.length });

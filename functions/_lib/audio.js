@@ -66,3 +66,19 @@ export async function transcribe(env, bytes, language, orgId) {
     const { result } = await runAIDetailed(env, transcribeModel(env), input, 0, { task: 'audio-transcribe', orgId });
     return typeof result === 'string' ? { text: result } : result;
 }
+
+/** A two-sentence summary and up to five topics for the whole clip, from its transcript. Null if the AI is unavailable: the clip is kept without them. */
+export async function summarizeClip(env, segments, orgId) {
+    try {
+        const text = segments.map((s) => s.text).join(' ').slice(0, 6000);
+        const prompt = `Summarise this broadcast or podcast transcript for a PR team in at most two plain sentences, and list up to five short topic names. Do not add facts that are not in the text. Return only JSON: {"summary":"...","topics":["..."]}\n\nTranscript:\n${text}`;
+        const { result } = await runAIDetailed(env, (env && env.AI_AUDIO_SENTIMENT_MODEL) || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'user', content: prompt }], max_tokens: 400, temperature: 0.2 }, 0, { task: 'audio-summary', orgId });
+        const obj = typeof result === 'string' ? extractJson(result) : result;
+        const summary = String((obj && obj.summary) || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+        const topics = (Array.isArray(obj && obj.topics) ? obj.topics : []).map((t) => String(t).replace(/\s+/g, ' ').trim().slice(0, 40)).filter(Boolean).slice(0, 5);
+        return summary || topics.length ? { summary: summary || null, topics } : null;
+    } catch (e) {
+        console.warn('audio summary failed', String((e && e.message) || e).slice(0, 120));
+        return null;
+    }
+}
