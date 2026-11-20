@@ -4178,7 +4178,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const periodQs = coverageRange ? `from=${coverageRange.from}&to=${coverageRange.to}` : `days=${coverageDays}`;
             let r: any;
             try {
-                const res = await apiFetch(`/api/client-coverage?clientId=${encodeURIComponent(client.id)}&${periodQs}`);
+                const url = `/api/client-coverage?clientId=${encodeURIComponent(client.id)}&${periodQs}`;
+                let res = await apiFetch(url);
+                if (res.status >= 500) { await new Promise((ok) => setTimeout(ok, 800)); res = await apiFetch(url); } // a passing server hiccup should not show an error: try once more
                 r = await readApiJson(res);
                 if (r.error) throw new Error(r.error);
             } catch (e: any) {
