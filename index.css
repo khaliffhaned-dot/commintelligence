@@ -1737,3 +1737,22 @@ body.dark { --brand-teal: #2DD4BF; }
 #landing-page .landing-nav__link:hover { color: var(--text-primary); }
 #landing-page .btn--secondary { background: transparent; color: var(--text-primary); border: 1px solid var(--border-color); }
 #landing-page .btn--secondary:hover { background: rgba(255, 255, 255, 0.07); }
+
+/* Frosted glass panels over the background: translucent fill, a visible 1px edge and a soft top highlight, so text stays readable. */
+#landing-page .trust-card, #landing-page .faq__item, #landing-page .stat, #landing-page .tour__frame, #landing-page .scan-card, #landing-page .cta-band,
+#landing-page .landing-features .feature-card, #landing-page .plan-card, #landing-page .flow__step {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
+    border: 1px solid rgba(190, 215, 230, 0.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 30px rgba(0, 0, 0, 0.28);
+    -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+}
+#landing-page .cta-band { border-left: 0; border-right: 0; border-radius: 0; }
+#landing-page .landing-features:nth-of-type(even), #landing-page .landing-section:nth-of-type(even) { background: transparent; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    #landing-page .trust-card, #landing-page .faq__item, #landing-page .stat, #landing-page .tour__frame, #landing-page .scan-card, #landing-page .cta-band,
+    #landing-page .landing-features .feature-card, #landing-page .plan-card, #landing-page .flow__step { background: #121a24; }
+}
+@media (prefers-reduced-transparency: reduce) {
+    #landing-page .trust-card, #landing-page .faq__item, #landing-page .stat, #landing-page .tour__frame, #landing-page .scan-card, #landing-page .cta-band,
+    #landing-page .landing-features .feature-card, #landing-page .plan-card, #landing-page .flow__step, #landing-page .landing-header { background: #121a24; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
