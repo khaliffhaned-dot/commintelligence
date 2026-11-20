@@ -36,8 +36,6 @@ AVEs used, by design
 - Google
 - GitHub
 
-A selection of the products and services behind PRVAIL. Names and logos belong to their owners and are shown only to say what PRVAIL is built on or with. No endorsement or partnership is implied.
-
 The product
 
 ## See the work, not just the claims
