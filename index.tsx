@@ -2873,6 +2873,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (out.error) throw new Error(out.error);
                     audioCurrentId = out.id;
                     let screen = '';
+                    if (video && file.size <= 50 * 1024 * 1024) { // keep the picture too, so the clip can be watched next to its transcript
+                        msg.textContent = 'Saving the video…';
+                        try { await apiFetch(`/api/audio-file?id=${encodeURIComponent(out.id)}`, { method: 'POST', headers: { 'Content-Type': file.type || 'video/mp4' }, body: file }); } catch { /* the clip stands with its sound only */ }
+                    }
                     if (video) { // a few frames, to find a client shown or named on screen but never spoken
                         msg.textContent = 'Looking at the video…';
                         const frames = await extractFrames(file);
@@ -2921,12 +2925,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="au-layout" id="au-root" tabindex="0" aria-label="Audio player. Space plays or pauses, left and right arrows move 5 seconds.">
                     <div class="au-left">
                         ${t.summary || (t.topics || []).length || t.kind === 'video' ? `<div class="card"><div class="card__header"><h3>About this clip</h3></div><div class="card__body">
-                            ${t.kind === 'video' ? '<p class="text-secondary" style="margin-top:0;">A video clip, analysed through what is said, plus on-screen text and logos in six frames. Playback is of its sound.</p>' : ''}
+                            ${t.kind === 'video' ? `<p class="text-secondary" style="margin-top:0;">A video clip, analysed through what is said, plus on-screen text and logos in six frames. ${t.hasVideo ? 'The video plays below.' : 'Only its sound was kept, so playback is of the sound.'}</p>` : ''}
                             ${t.summary ? `<p>${escapeHtml(t.summary)}</p>` : ''}
                             ${(t.topics || []).length ? `<ul class="pf-flags">${(t.topics as string[]).map((x) => `<li class="pf-flag">${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
                             <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">The summary and topics are written by AI from the transcript. Check them before you use them.</p></div></div>` : ''}
                         <div class="card"><div class="card__body">
-                            ${t.hasAudio ? `<audio id="au-el" preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}"></audio>` : '<p class="vcard__warn" role="note">The audio file is not available for this clip. The transcript is shown without playback.</p>'}
+                            ${t.hasVideo ? `<video id="au-el" class="au-video" controls playsinline preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}&video=1"></video>` : t.hasAudio ? `<audio id="au-el" preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}"></audio>` : '<p class="vcard__warn" role="note">The audio file is not available for this clip. The transcript is shown without playback.</p>'}
                             <div class="au-track"><div class="au-ribbon" aria-hidden="true">${ribbonHtml}</div><div class="au-ticks">${tickHtml}</div>
                                 <input id="au-seek" type="range" min="0" max="${Math.max(1, t.durationSec)}" step="1" value="0" aria-label="Seek" ${t.hasAudio ? '' : 'disabled'} /></div>
                             <div class="au-bar"><button id="au-play" type="button" class="btn btn--primary" aria-label="Play" ${t.hasAudio ? '' : 'disabled'}>Play</button><span id="au-time" class="au-time">0:00 / ${fmtAudioTime(t.durationSec)}</span>

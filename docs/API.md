@@ -10,7 +10,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 |---|---|---|---|---|---|---|
 | `/api/admin/erase-tenant` | POST | platform admin | blocked | specific entries | yes | - |
 | `/api/ai` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
-| `/api/audio-file` | GET | signed in | - | - | - | - |
+| `/api/audio-file` | GET, POST | signed in | blocked | automatic | - | - |
 | `/api/audio-frames` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/audio` | GET, POST, DELETE | signed in | blocked | automatic | yes | yes |
 | `/api/audit` | GET | signed in; owner for some actions | - | - | - | - |
