@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { api, makeEnv, bizSignUp, site } from './helpers.js';
+import { fetchTopic, parseTopic, topicSlug, SocialError } from '../functions/_lib/social-buzz.js';
+
+const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+
+test('topic names: lower case, only allowed characters, spaces as dashes', () => {
+    assert.deepEqual(['PRactitioners  Malaysia', 'Citaglobal Berhad (CGNE)', '$NVDA', '  --x--  ', '!!!'].map(topicSlug), ['practitioners-malaysia', 'citaglobal-berhad-cgne', '$nvda', 'x', '']);
+});
+
+test('reading a reply: counts, a weighted sentiment from per-network scores, networks in order, and nothing invented when a field is missing', () => {
+    const p = parseTopic({ data: { num_posts: 281, interactions_24h: 323325, num_contributors: 198, types_count: { tiktok: 129, x: 99, youtube: 40, reddit: 0 }, types_sentiment: { tiktok: 60, x: 40, youtube: 80 } } });
+    assert.deepEqual([p.available, p.mentions, p.interactions, p.contributors], [true, 281, 323325, 198]);
+    assert.deepEqual(p.byNetwork.map((x) => x.network), ['tiktok', 'x', 'youtube'], 'zero counts left out, biggest first');
+    assert.equal(p.sentiment, Math.round((129 * 60 + 99 * 40 + 40 * 80) / 268));
+    assert.equal(parseTopic({ data: { sentiment: 140, num_posts: 1 } }).sentiment, 100, 'kept inside 0 to 100');
+    const none = parseTopic({ data: {} });
+    assert.deepEqual([none.available, none.mentions, none.sentiment, none.byNetwork], [false, null, null, []]);
+    assert.equal(parseTopic(null).available, false);
+    assert.equal(parseTopic({ data: { num_posts: '' } }).mentions, null);
+});
+
+test('fetching: the key goes in a header and never in the address; a missing topic is "no data"; bad key, busy and broken replies become plain messages with no upstream text', async () => {
+    const calls = [];
+    const f = (status, body) => async (url, init) => { calls.push({ url, init }); return { status, ok: status >= 200 && status < 300, json: async () => { if (body === undefined) throw new Error('bad json'); return body; } }; };
+    const env = { LUNARCRUSH_API_KEY: 'SECRET-KEY-123' };
+    const ok = await fetchTopic(env, 'maybank', f(200, { data: { num_posts: 5 } }));
+    assert.equal(ok.mentions, 5);
+    assert.equal(calls[0].url, 'https://lunarcrush.com/api4/public/topic/maybank/v1');
+    assert.equal(calls[0].init.headers.Authorization, 'Bearer SECRET-KEY-123');
+    assert.ok(!calls[0].url.includes('SECRET'));
+    assert.equal((await fetchTopic(env, 'x', f(404, {}))).available, false);
+    for (const [status, re, code] of [[401, /not set up correctly/, 503], [403, /not set up correctly/, 503], [429, /credits/, 503], [500, /could not answer/, 502]]) {
+        await assert.rejects(fetchTopic(env, 'x', f(status, { error: 'upstream secret detail' })), (e) => e instanceof SocialError && re.test(e.message) && e.status === code && !/upstream|SECRET/.test(e.message));
+    }
+    await assert.rejects(fetchTopic(env, 'x', f(200, undefined)), /unreadable/);
+    await assert.rejects(fetchTopic(env, 'x', async () => { throw new Error('network SECRET-KEY-123'); }), (e) => /could not be reached/.test(e.message) && !/SECRET/.test(e.message));
+    assert.equal((await fetchTopic({ ...env, LUNARCRUSH_API_BASE: 'https://example.test/api/' }, 'a', f(200, {}))) && calls.at(-1).url, 'https://example.test/api/topic/a/v1');
+});
+
+async function setup(extra = {}) {
+    const kv = new Map();
+    const env = makeEnv({ extra: { CACHE: { get: async (k) => (kv.has(k) ? JSON.parse(kv.get(k)) : null), put: async (k, v) => { kv.set(k, v); } }, ...extra } });
+    const u = await bizSignUp(env, { orgName: 'Agency' });
+    const id = (await api(env, 'clients', 'POST', { cookie: u.cookie, body: site('Citaglobal', { industry: 'Energy & Utilities' }) })).body.id;
+    return { env, u, id, kv };
+}
+
+test('route: not set up says so plainly; only the client\'s own name or watchlist terms can be looked up; another organisation\'s client is not found', async () => {
+    const { env, u, id } = await setup();
+    const r = await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: '?clientId=' + id });
+    assert.deepEqual([r.status, r.body.code], [503, 'not_configured']);
+    env.LUNARCRUSH_API_KEY = 'k';
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => ({ status: 200, ok: true, json: async () => ({ data: { num_posts: 2, interactions_24h: 10, num_contributors: 2 } }) });
+    try {
+        assert.equal((await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: `?clientId=${id}&term=bitcoin` })).status, 400, 'a free-typed topic is refused');
+        assert.equal((await api(env, 'social-pulse', 'GET', {})).status, 401);
+        const other = await bizSignUp(env, { orgName: 'Other' });
+        assert.equal((await api(env, 'social-pulse', 'GET', { cookie: other.cookie, qs: '?clientId=' + id })).status, 404);
+        assert.equal((await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: '?clientId=' + id })).status, 200);
+    } finally { globalThis.fetch = realFetch; }
+});
+
+test('route: a lookup is cached for 30 minutes (one credit, not two), limited per organisation, and never shows the key or upstream errors', async () => {
+    const { env, u, id, kv } = await setup({ LUNARCRUSH_API_KEY: 'SECRET-KEY-123' });
+    const realFetch = globalThis.fetch;
+    let calls = 0, status = 200;
+    globalThis.fetch = async () => { calls++; return { status, ok: status === 200, json: async () => ({ data: { num_posts: 7, interactions_24h: 100, num_contributors: 3, sentiment: 61 } }) }; };
+    try {
+        const first = await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: '?clientId=' + id });
+        assert.deepEqual([first.body.mentions, first.body.sentiment, first.body.cached, first.body.term], [7, 61, false, 'Citaglobal']);
+        const second = await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: '?clientId=' + id });
+        assert.deepEqual([second.body.cached, calls], [true, 1], 'the second check cost nothing');
+        assert.ok([...kv.keys()].every((k) => k === 'social:citaglobal'));
+        kv.clear(); status = 401;
+        const bad = await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: '?clientId=' + id });
+        assert.equal(bad.status, 503);
+        assert.doesNotMatch(JSON.stringify(bad.body), /SECRET|401|lunarcrush/i);
+        status = 200;
+        let limited;
+        for (let i = 0; i < 31; i++) { kv.clear(); limited = await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: '?clientId=' + id }); }
+        assert.equal(limited.status, 429);
+    } finally { globalThis.fetch = realFetch; }
+});
+
+test('the screen: a card in Client Coverage that checks only when asked, and says what the data is and is not', () => {
+    const tsx = read('../index.tsx');
+    for (const t of [/id="cc-social-go"/, /\/api\/social-pulse\?clientId=/, /Social buzz, worldwide/, /Each check uses one credit and is reused for 30 minutes/, /may show little or nothing/, /No social data found for/, /Worldwide data, so check it is really about this client/, /positive share, an AI estimate/]) assert.match(tsx, t);
+    assert.doesNotMatch(tsx.slice(tsx.indexOf('cc-social-go')), /api\/social-pulse[^`]*\bterm=/, 'the screen never sends a typed topic');
+});

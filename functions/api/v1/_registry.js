@@ -55,13 +55,14 @@ import * as r51 from '../semantic.js';
 import * as r52 from '../sessions.js';
 import * as r53 from '../snapshots.js';
 import * as r54 from '../social.js';
-import * as r55 from '../stats.js';
-import * as r56 from '../tag-reviews.js';
-import * as r57 from '../team.js';
-import * as r58 from '../trials.js';
-import * as r59 from '../vision/analyze.js';
-import * as r60 from '../webhooks.js';
-import * as r61 from '../whatsapp.js';
+import * as r55 from '../social-pulse.js';
+import * as r56 from '../stats.js';
+import * as r57 from '../tag-reviews.js';
+import * as r58 from '../team.js';
+import * as r59 from '../trials.js';
+import * as r60 from '../vision/analyze.js';
+import * as r61 from '../webhooks.js';
+import * as r62 from '../whatsapp.js';
 
 export const ROUTES = {
     '/api/admin/erase-tenant': r0,
@@ -119,11 +120,12 @@ export const ROUTES = {
     '/api/sessions': r52,
     '/api/snapshots': r53,
     '/api/social': r54,
-    '/api/stats': r55,
-    '/api/tag-reviews': r56,
-    '/api/team': r57,
-    '/api/trials': r58,
-    '/api/vision/analyze': r59,
-    '/api/webhooks': r60,
-    '/api/whatsapp': r61,
+    '/api/social-pulse': r55,
+    '/api/stats': r56,
+    '/api/tag-reviews': r57,
+    '/api/team': r58,
+    '/api/trials': r59,
+    '/api/vision/analyze': r60,
+    '/api/webhooks': r61,
+    '/api/whatsapp': r62,
 };

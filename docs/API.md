@@ -62,6 +62,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/semantic` | GET | signed in | - | - | yes | - |
 | `/api/sessions` | GET, DELETE | signed in | yes (own security) | specific entries | - | - |
 | `/api/snapshots` | POST, GET, PATCH | signed in; owner for some actions | blocked | automatic | yes | - |
+| `/api/social-pulse` | GET | signed in | - | - | yes | - |
 | `/api/social` | GET | signed in | - | - | - | - |
 | `/api/stats` | GET | signed in | - | - | - | - |
 | `/api/tag-reviews` | GET, POST, DELETE | signed in | blocked | automatic | yes | - |

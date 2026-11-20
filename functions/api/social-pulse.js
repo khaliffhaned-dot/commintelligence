@@ -1,0 +1,39 @@
+import { json } from '../_lib/intel.js';
+import { allowAttempt } from '../_lib/auth.js';
+import { loadClient } from '../_lib/clientaccess.js';
+import { parseStored } from '../_lib/watchlist.js';
+import { CACHE_SECONDS, SocialError, configured, fetchTopic, topicSlug } from '../_lib/social-buzz.js';
+
+// GET /api/social-pulse?clientId=...[&term=...]  -> live global social buzz for the client's name (or one of its watchlist terms)
+// Cached for 30 minutes per topic (every call costs a credit) and limited per organisation. Global data: small local brands may show nothing.
+export async function onRequestGet({ request, env, data }) {
+    const orgId = data.auth.org.id;
+    const u = new URL(request.url);
+    const clientId = u.searchParams.get('clientId');
+    if (!clientId) return json({ error: 'Missing clientId.' }, 400);
+    const client = await loadClient(env, data.auth, clientId, { columns: 'id, name, watchlist' });
+    if (!client) return json({ error: 'Not found.' }, 404);
+    if (!configured(env)) return json({ error: 'Social buzz is not set up yet. An administrator needs to add the social data key.', code: 'not_configured' }, 503);
+
+    // Only the client's own name or one of its saved terms can be looked up, never a free-typed topic.
+    const wl = parseStored(client.watchlist);
+    const allowed = [client.name, ...(wl ? wl.include : [])];
+    const term = u.searchParams.get('term');
+    const chosen = term ? allowed.find((t) => t.toLowerCase() === term.toLowerCase()) : client.name;
+    if (!chosen) return json({ error: 'That name is not on this client\'s watchlist.' }, 400);
+    const slug = topicSlug(chosen);
+    if (!slug) return json({ error: 'That name cannot be looked up.' }, 400);
+
+    const key = `social:${slug}`;
+    let hit = null;
+    if (env.CACHE) { try { hit = await env.CACHE.get(key, 'json'); } catch { /* look it up instead */ } }
+    if (hit) return json({ ...hit, term: chosen, cached: true }, 200, { 'Cache-Control': 'no-store' });
+
+    if (!(await allowAttempt(env, `social:${orgId}`, 30, 3600))) return json({ error: 'Social buzz limit reached (30 checks an hour). Try again later.' }, 429);
+    let result;
+    try { result = await fetchTopic(env, slug); }
+    catch (e) { if (e instanceof SocialError) return json({ error: e.message }, e.status); console.error('social pulse failed', e && e.message); return json({ error: 'Social buzz could not be loaded.' }, 502); }
+    const out = { ...result, fetchedAt: Math.floor(Date.now() / 1000) };
+    if (env.CACHE) { try { await env.CACHE.put(key, JSON.stringify(out), { expirationTtl: CACHE_SECONDS }); } catch { /* not cached */ } }
+    return json({ ...out, term: chosen, cached: false }, 200, { 'Cache-Control': 'no-store' });
+}

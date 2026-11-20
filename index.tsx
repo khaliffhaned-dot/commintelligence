@@ -4210,6 +4210,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${zero ? termsCard : ''}
                 ${cov && !zero ? `
                 ${insightsHtml}
+                <div class="card" id="cc-social-card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Social buzz, worldwide</h3></div><div class="card__body">
+                    <p class="text-secondary" style="margin-top:0;">Live mentions and mood across X, TikTok, YouTube, Reddit and news around the world, for ${escapeHtml(client.name)}. This is global data: a small local brand may show little or nothing, and a name shared with other things can be mixed up with them. Each check uses one credit and is reused for 30 minutes.</p>
+                    <button id="cc-social-go" class="btn btn--secondary" type="button">Check social buzz</button>
+                    <div id="cc-social-out" aria-live="polite" style="margin-top:0.75rem;"></div></div></div>
                 <div class="kpi-grid">
                     ${kpi('Mentions', String(cov.mentions), `${cov.news} news · ${cov.social} social${mentionsDelta ? `<br>${mentionsDelta}` : ''}`)}
                     ${kpi('Net sentiment', cov.netSentiment === null ? '—' : (cov.netSentiment > 0 ? '+' : '') + cov.netSentiment, (cov.tagged ? `${cov.tagged} tagged mentions` : 'no tagged mentions yet') + (sentimentDelta ? `<br>${sentimentDelta}` : ''))}
@@ -4269,6 +4273,26 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 } catch (err: any) { showToast(err.message, 'error'); btn.disabled = false; }
             });
             document.getElementById('cc-edit')?.addEventListener('click', () => { coverageEditing = true; renderClientCoverageView(); });
+            document.getElementById('cc-social-go')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget as HTMLButtonElement, out = document.getElementById('cc-social-out')!;
+                btn.disabled = true; out.innerHTML = '<div class="spinner"></div>';
+                try {
+                    const res = await apiFetch(`/api/social-pulse?clientId=${encodeURIComponent(client.id)}`);
+                    const s = await readApiJson(res);
+                    if (s.error) throw new Error(s.error);
+                    const n = (v: number | null) => v === null || v === undefined ? '—' : v.toLocaleString('en-GB');
+                    out.innerHTML = !s.available
+                        ? `<p><strong>No social data found for “${escapeHtml(s.term)}”.</strong> It is not tracked worldwide, or too small to show. That says nothing about local news coverage, which is above.</p>`
+                        : `<div class="kpi-grid" style="margin-bottom:0.75rem;">
+                            <div class="card kpi"><div class="kpi__label">Mentions (24h)</div><div class="kpi__value">${n(s.mentions)}</div></div>
+                            <div class="card kpi"><div class="kpi__label">Engagements (24h)</div><div class="kpi__value">${n(s.interactions)}</div></div>
+                            <div class="card kpi"><div class="kpi__label">Creators</div><div class="kpi__value">${n(s.contributors)}</div></div>
+                            <div class="card kpi"><div class="kpi__label">Mood</div><div class="kpi__value">${s.sentiment === null ? '—' : s.sentiment + '%'}</div><div class="kpi__sub">${s.sentiment === null ? 'not provided for this name' : 'positive share, an AI estimate'}</div></div></div>
+                           ${(s.byNetwork || []).length ? `<ul class="pf-flags">${s.byNetwork.map((x: any) => `<li class="pf-flag">${escapeHtml(x.network)} ${n(x.n)}</li>`).join('')}</ul>` : ''}
+                           <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">For “${escapeHtml(s.term)}”${s.cached ? ', reused from a check in the last 30 minutes' : ''}. Worldwide data, so check it is really about this client.</p>`;
+                } catch (err: any) { out.innerHTML = `<p class="error-message">${escapeHtml(err.message || 'Could not load social buzz.')}</p>`; }
+                btn.disabled = false;
+            });
             document.getElementById('cc-export-pdf')?.addEventListener('click', () => handleGenericPdfExport('client-coverage-view', 'cc-export-pdf', `Client Coverage ${client.name}`,
                 { subtitle: `Client coverage: ${client.name}`, scope: periodLabel, notes: ['Mentions are found by matching the client\'s watchlist against stored headlines and social posts. Sentiment tags are AI-made unless marked as checked by your team.'] }));
             // The CSV is built by the server (and written to the audit log), then saved by the browser.
