@@ -11,7 +11,7 @@ const tracks = [...section.matchAll(/<ul class="ticker__track"([^>]*)>([\s\S]*?)
 test('ticker: the products and services asked for, each with its real logo, and nothing else', () => {
     assert.equal(tracks.length, 2, 'one track, and a copy so the loop is seamless');
     const names = [...tracks[0][2].matchAll(/<li class="ticker__item"><span class="logo logo--(\w+)" aria-hidden="true"><\/span><span>([^<]+)<\/span><\/li>/g)].map((m) => [m[1], m[2]]);
-    assert.deepEqual(names, [['cloudflare', 'Cloudflare'], ['claude', 'Claude Fable'], ['claude', 'Claude Opus'], ['claude', 'Claude Sonnet'], ['qwen', 'Qwen'], ['deepseek', 'DeepSeek'], ['meta', 'Meta'], ['google', 'Google'], ['github', 'GitHub']]);
+    assert.deepEqual(names, [['cloudflare', 'Cloudflare'], ['claude', 'Claude'], ['qwen', 'Qwen'], ['deepseek', 'DeepSeek'], ['meta', 'Meta'], ['google', 'Google'], ['github', 'GitHub']]);
     assert.equal(tracks[1][2], tracks[0][2], 'the copy is identical');
 });
 

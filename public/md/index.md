@@ -27,9 +27,7 @@ AVEs used, by design
 ## Built on, and built with
 
 - Cloudflare
-- Claude Fable
-- Claude Opus
-- Claude Sonnet
+- Claude
 - Qwen
 - DeepSeek
 - Meta
