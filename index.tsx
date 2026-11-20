@@ -11,6 +11,7 @@ import { OBJECTIVE_TEMPLATES, measureSteps, nextStep as measureNext, progress as
 import { extractWav, extractFrames, isVideoFile, MAX_UPLOAD_BYTES } from './media-extract';
 import { SENTIMENT_MARK as AUDIO_MARK, fmtTime as fmtAudioTime, clampTime as clampAudioTime, seekBy as audioSeekBy, filterMentions as filterAudioMentions, ticks as audioTicks, ribbon as audioRibbon, activeSegment as activeAudioSegment, splitSegment as splitAudioSegment, mentionLabel as audioMentionLabel, type Mention as AudioMention, type Segment as AudioSegment } from './audio-view';
 import { COMPOSER_LANGUAGES, COMPOSER_FORMATS, COMPOSER_QUALITIES, langAttr, variantText, tagsFromText, pitchSubject, bannedFromText, examplesFromText, examplesToText } from './composer';
+import { changePct, sectorTotal, sortSectors, type SectorRow, type SectorSort } from './sector-table';
 import { coverageInsights, deltaText, pointsText, portfolioFlags, portfolioSummary, sortPortfolio, sparkPath, type PortfolioSort } from './coverage-insights';
 
 // --- Auth-aware API client ---
@@ -5278,39 +5279,54 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (d.error) throw new Error(d.error);
             } catch (e: any) { container.innerHTML = errorHtml('Could not load sector statistics: ' + e.message); return; }
 
-            const rows = d.sectors.map((r: any) => {
-                const change = d.hasPrior && r.prevN ? Math.round(((r.n - r.prevN) / r.prevN) * 100) : null;
-                return `<tr>
+            let sort: SectorSort = { key: 'n', dir: 'desc' };
+            const cols: { key: SectorSort['key']; label: string }[] = [{ key: 'sector', label: 'Sector' }, { key: 'n', label: 'Articles' }, { key: 'net', label: 'Net sentiment' }, { key: 'change', label: 'Change vs previous week' }];
+            const changeCell = (c: number | null) => (c === null ? '<span class="text-secondary">after 2 weeks of data</span>' : (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c) + '%');
+            const paint = () => {
+                const list: SectorRow[] = d.sectors.map((r: any) => ({ sector: r.sector, n: r.n, pos: r.pos, neu: r.neu, neg: r.neg, prevN: d.hasPrior ? r.prevN : null }));
+                const sorted = sortSectors(list, sort), tot = sectorTotal(list);
+                const th = (c: { key: SectorSort['key']; label: string }) => {
+                    const on = sort.key === c.key;
+                    return `<th aria-sort="${on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="th-sort" data-sort="${c.key}">${c.label}${on ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}</button></th>`;
+                };
+                const body = sorted.map((r) => `<tr>
                     <td><strong>${escapeHtml(r.sector)}</strong></td><td>${r.n}</td>
                     <td>${r.pos} / ${r.neu} / ${r.neg}</td><td>${netBadge(netOf(r.pos, r.neg, r.n))}</td>
-                    <td>${change === null ? '<span class="text-secondary">after 2 weeks of data</span>' : (change >= 0 ? '▲ ' : '▼ ') + Math.abs(change) + '%'}</td>
+                    <td>${changeCell(changePct(r.n, r.prevN))}</td>
                     <td><button class="btn btn--secondary" data-sector="${escapeHtml(r.sector)}">Headlines</button></td></tr>
-                    <tr class="sector-detail hidden" data-detail="${escapeHtml(r.sector)}"><td colspan="6"></td></tr>`;
-            }).join('') || '<tr><td colspan="6" class="text-secondary">No tagged coverage yet. Pull the latest news first.</td></tr>';
-
-            container.innerHTML = `
+                    <tr class="sector-detail hidden" data-detail="${escapeHtml(r.sector)}"><td colspan="6"></td></tr>`).join('') || '<tr><td colspan="6" class="text-secondary">No tagged coverage yet. Pull the latest news first.</td></tr>';
+                const foot = sorted.length ? `<tfoot><tr class="table-total"><th scope="row">All sectors</th><td>${tot.n}</td><td>${tot.pos} / ${tot.neu} / ${tot.neg}</td><td>${netBadge(tot.n ? tot.net : null)}</td><td>${tot.change === null ? '<span class="text-secondary">n/a</span>' : changeCell(tot.change)}</td><td></td></tr></tfoot>` : '';
+                container.innerHTML = `
                 <div class="view-header"><div>
                     <h2>Insights: Sector Analysis</h2>
                     <p class="text-secondary">Coverage and sentiment by sector over the last 7 days, from real stored articles tagged by AI.</p>
+                    <p><span class="scope-badge" title="These figures count all stored Malaysian news. They are not filtered to one client.">Scope: all Malaysian news, every client</span></p>
                 </div></div>
                 <div class="card"><div class="card__body" style="overflow-x:auto;">
-                    <table class="measure-table"><thead><tr><th>Sector</th><th>Articles</th><th>Pos / Neu / Neg</th><th>Net sentiment</th><th>Change vs previous week</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+                    <table class="measure-table"><thead><tr>${th(cols[0])}${th(cols[1])}<th>Pos / Neu / Neg</th>${th(cols[2])}${th(cols[3])}<th></th></tr></thead><tbody>${body}</tbody>${foot}</table>
                 </div></div>
-                <p class="text-secondary" style="margin-top:1rem;">The week-on-week change appears once the platform has collected at least two weeks of data.</p>`;
-
-            container.querySelectorAll('[data-sector]').forEach(btn => btn.addEventListener('click', async () => {
-                const sector = (btn as HTMLElement).dataset.sector || '';
-                const row = Array.from(container.querySelectorAll('.sector-detail')).find(r => (r as HTMLElement).dataset.detail === sector) as HTMLElement | undefined;
-                if (!row) return;
-                const cell = row.firstElementChild as HTMLElement;
-                if (!row.classList.contains('hidden')) { row.classList.add('hidden'); return; }
-                row.classList.remove('hidden');
-                cell.innerHTML = '<span class="text-secondary">Loading…</span>';
-                try {
-                    const f = await (await apiFetch(`/api/feed?sector=${encodeURIComponent(sector)}&limit=6`)).json();
-                    cell.innerHTML = `<ul class="dash-list">${(f.items || []).map(headlineLi).join('') || '<li class="text-secondary">No headlines.</li>'}</ul>`;
-                } catch { cell.innerHTML = '<span class="error-message">Could not load headlines.</span>'; }
-            }));
+                <p class="text-secondary" style="margin-top:1rem;">The week-on-week change appears once the platform has collected at least two weeks of data. Net sentiment is positive minus negative as a share of articles, an AI estimate.</p>`;
+                container.querySelectorAll<HTMLElement>('[data-sort]').forEach((b) => b.addEventListener('click', () => {
+                    const key = b.dataset.sort as SectorSort['key'];
+                    sort = sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'sector' ? 'asc' : 'desc' };
+                    paint();
+                    container.querySelector<HTMLElement>(`[data-sort="${key}"]`)?.focus();
+                }));
+                container.querySelectorAll('[data-sector]').forEach(btn => btn.addEventListener('click', async () => {
+                    const sector = (btn as HTMLElement).dataset.sector || '';
+                    const row = Array.from(container.querySelectorAll('.sector-detail')).find(r => (r as HTMLElement).dataset.detail === sector) as HTMLElement | undefined;
+                    if (!row) return;
+                    const cell = row.firstElementChild as HTMLElement;
+                    if (!row.classList.contains('hidden')) { row.classList.add('hidden'); return; }
+                    row.classList.remove('hidden');
+                    cell.innerHTML = '<span class="text-secondary">Loading…</span>';
+                    try {
+                        const f = await (await apiFetch(`/api/feed?sector=${encodeURIComponent(sector)}&limit=6`)).json();
+                        cell.innerHTML = `<ul class="dash-list">${(f.items || []).map(headlineLi).join('') || '<li class="text-secondary">No headlines.</li>'}</ul>`;
+                    } catch { cell.innerHTML = '<span class="error-message">Could not load headlines.</span>'; }
+                }));
+            };
+            paint();
         }
 
         /** Verify: Claim Check. Grounded in stored coverage only; the verdict cites headlines and spread is counted, not guessed. */
