@@ -1643,3 +1643,5 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .au-flash { animation: au-flash 0.8s ease-out 1; }
 @keyframes au-flash { from { background: var(--primary); color: #fff; } to { background: var(--surface-light); } }
 @media (prefers-reduced-motion: reduce) { .au-flash { animation: none; } }
+.au-pick { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; max-width: 48rem; }
+.au-pick .form-select { flex: 1 1 18rem; min-width: 0; }

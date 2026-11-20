@@ -96,3 +96,10 @@ test('the screen: in the Monitor menu, loads clips and one clip, a native audio 
     assert.doesNotMatch(view, /llama|qwen|whisper|@cf\//i, 'no model on screen');
     assert.match(css, /\.au-layout \{/);
 });
+
+test('the screen can add and delete a clip: an upload card with file, source and language, size and source checks before sending, and a confirmed delete', () => {
+    const tsx = read('../index.tsx');
+    const view = tsx.slice(tsx.indexOf('async function renderAudioView()'), tsx.indexOf('/** Renders Due Diligence: Entity Vetting View */'));
+    for (const t of [/id="au-add"/, /id="au-file" type="file" accept="audio\/\*"/, /id="au-source"/, /id="au-lang"/, /file\.size > 8 \* 1024 \* 1024/, /\/api\/audio\?source=\$\{encodeURIComponent\(src\)\}&language=/, /method: 'POST', headers: \{ 'Content-Type': file\.type/, /body: file/, /Transcribing… this can take a minute/, /id="au-delete"/, /showConfirmationModal\('Delete this clip/, /method: 'DELETE'/]) assert.match(view, t);
+    assert.doesNotMatch(view, /whisper|llama|@cf\//i);
+});

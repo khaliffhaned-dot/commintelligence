@@ -2797,7 +2797,34 @@ document.addEventListener('DOMContentLoaded', () => {
             const container = document.getElementById('signal-audio-view');
             if (!container) return;
             container.innerHTML = `<div class="view-header"><div><h2>Monitor: Audio Coverage</h2><p class="text-secondary">Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.</p></div></div>
+                <details class="card pnew" id="au-add" style="margin-bottom:1rem;"><summary class="card__header"><h3>Add a clip</h3></summary><div class="card__body">
+                    <p class="text-secondary">Upload a broadcast or podcast clip (MP3, M4A, WAV, OGG, WebM or FLAC, up to 8 MB). AI transcribes it, your clients' names are searched for, and each mention is rated. This takes about a minute. Check the transcript before you rely on it.</p>
+                    <div class="cmp-fields">
+                        <div class="form-group"><label for="au-file">Audio file</label><input id="au-file" type="file" accept="audio/*" class="form-input" /></div>
+                        <div class="form-group"><label for="au-source">Where it is from</label><input id="au-source" class="form-input" maxlength="120" placeholder="e.g. Bernama Radio, morning news" /></div>
+                        <div class="form-group"><label for="au-lang">Language</label><select id="au-lang" class="form-select"><option value="auto">Detect it</option><option value="en">English</option><option value="ms">Bahasa Malaysia</option><option value="zh">中文</option><option value="ta">தமிழ்</option></select></div>
+                    </div>
+                    <button id="au-upload" class="btn btn--primary" type="button">Upload and transcribe</button> <span id="au-msg" class="text-secondary" role="status"></span>
+                </div></details>
                 <div id="au-body"><div class="card"><div class="card__body"><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--chart"></div><div class="skeleton skeleton--row"></div></div></div></div>`;
+            document.getElementById('au-upload')?.addEventListener('click', async (ev) => {
+                const btn = ev.currentTarget as HTMLButtonElement, msg = document.getElementById('au-msg')!;
+                const file = (document.getElementById('au-file') as HTMLInputElement).files?.[0];
+                const src = (document.getElementById('au-source') as HTMLInputElement).value.trim();
+                msg.className = 'error-message';
+                if (!file) { msg.textContent = 'Choose an audio file.'; return; }
+                if (file.size > 8 * 1024 * 1024) { msg.textContent = 'That clip is over 8 MB. Trim it or save it at a lower quality.'; return; }
+                if (!src) { msg.textContent = 'Say where the clip is from.'; return; }
+                btn.disabled = true; msg.className = 'text-secondary'; msg.textContent = 'Transcribing… this can take a minute.';
+                try {
+                    const res = await apiFetch(`/api/audio?source=${encodeURIComponent(src)}&language=${encodeURIComponent((document.getElementById('au-lang') as HTMLSelectElement).value)}`, { method: 'POST', headers: { 'Content-Type': file.type || 'audio/mpeg' }, body: file });
+                    const out = await readApiJson(res);
+                    if (out.error) throw new Error(out.error);
+                    audioCurrentId = out.id;
+                    showToast(`Clip added. ${out.mentions} mention${out.mentions === 1 ? '' : 's'} found.`);
+                    renderAudioView();
+                } catch (e: any) { msg.className = 'error-message'; msg.textContent = e.message || 'Could not add the clip.'; btn.disabled = false; }
+            });
             const body = document.getElementById('au-body')!;
             const fail = (msg: string, retry: () => void) => { body.innerHTML = `<div class="empty-state"><h4>Couldn't load audio coverage</h4><p>${escapeHtml(msg)}</p><button id="au-retry" class="btn btn--primary" type="button">Try again</button></div>`; document.getElementById('au-retry')?.addEventListener('click', retry); };
             let list: any[];
@@ -2806,7 +2833,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (out.error) throw new Error(out.error);
                 list = out.transcripts || [];
             } catch (e: any) { fail(e.message, renderAudioView); return; }
-            if (!list.length) { body.innerHTML = `<div class="empty-state"><h4>No audio coverage yet</h4><p>Broadcast and podcast clips appear here once they have been added and transcribed.</p></div>`; return; }
+            if (!list.length) { body.innerHTML = `<div class="empty-state"><h4>No audio coverage yet</h4><p>Open “Add a clip” above to upload a broadcast or podcast clip. It is transcribed and searched for your clients' names.</p></div>`; return; }
             if (!audioCurrentId || !list.some((t) => t.id === audioCurrentId)) audioCurrentId = list[0].id;
             await showAudioClip(body, list, fail);
         }
@@ -2828,7 +2855,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const tickHtml = audioTicks(t.durationSec, mentions).map((k) => `<button type="button" class="au-tick au-tick--${markOf(k.sentiment).cls}" style="left:${k.pct}%" data-tick="${escapeHtml(k.id)}" aria-label="Jump to mention at ${fmtAudioTime((mentions.find((m) => m.id === k.id) || { startSec: 0 }).startSec)}"></button>`).join('');
             const ribbonHtml = audioRibbon(t.durationSec, mentions).map((r) => `<i class="au-r au-r--${r.sentiment ? markOf(r.sentiment).cls : 'none'}"></i>`).join('');
             const listHtml = () => { const shown = filterAudioMentions(mentions, audioFilter); return shown.length ? `<ul class="au-list">${shown.map((m) => { const k = markOf(m.sentiment); return `<li><div><strong>${escapeHtml(m.entity)}</strong> <span class="au-chip au-chip--${k.cls}">${k.symbol} ${k.label}</span><div class="text-secondary au-list__ctx">${escapeHtml(m.context || '')}</div></div><button type="button" class="btn btn--secondary" data-jump="${escapeHtml(m.id)}" aria-label="Jump to ${escapeHtml(audioMentionLabel(m))}">${fmtAudioTime(m.startSec)}</button></li>`; }).join('')}</ul>` : '<p class="text-secondary">No mentions match this filter.</p>'; };
-            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="form-select">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select></div>
+            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="form-select">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-delete" class="btn btn--secondary" type="button">Delete clip</button></div>
                 <div class="au-layout" id="au-root" tabindex="0" aria-label="Audio player. Space plays or pauses, left and right arrows move 5 seconds.">
                     <div class="au-left">
                         <div class="card"><div class="card__body">
@@ -2875,6 +2902,11 @@ document.addEventListener('DOMContentLoaded', () => {
             body.querySelectorAll<HTMLElement>('[data-jump]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.jump!)));
             body.querySelectorAll<HTMLElement>('[data-seek]').forEach((b) => b.addEventListener('click', () => { seekTo(Number(b.dataset.seek)); if (el && el.paused) toggle(); }));
             body.querySelectorAll<HTMLElement>('[data-filter]').forEach((b) => b.addEventListener('click', () => { audioFilter = b.dataset.filter as 'all' | 'Positive' | 'Negative'; showAudioClip(body, list, fail); }));
+            document.getElementById('au-delete')?.addEventListener('click', () => showConfirmationModal('Delete this clip, its transcript and its mentions? This cannot be undone.', async () => {
+                await apiFetch(`/api/audio?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+                audioCurrentId = null;
+                renderAudioView();
+            }));
             document.getElementById('au-clip')?.addEventListener('change', (e) => { audioCurrentId = (e.target as HTMLSelectElement).value; showAudioClip(body, list, fail); });
             document.getElementById('au-root')?.addEventListener('keydown', (e) => {
                 const tg = e.target as HTMLElement;
