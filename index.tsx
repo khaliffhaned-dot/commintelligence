@@ -39,7 +39,10 @@ const canLoadHistory = () => authState.role === 'owner' && !authState.org?.trial
 const historyNote = () => authState.org?.trialEndsAt ? 'Loading history is not available during a trial.' : 'Ask an organisation owner to load the history.';
 
 async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
-    const res = await fetch(url, { ...init, headers: { 'X-Requested-With': 'fetch', ...((init.headers as any) || {}) }, credentials: 'same-origin' });
+    const send = () => fetch(url, { ...init, headers: { 'X-Requested-With': 'fetch', ...((init.headers as any) || {}) }, credentials: 'same-origin' });
+    let res = await send();
+    // A read (GET) is safe to repeat: after a passing server error (500, 502, 503, 504), try once more before showing an error. Writes are never repeated.
+    if ((init.method || 'GET').toUpperCase() === 'GET' && [500, 502, 503, 504].includes(res.status)) { await new Promise((ok) => setTimeout(ok, 800)); res = await send(); }
     if (res.status === 401 && !url.startsWith('/api/auth/')) authState.onAuthRequired?.();
     if (res.status === 403 && !url.startsWith('/api/auth/')) res.clone().json().then((d: any) => {
         if (d && d.code === 'trial_ended') authState.onTrialEnded?.();
@@ -4179,8 +4182,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             let r: any;
             try {
                 const url = `/api/client-coverage?clientId=${encodeURIComponent(client.id)}&${periodQs}`;
-                let res = await apiFetch(url);
-                if (res.status >= 500) { await new Promise((ok) => setTimeout(ok, 800)); res = await apiFetch(url); } // a passing server hiccup should not show an error: try once more
+                const res = await apiFetch(url);
                 r = await readApiJson(res);
                 if (r.error) throw new Error(r.error);
             } catch (e: any) {
