@@ -274,7 +274,13 @@ export function withClientName(wl, name) {
     // "Public Relations Practitioners Society". Search both, but only when what is left is still specific (three or more words).
     const short = full.replace(/\s+(of\s+Malaysia|Malaysia|Berhad|Bhd\.?|Sdn\.?\s*Bhd\.?)$/i, '').trim();
     const have = new Set(base.include.map((t) => t.toLowerCase()));
-    const extra = [full, short.split(' ').length >= 3 ? short : ''].filter((t) => t.length >= LIMITS.termMin && t.length <= LIMITS.termMax && !have.has(t.toLowerCase()));
+    // A long name with a bracketed short form, such as "Public Relations Practitioners Society of Malaysia (PRactitioners)", is searched as the
+    // name without the brackets and as the short form on its own, so a name over the length limit still gives the client something to find.
+    const bracket = full.match(/^(.*?)\s*[(\[]([^)\]]{2,40})[)\]]\s*$/);
+    const plain = bracket ? bracket[1].trim() : '';
+    const abbr = bracket ? bracket[2].trim() : '';
+    const plainShort = plain.replace(/\s+(of\s+Malaysia|Malaysia|Berhad|Bhd\.?|Sdn\.?\s*Bhd\.?)$/i, '').trim();
+    const extra = [full, short.split(' ').length >= 3 ? short : '', plain, plainShort.split(' ').length >= 3 ? plainShort : '', abbr].filter((t) => t.length >= LIMITS.termMin && t.length <= LIMITS.termMax && !have.has(t.toLowerCase()));
     return extra.length ? { ...base, include: [...new Set(extra), ...base.include] } : base;
 }
 

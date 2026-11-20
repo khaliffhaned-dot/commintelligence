@@ -10,5 +10,6 @@ export const asciiLower = (s) => String(s).replace(/[A-Z]+/g, (m) => m.toLowerCa
 
 /** SQL for "column contains any of these terms", plus its bound values. */
 export function containsAny(column, terms) {
+    if (!terms.length) return { clause: '0', args: [] }; // nothing to look for matches nothing (an empty () is a SQL error)
     return { clause: `(${terms.map(() => `INSTR(LOWER(${column}), ?) > 0`).join(' OR ')})`, args: terms.map(asciiLower) };
 }
