@@ -6,6 +6,7 @@ import { paginate, contents, reportReference, formatStamp, reportFileName, block
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initInstall } from './install-app';
+import { initVoice } from './voice-input';
 import { initCommandPalette, type Command } from './command-palette';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { initMobileNav } from './mobile-nav';
@@ -6470,6 +6471,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         initLanding();
         setupEventListeners();
         initInstall((m) => showToast(m));
+        initVoice((m, isError) => showToast(m, isError ? 'error' : 'success'));
         // Ctrl+K: modules, clients and actions, read from what the menu already offers so it never drifts from it.
         initCommandPalette(() => {
             const out: Command[] = [];

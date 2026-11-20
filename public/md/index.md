@@ -246,6 +246,10 @@ Can I install it as an app?
 
 Yes. Use the Install app button in the header. On Chrome, Edge and Android it installs in one click. On iPhone, tap Share in Safari, then Add to Home Screen.
 
+Can I speak instead of typing?
+
+Yes. Where you see a Speak button, press it and talk in English, Bahasa Melayu, Chinese or Tamil. Your browser turns your voice into text, using its own speech service, so check your browser's privacy terms. PRVAiL receives and keeps only the text, never the audio. Browsers without speech recognition do not show the button.
+
 Whose data is it, and who can see it?
 
 Each organisation has a private workspace behind sign-in. Owners, members and viewers get different permissions, and sensitive clients can be limited to named people. The owner can download everything the organisation holds, or delete it.
