@@ -29,7 +29,7 @@ export async function onRequestGet({ request, env, data }) {
     }
     const t = await env.DB.prepare('SELECT id, source, kind, language, summary, topics, duration_sec AS durationSec, segments, created_at AS createdAt, (audio_key IS NOT NULL) AS hasAudio FROM audio_transcripts WHERE id = ? AND org_id = ?').bind(id, orgId).first();
     if (!t) return json({ error: 'Not found.' }, 404);
-    const { results } = await env.DB.prepare('SELECT id, entity, context, start_sec AS startSec, sentiment, confidence FROM audio_mentions WHERE transcript_id = ? AND org_id = ? ORDER BY start_sec LIMIT 500').bind(id, orgId).all();
+    const { results } = await env.DB.prepare('SELECT id, entity, context, start_sec AS startSec, sentiment, confidence, via FROM audio_mentions WHERE transcript_id = ? AND org_id = ? ORDER BY start_sec LIMIT 500').bind(id, orgId).all();
     const mentions = results.map((m) => ({ ...m, sentiment: SENTIMENTS.includes(m.sentiment) ? m.sentiment : 'Neutral' }));
     return json({ transcript: { id: t.id, source: t.source, kind: t.kind, summary: t.summary || null, topics: parseSegments(t.topics), language: t.language, durationSec: t.durationSec, createdAt: t.createdAt, hasAudio: !!t.hasAudio, segments: parseSegments(t.segments) }, mentions }, 200, { 'Cache-Control': 'no-store' });
 }

@@ -82,3 +82,34 @@ export async function summarizeClip(env, segments, orgId) {
         return null;
     }
 }
+
+// --- Video frames: text and logos seen on screen ---
+export const MAX_FRAMES = 6;
+export const MAX_FRAME_CHARS = 600000; // base64 characters per frame
+const FRAME_PROMPT = 'Look at this video frame. List any text clearly visible on screen (headlines, captions, lower-thirds, signs) and any company or brand logos you can clearly identify. Do not guess: leave a list empty if you are not sure. Return only JSON: {"text":["..."],"logos":["..."]}';
+
+/** Reads one frame with a single vision model. Returns the strings seen (text and logo names), or [] if the model could not answer. */
+export async function readFrame(env, dataUri, orgId) {
+    try {
+        const { askModels, visionModels } = await import('./vision-models.js');
+        const r = await askModels(env, { prompt: FRAME_PROMPT, image: dataUri, task: 'audio-frame', orgId, maxTokens: 500, expectJson: true, only: [visionModels(env)[0]] });
+        const a = r.answers[0];
+        const obj = a && (a.json || (() => { try { return extractJson(a.text); } catch { return null; } })());
+        const list = (v) => (Array.isArray(v) ? v : []).map((x) => String(x).replace(/\s+/g, ' ').trim().slice(0, 120)).filter(Boolean).slice(0, 12);
+        return obj ? [...list(obj.text), ...list(obj.logos)] : [];
+    } catch (e) { console.warn('frame read failed', String((e && e.message) || e).slice(0, 100)); return []; }
+}
+
+/** Where a client is named in what was seen on screen: one mention per client per frame, at that frame's time. Sentiment is not rated from a picture. */
+export function findScreenMentions(frames, clients) {
+    const out = [];
+    for (const c of clients) {
+        const re = compile(withClientName(parseStored(c.watchlist), c.name));
+        if (!re.include) continue;
+        for (const f of frames) {
+            const hit = f.seen.find((s) => re.include.test(s) && !(re.exclude && re.exclude.test(s)));
+            if (hit) out.push({ entity: c.name, context: `On screen: ${hit}`.slice(0, 300), startSec: f.t, sentiment: 'Neutral', confidence: null });
+        }
+    }
+    return out.sort((a, b) => a.startSec - b.startSec);
+}

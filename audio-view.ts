@@ -1,6 +1,6 @@
 // Rules for the Audio Coverage screen, with no browser in them so they can be tested on their own.
 export type Sentiment = 'Positive' | 'Neutral' | 'Negative';
-export interface Mention { id: string; entity: string; context?: string | null; startSec: number; sentiment: Sentiment; confidence?: number | null }
+export interface Mention { id: string; entity: string; context?: string | null; startSec: number; sentiment: Sentiment; confidence?: number | null; via?: 'speech' | 'screen' }
 export interface Segment { start: number; end?: number; text: string }
 
 /** Colour is never the only signal: every sentiment also has a symbol and a word. */
@@ -53,7 +53,7 @@ export interface Part { text: string; mention?: Mention }
 /** A segment's text cut into plain pieces and highlighted mentions. A mention is highlighted where its name appears in the text of the segment it falls in. */
 export function splitSegment(seg: Segment, index: number, segments: Segment[], mentions: Mention[]): Part[] {
     const end = seg.end ?? (segments[index + 1] ? segments[index + 1].start : Infinity);
-    const here = mentions.filter((m) => m.startSec >= seg.start && m.startSec < end);
+    const here = mentions.filter((m) => m.via !== 'screen' && m.startSec >= seg.start && m.startSec < end); // what was seen on screen is not in the words
     const found: { from: number; to: number; m: Mention }[] = [];
     const lower = seg.text.toLowerCase();
     for (const m of here) {

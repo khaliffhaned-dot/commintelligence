@@ -56,3 +56,33 @@ export async function extractWav(file: File): Promise<{ wav: Uint8Array; seconds
         throw new Error('The sound could not be read from that file. Check that it is a playable video with an audio track.');
     } finally { try { ctx.close(); } catch { /* already closed */ } }
 }
+
+/** The moments to look at: `count` points spread evenly through the clip, each in the middle of its slice, so the first and last frame are not black. */
+export function frameTimes(duration: number, count = 6): number[] {
+    if (!(duration > 0)) return [];
+    return Array.from({ length: count }, (_, i) => Math.round(((i + 0.5) / count) * duration * 10) / 10);
+}
+
+/** A few still frames from a video, as base64 JPEG (never the whole video). Never throws: if the browser cannot do it, there are simply no frames. */
+export async function extractFrames(file: File, count = 6, maxSide = 768): Promise<{ t: number; data: string }[]> {
+    const url = URL.createObjectURL(file);
+    try {
+        const v = document.createElement('video');
+        v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = url;
+        await new Promise<void>((ok, bad) => { v.onloadedmetadata = () => ok(); v.onerror = () => bad(new Error('video')); setTimeout(() => bad(new Error('timeout')), 15000); });
+        const out: { t: number; data: string }[] = [];
+        const scale = Math.min(1, maxSide / Math.max(v.videoWidth || 1, v.videoHeight || 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(v.videoWidth * scale)); canvas.height = Math.max(1, Math.round(v.videoHeight * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx || !canvas.width) return [];
+        for (const t of frameTimes(v.duration, count)) {
+            await new Promise<void>((ok, bad) => { v.onseeked = () => ok(); v.onerror = () => bad(new Error('seek')); setTimeout(() => bad(new Error('timeout')), 8000); v.currentTime = t; });
+            ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+            const data = canvas.toDataURL('image/jpeg', 0.7).split(',')[1];
+            if (data) out.push({ t, data });
+        }
+        return out;
+    } catch { return []; }
+    finally { URL.revokeObjectURL(url); }
+}
