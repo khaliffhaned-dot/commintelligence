@@ -8,8 +8,9 @@ Do these yourself, they need your accounts:
 
 1. **Rotate `CRON_SECRET`.** It was pasted into a chat earlier. Make a new value in Cloudflare Pages > Settings > Variables and Secrets, then redeploy.
 2. **Confirm the latest deploy is green** in Cloudflare Pages (the repo is private, so this was never confirmed).
-3. **Make one trial link and use it yourself** in a private window: sign up, verify the email, add a client, run a scan, export a PDF. If the verification email does not arrive, fix that first.
-4. **Check the legal pages are final:** the footer notice, `/responsible-ai.html`, Terms and Privacy.
+3. **Set the sender.** Send the invitation from hello@peranti.app. For the app's own emails (verification, password reset) set `EMAIL_FROM` to the same address and add the `EMAIL` send binding in Cloudflare Pages. That needs peranti.app onboarded to Cloudflare Email Service and the Workers Paid plan. Until then the app shows a copyable link instead of sending.
+4. **Make one trial link and use it yourself** in a private window: sign up, verify the email, add a client, run a scan, export a PDF. If the verification email does not arrive, fix that first.
+5. **Check the legal pages are final:** the footer notice, `/responsible-ai.html`, Terms and Privacy.
 
 ## How to make the links
 
@@ -44,17 +45,18 @@ A few honest notes:
 - AI results, including sentiment, are estimates and can be wrong. They are not legal, financial or forensic advice. Please check anything important before it goes to a client.
 - Trial accounts have daily and total usage limits.
 
-I would value your honest feedback: what was useful, what was confusing, what was missing. Reply to this email any time.
+I would value your honest feedback: what was useful, what was confusing, what was missing. Reply to this email (hello@peranti.app) any time.
 
 Thank you,
 {your name}
 Quantum Communications
+hello@peranti.app
 
 ## Short version (WhatsApp)
 
 Hi {first name}, I would like you to try PRVAIL, our media monitoring and PR platform. Here is your private trial link ({days} days, works once): {trial link}
 
-It is a trial version, and AI results are estimates, so please double-check anything important. Tell me what works and what does not. Thank you!
+It is a trial version, and AI results are estimates, so please double-check anything important. Tell me what works and what does not, or write to hello@peranti.app. Thank you!
 
 ## After they sign up
 
