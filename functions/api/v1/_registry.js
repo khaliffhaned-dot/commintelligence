@@ -58,12 +58,13 @@ import * as r54 from '../social.js';
 import * as r55 from '../social-pulse.js';
 import * as r56 from '../speech.js';
 import * as r57 from '../stats.js';
-import * as r58 from '../tag-reviews.js';
-import * as r59 from '../team.js';
-import * as r60 from '../trials.js';
-import * as r61 from '../vision/analyze.js';
-import * as r62 from '../webhooks.js';
-import * as r63 from '../whatsapp.js';
+import * as r58 from '../stream.js';
+import * as r59 from '../tag-reviews.js';
+import * as r60 from '../team.js';
+import * as r61 from '../trials.js';
+import * as r62 from '../vision/analyze.js';
+import * as r63 from '../webhooks.js';
+import * as r64 from '../whatsapp.js';
 
 export const ROUTES = {
     '/api/admin/erase-tenant': r0,
@@ -124,10 +125,11 @@ export const ROUTES = {
     '/api/social-pulse': r55,
     '/api/speech': r56,
     '/api/stats': r57,
-    '/api/tag-reviews': r58,
-    '/api/team': r59,
-    '/api/trials': r60,
-    '/api/vision/analyze': r61,
-    '/api/webhooks': r62,
-    '/api/whatsapp': r63,
+    '/api/stream': r58,
+    '/api/tag-reviews': r59,
+    '/api/team': r60,
+    '/api/trials': r61,
+    '/api/vision/analyze': r62,
+    '/api/webhooks': r63,
+    '/api/whatsapp': r64,
 };

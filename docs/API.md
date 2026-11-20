@@ -66,6 +66,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/social` | GET | signed in | - | - | - | - |
 | `/api/speech` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/stats` | GET | signed in | - | - | - | - |
+| `/api/stream` | GET, POST | signed in | blocked | automatic | yes | yes |
 | `/api/tag-reviews` | GET, POST, DELETE | signed in | blocked | automatic | yes | - |
 | `/api/team` | GET, POST, DELETE, PATCH | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/trials` | GET, POST, PATCH, DELETE | platform admin | blocked | specific entries | - | - |
