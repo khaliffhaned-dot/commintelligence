@@ -49,11 +49,32 @@ export async function onRequestGet({ request, env, data }) {
     }
 
     const listed = await env.REPORTS.list({ prefix: `${orgId}/`, limit: 100, include: ['customMetadata'] });
+    const approvals = new Map((await env.DB.prepare('SELECT snapshot_key, approved_by, approved_at, sha256 FROM snapshot_approvals WHERE org_id = ?').bind(orgId).all()).results.map((r) => [r.snapshot_key, r]));
     const snapshots = listed.objects.map((o) => ({
         key: o.key, savedAt: o.uploaded, size: o.size,
+        approval: approvals.has(o.key) ? { by: approvals.get(o.key).approved_by, at: approvals.get(o.key).approved_at, fingerprint: approvals.get(o.key).sha256 } : null,
         articles: Number((o.customMetadata || {}).articles || 0),
         objectivesMet: Number((o.customMetadata || {}).objectivesMet || 0),
         objectivesTotal: Number((o.customMetadata || {}).objectivesTotal || 0),
     })).sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
     return json({ snapshots }, 200, { 'Cache-Control': 'no-store' });
+}
+
+// PATCH /api/snapshots?key=...   (owner only) -> approves a snapshot: records who, when, and a SHA-256 fingerprint of its content now.
+// The first approval stands; approving again changes nothing. The fingerprint lets anyone later check the saved file is still the one approved.
+export async function onRequestPatch({ request, env, data }) {
+    const denied = requireOwner(data);
+    if (denied) return denied;
+    if (!env.REPORTS) return json({ error: 'Report storage is not enabled.' }, 500);
+    const orgId = data.auth.org.id;
+    const key = new URL(request.url).searchParams.get('key');
+    if (!key || !isTenantKey(data, key)) return json({ error: 'Not found.' }, 404);
+    const obj = await env.REPORTS.get(key);
+    if (!obj) return json({ error: 'Not found.' }, 404);
+    const bytes = new Uint8Array(await new Response(obj.body).arrayBuffer());
+    const sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const who = data.auth.user.name || data.auth.user.email;
+    await env.DB.prepare('INSERT OR IGNORE INTO snapshot_approvals (org_id, snapshot_key, approved_by, approved_at, sha256) VALUES (?,?,?,?,?)').bind(orgId, key, who, Math.floor(Date.now() / 1000), sha256).run();
+    const row = await env.DB.prepare('SELECT approved_by, approved_at, sha256 FROM snapshot_approvals WHERE org_id = ? AND snapshot_key = ?').bind(orgId, key).first();
+    return json({ ok: true, approval: { by: row.approved_by, at: row.approved_at, fingerprint: row.sha256 }, unchangedSinceApproval: row.sha256 === sha256 });
 }

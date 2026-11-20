@@ -1645,3 +1645,17 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 @media (prefers-reduced-motion: reduce) { .au-flash { animation: none; } }
 .au-pick { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; max-width: 48rem; }
 .au-pick .form-select { flex: 1 1 18rem; min-width: 0; }
+
+/* --- Measure: checklist, objective templates, optional fields --- */
+.ms-steps { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.6rem; }
+.ms-steps li { display: flex; gap: 0.75rem; align-items: flex-start; }
+.ms-step__mark { flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 2px solid var(--border-color); color: transparent; font-size: 0.8rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+.ms-steps li.is-done .ms-step__mark { background: var(--success); border-color: var(--success); color: #fff; }
+.ms-steps li.is-done strong { color: var(--text-secondary); }
+.ms-next { margin: 0; }
+.ms-templates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
+.ms-template { font: inherit; text-align: left; display: grid; gap: 0.2rem; padding: 0.65rem 0.8rem; background: var(--surface); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; }
+.ms-template:hover, .ms-template[aria-pressed="true"] { border-color: var(--primary); }
+.ms-template:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ms-template .text-secondary { font-size: 0.8rem; }
+.obj-grid:not(.show-more) .ms-more { display: none; }

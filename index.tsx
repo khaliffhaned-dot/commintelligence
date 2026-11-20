@@ -7,6 +7,7 @@ import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { initMobileNav } from './mobile-nav';
+import { OBJECTIVE_TEMPLATES, measureSteps, nextStep as measureNext, progress as measureProgress, shortFingerprint } from './measure-guide';
 import { extractWav, extractFrames, isVideoFile, MAX_UPLOAD_BYTES } from './media-extract';
 import { SENTIMENT_MARK as AUDIO_MARK, fmtTime as fmtAudioTime, clampTime as clampAudioTime, seekBy as audioSeekBy, filterMentions as filterAudioMentions, ticks as audioTicks, ribbon as audioRibbon, activeSegment as activeAudioSegment, splitSegment as splitAudioSegment, mentionLabel as audioMentionLabel, type Mention as AudioMention, type Segment as AudioSegment } from './audio-view';
 import { COMPOSER_LANGUAGES, COMPOSER_FORMATS, COMPOSER_QUALITIES, langAttr, variantText, tagsFromText, pitchSubject, bannedFromText, examplesFromText, examplesToText } from './composer';
@@ -2972,7 +2973,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     const r = await (await apiFetch('/api/snapshots')).json();
                     if (r.error) throw new Error(r.error);
-                    list.innerHTML = (r.snapshots || []).map((s: any) => `<li><a href="/api/snapshots?key=${encodeURIComponent(s.key)}" target="_blank" rel="noopener noreferrer">${new Date(s.savedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</a> <span class="text-secondary">· ${s.articles} articles · ${s.objectivesMet}/${s.objectivesTotal} objectives met</span></li>`).join('') || '<li class="text-secondary">No snapshots yet.</li>';
+                    list.innerHTML = (r.snapshots || []).map((s: any) => `<li><a href="/api/snapshots?key=${encodeURIComponent(s.key)}" target="_blank" rel="noopener noreferrer">${new Date(s.savedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</a> <span class="text-secondary">· ${s.articles} articles · ${s.objectivesMet}/${s.objectivesTotal} objectives met</span>${s.approval
+                        ? ` <span class="au-chip au-chip--pos" title="Fingerprint (SHA-256) of the saved file when it was approved: ${escapeHtml(s.approval.fingerprint)}">✓ Approved by ${escapeHtml(s.approval.by)} · ${fmtDay(s.approval.at)} · ${escapeHtml(shortFingerprint(s.approval.fingerprint))}</span>`
+                        : authState.role === 'owner' ? ` <button type="button" class="link-button" data-approve="${escapeHtml(s.key)}">Approve</button>` : ' <span class="text-secondary">· Not yet approved</span>'}</li>`).join('') || '<li class="text-secondary">No snapshots yet.</li>';
+                    document.getElementById('ms-step-snapshot')?.classList.toggle('is-done', (r.snapshots || []).length > 0);
+                    list.querySelectorAll<HTMLElement>('[data-approve]').forEach((b) => b.addEventListener('click', async () => {
+                        b.setAttribute('disabled', 'true');
+                        try { const out = await (await apiFetch(`/api/snapshots?key=${encodeURIComponent(b.dataset.approve!)}`, { method: 'PATCH' })).json(); if (out.error) throw new Error(out.error); showToast('Snapshot approved.'); load(); }
+                        catch (e: any) { showToast(e.message || 'Could not approve.', 'error'); b.removeAttribute('disabled'); }
+                    }));
                 } catch (e: any) { list.innerHTML = `<li class="error-message">${escapeHtml(e.message)}</li>`; }
             };
             document.getElementById('snapshot-save')?.addEventListener('click', async () => {
@@ -4594,20 +4603,30 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${canLoadHistory() ? '<button id="measure-load-history" class="btn btn--primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                     <div id="measure-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
                 </div></div>` : ''}
+                ${(() => {
+                    const steps = measureSteps({ needsWatchlist: report.needsWatchlist, objectives: report.impact.total, articles: report.outputs?.articles || 0, reviewed: report.dataQuality?.reviewed || 0, snapshots: 0 });
+                    const p = measureProgress(steps), next = measureNext(steps.filter((s) => s.id !== 'snapshot')) || measureNext(steps);
+                    return `<div class="card ms-guide" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Your measurement checklist (<span id="ms-count">${p.done}</span> of ${p.total})</h3></div><div class="card__body">
+                        <ol class="ms-steps">${steps.map((s) => `<li id="ms-step-${s.id}" class="${s.done ? 'is-done' : ''}"><span class="ms-step__mark" aria-hidden="true">✓</span><div><strong>${escapeHtml(s.label)}</strong><div class="text-secondary">${escapeHtml(s.hint)}</div></div></li>`).join('')}</ol>
+                        ${next ? `<p class="ms-next"><strong>Next:</strong> ${escapeHtml(next.label)}. <button type="button" class="link-button" data-ms-go="${next.target}">Go there</button></p>` : '<p class="ms-next"><strong>All steps are done.</strong></p>'}</div></div>`;
+                })()}
                 <div id="measure-export-content">
                     <div class="card" style="margin-bottom:1.5rem;">
                         <div class="card__header"><h3>1 · Set a measurable objective</h3></div>
                         <div class="card__body">
+                            <p class="text-secondary" style="margin-top:0;">Start from one of these, then change anything you like:</p>
+                            <div class="ms-templates" role="group" aria-label="Objective templates">${OBJECTIVE_TEMPLATES.map((t) => `<button type="button" class="ms-template" data-template="${t.id}"><strong>${escapeHtml(t.label)}</strong><span class="text-secondary">${escapeHtml(t.why)}</span></button>`).join('')}</div>
                             <div class="form-group"><label for="obj-name">Objective name</label><input id="obj-name" class="form-input" maxlength="120" placeholder="e.g. Keep net sentiment above 0 among investors" /></div>
-                            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:0.75rem;">
+                            <div id="obj-grid" class="obj-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:0.75rem;">
                                 <div class="form-group"><label for="obj-metric">Metric</label><select id="obj-metric" class="form-select">${Object.keys(MEASURE_METRICS).map(k => `<option value="${k}">${MEASURE_METRICS[k]}</option>`).join('')}</select></div>
                                 <div class="form-group"><label for="obj-comparator">Goal</label><select id="obj-comparator" class="form-select"><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
                                 <div class="form-group"><label for="obj-target">Target</label><input id="obj-target" type="number" class="form-input" value="50" /></div>
                                 <div class="form-group"><label for="obj-client">Applies to</label><select id="obj-client" class="form-select"><option value="">All coverage</option>${appState.clients.filter((c: any) => c.watchlist).map(c => `<option value="${escapeHtml(c.id)}" ${c.id === measureClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
-                                <div class="form-group"><label for="obj-days">Window (days, up to 1095)</label><input id="obj-days" type="number" min="1" max="1095" class="form-input" value="30" /></div>
-                                <div class="form-group"><label for="obj-sector">Sector (optional)</label><select id="obj-sector" class="form-select">${optionList(INTEL_SECTORS, 'Any')}</select></div>
-                                <div class="form-group"><label for="obj-audience">Stakeholder audience (optional)</label><select id="obj-audience" class="form-select">${optionList(INTEL_AUDIENCES, 'Any')}</select></div>
+                                <div class="form-group ms-more"><label for="obj-days">Window (days, up to 1095)</label><input id="obj-days" type="number" min="1" max="1095" class="form-input" value="30" /></div>
+                                <div class="form-group ms-more"><label for="obj-sector">Sector (optional)</label><select id="obj-sector" class="form-select">${optionList(INTEL_SECTORS, 'Any')}</select></div>
+                                <div class="form-group ms-more"><label for="obj-audience">Stakeholder audience (optional)</label><select id="obj-audience" class="form-select">${optionList(INTEL_AUDIENCES, 'Any')}</select></div>
                             </div>
+                            <button id="obj-more" type="button" class="link-button" aria-expanded="false" style="margin-top:0.5rem;">More options: time window, sector, audience</button><br />
                             <button id="obj-add" class="btn btn--primary" style="margin-top:0.75rem;">Add objective</button>
                             <span id="obj-msg" class="text-secondary" style="margin-left:0.75rem;"></span>
                         </div>
@@ -4671,6 +4690,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (!res.ok) { const out = await res.json().catch(() => ({})); showToast(out.error || 'Could not delete the objective.', 'error'); return; }
                 renderMeasureObjectivesView();
             }));
+            // One-click objective templates fill the form (nothing is added until the person presses Add), and the optional fields stay tucked away.
+            container.querySelectorAll<HTMLElement>('[data-template]').forEach((b) => b.addEventListener('click', () => {
+                const t = OBJECTIVE_TEMPLATES.find((x) => x.id === b.dataset.template);
+                if (!t) return;
+                const set = (id: string, v: string) => { const el = document.getElementById(id) as HTMLInputElement | null; if (el) el.value = v; };
+                set('obj-name', t.name); set('obj-metric', t.metric); set('obj-comparator', t.comparator); set('obj-target', String(t.target)); set('obj-days', String(t.days));
+                container.querySelectorAll('[data-template]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+                document.getElementById('obj-add')?.scrollIntoView({ block: 'center' });
+            }));
+            document.getElementById('obj-more')?.addEventListener('click', (e) => {
+                const open = document.getElementById('obj-grid')!.classList.toggle('show-more');
+                (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(open));
+            });
+            container.querySelectorAll<HTMLElement>('[data-ms-go]').forEach((b) => b.addEventListener('click', () => { const el = document.getElementById(b.dataset.msGo!); el?.scrollIntoView({ block: 'center' }); (el as HTMLElement | null)?.focus?.(); }));
             document.getElementById('obj-add')?.addEventListener('click', async () => {
                 const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
                 const msg = document.getElementById('obj-msg')!;
