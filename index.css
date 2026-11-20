@@ -1717,3 +1717,23 @@ body.dark { --brand-teal: #2DD4BF; }
 .voice__btn { display: inline-flex; align-items: center; gap: 0.4rem; }
 .voice__btn[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .voice__lang { width: auto; min-width: 9rem; }
+
+/* --- Landing page, all dark, over a living canvas background (landing-bg.ts) --- */
+#landing-page {
+    --background: #070b10; --surface: rgba(12, 18, 26, 0.78); --surface-light: rgba(30, 41, 54, 0.9); --border-color: rgba(120, 150, 170, 0.28);
+    --primary: #e53e3e; --text-primary: #e8eef3; --text-secondary: #a9b6c2; --brand-teal: #2DD4BF;
+    background: var(--background); color: var(--text-primary); position: relative;
+}
+.landing-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+#landing-page .landing-header { background: rgba(7, 11, 16, 0.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+#landing-page .hero-dark, #landing-page .landing-dark, #landing-page .dot-grid, #landing-page .landing-features, #landing-page .landing-section,
+#landing-page .stats-strip, #landing-page .built-on, #landing-page .cta-band, #landing-page .landing-footer { position: relative; z-index: 1; }
+#landing-page .hero-dark, #landing-page .dot-grid, #landing-page .landing-features, #landing-page .landing-section, #landing-page .landing-dark { background: transparent; }
+#landing-page .dot-grid { background-image: radial-gradient(ellipse 55% 48% at 18% 12%, rgba(45, 212, 191, 0.14), transparent 100%); }
+#landing-page .cta-band, #landing-page .landing-footer { background: rgba(7, 11, 16, 0.8); }
+#landing-page .landing-features:nth-of-type(even), #landing-page .landing-section:nth-of-type(even) { background: rgba(12, 18, 26, 0.45); }
+#landing-page .trust-card, #landing-page .faq__item, #landing-page .stat { background: var(--surface); }
+#landing-page .landing-nav__link { color: var(--text-secondary); }
+#landing-page .landing-nav__link:hover { color: var(--text-primary); }
+#landing-page .btn--secondary { background: transparent; color: var(--text-primary); border: 1px solid var(--border-color); }
+#landing-page .btn--secondary:hover { background: rgba(255, 255, 255, 0.07); }

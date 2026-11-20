@@ -7,6 +7,7 @@ import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initInstall } from './install-app';
 import { initVoice } from './voice-input';
+import { initLandingBackground } from './landing-bg';
 import { initCommandPalette, type Command } from './command-palette';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { initMobileNav } from './mobile-nav';
@@ -6471,6 +6472,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         initLanding();
         setupEventListeners();
         initInstall((m) => showToast(m));
+        { const bg = document.getElementById('landing-bg') as HTMLCanvasElement | null, lp = document.getElementById('landing-page'); if (bg && lp) initLandingBackground(bg, lp); }
         initVoice(async (clip, language) => { // voice typing: PRVAiL's own transcription; the recording is not kept
             const out = await readApiJson(await apiFetch('/api/speech?language=' + encodeURIComponent(language), { method: 'POST', headers: { 'Content-Type': clip.type.split(';')[0] || 'audio/webm' }, body: clip }));
             if (out.error) throw new Error(out.error);
