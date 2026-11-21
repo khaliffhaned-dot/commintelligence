@@ -1763,3 +1763,7 @@ body.dark { --brand-teal: #2DD4BF; }
     body { font-size: 1rem; }
     input, select, textarea { font-size: 16px; }
 }
+
+/* Skip link: hidden until a keyboard user tabs to it */
+.skip-link { position: absolute; left: -9999px; top: 0.5rem; z-index: 1000; background: #fff; color: #111; padding: 0.6rem 1rem; border-radius: 6px; font-weight: 600; }
+.skip-link:focus { left: 0.5rem; outline: 3px solid var(--primary); }
