@@ -36,7 +36,8 @@ Reply with ONLY the same JSON schema.`;
 const RANK = { 'likely authentic': 0, inconclusive: 1, 'likely ai-generated': 2, 'ai-generated': 3 };
 const SCORE = { 'ai-generated': 1, 'likely ai-generated': 0.75, inconclusive: 0.5, 'likely authentic': 0.25, authentic: 0 };
 const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-const norm = (v) => String(v || '').trim().toLowerCase();
+// Case, stray punctuation and "AI generated" without the hyphen must not make a usable verdict look unusable.
+const norm = (v) => String(v || '').trim().toLowerCase().replace(/[.!"'`*]/g, '').replace(/\bai[ _]generated\b/g, 'ai-generated').replace(/\s+/g, ' ').trim();
 export const verdictScore = (v) => SCORE[norm(v)];
 const scoreToVerdict = (s) => (s >= 0.875 ? 'AI-generated' : s >= 0.625 ? 'Likely AI-generated' : s > 0.375 ? 'Inconclusive' : 'Likely authentic');
 
@@ -84,7 +85,11 @@ export async function forensicReview(env, image, ctx = {}) {
     const p1 = await askModels(env, { system: FORENSIC_SYSTEM, prompt: FORENSIC_USER, image, task: 'vision.ai_detect', orgId: ctx.orgId, maxTokens: 700, expectJson: true, timeoutMs: REVIEW_TIMEOUT_MS });
     const per = {};
     for (const a of p1.answers) { const r = parseForensic(a.json); if (r) per[a.model] = r; }
-    if (!Object.keys(per).length) throw new Error('The review did not return a usable verdict.');
+    if (!Object.keys(per).length) {
+        // The start of each reply goes to the server log (never to the browser) so an unusable answer can be diagnosed.
+        console.error('forensic review: no usable verdict', JSON.stringify(p1.answers.map((a) => ({ json: !!a.json, start: String(a.text || '').slice(0, 300) }))), JSON.stringify(p1.failed));
+        throw new Error('The review did not return a usable verdict.');
+    }
 
     // Second look, only for the models that found nothing.
     const lenient = []; // a second look is no longer taken: it doubled the wait, and one fast pass by both models is what is wanted
