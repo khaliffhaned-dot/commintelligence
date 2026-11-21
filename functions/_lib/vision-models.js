@@ -95,6 +95,11 @@ export function textOf(result) {
     const c = result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content;
     if (typeof c === 'string') return c;
     if (Array.isArray(c)) return c.map((p) => (p && p.text) || '').join('');
+    // A reasoning model can spend its whole budget thinking and leave the answer empty (content: null). Its thinking often ends with the
+    // answer, so the reasoning text is read as a last resort instead of calling the reply empty.
+    const msg = result.choices && result.choices[0] && result.choices[0].message;
+    const thought = msg && (msg.reasoning || msg.reasoning_content);
+    if (typeof thought === 'string' && thought.trim() && (c === null || c === '' || c === undefined)) return thought;
     if (typeof result.response === 'string') return result.response;
     if (result.response && typeof result.response === 'object') return JSON.stringify(result.response);
     if (typeof result.result === 'string') return result.result;

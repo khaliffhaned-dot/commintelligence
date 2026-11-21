@@ -7,7 +7,9 @@
 // moves the verdict. The result is still an opinion from how the picture looks, never proof.
 import { askModels } from './vision-models.js';
 
-export const REVIEW_TIMEOUT_MS = 40000; // a model that has not answered by then is left out, so the other one's answer is shown without a long wait
+// These models think before they answer. The budget must cover the thinking AND the answer, or the answer comes back empty.
+export const REVIEW_MAX_TOKENS = 4000;
+export const REVIEW_TIMEOUT_MS = 60000; // a model that has not answered by then is left out, so the other one's answer is shown without a long wait
 
 export const FORENSIC_SYSTEM = `You are a forensic image analyst who looks for signs of AI generation, deepfakes and manipulation.
 Be thorough and specific. Do not assume the image is real and do not assume it is synthetic: report what you can actually see.
@@ -82,7 +84,7 @@ export function mergeForensic(first, second) {
  *   verdicts {model: verdict}, rechecked [models], model, models, failedModels }.
  */
 export async function forensicReview(env, image, ctx = {}) {
-    const p1 = await askModels(env, { system: FORENSIC_SYSTEM, prompt: FORENSIC_USER, image, task: 'vision.ai_detect', orgId: ctx.orgId, maxTokens: 700, expectJson: true, timeoutMs: REVIEW_TIMEOUT_MS });
+    const p1 = await askModels(env, { system: FORENSIC_SYSTEM, prompt: FORENSIC_USER, image, task: 'vision.ai_detect', orgId: ctx.orgId, maxTokens: REVIEW_MAX_TOKENS, expectJson: true, timeoutMs: REVIEW_TIMEOUT_MS });
     const per = {};
     for (const a of p1.answers) { const r = parseForensic(a.json); if (r) per[a.model] = r; }
     if (!Object.keys(per).length) {
