@@ -42,9 +42,9 @@ export async function onRequestGet({ request, env, data }) {
     if (env.CACHE) { try { hit = await env.CACHE.get(key, 'json'); } catch { /* look it up instead */ } }
     if (hit) return json({ ...hit, term: chosen, cached: true }, 200, { 'Cache-Control': 'no-store' });
 
-    // A trial account gets 5 lookups a day (each one costs a credit). Results reused from the cache above are free and do not count.
-    if (effectivePlan(data.auth.org) === 'trial' && !(await allowAttempt(env, `social-day:${orgId}`, TRIAL_DAILY_LOOKUPS, 86400))) {
-        return json({ error: `Trial accounts can check social buzz ${TRIAL_DAILY_LOOKUPS} times a day, and today's checks are used up. Try again tomorrow, or upgrade for more.`, code: 'trial_daily_limit', limit: TRIAL_DAILY_LOOKUPS }, 429);
+    // Each person on a trial account gets 5 lookups a day (each one costs a credit). Results reused from the cache above are free and do not count.
+    if (effectivePlan(data.auth.org) === 'trial' && !(await allowAttempt(env, `social-day:${orgId}:${data.auth.user.id}`, TRIAL_DAILY_LOOKUPS, 86400))) {
+        return json({ error: `On a trial you can check social buzz ${TRIAL_DAILY_LOOKUPS} times a day, and your checks for today are used up. Try again tomorrow, or upgrade for more.`, code: 'trial_daily_limit', limit: TRIAL_DAILY_LOOKUPS }, 429);
     }
     if (!(await allowAttempt(env, `social:${orgId}`, 30, 3600))) return json({ error: 'Social buzz limit reached (30 checks an hour). Try again later.' }, 429);
     let result;

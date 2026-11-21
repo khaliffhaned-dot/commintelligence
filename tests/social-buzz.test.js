@@ -163,7 +163,7 @@ test('trial accounts: 5 social lookups a day that spend a credit (numbers and po
         kv.clear();
         const sixth = await get();
         assert.deepEqual([sixth.status, sixth.body.code, sixth.body.limit], [429, 'trial_daily_limit', 5]);
-        assert.match(sixth.body.error, /Trial accounts can check social buzz 5 times a day/);
+        assert.match(sixth.body.error, /On a trial you can check social buzz 5 times a day/);
         assert.equal(calls, 5, 'the sixth cost nothing');
 
         env.sql.prepare('UPDATE orgs SET plan = ?, trial_ends_at = NULL WHERE id = ?').run('business', u.org.id);
@@ -182,4 +182,11 @@ test('the landing page says what is covered now: social buzz and clips are in, l
     assert.match(cov, /PRVAIL does not record live broadcasts/);
     assert.doesNotMatch(cov, /<li>TikTok<\/li>|<li>X<\/li>/, 'TikTok and X are no longer listed as not covered');
     assert.match(html, /plus worldwide social buzz and audio or video clips\./);
+});
+
+test('trial social buzz limit is per person: the 5 a day is counted for each user, not shared by the organisation', () => {
+    const src = fs.readFileSync(new URL('../functions/api/social-pulse.js', import.meta.url), 'utf8');
+    assert.ok(src.includes('social-day:${orgId}:${data.auth.user.id}'), 'the daily key includes the user');
+    assert.ok(!src.includes('`social-day:${orgId}`'), 'and is no longer one count for the whole organisation');
+    assert.match(src, /TRIAL_DAILY_LOOKUPS = 5/);
 });
