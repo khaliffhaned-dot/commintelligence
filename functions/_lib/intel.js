@@ -67,7 +67,20 @@ export async function sha256(text) {
 }
 
 export function extractJson(text) {
-    const cleaned = String(text || '').replace(/```(?:json)?/gi, '').trim();
+    // Remove reasoning blocks and code fences, then take the JSON object. A model that thinks aloud first may put braces in its preamble,
+    // so every balanced {...} is tried, last one first, before falling back to "first { to last }".
+    const cleaned = String(text || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```(?:json)?/gi, '').trim();
+    const spans = [];
+    for (let i = 0; i < cleaned.length; i++) {
+        if (cleaned[i] !== '{') continue;
+        let depth = 0, inStr = false, esc = false;
+        for (let j = i; j < cleaned.length; j++) {
+            const c = cleaned[j];
+            if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+            if (c === '"') inStr = true; else if (c === '{') depth++; else if (c === '}' && --depth === 0) { spans.push([i, j + 1]); i = j; break; }
+        }
+    }
+    for (const [x, y] of spans.reverse()) { try { const v = JSON.parse(cleaned.slice(x, y)); if (v && typeof v === 'object') return v; } catch { /* try the next one */ } }
     const s = cleaned.indexOf('{');
     const e = cleaned.lastIndexOf('}');
     if (s === -1 || e <= s) throw new Error('no JSON object');
