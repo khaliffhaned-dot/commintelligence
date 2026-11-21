@@ -7,7 +7,7 @@ export const VOICE_LANGS: { code: string; label: string }[] = [
     { code: 'zh-CN', label: '中文' },
     { code: 'ta-IN', label: 'தமிழ்' },
 ];
-export const VOICE_FIELDS = ['#content-verification-input', '#image-analysis-prompt-input', '#scenario-title-input', '#scenario-details-input', '#campaign-goal-input', '#cmp-brief', '#pt-draft', '[data-voice]'];
+export const VOICE_FIELDS = ['#content-verification-input', '#scenario-title-input', '#scenario-details-input', '#campaign-goal-input', '#cmp-brief', '#pt-draft', '[data-voice]'];
 export const MAX_RECORD_SECONDS = 60;
 
 /** Adds spoken words to what is already in the box, with one space between them and none at the edges. */

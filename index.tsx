@@ -522,8 +522,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                                     </button>
                                 </div>
-                                <textarea id="image-analysis-prompt-input" class="form-textarea" placeholder="Optional: Add a specific prompt, e.g., 'Describe the emotions in this image' or 'Identify potential brand risks'"></textarea>
-                                <button id="analyze-image-button" class="btn btn--primary" disabled>Analyze Image</button>
+                                <button id="analyze-image-button" class="btn btn--secondary" disabled>Analyze again</button>
                             </div>
                         </div>
                     </div>
@@ -1639,8 +1638,7 @@ document.addEventListener('DOMContentLoaded', () => {
          * Handles the image analysis process.
          */
         async function handleImageAnalysis() {
-            const promptInput = document.getElementById('image-analysis-prompt-input') as HTMLTextAreaElement;
-            const button = document.getElementById('analyze-image-button') as HTMLButtonElement;
+                        const button = document.getElementById('analyze-image-button') as HTMLButtonElement;
             const resultsContainer = document.getElementById('image-analysis-results-container');
             const exportButton = document.getElementById('export-vi-pdf-button');
 
@@ -1653,7 +1651,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (exportButton) exportButton.style.display = 'none';
 
             try {
-                const userPrompt = promptInput.value.trim() || "Briefly describe what you see, name the key objects, and assess brand safety.";
+                const userPrompt = "Briefly describe what you see, name the key objects, and assess brand safety.";
                 const prompt = `
                     Analyze the image based on this prompt: "${userPrompt}".
                     Return a single valid JSON object with the following keys:
