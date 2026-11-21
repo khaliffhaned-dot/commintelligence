@@ -5872,6 +5872,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         }
                         if (reset) { notice = data.message || 'Password updated. Sign in with your new password.'; mode = 'login'; render(); return; }
                         authState.user = data.user; authState.org = data.org; authState.role = data.role;
+                        try { sessionStorage.removeItem('prvail-trial-token'); } catch { /* nothing to clear */ }
                         try { const me = await (await apiFetch('/api/auth/me')).json(); if (me.authenticated) authState.org = me.org; } catch { /* the sign-in response already has the basics */ }
                         if (!invite) { try { localStorage.setItem('authMode', mode); } catch { /* not remembered */ } }
                         closeOverlay(false);
@@ -5910,6 +5911,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const qs = params.toString();
                 try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch { /* ignore */ }
             }
+            try { if (out.trial) sessionStorage.setItem('prvail-trial-token', out.trial); else { const kept = sessionStorage.getItem('prvail-trial-token'); if (kept) out.trial = kept; } } catch { /* private mode: the link still works once */ }
             return out;
         }
 
