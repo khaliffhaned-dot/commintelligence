@@ -5819,9 +5819,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </form>
                             <p class="auth-links">
                                 ${mode === 'login' ? '<button type="button" class="link-button" data-mode="forgot">Forgot password?</button>' : ''}
-                                ${mode !== 'login' ? '<button type="button" class="link-button" data-mode="login">Sign in with email</button>' : ''}
+                                ${mode !== 'login' && !trialToken ? '<button type="button" class="link-button" data-mode="login">Sign in with email</button>' : ''}
                                 ${mode !== 'signup' && !invite && !reset ? '<button type="button" class="link-button" data-mode="signup">Create an account</button>' : ''}
-                                ${mode !== 'admin' && !invite && !reset && !forgot ? '<button type="button" class="link-button" data-mode="admin">Admin passcode</button>' : ''}
+                                ${mode !== 'admin' && !invite && !reset && !forgot && !trialToken ? '<button type="button" class="link-button" data-mode="admin">Admin passcode</button>' : ''}
                             </p>
                         </div>
                     </div>`;
