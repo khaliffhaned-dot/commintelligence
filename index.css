@@ -2095,3 +2095,6 @@ body.dark #landing-page .bg-slate-900 {
   background-color: #e2e8f0 !important;
   color: #0f172a !important;
 }
+
+/* Dark mode is driven by the .dark class on <html> (Tailwind class strategy).
+   Prefer dark: utilities in markup. These overrides remain for legacy selectors. */
