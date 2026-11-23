@@ -568,6 +568,9 @@
       const root = document.documentElement;
       const body = document.body;
 
+      window.__prvailToggle = function () {
+        apply(document.body.classList.contains("dark") ? "light" : "dark");
+      };
       function apply(theme) {
         const isDark = theme === "dark";
         body.classList.toggle("dark", isDark);
