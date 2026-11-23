@@ -23,3 +23,8 @@ See `react/` for drop-in components. Add Tailwind to the project to use them.
 - `dashboard-metric-card.ts` — Top metric card with AMEC stage tag and delta badge
 - `headline-row.ts` — Headline row as Alert Inbox format (severity rail, New marker, hover actions)
 - `react/DashboardMetricCard.tsx` and `react/HeadlineRow.tsx` — React + Tailwind versions
+
+## Interactive launchpad (dashboard)
+- Metric cards are clickable doorways into Monitor / Measure / Protect
+- Executive summary callouts with AI estimate label and deep-links
+- Headline list is a Top 5 preview of Protect with "View all alerts"

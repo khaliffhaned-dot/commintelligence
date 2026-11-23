@@ -4,6 +4,8 @@ interface DashboardMetricCardProps {
   delta?: string;
   deltaDirection?: "up" | "down" | "flat";
   stage: "Output" | "Outtake" | "Outcome";
+  module: "Monitor" | "Measure" | "Protect";
+  onOpen: () => void;
 }
 
 export function DashboardMetricCard({
@@ -12,6 +14,8 @@ export function DashboardMetricCard({
   delta,
   deltaDirection,
   stage,
+  module,
+  onOpen,
 }: DashboardMetricCardProps) {
   const deltaColor =
     deltaDirection === "up"
@@ -21,7 +25,11 @@ export function DashboardMetricCard({
       : "text-amber-700 bg-amber-50";
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group w-full rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-slate-300 hover:shadow-md"
+    >
       <div className="mb-2 flex items-center justify-between">
         <span className="text-sm text-slate-500">{label}</span>
         <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
@@ -36,6 +44,9 @@ export function DashboardMetricCard({
           </span>
         )}
       </div>
-    </div>
+      <div className="mt-2 text-xs text-slate-400 opacity-0 transition group-hover:opacity-100">
+        Open in {module} →
+      </div>
+    </button>
   );
 }

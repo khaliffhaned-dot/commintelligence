@@ -12,7 +12,7 @@ interface HeadlineRowProps {
   onEscalate?: () => void;
 }
 
-const railColor = {
+const rail = {
   Crisis: "bg-red-600",
   Watch: "bg-amber-500",
   Info: "bg-blue-500",
@@ -34,7 +34,7 @@ export function HeadlineRow({
 }: HeadlineRowProps) {
   return (
     <div className="group relative flex border-b border-slate-100 hover:bg-slate-50">
-      <div className={`w-1 ${railColor[severity]}`} aria-hidden="true" />
+      <div className={`w-1 ${rail[severity]}`} aria-hidden="true" />
       <div className="flex flex-1 items-start gap-3 px-4 py-3">
         {isNew && (
           <span
@@ -46,7 +46,9 @@ export function HeadlineRow({
         <div className="min-w-0 flex-1">
           <div className="font-medium text-slate-900">{headline}</div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
-            <span>{source} · {language}</span>
+            <span>
+              {source} · {language}
+            </span>
             <span>·</span>
             <span>{time}</span>
             <span>·</span>
@@ -67,12 +69,14 @@ export function HeadlineRow({
         </div>
         <div className="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
           <button
+            type="button"
             onClick={onAcknowledge}
             className="rounded border border-slate-200 px-2 py-1 text-xs hover:bg-white"
           >
             Acknowledge
           </button>
           <button
+            type="button"
             onClick={onEscalate}
             className="rounded border border-slate-200 px-2 py-1 text-xs hover:bg-white"
           >

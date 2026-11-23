@@ -57,3 +57,8 @@
 .amec-headline-row:hover .amec-headline-row__actions { opacity: 1; }
 .amec-action { border: 1px solid #e2e8f0; background: #fff; border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.75rem; cursor: pointer; }
 .amec-action:hover { background: #f8fafc; }
+
+.amec-dash-metric--doorway { cursor: pointer; text-align: left; width: 100%; }
+.amec-dash-metric__doorway { margin-top: 0.5rem; font-size: 0.75rem; color: #94a3b8; opacity: 0; transition: opacity 0.15s; }
+.amec-dash-metric--doorway:hover .amec-dash-metric__doorway,
+.amec-dash-metric--doorway:focus .amec-dash-metric__doorway { opacity: 1; }
