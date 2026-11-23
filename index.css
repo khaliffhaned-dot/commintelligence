@@ -1720,9 +1720,11 @@ body.dark { --brand-teal: #2DD4BF; }
 
 /* --- Landing page, all dark, over a living canvas background (landing-bg.ts) --- */
 #landing-page {
-    --background: #070b10; --surface: rgba(12, 18, 26, 0.78); --surface-light: rgba(30, 41, 54, 0.9); --border-color: rgba(120, 150, 170, 0.28);
-    --primary: #e53e3e; --text-primary: #e8eef3; --text-secondary: #a9b6c2; --brand-teal: #2DD4BF;
+    --background: #f8fafc; --surface: #ffffff; --surface-light: #f1f5f9; --border-color: #e2e8f0;
+    --primary: #b91c1c; --text-primary: #0f172a; --text-secondary: #334155; --brand-teal: #0f766e;
     background: var(--background); color: var(--text-primary); position: relative;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
 .landing-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 #landing-page .landing-header { background: rgba(7, 11, 16, 0.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
@@ -1936,4 +1938,96 @@ body.dark #landing-page .landing-header {
 }
 body.dark #landing-page .landing-nav__link {
   color: #cbd5e1;
+}
+
+/* High-contrast light theme — readable everywhere */
+#landing-page {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+}
+#landing-page h1,
+#landing-page h2,
+#landing-page h3,
+#landing-page h4,
+#landing-page .hero-headline,
+#landing-page .features-headline,
+#landing-page .stat__value,
+#landing-page .landing-logo {
+  color: #0f172a !important;
+}
+#landing-page p,
+#landing-page .hero-subheadline,
+#landing-page .features-subheadline,
+#landing-page .stat__label,
+#landing-page .section-kicker,
+#landing-page .hero-note,
+#landing-page li,
+#landing-page .faq__item summary,
+#landing-page .faq__item p {
+  color: #334155 !important;
+}
+#landing-page .section-kicker {
+  color: #b91c1c !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+#landing-page .landing-nav__link {
+  color: #1e293b !important;
+  font-weight: 500;
+}
+#landing-page .landing-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  backdrop-filter: none !important;
+}
+#landing-page .btn--primary {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #0f172a !important;
+}
+#landing-page .btn--secondary {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+#landing-page .ai-highlight {
+  color: #b91c1c !important;
+  -webkit-text-fill-color: #b91c1c !important;
+  background: none !important;
+}
+
+/* Dark mode high contrast */
+body.dark #landing-page {
+  background: #0B1220 !important;
+  color: #f1f5f9 !important;
+}
+body.dark #landing-page h1,
+body.dark #landing-page h2,
+body.dark #landing-page h3,
+body.dark #landing-page .hero-headline,
+body.dark #landing-page .features-headline,
+body.dark #landing-page .stat__value,
+body.dark #landing-page .landing-logo {
+  color: #f8fafc !important;
+}
+body.dark #landing-page p,
+body.dark #landing-page .hero-subheadline,
+body.dark #landing-page .features-subheadline,
+body.dark #landing-page .stat__label,
+body.dark #landing-page .section-kicker,
+body.dark #landing-page .hero-note,
+body.dark #landing-page li,
+body.dark #landing-page .faq__item summary,
+body.dark #landing-page .faq__item p {
+  color: #cbd5e1 !important;
+}
+body.dark #landing-page .section-kicker {
+  color: #f87171 !important;
+}
+body.dark #landing-page .landing-header {
+  background: #0B1220 !important;
+  border-bottom-color: #1f2937 !important;
+}
+body.dark #landing-page .landing-nav__link {
+  color: #e2e8f0 !important;
 }
