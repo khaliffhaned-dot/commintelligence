@@ -1221,7 +1221,7 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .built-on { max-width: 1100px; margin: 0 auto; padding: 2.5rem 1rem 1rem; text-align: center; }
 .built-on__title { font-size: 1.05rem; font-weight: 600; color: var(--text-secondary); margin: 0 0 1.25rem; }
 .ticker { display: flex; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-.ticker__track { display: flex; flex: none; min-width: 100%; align-items: center; justify-content: space-around; gap: 3rem; padding: 0 1.5rem; margin: 0; list-style: none; animation: ticker-scroll 38s linear infinite; }
+.ticker__track { display: flex; flex: none; min-width: 100%; align-items: center; justify-content: space-around; gap: 5.5rem; padding: 0 2rem; margin: 0; list-style: none; animation: ticker-scroll 38s linear infinite; }
 .ticker:hover .ticker__track, .ticker:focus-within .ticker__track { animation-play-state: paused; }
 @keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 .ticker__item { display: inline-flex; align-items: center; gap: 0.6rem; flex: none; color: var(--text-secondary); font-weight: 600; font-size: 1.05rem; white-space: nowrap; transition: color 0.15s ease; }
@@ -2148,3 +2148,10 @@ body.dark #landing-page h2,
 body.dark #landing-page h3 {
   color: #f8fafc !important;
 }
+
+/* More breathing room around infrastructure logos */
+.ticker__track { gap: 5.5rem !important; }
+.ticker__item { margin: 0 0.5rem; }
+.built-on { padding-top: 3.5rem !important; padding-bottom: 2.5rem !important; }
+.built-on__title { margin-bottom: 1.75rem !important; }
+.built-on__infra { margin-top: 2rem !important; margin-bottom: 1.25rem !important; }
