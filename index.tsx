@@ -6521,7 +6521,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         setupEventListeners();
         initInstall((m) => showToast(m));
         initTableSort(); // click-to-sort on every analysis table
-        { const bg = document.getElementById('landing-bg') as HTMLCanvasElement | null, lp = document.getElementById('landing-page'); if (bg && lp) initLandingBackground(bg, lp); }
+        // Particle background disabled for enterprise aesthetic
         initVoice(async (clip, language) => { // voice typing: PRVAiL's own transcription; the recording is not kept
             const out = await readApiJson(await apiFetch('/api/speech?language=' + encodeURIComponent(language), { method: 'POST', headers: { 'Content-Type': clip.type.split(';')[0] || 'audio/webm' }, body: clip }));
             if (out.error) throw new Error(out.error);
