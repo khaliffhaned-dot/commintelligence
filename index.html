@@ -588,10 +588,25 @@
       const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       apply(saved || (prefersDark ? "dark" : "light"));
 
+      function bind() {
+        const btn = document.getElementById("theme-toggle");
+        if (!btn) return;
+        btn.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          apply(document.body.classList.contains("dark") ? "light" : "dark");
+        });
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bind);
+      } else {
+        bind();
+      }
+      // Fallback delegation
       document.addEventListener("click", function (e) {
-        const t = e.target.closest("#theme-toggle");
-        if (!t) return;
-        apply(body.classList.contains("dark") ? "light" : "dark");
+        if (e.target.closest("#theme-toggle")) {
+          apply(document.body.classList.contains("dark") ? "light" : "dark");
+        }
       });
     })();
     </script>

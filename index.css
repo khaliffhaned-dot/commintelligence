@@ -2155,3 +2155,10 @@ body.dark #landing-page h3 {
 .built-on { padding-top: 3.5rem !important; padding-bottom: 2.5rem !important; }
 .built-on__title { margin-bottom: 1.75rem !important; }
 .built-on__infra { margin-top: 2rem !important; margin-bottom: 1.25rem !important; }
+
+#theme-toggle {
+  pointer-events: auto !important;
+  position: relative;
+  z-index: 10;
+  cursor: pointer;
+}
