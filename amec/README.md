@@ -18,3 +18,8 @@ See `react/` for drop-in components. Add Tailwind to the project to use them.
 - Every metric card has a “How this is calculated” drawer.
 - AI estimates are always labelled.
 - Report builder blocks stage mixing (see warning copy).
+
+## Dashboard redesign components
+- `dashboard-metric-card.ts` — Top metric card with AMEC stage tag and delta badge
+- `headline-row.ts` — Headline row as Alert Inbox format (severity rail, New marker, hover actions)
+- `react/DashboardMetricCard.tsx` and `react/HeadlineRow.tsx` — React + Tailwind versions
