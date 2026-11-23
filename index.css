@@ -1830,3 +1830,44 @@ body.dark { --brand-teal: #2DD4BF; }
   -webkit-text-fill-color: #c81e1e;
   color: #c81e1e;
 }
+
+/* Theme toggle icons */
+#theme-toggle { min-width: 2.5rem; padding: 0.4rem 0.6rem; }
+.theme-icon-light, .theme-icon-dark { font-size: 1rem; line-height: 1; }
+
+/* Let body.dark win over the light landing overrides */
+body.dark #landing-page {
+  background: #0B1220;
+  color: #e2e8f0;
+}
+body.dark .landing-header,
+body.dark .stat,
+body.dark .feature-card,
+body.dark .trust-card,
+body.dark .card,
+body.dark .landing-footer,
+body.dark .trust-compliance {
+  background: #111827;
+  border-color: #1f2937;
+  color: #e2e8f0;
+}
+body.dark .hero-headline,
+body.dark .features-headline,
+body.dark h1, body.dark h2, body.dark h3 {
+  color: #f8fafc;
+}
+body.dark .hero-subheadline,
+body.dark .features-subheadline,
+body.dark .section-kicker {
+  color: #94a3b8;
+}
+body.dark .btn--primary {
+  background: #e2e8f0;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+body.dark .btn--secondary {
+  background: transparent;
+  color: #e2e8f0;
+  border-color: #334155;
+}

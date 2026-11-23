@@ -32,6 +32,10 @@
                 <a class="landing-nav__link" href="#trust">Trust</a>
                 <a class="landing-nav__link" href="#plans">Plans</a>
                 <a class="landing-nav__link" href="#faq">FAQ</a>
+                <button type="button" id="theme-toggle" class="btn btn--secondary" aria-label="Toggle dark mode" title="Toggle dark mode">
+                    <span class="theme-icon-light">☀</span>
+                    <span class="theme-icon-dark" hidden>☾</span>
+                </button>
                 <button type="button" class="btn btn--secondary" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>
                 <button id="launch-button" class="btn btn--primary" data-launch>
                     Sign in
@@ -552,5 +556,36 @@
     <script async src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 
     <script type="module" src="index.tsx"></script>
+
+    <script>
+    (function () {
+      const key = "prvail-theme";
+      const root = document.documentElement;
+      const body = document.body;
+      const btn = document.getElementById("theme-toggle");
+      const lightIcon = btn?.querySelector(".theme-icon-light");
+      const darkIcon = btn?.querySelector(".theme-icon-dark");
+
+      function apply(theme) {
+        const isDark = theme === "dark";
+        body.classList.toggle("dark", isDark);
+        root.style.colorScheme = isDark ? "dark" : "light";
+        if (lightIcon && darkIcon) {
+          lightIcon.hidden = isDark;
+          darkIcon.hidden = !isDark;
+        }
+        localStorage.setItem(key, theme);
+      }
+
+      const saved = localStorage.getItem(key);
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      apply(saved || (prefersDark ? "dark" : "light"));
+
+      btn?.addEventListener("click", () => {
+        apply(body.classList.contains("dark") ? "light" : "dark");
+      });
+    })();
+    </script>
+
 </body>
 </html>
