@@ -1871,3 +1871,69 @@ body.dark .btn--secondary {
   color: #e2e8f0;
   border-color: #334155;
 }
+
+/* Force light surfaces on remaining dark cards */
+#landing-page .how-step,
+#landing-page .scan-card,
+#landing-page .principle-card,
+#landing-page .trust-item,
+#landing-page .measurement-card,
+#landing-page [class*="card"] {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0 !important;
+}
+#landing-page .how-step h3,
+#landing-page .how-step p,
+#landing-page .scan-card h3,
+#landing-page .scan-card p,
+#landing-page .principle-card,
+#landing-page .trust-item h3,
+#landing-page .trust-item p {
+  color: #0f172a;
+}
+#landing-page .how-step p,
+#landing-page .scan-card p,
+#landing-page .trust-item p {
+  color: #475569;
+}
+#landing-page .landing-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  color: #0f172a;
+}
+#landing-page .landing-nav__link {
+  color: #334155;
+}
+#landing-page .landing-nav__link:hover {
+  color: #0f172a;
+}
+
+/* Dark mode restores */
+body.dark #landing-page .how-step,
+body.dark #landing-page .scan-card,
+body.dark #landing-page .principle-card,
+body.dark #landing-page .trust-item,
+body.dark #landing-page .measurement-card,
+body.dark #landing-page [class*="card"] {
+  background: #111827 !important;
+  color: #e2e8f0 !important;
+  border-color: #1f2937 !important;
+}
+body.dark #landing-page .how-step h3,
+body.dark #landing-page .scan-card h3,
+body.dark #landing-page .trust-item h3 {
+  color: #f8fafc;
+}
+body.dark #landing-page .how-step p,
+body.dark #landing-page .scan-card p,
+body.dark #landing-page .trust-item p {
+  color: #94a3b8;
+}
+body.dark #landing-page .landing-header {
+  background: #0B1220 !important;
+  border-bottom-color: #1f2937 !important;
+}
+body.dark #landing-page .landing-nav__link {
+  color: #cbd5e1;
+}
