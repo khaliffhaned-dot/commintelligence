@@ -1,0 +1,20 @@
+# AMEC Ease-of-Use Module
+
+Implements the IEF-guided campaign setup wizard, progress ribbon, and metric cards for PRVAiL.
+
+## Vanilla TypeScript (current stack)
+- `wizard.ts` — step definitions and renderer
+- `progress-ribbon.ts` — seven-stage ribbon
+- `metric-card.ts` — card with stage tag and calculation drawer
+- `amec.css` — styles
+
+Import and call the render functions from `index.tsx` or a Measure view.
+
+## React + Tailwind reference
+See `react/` for drop-in components. Add Tailwind to the project to use them.
+
+## Design rules
+- Questions use plain language; AMEC stage is shown only as metadata.
+- Every metric card has a “How this is calculated” drawer.
+- AI estimates are always labelled.
+- Report builder blocks stage mixing (see warning copy).

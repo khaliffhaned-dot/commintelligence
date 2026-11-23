@@ -1,0 +1,24 @@
+.amec-ribbon { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.5rem 0; font-size: 0.75rem; }
+.amec-ribbon__item { display: flex; flex-direction: column; align-items: center; min-width: 80px; }
+.amec-ribbon__stage { background: #f1f5f9; border-radius: 999px; padding: 0.25rem 0.75rem; font-weight: 600; }
+.amec-ribbon__status { margin-top: 0.25rem; color: #64748b; }
+
+.amec-metric-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; background: #fff; }
+.amec-metric-card__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+.amec-metric-card__stage { background: #f1f5f9; border-radius: 4px; padding: 0.125rem 0.5rem; font-size: 0.75rem; }
+.amec-metric-card__value { font-size: 1.75rem; font-weight: 600; }
+.amec-metric-card__how { margin-top: 0.5rem; background: none; border: none; color: #2563eb; font-size: 0.75rem; cursor: pointer; text-decoration: underline; }
+.amec-ai-estimate { display: inline-block; background: #fef3c7; color: #92400e; font-size: 0.6875rem; padding: 0.125rem 0.375rem; border-radius: 4px; margin-top: 0.25rem; }
+
+.amec-drawer { position: fixed; right: 1rem; bottom: 1rem; width: 320px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 4px 16px rgba(0,0,0,0.1); z-index: 50; }
+.amec-drawer__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.amec-drawer__close { background: none; border: 1px solid #e2e8f0; border-radius: 4px; padding: 0.25rem 0.5rem; cursor: pointer; }
+.amec-drawer__list { margin: 0; }
+.amec-drawer__list dt { font-weight: 600; font-size: 0.75rem; color: #64748b; margin-top: 0.5rem; }
+.amec-drawer__list dd { margin: 0; font-size: 0.875rem; }
+
+.amec-wizard-step h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+.amec-wizard-step__helper { color: #64748b; font-size: 0.875rem; margin-bottom: 1rem; }
+.amec-wizard-step__input { width: 100%; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.5rem; font-family: inherit; }
+.amec-wizard-step__meta { font-size: 0.75rem; color: #94a3b8; margin: 0.5rem 0; }
+.amec-wizard-step__next { background: #0f172a; color: #fff; border: none; border-radius: 6px; padding: 0.5rem 1rem; cursor: pointer; }
