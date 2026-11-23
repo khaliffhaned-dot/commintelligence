@@ -5186,14 +5186,19 @@ const AUDIT_LABELS: { [k: string]: string } = {
             } else emptyNote('#dash-trend-chart', 'No tagged coverage yet.');
 
             // Regional map
-            const mapEl = document.getElementById('dash-region-map');
+            const mapEl = document.getElementById('dash-region-map') as HTMLElement | null;
             if (mapEl && typeof L !== 'undefined') {
-              if ((window as any).__dashMap) { (window as any).__dashMap.remove(); }
-              const map = L.map(mapEl, { zoomControl: true, attributionControl: false }).setView([4.2, 108.0], 5);
-              L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-                maxZoom: 18
+              if ((window as any).__dashMap) {
+                try { (window as any).__dashMap.remove(); } catch (e) {}
+                (window as any).__dashMap = null;
+              }
+              mapEl.style.height = '320px';
+              mapEl.style.width = '100%';
+              const map = L.map(mapEl, { zoomControl: true, attributionControl: true }).setView([4.2105, 101.9758], 6);
+              L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+                attribution: '&copy; OpenStreetMap'
               }).addTo(map);
-              // Simple markers for major regions
               const regions = [
                 { name: 'Kuala Lumpur', lat: 3.139, lng: 101.687 },
                 { name: 'Penang', lat: 5.416, lng: 100.333 },
@@ -5201,9 +5206,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 { name: 'Kota Kinabalu', lat: 5.980, lng: 116.073 },
                 { name: 'Kuching', lat: 1.553, lng: 110.359 }
               ];
-              regions.forEach(r => L.circleMarker([r.lat, r.lng], { radius: 6, color: '#b91c1c', fillColor: '#b91c1c', fillOpacity: 0.7 }).addTo(map).bindPopup(r.name));
+              regions.forEach(r => L.circleMarker([r.lat, r.lng], {
+                radius: 8, color: '#b91c1c', weight: 2, fillColor: '#b91c1c', fillOpacity: 0.75
+              }).addTo(map).bindPopup(r.name));
               (window as any).__dashMap = map;
-              setTimeout(() => map.invalidateSize(), 100);
+              requestAnimationFrame(() => map.invalidateSize());
+              setTimeout(() => map.invalidateSize(), 250);
             }
 
             if (appState.charts.dashMix) { appState.charts.dashMix.destroy(); delete appState.charts.dashMix; } // the donut was replaced by the bar in the lead figure
