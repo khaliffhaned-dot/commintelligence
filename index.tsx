@@ -5037,8 +5037,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const sectorRows = Object.keys(sectorMap).map(name => ({ name, ...sectorMap[name], total: sectorMap[name].pos + sectorMap[name].neu + sectorMap[name].neg }))
                 .sort((a, b) => b.total - a.total).slice(0, 8);
 
-            const kpi = (label: string, value: string, sub: string, tone = '', goto = '', spark = '') =>
-                `<div class="card kpi${goto ? ' kpi--link' : ''}"${goto ? ` role="button" tabindex="0" data-goto="${goto}" aria-label="${escapeHtml(label)}: go to ${escapeHtml(goto.replace(/-view$/, '').replace(/-/g, ' '))}"` : ''}><div class="kpi__label">${label}</div><div class="kpi__row"><div class="kpi__value ${tone}">${value}</div>${spark}</div><div class="kpi__sub">${sub}</div></div>`;
+            const kpi = (label: string, value: string, sub: string, tone = '', goto = '', spark = '', detail = '') =>
+                `<div class="card kpi kpi--alive${goto ? ' kpi--link' : ''}"${goto ? ` role="button" tabindex="0" data-goto="${goto}"` : ' role="button" tabindex="0"'} data-detail="${escapeHtml(detail || sub)}"><div class="kpi__label">${label}</div><div class="kpi__row"><div class="kpi__value ${tone}">${value}</div>${spark}</div><div class="kpi__sub">${sub}</div><div class="kpi__detail" hidden>${detail || sub}</div></div>`;
             const netTone = net === null ? '' : net > 5 ? 'kpi__value--good' : net < -5 ? 'kpi__value--bad' : '';
             const stale = !d.lastPull || (Date.now() / 1000 - d.lastPull) > 3600;
 
@@ -5085,7 +5085,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${leadCard}
                     ${kpi('Articles in the last 24 hours', String(d.articles24h), delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% against the 24 hours before`, '', '', sparkArticles)}
                     ${kpi('Sources in the last 7 days', String(d.sources.length), 'Outlets with coverage')}
-                    ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met} of ${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'None behind target') : '<span class="link-button">Set your first objective</span>', '', 'measure-objectives-view')}
+                    ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met} of ${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'None behind target') : '<span class="link-button">Set your first objective</span>', '', 'measure-objectives-view', '', 'Open Measure to review or set objectives.')}
+                    ${kpi('AI-tagged', d.quality.total ? Math.round((d.quality.tagged / d.quality.total) * 100) + '%' : '—', 'of collected articles', '', '', '', 'Percentage of articles that received sector, sentiment or audience tags from the model.')}
+                    ${kpi('Top sector', sectorRows[0] ? escapeHtml(sectorRows[0].name) : '—', sectorRows[0] ? sectorRows[0].total + ' mentions' : 'No data yet', '', '', '', sectorRows[0] ? 'Most covered sector in the current period.' : 'Pull coverage to see sector distribution.')}
+                    ${kpi('Negative share', tagged ? Math.round((mix.Negative / tagged) * 100) + '%' : '—', 'of tagged articles', mix.Negative > mix.Positive ? 'kpi__value--bad' : '', '', '', 'Share of tagged articles marked Negative. Click for the breakdown.')}
                 </div>
 
                 <div class="dash-time" style="text-align:right;font-size:0.85rem;color:#64748b;margin:0.5rem 0 1rem;">
@@ -5124,6 +5127,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 renderDashboardView();
             });
             // KPI cards that carry a data-goto jump to another view (keyboard-operable).
+            container.querySelectorAll<HTMLElement>('.kpi--alive').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    if ((e.target as HTMLElement).closest('[data-goto]')) return;
+                    const detail = card.querySelector('.kpi__detail') as HTMLElement;
+                    if (detail) detail.hidden = !detail.hidden;
+                });
+            });
             container.querySelectorAll<HTMLElement>('.kpi--link[data-goto]').forEach(card => {
                 const go = () => switchView(card.dataset.goto!);
                 card.addEventListener('click', go);
