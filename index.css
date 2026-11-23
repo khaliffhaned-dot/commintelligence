@@ -2663,3 +2663,61 @@ tr:hover td {
   width: 100%;
   border-radius: 0 0 10px 10px;
 }
+
+/* ===== Audit refinements ===== */
+
+/* Visible focus for keyboard users */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.btn:focus-visible,
+.nav-item:focus-visible,
+.kpi--alive:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: var(--primary);
+  color: #fff;
+  padding: 0.5rem 1rem;
+  z-index: 9999;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 0;
+}
+
+/* Prevent content from being hidden under sticky header */
+.main-content {
+  scroll-padding-top: 1rem;
+}
+
+/* Ensure disabled buttons are clearly non-interactive */
+.btn:disabled,
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Toast stacking safety */
+#toast-container {
+  max-width: min(360px, 90vw);
+}
+
+/* Map container must never collapse */
+#dash-region-map,
+.leaflet-container {
+  min-height: 280px;
+}
+
+/* Table overflow on small screens */
+.card__body {
+  overflow-x: auto;
+}
