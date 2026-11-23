@@ -1782,3 +1782,51 @@ body.dark { --brand-teal: #2DD4BF; }
 #landing-page { background: #0B1220; }
 .landing-bg { display: none !important; }
 
+
+/* ===== Light enterprise landing ===== */
+#landing-page {
+  background: #f8fafc;
+  color: #0f172a;
+}
+.landing-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+.hero-light, .landing-hero, .stats-strip, .built-on, .tour, .landing-section, .landing-features {
+  background: transparent;
+  color: #0f172a;
+}
+.hero-headline, .features-headline, h1, h2, h3 {
+  color: #0f172a;
+}
+.hero-subheadline, .features-subheadline, .section-kicker {
+  color: #475569;
+}
+.stat, .feature-card, .trust-card, .card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+.landing-footer, .trust-compliance {
+  background: #ffffff;
+  color: #334155;
+  border-top: 1px solid #e2e8f0;
+}
+.btn--primary {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+.btn--primary:hover {
+  background: #1e293b;
+}
+.btn--secondary {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+.ai-highlight {
+  background: none;
+  -webkit-text-fill-color: #c81e1e;
+  color: #c81e1e;
+}
