@@ -1,9 +1,9 @@
 @import "tailwindcss";
+@plugin "daisyui";
 
 @theme {
   --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  /* Map to app tokens */
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-light: var(--surface-light);
