@@ -2246,3 +2246,25 @@ body.dark #landing-page h3 {
 h1, h2, h3 {
   letter-spacing: -0.02em;
 }
+
+/* More vertical space between built-on elements */
+.built-on {
+  padding-top: 4rem !important;
+  padding-bottom: 3rem !important;
+}
+.built-on__title {
+  margin-bottom: 1.25rem !important;
+}
+.built-on__sub {
+  margin-bottom: 2.5rem !important;
+}
+.built-on__infra {
+  margin-top: 2.5rem !important;
+  margin-bottom: 1.75rem !important;
+}
+.ticker {
+  margin-bottom: 2.5rem;
+}
+.ticker__item {
+  padding: 0.5rem 0;
+}
