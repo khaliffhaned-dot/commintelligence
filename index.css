@@ -2281,3 +2281,32 @@ h1, h2, h3 {
   margin-top: 0 !important;
   margin-bottom: 1rem !important;
 }
+
+/* Force readable footer */
+#landing-page .landing-footer,
+#landing-page .footer-links a,
+#landing-page .footer-trial,
+#landing-page .footer-trial a {
+  background: #ffffff !important;
+  color: #334155 !important;
+}
+#landing-page .footer-links a:hover,
+#landing-page .footer-trial a:hover {
+  color: #0f172a !important;
+}
+#landing-page .landing-footer {
+  border-top: 1px solid #e2e8f0 !important;
+}
+
+/* Dark mode footer */
+body.dark #landing-page .landing-footer,
+body.dark #landing-page .footer-links a,
+body.dark #landing-page .footer-trial,
+body.dark #landing-page .footer-trial a {
+  background: #0B1220 !important;
+  color: #cbd5e1 !important;
+}
+body.dark #landing-page .footer-links a:hover,
+body.dark #landing-page .footer-trial a:hover {
+  color: #f8fafc !important;
+}
