@@ -62,3 +62,35 @@
 .amec-dash-metric__doorway { margin-top: 0.5rem; font-size: 0.75rem; color: #94a3b8; opacity: 0; transition: opacity 0.15s; }
 .amec-dash-metric--doorway:hover .amec-dash-metric__doorway,
 .amec-dash-metric--doorway:focus .amec-dash-metric__doorway { opacity: 1; }
+
+/* Enterprise refinements */
+.amec-dash-metric {
+  border-radius: 6px;
+  padding: 1.125rem 1.25rem;
+  box-shadow: none;
+}
+.amec-dash-metric:hover {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  border-color: #cbd5e1;
+}
+.amec-dash-metric__value {
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+.amec-dash-metric__stage {
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.amec-headline-row__rail {
+  width: 3px;
+}
+.amec-headline-row__headline {
+  font-size: 0.875rem;
+  letter-spacing: -0.01em;
+}
+.amec-action {
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.25rem 0.625rem;
+}

@@ -28,3 +28,6 @@ See `react/` for drop-in components. Add Tailwind to the project to use them.
 - Metric cards are clickable doorways into Monitor / Measure / Protect
 - Executive summary callouts with AI estimate label and deep-links
 - Headline list is a Top 5 preview of Protect with "View all alerts"
+
+## Enterprise visual system
+Restrained borders, tighter type scale, uppercase stage tags, subtle hover elevation. Severity rails are thinner. AI estimates remain clearly labelled but visually quiet.
