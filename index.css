@@ -2098,3 +2098,53 @@ body.dark #landing-page .bg-slate-900 {
 
 /* Dark mode is driven by the .dark class on <html> (Tailwind class strategy).
    Prefer dark: utilities in markup. These overrides remain for legacy selectors. */
+
+/* Final header and contrast fixes */
+#landing-page .landing-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  backdrop-filter: none !important;
+}
+#landing-page .landing-logo,
+#landing-page .landing-nav__link {
+  color: #0f172a !important;
+}
+#landing-page .landing-nav__link:hover {
+  color: #b91c1c !important;
+}
+
+body.dark #landing-page .landing-header {
+  background: #0B1220 !important;
+  border-bottom-color: #1f2937 !important;
+  color: #f8fafc !important;
+}
+body.dark #landing-page .landing-logo,
+body.dark #landing-page .landing-nav__link {
+  color: #f1f5f9 !important;
+}
+body.dark #landing-page .landing-nav__link:hover {
+  color: #f87171 !important;
+}
+
+/* Ensure page background is light by default */
+#landing-page {
+  background: #f8fafc !important;
+}
+body.dark #landing-page {
+  background: #0B1220 !important;
+}
+
+/* Fix any remaining light text on light backgrounds */
+#landing-page .built-on__title,
+#landing-page .features-headline,
+#landing-page h2,
+#landing-page h3 {
+  color: #0f172a !important;
+}
+body.dark #landing-page .built-on__title,
+body.dark #landing-page .features-headline,
+body.dark #landing-page h2,
+body.dark #landing-page h3 {
+  color: #f8fafc !important;
+}
