@@ -1767,3 +1767,13 @@ body.dark { --brand-teal: #2DD4BF; }
 /* Skip link: hidden until a keyboard user tabs to it */
 .skip-link { position: absolute; left: -9999px; top: 0.5rem; z-index: 1000; background: #fff; color: #111; padding: 0.6rem 1rem; border-radius: 6px; font-weight: 600; }
 .skip-link:focus { left: 0.5rem; outline: 3px solid var(--primary); }
+
+/* Enterprise elevation */
+.built-on__sub { max-width: 640px; margin: 0.5rem auto 1.5rem; color: #94a3b8; font-size: 0.9375rem; text-align: center; }
+.built-on__infra { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; text-align: center; margin-bottom: 0.75rem; }
+.trust-card--enterprise { border-color: #334155; }
+.trust-compliance { padding: 4rem 1.5rem; background: #0f172a; color: #e2e8f0; }
+.trust-compliance .features-headline { color: #f8fafc; }
+.trust-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-top: 2rem; }
+.trust-item h3 { margin: 0 0 0.5rem; font-size: 1rem; color: #f1f5f9; }
+.trust-item p { margin: 0; font-size: 0.875rem; color: #94a3b8; line-height: 1.5; }
