@@ -2459,3 +2459,16 @@ body.dark #landing-page .footer-trial a:hover {
     grid-column: 1;
   }
 }
+
+/* Dashboard map and time */
+#dash-region-map {
+  height: 320px;
+  width: 100%;
+  border-radius: 0 0 10px 10px;
+}
+.dash-time {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  #dash-region-map { height: 240px; }
+}

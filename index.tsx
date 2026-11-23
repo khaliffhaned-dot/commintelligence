@@ -5058,7 +5058,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <ul class="sentbar__legend">${mixParts.map(([l, k, n]) => `<li><span class="sentbar__swatch sentbar__swatch--${k}"></span>${l} ${share(n)}% <span class="text-secondary">(${n})</span></li>`).join('')}</ul>` : ''}</div>`;
 
             const hideOther = (() => { try { return localStorage.getItem('prvail.dash.hideOther') === '1'; } catch { return false; } })();
-            const headlineHtml = (hide: boolean) => d.latest.filter((i: any) => !hide || i.sector !== 'Other').map((i: any) => `
+            const headlineHtml = (hide: boolean) => d.latest.filter((i: any) => !hide || i.sector !== 'Other').slice(0, 10).map((i: any) => `
                 <li class="dash-headline">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
                     <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
@@ -5086,6 +5086,22 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${kpi('Articles in the last 24 hours', String(d.articles24h), delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% against the 24 hours before`, '', '', sparkArticles)}
                     ${kpi('Sources in the last 7 days', String(d.sources.length), 'Outlets with coverage')}
                     ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met} of ${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'None behind target') : '<span class="link-button">Set your first objective</span>', '', 'measure-objectives-view')}
+                </div>
+
+                <div class="dash-time" style="text-align:right;font-size:0.85rem;color:#64748b;margin:0.5rem 0 1rem;">
+                  ${new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT
+                </div>
+
+                <div class="card" style="margin-bottom:1.25rem;">
+                  <div class="card__header"><h3>Regional coverage</h3></div>
+                  <div class="card__body" style="padding:0;">
+                    <div id="dash-region-map" style="height:320px;width:100%;border-radius:0 0 10px 10px;"></div>
+                  </div>
+                </div>
+
+                <div class="card dash-headlines" style="margin-bottom:1.25rem;">
+                  <div class="card__header"><h3>Latest headlines</h3><label class="auto-toggle"><input type="checkbox" id="dash-hide-other"${hideOther ? ' checked' : ''}> Hide “Other”</label></div>
+                  <div class="card__body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div>
                 </div>
 
                 ${d.quality.total ? `<div class="card dash-glance"><div class="card__header"><h3>This week at a glance</h3></div><div class="card__body"><ul class="dash-list">${glanceLines(d, nowTs, timeAgo).map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul><p class="text-secondary" style="margin:0;">Written from the numbers on this page by fixed rules. No AI model is involved and nothing is estimated.</p></div></div>` : ''}
@@ -5161,6 +5177,27 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     legend: { position: 'top', horizontalAlign: 'right', labels: { colors: axisColor } },
                 });
             } else emptyNote('#dash-trend-chart', 'No tagged coverage yet.');
+
+            // Regional map
+            const mapEl = document.getElementById('dash-region-map');
+            if (mapEl && typeof L !== 'undefined') {
+              if ((window as any).__dashMap) { (window as any).__dashMap.remove(); }
+              const map = L.map(mapEl, { zoomControl: true, attributionControl: false }).setView([4.2, 108.0], 5);
+              L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                maxZoom: 18
+              }).addTo(map);
+              // Simple markers for major regions
+              const regions = [
+                { name: 'Kuala Lumpur', lat: 3.139, lng: 101.687 },
+                { name: 'Penang', lat: 5.416, lng: 100.333 },
+                { name: 'Johor Bahru', lat: 1.492, lng: 103.742 },
+                { name: 'Kota Kinabalu', lat: 5.980, lng: 116.073 },
+                { name: 'Kuching', lat: 1.553, lng: 110.359 }
+              ];
+              regions.forEach(r => L.circleMarker([r.lat, r.lng], { radius: 6, color: '#b91c1c', fillColor: '#b91c1c', fillOpacity: 0.7 }).addTo(map).bindPopup(r.name));
+              (window as any).__dashMap = map;
+              setTimeout(() => map.invalidateSize(), 100);
+            }
 
             if (appState.charts.dashMix) { appState.charts.dashMix.destroy(); delete appState.charts.dashMix; } // the donut was replaced by the bar in the lead figure
 
