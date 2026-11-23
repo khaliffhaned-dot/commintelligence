@@ -12,17 +12,17 @@
     --font-family: 'Inter', sans-serif;
     --font-family-brand: 'Caveat', cursive;
 
-    /* --- Light Theme --- */
-    --background: #f8f9fa;
+    /* --- Light Theme (synced with Tailwind) --- */
+    --background: #f8fafc;
     --surface: #ffffff;
-    --surface-light: #f1f3f5;
-    --border-color: #dee2e6;
+    --surface-light: #f1f5f9;
+    --border-color: #e2e8f0;
 
-    --primary: #c81e1e;
-    --primary-hover: #a21919;
+    --primary: #b91c1c;
+    --primary-hover: #991b1b;
 
-    --text-primary: #212529;
-    --text-secondary: #565e65;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
     --text-on-primary: #ffffff;
     
     /* Semantic & Vetting Colors */
