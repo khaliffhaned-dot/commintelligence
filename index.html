@@ -562,26 +562,30 @@
       const key = "prvail-theme";
       const root = document.documentElement;
       const body = document.body;
-      const btn = document.getElementById("theme-toggle");
-      const lightIcon = btn?.querySelector(".theme-icon-light");
-      const darkIcon = btn?.querySelector(".theme-icon-dark");
 
       function apply(theme) {
         const isDark = theme === "dark";
         body.classList.toggle("dark", isDark);
+        root.classList.toggle("dark", isDark);
         root.style.colorScheme = isDark ? "dark" : "light";
-        if (lightIcon && darkIcon) {
-          lightIcon.hidden = isDark;
-          darkIcon.hidden = !isDark;
+        root.setAttribute("data-theme", theme);
+        const btn = document.getElementById("theme-toggle");
+        if (btn) {
+          const lightIcon = btn.querySelector(".theme-icon-light");
+          const darkIcon = btn.querySelector(".theme-icon-dark");
+          if (lightIcon) lightIcon.hidden = isDark;
+          if (darkIcon) darkIcon.hidden = !isDark;
         }
-        localStorage.setItem(key, theme);
+        try { localStorage.setItem(key, theme); } catch (e) {}
       }
 
-      const saved = localStorage.getItem(key);
+      const saved = (function () { try { return localStorage.getItem(key); } catch (e) { return null; } })();
       const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       apply(saved || (prefersDark ? "dark" : "light"));
 
-      btn?.addEventListener("click", () => {
+      document.addEventListener("click", function (e) {
+        const t = e.target.closest("#theme-toggle");
+        if (!t) return;
         apply(body.classList.contains("dark") ? "light" : "dark");
       });
     })();

@@ -2031,3 +2031,67 @@ body.dark #landing-page .landing-header {
 body.dark #landing-page .landing-nav__link {
   color: #e2e8f0 !important;
 }
+
+/* Ensure all text is readable in light mode */
+#landing-page .text-slate-900,
+#landing-page .text-slate-600,
+#landing-page .text-slate-500,
+#landing-page .feature-card__title,
+#landing-page .feature-card__description,
+#landing-page .faq__item summary,
+#landing-page .faq__item p,
+#landing-page .stat__value,
+#landing-page .stat__label,
+#landing-page .hero-headline,
+#landing-page .hero-subheadline,
+#landing-page .hero-note,
+#landing-page .section-kicker,
+#landing-page .landing-nav__link,
+#landing-page .built-on__title,
+#landing-page .built-on__sub {
+  color: #0f172a !important;
+}
+#landing-page .text-slate-600,
+#landing-page .text-slate-500,
+#landing-page .feature-card__description,
+#landing-page .stat__label,
+#landing-page .hero-subheadline,
+#landing-page .hero-note,
+#landing-page .built-on__sub,
+#landing-page .faq__item p {
+  color: #334155 !important;
+}
+
+/* Dark mode overrides for Tailwind classes and remaining text */
+body.dark #landing-page .text-slate-900,
+body.dark #landing-page .feature-card__title,
+body.dark #landing-page .stat__value,
+body.dark #landing-page .hero-headline,
+body.dark #landing-page .landing-logo,
+body.dark #landing-page .faq__item summary,
+body.dark #landing-page .built-on__title {
+  color: #f8fafc !important;
+}
+body.dark #landing-page .text-slate-600,
+body.dark #landing-page .text-slate-500,
+body.dark #landing-page .feature-card__description,
+body.dark #landing-page .stat__label,
+body.dark #landing-page .hero-subheadline,
+body.dark #landing-page .hero-note,
+body.dark #landing-page .built-on__sub,
+body.dark #landing-page .faq__item p,
+body.dark #landing-page .landing-nav__link {
+  color: #cbd5e1 !important;
+}
+body.dark #landing-page .bg-white,
+body.dark #landing-page .stat,
+body.dark #landing-page .feature-card,
+body.dark #landing-page .faq__item {
+  background-color: #111827 !important;
+  border-color: #1f2937 !important;
+}
+body.dark #landing-page .btn--primary,
+body.dark #landing-page .bg-slate-900 {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
