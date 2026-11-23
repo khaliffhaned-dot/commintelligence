@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+  <rect width="320" height="120" fill="#0f1419"/>
+  <rect x="30" y="35" width="60" height="40" rx="3" fill="#1a2332" stroke="#9aa0ab"/>
+  <text x="42" y="58" font-family="system-ui" font-size="10" fill="#f4f5f7">Draft</text>
+  <path d="M100 55 L140 55" stroke="#ff6b6b" stroke-width="2"/>
+  <rect x="150" y="35" width="60" height="40" rx="3" fill="#1a2332" stroke="#3ecf8e"/>
+  <text x="162" y="58" font-family="system-ui" font-size="10" fill="#f4f5f7">Sent</text>
+  <text x="16" y="108" font-family="system-ui" font-size="11" fill="#9aa0ab">Plan to pitch</text>
+</svg>

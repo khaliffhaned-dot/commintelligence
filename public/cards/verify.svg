@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+  <rect width="320" height="120" fill="#0f1419"/>
+  <rect x="40" y="25" width="80" height="60" rx="4" fill="#1a2332" stroke="#ff6b6b" stroke-width="1"/>
+  <path d="M55 50 L70 65 L105 35" stroke="#3ecf8e" stroke-width="3" fill="none"/>
+  <text x="140" y="50" font-family="system-ui" font-size="12" fill="#9aa0ab">Claim check</text>
+  <text x="140" y="70" font-family="system-ui" font-size="11" fill="#ff6b6b">Lead, not verdict</text>
+  <text x="16" y="108" font-family="system-ui" font-size="11" fill="#9aa0ab">AI-assisted review</text>
+</svg>

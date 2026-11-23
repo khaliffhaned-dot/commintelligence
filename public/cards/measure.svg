@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+  <rect width="320" height="120" fill="#0f1419"/>
+  <circle cx="160" cy="55" r="28" fill="none" stroke="#ff6b6b" stroke-width="3"/>
+  <circle cx="160" cy="55" r="4" fill="#ff6b6b"/>
+  <path d="M160 55 L175 40" stroke="#3ecf8e" stroke-width="2"/>
+  <text x="16" y="108" font-family="system-ui" font-size="11" fill="#9aa0ab">Objectives vs coverage</text>
+</svg>
