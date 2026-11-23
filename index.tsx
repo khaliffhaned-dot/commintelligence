@@ -5099,16 +5099,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
                   </div>
                 </div>
 
-                <div class="card dash-headlines" style="margin-bottom:1.25rem;">
-                  <div class="card__header"><h3>Latest headlines</h3><label class="auto-toggle"><input type="checkbox" id="dash-hide-other"${hideOther ? ' checked' : ''}> Hide “Other”</label></div>
-                  <div class="card__body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div>
-                </div>
-
                 ${d.quality.total ? `<div class="card dash-glance"><div class="card__header"><h3>This week at a glance</h3></div><div class="card__body"><ul class="dash-list">${glanceLines(d, nowTs, timeAgo).map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul><p class="text-secondary" style="margin:0;">Written from the numbers on this page by fixed rules. No AI model is involved and nothing is estimated.</p></div></div>` : ''}
-                <div class="dash-grid">
-                    <div class="card dash-wide"><div class="card__header"><h3>Coverage and net sentiment by day</h3></div><div class="card__body"><div id="dash-trend-chart"></div></div></div>
-                    <div class="card dash-sectors"><div class="card__header"><h3>Most covered sectors</h3></div><div class="card__body"><div id="dash-sector-chart"></div></div></div>
-                    <div class="card dash-wide dash-headlines"><div class="card__header"><h3>Latest headlines</h3><label class="auto-toggle"><input type="checkbox" id="dash-hide-other"${hideOther ? ' checked' : ''}> Hide “Other”</label></div><div class="card__body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
+                <div class="dash-below-map">
+                    <div class="card dash-chart-wide"><div class="card__header"><h3>Coverage and net sentiment by day</h3></div><div class="card__body"><div id="dash-trend-chart"></div></div></div>
+                    <div class="card dash-chart-side"><div class="card__header"><h3>Most covered sectors</h3></div><div class="card__body"><div id="dash-sector-chart"></div></div></div>
+                    <div class="card dash-headlines dash-full"><div class="card__header"><h3>Latest headlines</h3><label class="auto-toggle"><input type="checkbox" id="dash-hide-other"${hideOther ? ' checked' : ''}> Hide “Other”</label></div><div class="card__body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
+                </div>
+                <div class="dash-grid" style="margin-top:1rem;">
                     <div class="card dash-sticky"><div class="card__header"><h3>Coverage &amp; trust</h3></div><div class="card__body">
                         <ul class="dash-list">
                             <li><strong>News:</strong> RSS feeds from Malaysian outlets, plus GNews headlines in English, Chinese and Tamil when it is enabled. Malay-language coverage comes from RSS only.</li>
