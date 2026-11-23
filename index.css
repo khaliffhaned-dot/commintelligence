@@ -1777,3 +1777,8 @@ body.dark { --brand-teal: #2DD4BF; }
 .trust-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-top: 2rem; }
 .trust-item h3 { margin: 0 0 0.5rem; font-size: 1rem; color: #f1f5f9; }
 .trust-item p { margin: 0; font-size: 0.875rem; color: #94a3b8; line-height: 1.5; }
+
+/* Enterprise: solid background, no particles */
+#landing-page { background: #0B1220; }
+.landing-bg { display: none !important; }
+
