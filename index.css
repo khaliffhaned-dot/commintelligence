@@ -1244,22 +1244,23 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 }
 
 /* --- PDF report sheets: drawn off-screen, always in light colours, then turned into pages --- */
-.pdf-sheet { position: fixed; left: -10000px; top: 0; width: 794px; height: 1123px; padding: 72px 64px; box-sizing: border-box; overflow: hidden; background: #fff; color: #212529; font-family: var(--font-family); }
-.pdf-sheet h1 { font-size: 34px; line-height: 1.15; margin: 8px 0 12px; color: #212529; }
-.pdf-sheet h2 { font-size: 15px; margin: 28px 0 8px; color: #212529; border-bottom: 1px solid #dee2e6; padding-bottom: 6px; }
-.pdf-sheet p, .pdf-sheet li { font-size: 13px; line-height: 1.6; color: #343a40; }
-.pdf-sheet ul { padding-left: 18px; margin: 6px 0; }
-.pdf-brand { font-weight: 800; font-size: 20px; letter-spacing: 0.04em; color: #c81e1e; }
-.pdf-kicker { margin: 56px 0 0; font-size: 13px; color: #6c757d; }
-.pdf-sub { font-size: 16px !important; color: #495057 !important; margin: 0 0 20px; }
-.pdf-meta { border-collapse: collapse; margin: 18px 0 8px; font-size: 13px; }
-.pdf-meta th { text-align: left; font-weight: 600; color: #6c757d; padding: 5px 24px 5px 0; vertical-align: top; }
-.pdf-meta td { padding: 5px 0; color: #212529; }
-.pdf-toc { list-style: none; padding: 0; margin: 8px 0 0; }
-.pdf-toc li { display: flex; align-items: baseline; gap: 8px; font-size: 13px; padding: 4px 0; }
-.pdf-toc i { flex: 1; border-bottom: 1px dotted #adb5bd; transform: translateY(-3px); }
-.pdf-toc b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.pdf-foot { margin-top: 36px; font-size: 12px !important; color: #6c757d !important; }
+.pdf-sheet { position: fixed; left: -10000px; top: 0; width: 794px; height: 1123px; padding: 56px 52px; box-sizing: border-box; overflow: hidden; background: #fff; color: #0f172a; font-family: Inter, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+.pdf-sheet h1 { font-size: 28px; line-height: 1.2; margin: 6px 0 8px; color: #0f172a; font-weight: 700; letter-spacing: -0.02em; }
+.pdf-sheet h2 { font-size: 13px; margin: 20px 0 6px; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+.pdf-sheet p, .pdf-sheet li { font-size: 12px; line-height: 1.5; color: #334155; }
+.pdf-sheet ul { padding-left: 16px; margin: 4px 0; }
+.pdf-brand { font-weight: 800; font-size: 16px; letter-spacing: 0.06em; color: #b91c1c; }
+.pdf-kicker { margin: 32px 0 0; font-size: 11px; color: #64748b; letter-spacing: 0.04em; text-transform: uppercase; }
+.pdf-sub { font-size: 14px !important; color: #475569 !important; margin: 0 0 14px; }
+.pdf-meta { border-collapse: collapse; margin: 14px 0 6px; font-size: 12px; width: 100%; }
+.pdf-meta th { text-align: left; font-weight: 600; color: #64748b; padding: 4px 16px 4px 0; vertical-align: top; width: 110px; }
+.pdf-meta td { padding: 4px 0; color: #0f172a; }
+.pdf-toc { list-style: none; padding: 0; margin: 6px 0 0; }
+.pdf-toc li { display: flex; align-items: baseline; gap: 6px; font-size: 12px; padding: 3px 0; }
+.pdf-toc i { flex: 1; border-bottom: 1px dotted #cbd5e1; transform: translateY(-2px); }
+.pdf-toc b { font-weight: 600; font-variant-numeric: tabular-nums; color: #0f172a; }
+.pdf-foot { margin-top: 24px; font-size: 11px !important; color: #64748b !important; line-height: 1.45; }
+.pdf-accent { height: 3px; background: #b91c1c; margin: 0 0 16px; width: 48px; }
 
 /* --- Landing page: progress, hero, proof, product tour, bento, data flow --- */
 /* Motion here follows the motion skill: only transform and opacity, nothing loops, and everything stops under reduced motion. The hero map's

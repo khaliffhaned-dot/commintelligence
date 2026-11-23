@@ -1328,7 +1328,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const sheets: HTMLElement[] = [];
 
             try {
-                const PAGE_W = 595.28, PAGE_H = 841.89, MARGIN = 40, TOP = 64, BOTTOM = 54, GAP = 10;
+                const PAGE_W = 595.28, PAGE_H = 841.89, MARGIN = 36, TOP = 48, BOTTOM = 44, GAP = 8;
                 const contentW = PAGE_W - 2 * MARGIN;
                 const now = new Date();
                 const ref = reportReference(now);
@@ -1399,6 +1399,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const SHEET_H = 1123, SHEET_PAD = 72, usablePx = SHEET_H - 2 * SHEET_PAD;
                 const row = (k: string, v: string) => (v ? `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>` : '');
                 const coverHtml = (toc: { title: string; page: number }[]) => `
+                    <div class="pdf-accent"></div>
                     <div class="pdf-brand">PRVAIL</div>
                     <p class="pdf-kicker">Communications intelligence report</p>
                     <h1>${esc(reportName)}</h1>
@@ -1409,6 +1410,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="pdf-foot">Every figure in this report comes from coverage collected and stored by PRVAIL, and can be traced to its source in the application. Quote the reference above when asking about this report.</p>`;
                 const aboutNotes = (options.notes || []).map((n) => `<li>${esc(n)}</li>`).join('');
                 const aboutHtml = `
+                    <div class="pdf-accent"></div>
                     <div class="pdf-brand">PRVAIL</div>
                     <h1>About this report</h1>
                     <h2>Where the data comes from</h2>
@@ -1483,10 +1485,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Running header and footer on every page after the cover.
                 for (let p = coverSheets.length + 1; p <= total; p++) {
                     pdf.setPage(p);
-                    pdf.setFontSize(9); pdf.setTextColor(200, 30, 30); pdf.setFont('helvetica', 'bold'); pdf.text('PRVAIL', MARGIN, 34);
-                    pdf.setTextColor(110, 117, 125); pdf.setFont('helvetica', 'normal'); pdf.text(reportName, PAGE_W - MARGIN, 34, { align: 'right' });
-                    pdf.setDrawColor(222, 226, 230); pdf.setLineWidth(0.5); pdf.line(MARGIN, 42, PAGE_W - MARGIN, 42); pdf.line(MARGIN, PAGE_H - 40, PAGE_W - MARGIN, PAGE_H - 40);
-                    pdf.setFontSize(8); pdf.text(`Reference ${ref}`, MARGIN, PAGE_H - 26); pdf.text(`Page ${p} of ${total}`, PAGE_W - MARGIN, PAGE_H - 26, { align: 'right' });
+                    pdf.setFontSize(8); pdf.setTextColor(185, 28, 28); pdf.setFont('helvetica', 'bold'); pdf.text('PRVAIL', MARGIN, 28);
+                    pdf.setTextColor(100, 116, 139); pdf.setFont('helvetica', 'normal'); pdf.text(reportName, PAGE_W - MARGIN, 28, { align: 'right' });
+                    pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(0.4); pdf.line(MARGIN, 36, PAGE_W - MARGIN, 36); pdf.line(MARGIN, PAGE_H - 32, PAGE_W - MARGIN, PAGE_H - 32);
+                    pdf.setFontSize(7.5); pdf.setTextColor(100, 116, 139); pdf.text(`Ref ${ref}`, MARGIN, PAGE_H - 20); pdf.text(`${p} / ${total}`, PAGE_W - MARGIN, PAGE_H - 20, { align: 'right' });
                 }
                 pdf.save(reportFileName(reportName, client, now));
             } catch (error) {
