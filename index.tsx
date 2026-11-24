@@ -1377,7 +1377,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const canvas: HTMLCanvasElement = await html2canvas(element, {
                     scale, useCORS: true, backgroundColor: '#ffffff', logging: false, windowWidth: Math.max(1000, element.scrollWidth),
                     onclone: (doc: Document) => {
-                        doc.body.classList.remove('dark');
+                        // A report is always printed in light colours. The theme lives on <html> (data-theme and class) as well as on <body>, and the
+                        // dark theme's light text on the report's white page came out as blank or faded pages, so all three are reset.
+                        doc.body.classList.remove('dark'); doc.body.classList.add('light');
+                        doc.documentElement.classList.remove('dark'); doc.documentElement.setAttribute('data-theme', 'light'); (doc.documentElement.style as any).colorScheme = 'light';
                         doc.querySelectorAll('button, .btn, [data-no-pdf], .headline-menu, .header-actions').forEach((n) => ((n as HTMLElement).style.display = 'none'));
                         const root = doc.getElementById(elementId) as HTMLElement | null;
                         if (!root) return;
