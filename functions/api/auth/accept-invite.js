@@ -1,6 +1,7 @@
 import { audit } from '../../_lib/audit.js';
 import { allowAttempt, clientIp, createSession, hashPassword, passwordProblem, sessionCookie, SESSION_DAYS, json } from '../../_lib/auth.js';
 import { sha256 } from '../../_lib/intel.js';
+import { isReservedEmail } from '../../_lib/roles.js';
 
 export const MAX_MEMBERS = 20; // per organisation
 
@@ -11,7 +12,7 @@ async function findInvite(env, token) {
         `SELECT i.id, i.org_id AS orgId, i.email, i.role, o.name AS orgName
          FROM invites i JOIN orgs o ON o.id = i.org_id
          WHERE i.token_hash = ? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > ?`,
-    ).bind(await sha256(token), now).first();
+    ).bind(await sha256(token), now).first().then((inv) => (inv && !isReservedEmail(inv.email) && inv.role !== 'owner' ? inv : null));
 }
 
 // GET  /api/auth/accept-invite?token=...   -> { email, orgName } so the page can show who is inviting

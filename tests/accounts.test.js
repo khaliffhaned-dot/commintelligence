@@ -236,3 +236,16 @@ test('prune removes old tokens and stale invites', async () => {
     await pruneExpired(env);
     assert.equal(env.sql.prepare('SELECT COUNT(*) AS n FROM auth_tokens').get().n, 0);
 });
+
+test('invitations: one named person, member or viewer only, reserved addresses refused', async () => {
+    const env = makeEnv();
+    const owner = await signUp(env, { orgName: 'Agency C' });
+    const asOwner = await api(env, 'team', 'POST', { cookie: owner.cookie, body: { email: 'boss@example.com', role: 'owner' } });
+    assert.equal(asOwner.status, 400, 'an invitation cannot make someone an owner');
+    const admin = await api(env, 'team', 'POST', { cookie: owner.cookie, body: { email: 'admin@prvail.local', role: 'member' } });
+    assert.equal(admin.status, 400, 'the reserved admin address cannot be invited');
+    const ok = await api(env, 'team', 'POST', { cookie: owner.cookie, body: { email: 'viewer@example.com', role: 'viewer' } });
+    assert.equal(ok.status, 200);
+    const look = await api(env, 'auth/accept-invite', 'GET', { qs: `?token=${encodeURIComponent(tokenFromLink(ok.body.link, 'invite'))}` });
+    assert.equal(look.body.email, 'viewer@example.com', 'the link is bound to the invited address');
+});

@@ -3919,7 +3919,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card-body">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:0.75rem;">
                             <div class="form-control"><label for="inv-email">Email</label><input id="inv-email" type="email" class="input input-bordered w-full" autocomplete="off" maxlength="254" /></div>
-                            <div class="form-control"><label for="inv-role">Role</label><select id="inv-role" class="select select-bordered w-full"><option value="member">Member: uses the app</option><option value="viewer">Viewer: read-only</option><option value="owner">Owner: also manages team, objectives and data pulls</option></select></div>
+                            <div class="form-control"><label for="inv-role">Role</label><select id="inv-role" class="select select-bordered w-full"><option value="member">Member: uses the app</option><option value="viewer">Viewer: read-only</option></select></div>
                         </div>
                         <button id="inv-send" class="btn btn-primary">Create invitation</button> <span id="inv-msg" class="error-message" role="alert"></span>
                         <p class="text-secondary" style="margin-top:0.5rem;">${body.emailEnabled ? 'The invitation is emailed, and you also get a link to share yourself.' : 'Email is not set up yet, so you will get a link to send to them yourself.'}</p>

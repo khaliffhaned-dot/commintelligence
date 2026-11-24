@@ -3,12 +3,13 @@ import { createToken } from '../_lib/tokens.js';
 import { newToken } from '../_lib/auth.js';
 import { sha256 } from '../_lib/intel.js';
 import { appOrigin, emailConfigured, linkEmail, sendEmail } from '../_lib/email.js';
-import { requireOwner } from '../_lib/roles.js';
+import { requireOwner, isReservedEmail } from '../_lib/roles.js';
 import { auditAs } from '../_lib/audit.js';
 import { MAX_MEMBERS } from './auth/accept-invite.js';
 
 const INVITE_DAYS = 7;
 const MAX_PENDING_INVITES = 50;
+const INVITE_ROLES = ['member', 'viewer'];
 const ROLES = ['owner', 'member', 'viewer']; // viewer is read-only (enforced centrally in api/_middleware.js)
 
 // GET    /api/team                                  -> members (everyone) and pending invites (owners)
@@ -53,7 +54,10 @@ export async function onRequestPost({ request, env, data }) {
     const email = String(b.email || '').trim().toLowerCase();
     const role = b.role || 'member';
     if (!validEmail(email)) return json({ error: 'Enter a valid email address.' }, 400);
-    if (!ROLES.includes(role)) return json({ error: 'Role must be owner, member or viewer.' }, 400);
+    // An invitation is for one named person and can only make them a member or viewer, so people who are invited can never invite others.
+    // Owners are promoted afterwards by an existing owner (PATCH).
+    if (!INVITE_ROLES.includes(role)) return json({ error: 'An invitation can make someone a member or viewer. Promote them to owner after they join.' }, 400);
+    if (isReservedEmail(email)) return json({ error: 'That email domain is reserved.' }, 400);
     if (!(await allowAttempt(env, `invite-send:${orgId}`, 30, 3600))) return json({ error: 'Too many invitations. Try again later.' }, 429);
 
     const existingUser = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();

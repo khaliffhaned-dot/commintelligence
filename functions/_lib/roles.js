@@ -3,6 +3,9 @@ import { json } from './intel.js';
 
 export const ADMIN_EMAIL = 'admin@prvail.local'; // the account reached with the admin passcode (see api/auth/admin.js)
 
+/** Addresses that sign-up, invitations and accepting an invitation must refuse (the admin account lives here). */
+export const isReservedEmail = (email) => /@([^@]+\.)?prvail\.local$/i.test(String(email || '').trim());
+
 /** Returns a 403 Response unless the signed-in user is the site admin (not just an organisation owner); null when allowed. */
 export function requireSiteAdmin(data) {
     const auth = data && data.auth;
