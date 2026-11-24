@@ -449,7 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <h2>Verify: Narrative Integrity Shield</h2>
                         <p class="text-secondary">Detect multi-modal disinformation and 'fitnah' before it spreads.</p>
                     </div>
-                    <button id="export-vetting-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
+                    <button id="export-vetting-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button>
                 </div>
                 <div class="veritas-grid">
                     <div class="input-panel">
@@ -460,7 +460,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             </div>
                             <div class="card__body">
                                 <textarea id="content-verification-input" class="form-textarea" placeholder="Enter content here..."></textarea>
-                                <button id="verify-content-button" class="btn btn--primary">Analyze Content</button>
+                                <button id="verify-content-button" class="btn btn-primary">Analyze Content</button>
                             </div>
                         </div>
                     </div>
@@ -499,7 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <h2>Monitor: Image Analysis</h2>
                         <p class="text-secondary">Analyze brand presence and sentiment in visual media.</p>
                     </div>
-                    <button id="export-vi-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
+                    <button id="export-vi-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button>
                 </div>
                 <div class="veritas-grid">
                     <div class="input-panel">
@@ -519,11 +519,11 @@ document.addEventListener('DOMContentLoaded', () => {
                                 </div>
                                 <div id="image-preview-container" class="image-preview hidden">
                                     <img id="image-preview-element" src="#" alt="Image preview" />
-                                    <button id="image-remove-button" class="btn btn--icon image-preview__remove-btn" aria-label="Remove image">
+                                    <button id="image-remove-button" class="btn btn-ghost btn-sm btn-square image-preview__remove-btn" aria-label="Remove image">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                                     </button>
                                 </div>
-                                <button id="analyze-image-button" class="btn btn--secondary" disabled>Analyze again</button>
+                                <button id="analyze-image-button" class="btn btn-outline" disabled>Analyze again</button>
                             </div>
                         </div>
                     </div>
@@ -613,8 +613,8 @@ document.addEventListener('DOMContentLoaded', () => {
             el.innerHTML = `
                 <div class="card" style="margin-top:1.5rem;"><div class="card__header"><h3>Import and export</h3></div><div class="card__body">
                     <p class="text-secondary">Move clients in and out with a spreadsheet. Columns: <code>name, website, industry, home_state, include_terms, exclude_terms</code>. You see a preview before anything is saved.</p>
-                    <button id="clients-export" class="btn btn--secondary" type="button">Download CSV</button>
-                    ${readOnly ? '' : '<label class="btn btn--secondary" style="margin-left:0.5rem;cursor:pointer;">Import CSV<input id="clients-import-file" type="file" accept=".csv,text/csv" hidden></label>'}
+                    <button id="clients-export" class="btn btn-outline" type="button">Download CSV</button>
+                    ${readOnly ? '' : '<label class="btn btn-outline" style="margin-left:0.5rem;cursor:pointer;">Import CSV<input id="clients-import-file" type="file" accept=".csv,text/csv" hidden></label>'}
                     <span id="clients-io-msg" class="error-message" role="alert"></span>
                     <div id="clients-import-preview"></div>
                 </div></div>
@@ -655,7 +655,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const rows = dry.results.map((r: any) => `<tr><td>${r.row}</td><td>${escapeHtml(r.name || '(blank)')}</td><td>${r.ok ? 'Ready to add' : '<span class="error-message">' + escapeHtml(r.error) + '</span>'}</td></tr>`).join('');
                     preview.innerHTML = `<p style="margin-top:1rem;"><strong>${dry.added}</strong> ready to add, <strong>${dry.rejected}</strong> will be skipped. Nothing has been saved yet.</p>
                         <div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Row</th><th>Client</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>
-                        ${dry.added ? `<button id="clients-import-go" class="btn btn--primary" type="button" style="margin-top:0.75rem;">Add ${dry.added} client${dry.added === 1 ? '' : 's'}</button>` : ''}`;
+                        ${dry.added ? `<button id="clients-import-go" class="btn btn-primary" type="button" style="margin-top:0.75rem;">Add ${dry.added} client${dry.added === 1 ? '' : 's'}</button>` : ''}`;
                     preview.querySelector('#clients-import-go')?.addEventListener('click', async (e) => {
                         (e.currentTarget as HTMLButtonElement).disabled = true;
                         try {
@@ -681,7 +681,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <p class="text-secondary">Archived clients are hidden and stop collecting. They are deleted for good after ${d.retentionDays} days.</p>
                 <table class="measure-table"><thead><tr><th>Client</th><th>Deleted for good on</th><th></th></tr></thead><tbody>${d.clients.map((c: any) => `<tr>
                     <td>${escapeHtml(c.name)}</td><td>${fmt(c.purgeAt)}</td>
-                    <td><button class="btn btn--secondary" data-restore-client="${escapeHtml(c.id)}">Restore</button> <button class="btn btn--secondary" data-purge-client="${escapeHtml(c.id)}">Delete now</button></td></tr>`).join('')}</tbody></table></div></div>`;
+                    <td><button class="btn btn-outline" data-restore-client="${escapeHtml(c.id)}">Restore</button> <button class="btn btn-outline" data-purge-client="${escapeHtml(c.id)}">Delete now</button></td></tr>`).join('')}</tbody></table></div></div>`;
             el.querySelectorAll('[data-restore-client]').forEach(b => b.addEventListener('click', async () => {
                 const r = await clientRequest(`/api/clients?id=${encodeURIComponent((b as HTMLElement).dataset.restoreClient || '')}`, 'PATCH', { archived: false }, 'Could not restore the client.');
                 if (!r.ok) return;
@@ -759,8 +759,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 note.style.cssText = 'margin-bottom:1rem;';
                 note.innerHTML = `<div class="card__body" style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
                     <span style="flex:1; min-width:240px;"><strong>${leftovers.length} client${leftovers.length === 1 ? ' is' : 's are'} saved only in this browser.</strong> Move ${leftovers.length === 1 ? 'it' : 'them'} to your organisation so your team can see ${leftovers.length === 1 ? 'it' : 'them'}.</span>
-                    <button id="clients-import-button" class="btn btn--primary" type="button">Move to organisation</button>
-                    <button id="clients-import-dismiss" class="btn btn--secondary" type="button">Not now</button></div>`;
+                    <button id="clients-import-button" class="btn btn-primary" type="button">Move to organisation</button>
+                    <button id="clients-import-dismiss" class="btn btn-outline" type="button">Not now</button></div>`;
                 gridContainer?.parentElement?.insertBefore(note, gridContainer);
                 document.getElementById('clients-import-button')?.addEventListener('click', async (e) => {
                     const btn = e.currentTarget as HTMLButtonElement;
@@ -802,10 +802,10 @@ document.addEventListener('DOMContentLoaded', () => {
                                 </div>
                             </div>
                             <div class="client-card__actions">
-                                <button class="btn btn--icon client-card__edit-btn" data-client-id="${escapeHtml(client.id)}" aria-label="Edit client">
+                                <button class="btn btn-ghost btn-sm btn-square client-card__edit-btn" data-client-id="${escapeHtml(client.id)}" aria-label="Edit client">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                                 </button>
-                                <button class="btn btn--icon client-card__delete-btn" data-client-id="${escapeHtml(client.id)}" aria-label="Archive client">
+                                <button class="btn btn-ghost btn-sm btn-square client-card__delete-btn" data-client-id="${escapeHtml(client.id)}" aria-label="Archive client">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                                 </button>
                             </div>
@@ -927,14 +927,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-bottom:0.75rem;">
                             <label for="risk-days"><strong>Period</strong></label>
                             <select id="risk-days" class="form-select" style="width:auto;">${[7, 30, 90].map(n => `<option value="${n}" ${n === d.days ? 'selected' : ''}>Last ${n} days</option>`).join('')}</select>
-                            <button id="risk-csv" class="btn btn--secondary" type="button">Download for client report (CSV)</button>
+                            <button id="risk-csv" class="btn btn-outline" type="button">Download for client report (CSV)</button>
                         </div>
                         <div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Source</th>${labels.map(l => `<th>${RISK_LABELS[l]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
                         <ul class="dash-list" style="margin-top:0.75rem;">${list}</ul>
                         <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-top:0.75rem;">
                             <label for="risk-min"><strong>Show flags at or above</strong></label>
                             <input id="risk-min" type="number" min="1" max="100" value="${d.minConf}" class="form-input" style="width:5.5rem;" ${d.canEdit ? '' : 'disabled'}> %
-                            ${d.canEdit ? '<button id="risk-min-save" class="btn btn--secondary" type="button">Save</button>' : '<span class="text-secondary">Only an organisation owner can change this.</span>'}
+                            ${d.canEdit ? '<button id="risk-min-save" class="btn btn-outline" type="button">Save</button>' : '<span class="text-secondary">Only an organisation owner can change this.</span>'}
                         </div></div></div>`;
                 el.querySelector('#risk-days')?.addEventListener('change', (e) => renderRiskSummary(el, Number((e.target as HTMLSelectElement).value)));
                 el.querySelector('#risk-csv')?.addEventListener('click', async () => {
@@ -973,14 +973,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         ? `<span class="trend-badge trend-badge--stable">Waiting</span><div class="text-secondary">Send this code as a WhatsApp message to the client number: <strong>${escapeHtml(c.pairingCode)}</strong></div>`
                         : `<span class="trend-badge trend-badge--rising">Connected</span><div class="text-secondary">${c.messageCount} stored${c.lastMessageAt ? ' · last ' + timeAgo(c.lastMessageAt) : ''}</div>`}</td>
                     <td>${owner ? `<label><input type="checkbox" data-wa-include="${escapeHtml(c.id)}" ${c.includeInCoverage ? 'checked' : ''}> Include in coverage</label>` : (c.includeInCoverage ? 'Included' : 'Excluded')}</td>
-                    <td>${owner ? `<button class="btn btn--secondary" data-wa-remove="${escapeHtml(c.id)}" type="button">Disconnect</button>` : ''}</td></tr>`).join('');
+                    <td>${owner ? `<button class="btn btn-outline" data-wa-remove="${escapeHtml(c.id)}" type="button">Disconnect</button>` : ''}</td></tr>`).join('');
                 const form = !owner ? '' : !conns.serverConfigured
                     ? `<p class="text-secondary">WhatsApp is not switched on for this site yet. The site operator needs to set <code>WHATSAPP_VERIFY_TOKEN</code> and <code>WHATSAPP_APP_SECRET</code> and register the webhook <code>${escapeHtml(conns.webhookPath)}</code> with Meta.</p>`
                     : free.length ? `<div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end; margin-top:0.75rem;">
                         <div class="form-group"><label for="wa-client">Client</label><select id="wa-client" class="form-select">${free.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}</select></div>
                         <div class="form-group"><label for="wa-pnid">Phone number ID (from Meta, digits only)</label><input id="wa-pnid" class="form-input" inputmode="numeric" autocomplete="off"></div>
                         <div class="form-group"><label for="wa-label">Label (optional)</label><input id="wa-label" class="form-input" maxlength="80"></div>
-                        <button id="wa-connect" class="btn btn--primary" type="button">Connect</button></div>`
+                        <button id="wa-connect" class="btn btn-primary" type="button">Connect</button></div>`
                     : '<p class="text-secondary">Every client already has a connection. Add a client first to connect another number.</p>';
                 const msgs = await readApiJson(await apiFetch('/api/whatsapp?messages=1&limit=60'));
                 if (msgs.error) throw new Error(msgs.error);
@@ -1168,7 +1168,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <div class="header-actions">
                         ${autoToggleHtml()}
-                        <button id="intel-pull-button" class="btn btn--primary">Pull latest</button>
+                        <button id="intel-pull-button" class="btn btn-primary">Pull latest</button>
                     </div>
                 </div>
                 <div class="toggle-group" style="margin-bottom:1rem;" id="feed-channel-toggle">
@@ -1260,7 +1260,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     <option value="sustainability">Emphasize Sustainability</option>
                                 </select>
                             </div>
-                            <button id="generate-content-button" class="btn btn--primary">Generate Content Ideas</button>
+                            <button id="generate-content-button" class="btn btn-primary">Generate Content Ideas</button>
                             <div id="content-ideas-container" class="content-engine-grid" style="margin-top: 1.5rem; opacity: 0;">
                                 <!-- content generated here -->
                             </div>
@@ -1903,7 +1903,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     describeBox.style.marginTop = '0.75rem';
                     describeBox.innerHTML = `<label for="${id}" class="text-secondary">Or describe what the business does</label>
                         <textarea id="${id}" class="form-textarea" rows="2" maxlength="300" placeholder="e.g. A Malaysian engineering and construction group"></textarea>
-                        <button type="button" class="btn btn--secondary" style="margin-top:0.5rem;">Suggest industry</button>`;
+                        <button type="button" class="btn btn-outline" style="margin-top:0.5rem;">Suggest industry</button>`;
                     status.insertAdjacentElement('afterend', describeBox);
                     const ta = describeBox.querySelector('textarea') as HTMLTextAreaElement, btn = describeBox.querySelector('button') as HTMLButtonElement;
                     btn.addEventListener('click', async () => {
@@ -2185,7 +2185,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <p>It is not a forensic detector. Realistic AI images, and edits of real photos, often pass it, and real photos are sometimes flagged. Only a valid signed Content Credential or an AI marker in the file is firm evidence. Otherwise the answer is "cannot tell": find the original source before you rely on, or publish, any image.</p>
                         </div>
                     </div>
-                     <button id="export-deepfake-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
+                     <button id="export-deepfake-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button>
                 </div>
                 <div class="veritas-grid" id="deepfake-export-content">
                     <div class="input-panel">
@@ -2199,7 +2199,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div id="deepfake-preview-container" class="image-preview hidden">
                                     <img id="deepfake-preview-element" src="#" alt="Image preview" />
                                 </div>
-                                <button id="analyze-deepfake-button" class="btn btn--primary" disabled>Check Authenticity</button>
+                                <button id="analyze-deepfake-button" class="btn btn-primary" disabled>Check Authenticity</button>
                             </div>
                         </div>
                     </div>
@@ -2371,7 +2371,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 ${v.text ? `<p>${escapeHtml(v.text)}</p>` : ''}
                             </div>
                             <p class="text-secondary" role="note"><strong>How to read this check.</strong> This panel runs the image through AI vision models that look for specific signs of generation or manipulation (hands and fingers, faces, background figures, text, lighting, geometry and texture) and reports only what they can actually locate. It is an opinion, not a measurement: a clean result does <strong>not</strong> prove the image is authentic, and a flagged result is a prompt to look closer, not a verdict. Where available, the Content Credentials (C2PA) check under File provenance is stronger evidence of provenance than any visual review. When the models disagree, or only one responds, treat the result as inconclusive.</p>
-                            ${couldNotReview ? '<button type="button" class="btn btn--secondary" id="deepfake-retry">Try the review again</button>' : ''}
+                            ${couldNotReview ? '<button type="button" class="btn btn-outline" id="deepfake-retry">Try the review again</button>' : ''}
                             ${r.reviewError && r.verdict !== 'not_checked' ? `<p class="error-message" role="alert">${escapeHtml(r.reviewError)}</p>` : ''}
                         </div>
                     </div>
@@ -2398,7 +2398,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (exportBtn) exportBtn.style.display = 'inline-flex';
                 document.getElementById('deepfake-retry')?.addEventListener('click', () => handleDeepfakeDetection());
             } catch (e: any) {
-                resultsContainer.innerHTML = `<div class="empty-state" role="alert"><p class="error-message">Could not complete the review: ${escapeHtml(e?.message || 'the service is unavailable')}</p><button type="button" class="btn btn--secondary" id="deepfake-retry">Try again</button></div>`;
+                resultsContainer.innerHTML = `<div class="empty-state" role="alert"><p class="error-message">Could not complete the review: ${escapeHtml(e?.message || 'the service is unavailable')}</p><button type="button" class="btn btn-outline" id="deepfake-retry">Try again</button></div>`;
                 document.getElementById('deepfake-retry')?.addEventListener('click', () => handleDeepfakeDetection());
             } finally {
                 button.disabled = false;
@@ -2416,7 +2416,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <h2>Monitor: Sector Analysis</h2>
                         <p class="text-secondary">Competitive intelligence for ${escapeHtml(appState.currentClient.name)}.</p>
                     </div>
-                    <button id="export-insights-pdf-button" class="btn btn--secondary">Export as PDF</button>
+                    <button id="export-insights-pdf-button" class="btn btn-outline">Export as PDF</button>
                 </div>
                 <div class="insights-grid" id="insights-export-content">
                     <div class="card">
@@ -2454,7 +2454,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <h2>Protect: Scenario Planner</h2>
                         <p class="text-secondary">Generate detailed, multi-stage crisis response plans.</p>
                     </div>
-                    <button id="export-scenario-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
+                    <button id="export-scenario-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button>
                 </div>
                  <div class="scenario-grid">
                      <div class="card">
@@ -2468,7 +2468,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <label for="scenario-details-input">Scenario Details</label>
                                 <textarea id="scenario-details-input" class="form-textarea" placeholder="Describe the crisis in detail..."></textarea>
                             </div>
-                            <button id="generate-plan-button" class="btn btn--primary">Generate Response Plan</button>
+                            <button id="generate-plan-button" class="btn btn-primary">Generate Response Plan</button>
                         </div>
                     </div>
                     <div id="scenario-plan-output">
@@ -2564,7 +2564,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <h2>Engage: Campaign Builder</h2>
                         <p class="text-secondary">AI-assisted campaign planning from goal to execution.</p>
                     </div>
-                    <button id="export-campaign-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button>
+                    <button id="export-campaign-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button>
                 </div>
                 <div class="campaign-grid">
                     <div class="card">
@@ -2574,7 +2574,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <label for="campaign-goal-input">What is the primary goal of this campaign?</label>
                                 <textarea id="campaign-goal-input" class="form-textarea" placeholder="e.g., Launch our new 'Hijau' line of sustainable products to the Malaysian market."></textarea>
                             </div>
-                            <button id="build-campaign-button" class="btn btn--primary">Build Campaign</button>
+                            <button id="build-campaign-button" class="btn btn-primary">Build Campaign</button>
                         </div>
                     </div>
                     <div id="campaign-plan-output">
@@ -2665,7 +2665,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <p class="text-secondary">Edit the angles and untick any you do not want. The rest go to the Pitch Board as drafts under “${escapeHtml(plan.campaignName)}”, ready to be matched with journalists and sent.</p>
                 <ul class="cpl">${plan.angles.map((a, i) => `<li><input type="checkbox" data-angle-on="${i}" checked aria-label="Include angle ${i + 1}" /><input class="form-input" data-angle="${i}" value="${escapeHtml(a)}" maxlength="200" aria-label="Pitch angle ${i + 1}" /></li>`).join('')}</ul>
                 <div class="form-group" style="max-width:22rem;"><label for="cpl-client">Client</label><select id="cpl-client" class="form-select"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
-                <button id="cpl-create" class="btn btn--primary">Create draft pitches</button> <span id="cpl-msg" class="error-message" role="alert"></span>
+                <button id="cpl-create" class="btn btn-primary">Create draft pitches</button> <span id="cpl-msg" class="error-message" role="alert"></span>
             </div></div>`;
             document.getElementById('cpl-create')?.addEventListener('click', async (ev) => {
                 const btn = ev.currentTarget as HTMLButtonElement;
@@ -2690,7 +2690,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 if (!made) { btn.disabled = false; msg.textContent = problem || 'Nothing was added.'; return; }
                 box.innerHTML = `<div class="card"><div class="card__body"><p><strong>${made} draft pitch${made === 1 ? '' : 'es'} added</strong> under “${escapeHtml(plan.campaignName)}”.${problem ? ` <span class="error-message">The rest were not added: ${escapeHtml(problem)}</span>` : ''}</p>
-                    <button id="cpl-open" class="btn btn--primary">Open the Pitch Board</button></div></div>`;
+                    <button id="cpl-open" class="btn btn-primary">Open the Pitch Board</button></div></div>`;
                 document.getElementById('cpl-open')?.addEventListener('click', () => { pitchCampaign = plan.campaignName; pitchView = 'board'; pitchScope = 'all'; switchView('outreach-pitches-view'); });
             });
         }
@@ -2722,7 +2722,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div class="form-group"><label for="cmp-campaign">Campaign (optional)</label><input id="cmp-campaign" class="form-input" maxlength="120" placeholder="Tags pitches you create" /></div>
                             <div class="form-group"><label for="cmp-client">Client (optional)</label><select id="cmp-client" class="form-select"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
                         </div>
-                        <button id="cmp-go" class="btn btn--primary">Write the copy</button> <span id="cmp-msg" class="error-message" role="alert"></span>
+                        <button id="cmp-go" class="btn btn-primary">Write the copy</button> <span id="cmp-msg" class="error-message" role="alert"></span>
                     </div>
                 </div>
                 <details class="card cmp-voice" style="margin-bottom:1.5rem;">
@@ -2734,7 +2734,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         <div class="form-group"><label for="bv-banned">Words and phrases to never use (one per line, or separated by commas)</label><textarea id="bv-banned" class="form-textarea" rows="3" placeholder="cheap&#10;world-class&#10;revolutionary"></textarea></div>
                         <div class="form-group"><label for="bv-examples">Examples of past copy that sounds like you (up to 3, separated by a line with only ---)</label><textarea id="bv-examples" class="form-textarea" rows="6"></textarea></div>
-                        <button id="bv-save" class="btn btn--primary">Save brand voice</button> <span id="bv-msg" role="status" class="text-secondary"></span>
+                        <button id="bv-save" class="btn btn-primary">Save brand voice</button> <span id="bv-msg" role="status" class="text-secondary"></span>
                         <p class="text-secondary" style="font-size:0.8rem;margin-top:0.75rem;">Only an organisation owner can save changes. Everyone on the team uses the saved voice.</p>
                     </div>
                 </details>
@@ -2791,7 +2791,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <label class="vcard__label" for="vb-${i}">Body</label><textarea id="vb-${i}" class="form-textarea" rows="7" lang="${lang}" data-vf="body">${escapeHtml(d.body)}</textarea>
                         <label class="vcard__label" for="vc-${i}">Call to action</label><input id="vc-${i}" class="form-input" lang="${lang}" data-vf="cta" value="${escapeHtml(d.cta)}" />
                         <label class="vcard__label" for="vt-${i}">Hashtags</label><input id="vt-${i}" class="form-input" lang="${lang}" data-vf="hashtags" value="${escapeHtml((d.hashtags || []).join(' '))}" />
-                        <div class="vcard__actions"><button class="btn btn--primary" data-copy-variant="${i}">Copy</button><button class="btn btn--secondary" data-to-pitch="${i}">Add to Pitch Board</button></div>
+                        <div class="vcard__actions"><button class="btn btn-primary" data-copy-variant="${i}">Copy</button><button class="btn btn-outline" data-to-pitch="${i}">Add to Pitch Board</button></div>
                     </article>`).join('');
                 results.innerHTML = `<div class="view-header" style="margin-bottom:0.75rem;"><div><h3>Your options</h3><p class="text-secondary" style="margin:0;">Edit anything, then copy it or add it to the Pitch Board as a draft pitch.${composerLast.note ? ` <strong>${escapeHtml(composerLast.note)}</strong>` : ''}</p></div></div><div class="vgrid">${cards}</div>`;
                 const read = (i: number) => {
@@ -2844,7 +2844,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const list: any[] = body.drafts || [];
                     historyBox.innerHTML = list.length ? `<ul class="cmp-history">${list.map((h, i) => `<li><div><strong>${escapeHtml((h.brief || '').slice(0, 110))}${(h.brief || '').length > 110 ? '…' : ''}</strong>
                             <div class="text-secondary">${escapeHtml((COMPOSER_LANGUAGES.find(l => l.value === h.language) || { label: h.language }).label)} · ${(h.drafts || []).length} option${(h.drafts || []).length === 1 ? '' : 's'} · ${escapeHtml(fmtWhen(h.createdAt))}</div></div>
-                            <button class="btn btn--secondary" data-open-draft="${i}">Open</button></li>`).join('')}</ul>`
+                            <button class="btn btn-outline" data-open-draft="${i}">Open</button></li>`).join('')}</ul>`
                         : '<p class="text-secondary">Nothing yet. Your drafts are kept here so you can come back to them.</p>';
                     historyBox.querySelectorAll<HTMLElement>('[data-open-draft]').forEach(b => b.addEventListener('click', () => {
                         const h = list[Number(b.dataset.openDraft)];
@@ -2872,7 +2872,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="form-group"><label for="au-source">Where it is from</label><input id="au-source" class="form-input" maxlength="120" placeholder="e.g. Bernama Radio, morning news" /></div>
                         <div class="form-group"><label for="au-lang">Language</label><select id="au-lang" class="form-select"><option value="auto">Detect it</option><option value="en">English</option><option value="ms">Bahasa Malaysia</option><option value="zh">中文</option><option value="ta">தமிழ்</option></select></div>
                     </div>
-                    <button id="au-upload" class="btn btn--primary" type="button">Upload and transcribe</button> <span id="au-msg" class="text-secondary" role="status"></span>
+                    <button id="au-upload" class="btn btn-primary" type="button">Upload and transcribe</button> <span id="au-msg" class="text-secondary" role="status"></span>
                 </div></details>
                 <div id="au-body"><div class="card"><div class="card__body"><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--chart"></div><div class="skeleton skeleton--row"></div></div></div></div>`;
             document.getElementById('au-upload')?.addEventListener('click', async (ev) => {
@@ -2926,7 +2926,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } catch (e: any) { msg.className = 'error-message'; msg.textContent = e.message || 'Could not add the clip.'; btn.disabled = false; }
             });
             const body = document.getElementById('au-body')!;
-            const fail = (msg: string, retry: () => void) => { body.innerHTML = `<div class="empty-state"><h4>Couldn't load audio coverage</h4><p>${escapeHtml(msg)}</p><button id="au-retry" class="btn btn--primary" type="button">Try again</button></div>`; document.getElementById('au-retry')?.addEventListener('click', retry); };
+            const fail = (msg: string, retry: () => void) => { body.innerHTML = `<div class="empty-state"><h4>Couldn't load audio coverage</h4><p>${escapeHtml(msg)}</p><button id="au-retry" class="btn btn-primary" type="button">Try again</button></div>`; document.getElementById('au-retry')?.addEventListener('click', retry); };
             let list: any[];
             try {
                 const out = await readApiJson(await apiFetch('/api/audio'));
@@ -2954,8 +2954,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const transcript = segs.length ? segs.map((s, i) => `<p class="au-seg" data-seg="${i}" data-start="${s.start}"><button type="button" class="au-seg__time" data-seek="${s.start}" aria-label="Play from ${fmtAudioTime(s.start)}">${fmtAudioTime(s.start)}</button> ${splitAudioSegment(s, i, segs, mentions).map((p) => p.mention ? mentionBtn(p.mention, p.text) : escapeHtml(p.text)).join('')}</p>`).join('') : '<p class="text-secondary">There is no transcript for this clip.</p>';
             const tickHtml = audioTicks(t.durationSec, mentions).map((k) => `<button type="button" class="au-tick au-tick--${markOf(k.sentiment).cls}" style="left:${k.pct}%" data-tick="${escapeHtml(k.id)}" aria-label="Jump to mention at ${fmtAudioTime((mentions.find((m) => m.id === k.id) || { startSec: 0 }).startSec)}"></button>`).join('');
             const ribbonHtml = audioRibbon(t.durationSec, mentions).map((r) => `<i class="au-r au-r--${r.sentiment ? markOf(r.sentiment).cls : 'none'}"></i>`).join('');
-            const listHtml = () => { const shown = filterAudioMentions(mentions, audioFilter); return shown.length ? `<ul class="au-list">${shown.map((m) => { const k = markOf(m.sentiment); return `<li><div><strong>${escapeHtml(m.entity)}</strong> ${m.via === 'screen' ? '<span class="au-chip au-chip--neu">On screen</span>' : `<span class="au-chip au-chip--${k.cls}">${k.symbol} ${k.label}</span>`}<div class="text-secondary au-list__ctx">${escapeHtml(m.context || '')}</div></div><button type="button" class="btn btn--secondary" data-jump="${escapeHtml(m.id)}" aria-label="Jump to ${escapeHtml(audioMentionLabel(m))}">${fmtAudioTime(m.startSec)}</button></li>`; }).join('')}</ul>` : '<p class="text-secondary">No mentions match this filter.</p>'; };
-            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="form-select">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${c.kind === 'video' ? 'Video · ' : ''}${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-delete" class="btn btn--secondary" type="button">Delete clip</button></div>
+            const listHtml = () => { const shown = filterAudioMentions(mentions, audioFilter); return shown.length ? `<ul class="au-list">${shown.map((m) => { const k = markOf(m.sentiment); return `<li><div><strong>${escapeHtml(m.entity)}</strong> ${m.via === 'screen' ? '<span class="au-chip au-chip--neu">On screen</span>' : `<span class="au-chip au-chip--${k.cls}">${k.symbol} ${k.label}</span>`}<div class="text-secondary au-list__ctx">${escapeHtml(m.context || '')}</div></div><button type="button" class="btn btn-outline" data-jump="${escapeHtml(m.id)}" aria-label="Jump to ${escapeHtml(audioMentionLabel(m))}">${fmtAudioTime(m.startSec)}</button></li>`; }).join('')}</ul>` : '<p class="text-secondary">No mentions match this filter.</p>'; };
+            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="form-select">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${c.kind === 'video' ? 'Video · ' : ''}${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-delete" class="btn btn-outline" type="button">Delete clip</button></div>
                 <div class="au-layout" id="au-root" tabindex="0" aria-label="Audio player. Space plays or pauses, left and right arrows move 5 seconds.">
                     <div class="au-left">
                         ${t.summary || (t.topics || []).length || t.kind === 'video' ? `<div class="card"><div class="card__header"><h3>About this clip</h3></div><div class="card__body">
@@ -2967,8 +2967,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             ${t.hasStream && !t.hasVideo ? '<div id="au-stream" class="au-stream" role="region" aria-label="Video player" aria-live="polite"><p class="text-secondary">Loading the video…</p></div>' : ''}${t.hasVideo ? `<video id="au-el" class="au-video" controls playsinline preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}&video=1"></video>` : t.hasAudio ? `<audio id="au-el" preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}"></audio>` : '<p class="vcard__warn" role="note">The audio file is not available for this clip. The transcript is shown without playback.</p>'}
                             <div class="au-track"><div class="au-ribbon" aria-hidden="true">${ribbonHtml}</div><div class="au-ticks">${tickHtml}</div>
                                 <input id="au-seek" type="range" min="0" max="${Math.max(1, t.durationSec)}" step="1" value="0" aria-label="Seek" ${t.hasAudio ? '' : 'disabled'} ${t.hasStream && !t.hasVideo ? 'hidden' : ''} /></div>
-                            <div class="au-bar" ${t.hasStream && !t.hasVideo ? 'hidden' : ''}><button id="au-play" type="button" class="btn btn--primary" aria-label="Play" ${t.hasAudio ? '' : 'disabled'}>Play</button><span id="au-time" class="au-time">0:00 / ${fmtAudioTime(t.durationSec)}</span>
-                                <span class="au-speeds" role="group" aria-label="Speed">${[1, 1.5, 2].map((s) => `<button type="button" class="btn btn--secondary" data-speed="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</span></div>
+                            <div class="au-bar" ${t.hasStream && !t.hasVideo ? 'hidden' : ''}><button id="au-play" type="button" class="btn btn-primary" aria-label="Play" ${t.hasAudio ? '' : 'disabled'}>Play</button><span id="au-time" class="au-time">0:00 / ${fmtAudioTime(t.durationSec)}</span>
+                                <span class="au-speeds" role="group" aria-label="Speed">${[1, 1.5, 2].map((s) => `<button type="button" class="btn btn-outline" data-speed="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</span></div>
                             <p class="text-secondary au-legend">The ribbon shows where the brand is mentioned: <span class="au-chip au-chip--pos">▲ positive</span> <span class="au-chip au-chip--neu">● neutral</span> <span class="au-chip au-chip--neg">▼ negative</span>. Sentiment is an AI estimate.</p>
                         </div></div>
                         <div class="card"><div class="card__header"><h3>Mentions (${mentions.length})</h3></div><div class="card__body">
@@ -3058,7 +3058,7 @@ document.addEventListener('DOMContentLoaded', () => {
         function setupSnapshots(container: HTMLElement) {
             container.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:1.5rem;"><div class="card__header"><h3>Saved snapshots</h3></div><div class="card__body">
                 <p class="text-secondary">Keep a dated record of this report to show how results changed over time (Barcelona Principle 7, transparency).</p>
-                <button id="snapshot-save" class="btn btn--primary" type="button">Save snapshot</button> <span id="snapshot-msg" class="text-secondary"></span>
+                <button id="snapshot-save" class="btn btn-primary" type="button">Save snapshot</button> <span id="snapshot-msg" class="text-secondary"></span>
                 <ul id="snapshot-list" class="dash-list" style="margin-top:1rem;"></ul></div></div>`);
             const list = document.getElementById('snapshot-list')!;
             const msg = document.getElementById('snapshot-msg')!;
@@ -3140,8 +3140,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td>${f('beat', 'Beat', c.beat, 'maxlength="120"')}</td>
                         <td>${f('email', 'Email', c.email, 'type="email" maxlength="254"')}</td>
                         <td>${c.pitches}</td>
-                        <td><button class="btn btn--primary" data-save-contact="${escapeHtml(c.id)}">Save</button>
-                            <button class="btn btn--secondary" data-cancel-edit>Cancel</button>
+                        <td><button class="btn btn-primary" data-save-contact="${escapeHtml(c.id)}">Save</button>
+                            <button class="btn btn-outline" data-cancel-edit>Cancel</button>
                             <div class="error-message" role="alert" data-edit-msg></div></td>
                     </tr>`;
                 }
@@ -3150,8 +3150,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td>${escapeHtml(c.beat || '—')}</td>
                     <td>${c.email ? `<a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>` : '—'}</td>
                     <td>${c.pitches} <span class="text-secondary">(${c.covered} covered)</span></td>
-                    <td><button class="btn btn--secondary" data-edit-contact="${escapeHtml(c.id)}" aria-label="Edit ${escapeHtml(c.name)}">Edit</button>
-                        <button class="btn btn--secondary" data-delete-contact="${escapeHtml(c.id)}" aria-label="Delete ${escapeHtml(c.name)}">Delete</button></td>
+                    <td><button class="btn btn-outline" data-edit-contact="${escapeHtml(c.id)}" aria-label="Edit ${escapeHtml(c.name)}">Edit</button>
+                        <button class="btn btn-outline" data-delete-contact="${escapeHtml(c.id)}" aria-label="Delete ${escapeHtml(c.name)}">Delete</button></td>
                 </tr>`;
             }).join('') || `<tr><td colspan="5" class="text-secondary">No contacts yet. Add the journalists and editors you work with, or import a spreadsheet.</td></tr>`;
             container.innerHTML = `
@@ -3169,7 +3169,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div class="form-group"><label for="ct-email">Email (optional)</label><input id="ct-email" type="email" class="form-input" maxlength="254" /></div>
                         </div>
                         <div class="form-group"><label for="ct-notes">Notes (optional)</label><input id="ct-notes" class="form-input" maxlength="1000" placeholder="Preferred format, best time to call" /></div>
-                        <button id="ct-add" class="btn btn--primary">Add contact</button> <span id="ct-msg" class="error-message" role="alert"></span>
+                        <button id="ct-add" class="btn btn-primary">Add contact</button> <span id="ct-msg" class="error-message" role="alert"></span>
                     </div>
                 </div>
                 <div class="card" style="margin-bottom:1.5rem;">
@@ -3177,7 +3177,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card__body">
                         <p class="text-secondary">Import a CSV file saved from Excel or Google Sheets. The first row must name the columns: <strong>name</strong> (required), outlet, email, beat, notes. You will see a preview before anything is added. People already in your list are skipped.</p>
                         <div class="form-group"><label for="ct-file">CSV file</label><input id="ct-file" type="file" accept=".csv,.txt,text/csv" class="form-input" /></div>
-                        <button id="ct-export" class="btn btn--secondary" ${contacts.length ? '' : 'disabled'}>Export list as CSV</button>
+                        <button id="ct-export" class="btn btn-outline" ${contacts.length ? '' : 'disabled'}>Export list as CSV</button>
                         <div id="ct-import-out" aria-live="polite" style="margin-top:1rem;"></div>
                     </div>
                 </div>
@@ -3233,8 +3233,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="text-secondary">Columns used: ${recognised}.${p.ignoredColumns.length ? ` Ignored: ${p.ignoredColumns.map((x: string) => escapeHtml(x)).join(', ')}.` : ''}</p>
                     <div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Row</th><th>Result</th><th>Contact</th><th>Why</th></tr></thead><tbody>${body}</tbody></table></div>
                     ${p.total > p.rows.length ? `<p class="text-secondary">Showing the first ${p.rows.length} rows.</p>` : ''}
-                    <button id="ct-import-go" class="btn btn--primary" ${p.willAdd ? '' : 'disabled'}>Import ${p.willAdd} contact${p.willAdd === 1 ? '' : 's'}</button>
-                    <button id="ct-import-cancel" class="btn btn--secondary">Cancel</button>
+                    <button id="ct-import-go" class="btn btn-primary" ${p.willAdd ? '' : 'disabled'}>Import ${p.willAdd} contact${p.willAdd === 1 ? '' : 's'}</button>
+                    <button id="ct-import-cancel" class="btn btn-outline">Cancel</button>
                     <span id="ct-import-msg" class="error-message" role="alert"></span>`;
                 document.getElementById('ct-import-cancel')?.addEventListener('click', () => {
                     out.innerHTML = '';
@@ -3323,10 +3323,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const attHtml = attention.length ? attention.map((a) => {
                 const p = a.pitch as any, id = escapeHtml(p.id);
                 const actions = a.kind === 'followup'
-                    ? `<button class="btn btn--secondary" data-copy-followup="${id}">Copy follow-up email</button><button class="btn btn--secondary" data-snooze="${id}">Followed up, check again in 3 days</button><button class="btn btn--secondary" data-set-status="${id}" data-to="Replied">They replied</button>`
+                    ? `<button class="btn btn-outline" data-copy-followup="${id}">Copy follow-up email</button><button class="btn btn-outline" data-snooze="${id}">Followed up, check again in 3 days</button><button class="btn btn-outline" data-set-status="${id}" data-to="Replied">They replied</button>`
                     : a.kind === 'awaiting-link'
-                        ? `<button class="btn btn--secondary" data-link-card="${id}">Link the article</button>`
-                        : `<button class="btn btn--secondary" data-copy-pitch="${id}">Copy pitch email</button><button class="btn btn--primary" data-set-status="${id}" data-to="Sent">Mark as sent</button>`;
+                        ? `<button class="btn btn-outline" data-link-card="${id}">Link the article</button>`
+                        : `<button class="btn btn-outline" data-copy-pitch="${id}">Copy pitch email</button><button class="btn btn-primary" data-set-status="${id}" data-to="Sent">Mark as sent</button>`;
                 return `<li class="patt patt--${a.kind}"><div class="patt__text"><strong>${escapeHtml(p.subject)}</strong><div class="text-secondary">${escapeHtml([a.label, p.contactName, p.clientName].filter(Boolean).join(' · '))}</div></div><div class="patt__actions">${actions}</div></li>`;
             }).join('') : '<li class="text-secondary patt--none">Nothing is waiting. Follow-ups that fall due and drafts left unsent will show up here.</li>';
             const attentionHtml = `<div class="card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Needs attention today${attention.length ? ` (${attention.length})` : ''}</h3></div><div class="card__body"><ul class="patt-list">${attHtml}</ul></div></div>`;
@@ -3341,9 +3341,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <strong class="pcard__title">${escapeHtml(p.subject)}</strong>
                     <div class="text-secondary pcard__meta">${meta}</div>
                     <div class="pcard__chips">${age ? `<span class="pchip">${age}</span>` : ''}${c.due ? '<span class="pchip pchip--due">Follow-up due</span>' : p.status === 'Sent' && p.followupAt ? `<span class="pchip">follow up ${fmtDay(p.followupAt)}</span>` : ''}${p.coverageUrl ? `<a class="pchip pchip--ok" href="${escapeHtml(p.coverageUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.coverageSentiment || 'Article')}${p.coverageSource ? ' · ' + escapeHtml(p.coverageSource) : ''}</a>` : ''}</div>
-                    ${linking ? `<div class="pcard__link"><input class="form-input" data-cov-input="${id}" placeholder="Paste the article link" aria-label="Published article link" /><button class="btn btn--primary" data-cov-save="${id}">Save</button><button class="btn btn--secondary" data-cov-cancel>Cancel</button></div>` : `<div class="pcard__actions">
-                        ${next ? `<button class="btn btn--secondary" data-next="${id}" data-to="${next}">${next === 'Covered' ? 'Link article' : 'Move to ' + next}</button>` : ''}
-                        ${p.status === 'Sent' ? `<button class="btn btn--secondary" data-copy-followup="${id}">Follow-up email</button>` : p.status === 'Drafted' ? `<button class="btn btn--secondary" data-copy-pitch="${id}">Pitch email</button>` : ''}
+                    ${linking ? `<div class="pcard__link"><input class="form-input" data-cov-input="${id}" placeholder="Paste the article link" aria-label="Published article link" /><button class="btn btn-primary" data-cov-save="${id}">Save</button><button class="btn btn-outline" data-cov-cancel>Cancel</button></div>` : `<div class="pcard__actions">
+                        ${next ? `<button class="btn btn-outline" data-next="${id}" data-to="${next}">${next === 'Covered' ? 'Link article' : 'Move to ' + next}</button>` : ''}
+                        ${p.status === 'Sent' ? `<button class="btn btn-outline" data-copy-followup="${id}">Follow-up email</button>` : p.status === 'Drafted' ? `<button class="btn btn-outline" data-copy-pitch="${id}">Pitch email</button>` : ''}
                         <select class="form-select" data-move="${id}" aria-label="Move this pitch to">${statusOptions(p.status, true)}</select>
                     </div>`}
                 </article>`;
@@ -3358,7 +3358,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? `<a href="${escapeHtml(p.coverageUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.coverageTitle || 'View article')}</a>
                        <div class="text-secondary">${escapeHtml([p.coverageSource, p.coverageSentiment].filter(Boolean).join(' · ') || 'Not in the collected feed')}</div>`
                     : `<input class="form-input" data-cov-input="${escapeHtml(p.id)}" placeholder="Paste article link" aria-label="Published article link" />
-                       <button class="btn btn--secondary" data-cov-save="${escapeHtml(p.id)}">Link</button>`;
+                       <button class="btn btn-outline" data-cov-save="${escapeHtml(p.id)}">Link</button>`;
                 return `<tr>
                     <td><strong>${escapeHtml(p.subject)}</strong><div class="text-secondary">${escapeHtml([p.campaign, p.contactName ? `${p.contactName}${p.contactOutlet ? ' · ' + p.contactOutlet : ''}` : 'No contact'].filter(Boolean).join(' · '))}</div>
                         <select class="form-select" data-pitch-client="${escapeHtml(p.id)}" aria-label="Client for this pitch" style="margin-top:0.25rem;"><option value="">No client</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === p.clientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></td>
@@ -3366,7 +3366,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span class="trend-badge trend-badge--${PITCH_TONE[p.status] || 'stable'}">${escapeHtml(p.status)}</span></td>
                     <td><input type="date" class="form-input" data-followup="${escapeHtml(p.id)}" value="${dayInput(p.followupAt)}" aria-label="Follow-up date" />${due ? '<div class="error-message">Follow-up due</div>' : ''}</td>
                     <td>${coverage}</td>
-                    <td><button class="btn btn--secondary" data-delete-pitch="${escapeHtml(p.id)}">Delete</button></td>
+                    <td><button class="btn btn-outline" data-delete-pitch="${escapeHtml(p.id)}">Delete</button></td>
                 </tr>`;
             }).join('') || `<tr><td colspan="5" class="text-secondary">No pitches yet. Log one above, then link the article when it is published.</td></tr>`;
             const listHtml = `<div class="card"><div class="card__header"><h3>Pitches (${pitches.length})</h3></div>
@@ -3374,7 +3374,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // --- campaigns: progress for each, and a filter ---
             const seg = (n: number, tot: number, cls: string) => n ? `<i class="cseg cseg--${cls}" style="width:${(n / tot) * 100}%"></i>` : '';
-            const campaignsHtml = campaigns.length ? `<div class="card" style="margin-bottom:1.5rem;"><div class="card__header card__header--row"><h3>Campaigns</h3>${pitchCampaign ? '<button type="button" class="btn btn--secondary" data-campaign="">Show all pitches</button>' : ''}</div>
+            const campaignsHtml = campaigns.length ? `<div class="card" style="margin-bottom:1.5rem;"><div class="card__header card__header--row"><h3>Campaigns</h3>${pitchCampaign ? '<button type="button" class="btn btn-outline" data-campaign="">Show all pitches</button>' : ''}</div>
                 <div class="card__body"><div class="cgrid">${campaigns.map((c) => {
                     const on = engageCampaignKey(c.name) === engageCampaignKey(pitchCampaign);
                     return `<button type="button" class="ccard${on ? ' ccard--on' : ''}" data-campaign="${escapeHtml(c.name)}" aria-pressed="${on}">
@@ -3412,8 +3412,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div class="form-group"><label for="pt-followup">Follow up on</label><input id="pt-followup" type="date" class="form-input" /></div>
                         </div>
                         <div class="form-group"><label for="pt-draft">Email to send (edit it, then copy)</label><textarea id="pt-draft" class="form-input" rows="9"></textarea></div>
-                        <button id="pt-copy" class="btn btn--secondary" type="button">Copy email</button>
-                        <button id="pt-add" class="btn btn--primary">Add pitch</button> <span id="pt-msg" class="error-message" role="alert"></span>
+                        <button id="pt-copy" class="btn btn-outline" type="button">Copy email</button>
+                        <button id="pt-add" class="btn btn-primary">Add pitch</button> <span id="pt-msg" class="error-message" role="alert"></span>
                     </div>
                 </details>
                 <div class="ptoolbar">
@@ -3590,8 +3590,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <td><strong>${escapeHtml(t.label || '(no label)')}</strong>${t.orgName ? `<div class="text-secondary">${escapeHtml(t.orgName)} · ${escapeHtml(t.ownerEmail || '')}</div>` : ''}</td>
                 <td><span class="trend-badge trend-badge--${t.status === 'active' ? 'rising' : t.status === 'unused' ? 'stable' : 'declining'}">${escapeHtml(t.status)}</span></td>
                 <td>${t.endsAt ? when(t.endsAt) : t.status === 'unused' ? '<span class="text-secondary">link valid until ' + when(t.linkExpiresAt) + '</span>' : '—'}</td>
-                <td>${t.orgId && t.status !== 'activated' ? `<button class="btn btn--secondary" data-trial-extend="${escapeHtml(t.orgId)}">+${defaultDays} days</button> <button class="btn btn--secondary" data-trial-activate="${escapeHtml(t.orgId)}">Make permanent</button>` : ''}
-                    ${t.status === 'unused' ? `<button class="btn btn--secondary" data-trial-cancel="${escapeHtml(t.id)}">Cancel link</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No trial links yet.</td></tr>';
+                <td>${t.orgId && t.status !== 'activated' ? `<button class="btn btn-outline" data-trial-extend="${escapeHtml(t.orgId)}">+${defaultDays} days</button> <button class="btn btn-outline" data-trial-activate="${escapeHtml(t.orgId)}">Make permanent</button>` : ''}
+                    ${t.status === 'unused' ? `<button class="btn btn-outline" data-trial-cancel="${escapeHtml(t.id)}">Cancel link</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No trial links yet.</td></tr>';
             el.innerHTML = `<div class="card"><div class="card__header"><h3>Trial access (${trials.length})</h3></div><div class="card__body" style="overflow-x:auto;">
                 <p class="text-secondary">Each link creates one separate trial account that stops working after the chosen number of days. Trials cannot trigger news pulls or history loads. Give each person their own link.</p>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.75rem;">
@@ -3599,7 +3599,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="form-group"><label for="trial-days">Trial length (days)</label><input id="trial-days" type="number" min="1" max="30" value="${defaultDays}" class="form-input" /></div>
                     <div class="form-group"><label for="trial-label">Label (optional)</label><input id="trial-label" maxlength="80" class="form-input" placeholder="e.g. Beta tester" /></div>
                 </div>
-                <button id="trial-create" class="btn btn--primary">Create trial links</button> <span id="trial-msg" class="error-message" role="alert"></span>
+                <button id="trial-create" class="btn btn-primary">Create trial links</button> <span id="trial-msg" class="error-message" role="alert"></span>
                 <div id="trial-links" style="margin-top:1rem;"></div>
                 <table class="measure-table" style="margin-top:1rem;"><thead><tr><th>Person</th><th>Status</th><th>Ends</th><th></th></tr></thead><tbody>${rows}</tbody></table>
             </div></div>`;
@@ -3617,7 +3617,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 box.innerHTML = `<div class="card" role="status"><div class="card__body">
                     <p><strong>${out.links.length} link${out.links.length === 1 ? '' : 's'} created.</strong> Copy them now: they cannot be shown again. Each works once and must be used within ${out.linkValidDays} days.</p>
                     <textarea id="trial-links-text" class="form-input" rows="${Math.min(out.links.length + 1, 12)}" readonly aria-label="Trial links">${escapeHtml(text)}</textarea>
-                    <button id="trial-links-copy" class="btn btn--primary" style="margin-top:0.5rem;">Copy all</button></div></div>`;
+                    <button id="trial-links-copy" class="btn btn-primary" style="margin-top:0.5rem;">Copy all</button></div></div>`;
                 document.getElementById('trial-links-copy')?.addEventListener('click', async () => {
                     const ta = document.getElementById('trial-links-text') as HTMLTextAreaElement;
                     try { await navigator.clipboard.writeText(ta.value); showToast('Links copied.'); } catch { ta.select(); showToast('Press Ctrl+C to copy.'); }
@@ -3652,12 +3652,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <td class="text-secondary">${escapeHtml(s.ip || '—')}</td>
                 <td>${fmtWhen(s.lastUsedAt)}</td>
                 <td class="text-secondary">${fmtWhen(s.createdAt)}</td>
-                <td><button class="btn btn--secondary" data-end-session="${escapeHtml(s.id)}" data-current="${s.current ? '1' : ''}">Sign out</button></td></tr>`).join('');
+                <td><button class="btn btn-outline" data-end-session="${escapeHtml(s.id)}" data-current="${s.current ? '1' : ''}">Sign out</button></td></tr>`).join('');
             el.innerHTML = `<div class="card"><div class="card__header"><h3>Your devices (${list.length})</h3></div>
                 <div class="card__body" style="overflow-x:auto;">
                     <p class="text-secondary">Everywhere you are signed in. If you do not recognise one, sign it out and change your password. Sessions end after 30 days without use, and always after 90 days.</p>
                     <table class="measure-table"><thead><tr><th>Device</th><th>Network</th><th>Last active</th><th>Signed in</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-                    ${list.length > 1 ? '<button id="end-other-sessions" class="btn btn--secondary" style="margin-top:0.75rem;">Sign out all other devices</button>' : ''}
+                    ${list.length > 1 ? '<button id="end-other-sessions" class="btn btn-outline" style="margin-top:0.75rem;">Sign out all other devices</button>' : ''}
                 </div></div>`;
             el.querySelectorAll<HTMLElement>('[data-end-session]').forEach(btn => btn.addEventListener('click', async () => {
                 const res = await readApiJson(await apiFetch(`/api/sessions?id=${encodeURIComponent(btn.dataset.endSession || '')}`, { method: 'DELETE' }));
@@ -3694,7 +3694,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card__body" style="overflow-x:auto;">
                         <p class="text-secondary">Who signed in, who was invited or removed, and other sensitive actions in your organisation. Kept for 13 months. Network addresses are partly hidden.</p>
                         <table class="measure-table"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Network</th></tr></thead><tbody>${rows}</tbody></table>
-                        ${hasMore ? '<button id="audit-more" class="btn btn--secondary" style="margin-top:0.75rem;">Show older</button>' : ''}
+                        ${hasMore ? '<button id="audit-more" class="btn btn-outline" style="margin-top:0.75rem;">Show older</button>' : ''}
                     </div></div>`;
                 document.getElementById('audit-more')?.addEventListener('click', async () => {
                     try { await load(entries[entries.length - 1].createdAt); draw(); } catch (e: any) { showToast(e.message, 'error'); }
@@ -3726,7 +3726,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const orgName = String(authState.org?.name || '');
             el.innerHTML = `<div class="card"><div class="card__header"><h3>Data and privacy</h3></div><div class="card__body">
                 <p>Download a copy of everything your organisation holds in PRVAiL: clients, contacts, pitches, objectives, claim checks, team list and audit log. Passwords and one-time tokens are never included.</p>
-                <button id="org-export" class="btn btn--secondary" type="button">Download my organisation's data</button> <span id="org-export-msg" class="error-message" role="alert"></span>
+                <button id="org-export" class="btn btn-outline" type="button">Download my organisation's data</button> <span id="org-export-msg" class="error-message" role="alert"></span>
                 <hr style="margin:1.25rem 0;">
                 <h4>Delete this organisation</h4>
                 <p class="text-secondary">This permanently erases the organisation, its data, stored reports and every person who belongs to no other organisation. It cannot be undone. Download your data first.</p>
@@ -3734,7 +3734,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="form-group"><label for="org-del-name">Type the organisation name (${escapeHtml(orgName)})</label><input id="org-del-name" class="form-input" autocomplete="off"></div>
                     <div class="form-group"><label for="org-del-pass">Your password</label><input id="org-del-pass" type="password" class="form-input" autocomplete="current-password"></div>
                 </div>
-                <button id="org-delete" class="btn btn--secondary" type="button">Delete organisation permanently</button> <span id="org-del-msg" class="error-message" role="alert"></span>
+                <button id="org-delete" class="btn btn-outline" type="button">Delete organisation permanently</button> <span id="org-del-msg" class="error-message" role="alert"></span>
             </div></div>`;
             document.getElementById('org-export')?.addEventListener('click', async () => {
                 const msg = document.getElementById('org-export-msg') as HTMLElement;
@@ -3780,7 +3780,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="form-group"><label for="mfa-off-pass">Password</label><input id="mfa-off-pass" type="password" class="form-input" autocomplete="current-password"></div>
                         <div class="form-group"><label for="mfa-off-code">Code</label><input id="mfa-off-code" class="form-input" autocomplete="one-time-code" inputmode="numeric" maxlength="11"></div>
                     </div>
-                    <button id="mfa-off" class="btn btn--secondary" type="button">Turn off</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
+                    <button id="mfa-off" class="btn btn-outline" type="button">Turn off</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
                 document.getElementById('mfa-off')?.addEventListener('click', async () => {
                     const r = await apiFetch('/api/mfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'disable', password: (document.getElementById('mfa-off-pass') as HTMLInputElement).value, code: (document.getElementById('mfa-off-code') as HTMLInputElement).value }) });
                     const d = await readApiJson(r);
@@ -3792,7 +3792,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             }
             paint(`<p>Add a second step to sign-in. You will need an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Owners should turn this on.</p>
                 <div class="form-group"><label for="mfa-pass">Your password</label><input id="mfa-pass" type="password" class="form-input" autocomplete="current-password"></div>
-                <button id="mfa-begin" class="btn btn--primary" type="button">Set up</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
+                <button id="mfa-begin" class="btn btn-primary" type="button">Set up</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
             document.getElementById('mfa-begin')?.addEventListener('click', async () => {
                 const msg = document.getElementById('mfa-msg') as HTMLElement;
                 const r = await apiFetch('/api/mfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'begin', password: (document.getElementById('mfa-pass') as HTMLInputElement).value }) });
@@ -3803,7 +3803,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p><a href="${escapeHtml(d.otpauth)}">Open in authenticator app</a></p>
                     <p>2. Enter the 6-digit code the app shows:</p>
                     <div class="form-group"><label for="mfa-code">Code</label><input id="mfa-code" class="form-input" autocomplete="one-time-code" inputmode="numeric" maxlength="6" style="max-width:10rem;"></div>
-                    <button id="mfa-confirm" class="btn btn--primary" type="button">Turn on</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
+                    <button id="mfa-confirm" class="btn btn-primary" type="button">Turn on</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
                 document.getElementById('mfa-confirm')?.addEventListener('click', async () => {
                     const r2 = await apiFetch('/api/mfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'confirm', code: (document.getElementById('mfa-code') as HTMLInputElement).value }) });
                     const d2 = await readApiJson(r2);
@@ -3811,7 +3811,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     paint(`<p class="success-message" role="status">Two-step sign-in is on.</p>
                         <p><strong>Save these recovery codes now.</strong> Each works once if you lose your phone. They will not be shown again.</p>
                         <pre style="user-select:all;font-size:1rem;">${d2.recoveryCodes.map((c: string) => escapeHtml(c)).join('\n')}</pre>
-                        <button id="mfa-done" class="btn btn--secondary" type="button">I have saved them</button>`);
+                        <button id="mfa-done" class="btn btn-outline" type="button">I have saved them</button>`);
                     document.getElementById('mfa-done')?.addEventListener('click', () => renderMfaCard(el));
                 });
             });
@@ -3822,7 +3822,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (!el) return;
             el.innerHTML = `<div class="card"><div class="card__header"><h3>Organisation</h3></div><div class="card__body">
                 <div class="form-group"><label for="org-name-input">Organisation name</label><input id="org-name-input" class="form-input" maxlength="80" value="${escapeHtml(authState.org?.name || '')}"></div>
-                <button id="org-name-save" class="btn btn--secondary" type="button">Save name</button> <span id="org-name-msg" class="error-message" role="alert"></span>
+                <button id="org-name-save" class="btn btn-outline" type="button">Save name</button> <span id="org-name-msg" class="error-message" role="alert"></span>
             </div></div>`;
             document.getElementById('org-name-save')?.addEventListener('click', async () => {
                 const msg = document.getElementById('org-name-msg') as HTMLElement;
@@ -3855,20 +3855,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <td><strong>${escapeHtml(m.name || m.email)}</strong>${m.isYou ? ' <span class="text-secondary">(you)</span>' : ''}<div class="text-secondary">${escapeHtml(m.email)}</div></td>
                     <td>${owner && !m.isYou ? `<select class="form-select" data-role-user="${escapeHtml(m.id)}" aria-label="Role for ${escapeHtml(m.name || m.email)}">${['member', 'viewer', 'owner'].map(r => `<option value="${r}" ${r === m.role ? 'selected' : ''}>${roleLabel(r)}</option>`).join('')}</select>` : escapeHtml(roleLabel(m.role))}</td>
                     <td>${m.verified ? 'Confirmed' : '<span class="text-secondary">Not confirmed</span>'}</td>
-                    <td>${owner && !m.isYou ? `<button class="btn btn--secondary" data-reset-link="${escapeHtml(m.id)}">Reset link</button> <button class="btn btn--secondary" data-remove-member="${escapeHtml(m.id)}">Remove</button>` : ''}</td>
+                    <td>${owner && !m.isYou ? `<button class="btn btn-outline" data-reset-link="${escapeHtml(m.id)}">Reset link</button> <button class="btn btn-outline" data-remove-member="${escapeHtml(m.id)}">Remove</button>` : ''}</td>
                 </tr>`).join('');
             const inviteRows = body.invites.map((i: any) => `
                 <tr>
                     <td>${escapeHtml(i.email)}</td><td>${escapeHtml(roleLabel(i.role))}</td>
                     <td class="text-secondary">expires ${new Date(i.expiresAt * 1000).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })}</td>
-                    <td><button class="btn btn--secondary" data-cancel-invite="${escapeHtml(i.id)}">Cancel</button></td>
+                    <td><button class="btn btn-outline" data-cancel-invite="${escapeHtml(i.id)}">Cancel</button></td>
                 </tr>`).join('');
             const box = teamLinkBox ? `
                 <div class="card" style="margin-bottom:1.5rem;" role="status">
                     <div class="card__header"><h3>${escapeHtml(teamLinkBox.title)}</h3></div>
                     <div class="card__body">
                         <p>${escapeHtml(teamLinkBox.note)}</p>
-                        <div style="display:flex; gap:0.5rem;"><input id="team-link-input" class="form-input" readonly value="${escapeHtml(teamLinkBox.link)}" aria-label="One-time link" /><button id="team-link-copy" class="btn btn--primary" type="button">Copy</button></div>
+                        <div style="display:flex; gap:0.5rem;"><input id="team-link-input" class="form-input" readonly value="${escapeHtml(teamLinkBox.link)}" aria-label="One-time link" /><button id="team-link-copy" class="btn btn-primary" type="button">Copy</button></div>
                         <p class="text-secondary" style="margin-top:0.5rem;">Share it only with the person it is for. It works once and cannot be shown again.</p>
                     </div>
                 </div>` : '';
@@ -3886,7 +3886,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <div class="form-group"><label for="inv-email">Email</label><input id="inv-email" type="email" class="form-input" autocomplete="off" maxlength="254" /></div>
                             <div class="form-group"><label for="inv-role">Role</label><select id="inv-role" class="form-select"><option value="member">Member: uses the app</option><option value="viewer">Viewer: read-only</option><option value="owner">Owner: also manages team, objectives and data pulls</option></select></div>
                         </div>
-                        <button id="inv-send" class="btn btn--primary">Create invitation</button> <span id="inv-msg" class="error-message" role="alert"></span>
+                        <button id="inv-send" class="btn btn-primary">Create invitation</button> <span id="inv-msg" class="error-message" role="alert"></span>
                         <p class="text-secondary" style="margin-top:0.5rem;">${body.emailEnabled ? 'The invitation is emailed, and you also get a link to share yourself.' : 'Email is not set up yet, so you will get a link to send to them yourself.'}</p>
                     </div>
                 </div>` : ''}
@@ -3986,7 +3986,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <td>${escapeHtml((f.lang || '—').toUpperCase())}</td>
                     <td>${health(f)}</td>
                     <td><label class="switch-label"><input type="checkbox" data-toggle-feed="${escapeHtml(f.id)}" ${f.active ? 'checked' : ''} aria-label="Active" /> ${f.active ? 'On' : 'Off'}</label></td>
-                    <td><button class="btn btn--secondary" data-del-feed="${escapeHtml(f.id)}" data-feed-name="${escapeHtml(f.name)}">Remove</button></td>
+                    <td><button class="btn btn-outline" data-del-feed="${escapeHtml(f.id)}" data-feed-name="${escapeHtml(f.name)}">Remove</button></td>
                 </tr>`).join('');
             const failing = feeds.filter((f) => f.last_ts != null && !f.last_ok).length;
             container.innerHTML = `
@@ -4002,7 +4002,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <div class="form-group"><label for="feed-url">RSS URL</label><input id="feed-url" class="form-input" type="url" maxlength="400" placeholder="https://…/feed" /></div>
                             <div class="form-group"><label for="feed-lang">Language</label><select id="feed-lang" class="form-select"><option value="en">English</option><option value="ms">Malay</option><option value="zh">Chinese</option><option value="ta">Tamil</option><option value="mixed">Mixed</option></select></div>
                         </div>
-                        <button id="feed-add" class="btn btn--primary">Add source</button> <span id="feed-msg" class="error-message" role="alert"></span>
+                        <button id="feed-add" class="btn btn-primary">Add source</button> <span id="feed-msg" class="error-message" role="alert"></span>
                     </div>
                 </div>
                 <div class="card"><div class="card__header"><h3>Sources (${feeds.length})</h3></div>
@@ -4067,7 +4067,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (data.error) throw new Error(data.error);
             } catch (e: any) {
                 if (seq !== portfolioSeq) return;
-                container.innerHTML = `<div class="empty-state"><h4>Couldn't load the overview</h4><p>${escapeHtml(e.message)}</p><button id="pf-retry" class="btn btn--primary" type="button">Try again</button></div>`;
+                container.innerHTML = `<div class="empty-state"><h4>Couldn't load the overview</h4><p>${escapeHtml(e.message)}</p><button id="pf-retry" class="btn btn-primary" type="button">Try again</button></div>`;
                 document.getElementById('pf-retry')?.addEventListener('click', () => renderPortfolioView(true));
                 return;
             } finally { clearTimeout(timer); }
@@ -4095,7 +4095,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${flags.length ? `<ul class="pf-flags">${flags.map((f) => `<li class="pf-flag pf-flag--${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul>` : ''}
                     ${r.latestNegative ? `<p class="pf-neg"><span class="text-secondary">Latest negative:</span> ${r.latestNegative.url ? `<a href="${escapeHtml(r.latestNegative.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.latestNegative.title)}</a>` : escapeHtml(r.latestNegative.title)} <span class="text-secondary">· ${escapeHtml(r.latestNegative.source || '')}</span></p>` : ''}
                     ${!r.mentions && !flags.length ? '<p class="text-secondary pf-quiet">No coverage in this period.</p>' : ''}
-                    <button type="button" class="btn btn--secondary" data-open-client="${escapeHtml(r.id)}">Open coverage</button>
+                    <button type="button" class="btn btn-outline" data-open-client="${escapeHtml(r.id)}">Open coverage</button>
                 </article>`;
             };
             container.innerHTML = `
@@ -4107,8 +4107,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="pf-controls">
                         <select id="pf-days" class="form-select" aria-label="Period">${[7, 30].map((d) => `<option value="${d}" ${d === portfolioDays ? 'selected' : ''}>Last ${d} days</option>`).join('')}</select>
                         <select id="pf-sort" class="form-select" aria-label="Order clients by">${[['attention', 'Needs attention first'], ['mentions', 'Most mentions'], ['name', 'Name']].map(([v, l]) => `<option value="${v}" ${v === portfolioSort ? 'selected' : ''}>${l}</option>`).join('')}</select>
-                        <button id="pf-refresh" class="btn btn--secondary" type="button">Refresh</button>
-                        <button id="pf-export" class="btn btn--secondary" type="button" ${rows.length ? '' : 'disabled'}>Export CSV</button>
+                        <button id="pf-refresh" class="btn btn-outline" type="button">Refresh</button>
+                        <button id="pf-export" class="btn btn-outline" type="button" ${rows.length ? '' : 'disabled'}>Export CSV</button>
                     </div>
                 </div>
                 ${rows.length ? `<div class="kpi-grid">
@@ -4117,7 +4117,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${kpi('Negative mentions', String(sum.negative), 'across all clients')}
                     ${kpi('Need a look', String(sum.needAttention), sum.needAttention ? 'clients with bad news to check' : 'no client with bad news')}
                 </div>
-                <div class="pf-grid">${sorted.map(card).join('')}</div>` : `<div class="empty-state"><h4>No clients yet</h4><p>Add a client to see its coverage here.</p><button id="pf-go-clients" class="btn btn--primary" type="button">Go to Clients</button></div>`}`;
+                <div class="pf-grid">${sorted.map(card).join('')}</div>` : `<div class="empty-state"><h4>No clients yet</h4><p>Add a client to see its coverage here.</p><button id="pf-go-clients" class="btn btn-primary" type="button">Go to Clients</button></div>`}`;
 
             document.getElementById('pf-days')?.addEventListener('change', (e) => { portfolioDays = Number((e.target as HTMLSelectElement).value); renderPortfolioView(); });
             document.getElementById('pf-sort')?.addEventListener('change', (e) => { portfolioSort = (e.target as HTMLSelectElement).value as PortfolioSort; renderPortfolioView(); });
@@ -4184,7 +4184,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const client = appState.currentClient;
             if (!client) {
                 container.innerHTML = `<div class="view-header"><div><h2>Client Coverage</h2><p class="text-secondary">What the coverage says about one client, and how it compares with competitors.</p></div></div>
-                    <div class="empty-state"><h4>Add a client first</h4><p>Client Coverage follows the brand names you give for a client.</p><button id="cc-go-clients" class="btn btn--primary" type="button">Go to Clients</button></div>`;
+                    <div class="empty-state"><h4>Add a client first</h4><p>Client Coverage follows the brand names you give for a client.</p><button id="cc-go-clients" class="btn btn-primary" type="button">Go to Clients</button></div>`;
                 document.getElementById('cc-go-clients')?.addEventListener('click', () => switchView('clients-view'));
                 return;
             }
@@ -4200,7 +4200,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (r.error) throw new Error(r.error);
             } catch (e: any) {
                 if (seq !== coverageSeq) return;
-                container.innerHTML = `<div class="empty-state"><h4>Couldn't load coverage</h4><p>${escapeHtml(e.message)}</p><button id="cc-retry" class="btn btn--primary" type="button">Try again</button></div>`;
+                container.innerHTML = `<div class="empty-state"><h4>Couldn't load coverage</h4><p>${escapeHtml(e.message)}</p><button id="cc-retry" class="btn btn-primary" type="button">Try again</button></div>`;
                 document.getElementById('cc-retry')?.addEventListener('click', () => renderClientCoverageView());
                 return;
             } finally { clearTimeout(skeletonTimer); }
@@ -4220,9 +4220,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <div class="form-group"><label for="wl-competitors">Competitors <span class="text-secondary">(optional, up to 5)</span></label><textarea id="wl-competitors" class="form-input" rows="5" placeholder="CIMB&#10;Public Bank: Public Bank, PBB">${escapeHtml(text.competitors)}</textarea><small class="text-secondary">One per line. Add aliases after a colon.</small></div>
                         </div>
                         <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:0.5rem;">
-                            <button id="wl-preview" class="btn btn--secondary" type="button">Preview matches</button>
-                            <button id="wl-save" class="btn btn--primary" type="button">Save watchlist</button>
-                            ${wl ? '<button id="wl-cancel" class="btn btn--secondary" type="button">Cancel</button>' : ''}
+                            <button id="wl-preview" class="btn btn-outline" type="button">Preview matches</button>
+                            <button id="wl-save" class="btn btn-primary" type="button">Save watchlist</button>
+                            ${wl ? '<button id="wl-cancel" class="btn btn-outline" type="button">Cancel</button>' : ''}
                             <span id="wl-msg" class="error-message" role="alert"></span>
                         </div>
                         <div id="wl-preview-out" aria-live="polite" style="margin-top:1rem;"></div>
@@ -4255,17 +4255,17 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const canEdit = authState.role !== 'viewer';
             const noisy = (cov?.terms || []).filter((t: any) => t.stored && t.warning);
             const historyBody = `<p>The live feeds only reach back about three weeks. Load up to three years of Malaysian news that names ${escapeHtml(client.name)} from the GDELT public archive. It takes about five minutes and can be stopped and resumed.</p>
-                ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn--primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
+                ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn-primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                 <div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>`;
             // Two different empties, two different next steps: nothing in THIS period (widen it) versus nothing at all (look further back, or fix the terms).
             const zeroState = !zero ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card__body"><div class="empty-state" role="status">${isAllTime ? `
                     <h4>No coverage found for ${escapeHtml(client.name)} yet</h4>
                     <p>Live feeds reach back about three weeks. Load up to three years of news to find older stories.</p>
-                    ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn--primary" type="button">Load 3-year history</button><div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>' : '<p class="text-secondary">' + historyNote() + '</p>'}
+                    ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn-primary" type="button">Load 3-year history</button><div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                     <button id="cc-review-terms" class="link-button" type="button">${noisy.length ? `Review ${noisy.length} search term${noisy.length === 1 ? '' : 's'} that look wrong` : 'Review search terms'}</button>` : `
                     <h4>No coverage in this period</h4>
                     <p>Older stories may name ${escapeHtml(client.name)}. Widen the period to check.</p>
-                    <button id="cc-show-all" class="btn btn--primary" type="button">Show all time</button>`}
+                    <button id="cc-show-all" class="btn btn-primary" type="button">Show all time</button>`}
                 </div></div></div>`;
             const termRows = (cov?.terms || []).map((t: any) => `
                 <tr>
@@ -4277,7 +4277,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <summary class="card__header"><h3>Search terms (${cov.terms.length})</h3>${noisy.length ? `<span class="trend-badge trend-badge--stable">${noisy.length} to check</span>` : ''}</summary>
                 <div class="card__body" style="overflow-x:auto;">
                     <table class="measure-table"><thead><tr><th>Term</th><th>Matches</th><th>Notes</th></tr></thead><tbody>${termRows}</tbody></table>
-                    ${noisy.length && canEdit ? `<button id="cc-clean-terms" class="btn btn--secondary" type="button" style="margin-top:0.75rem;">Remove ${noisy.length} noisy term${noisy.length === 1 ? '' : 's'}</button> <span id="cc-clean-msg" class="error-message" role="alert"></span>` : ''}
+                    ${noisy.length && canEdit ? `<button id="cc-clean-terms" class="btn btn-outline" type="button" style="margin-top:0.75rem;">Remove ${noisy.length} noisy term${noisy.length === 1 ? '' : 's'}</button> <span id="cc-clean-msg" class="error-message" role="alert"></span>` : ''}
                 </div></details>`;
             const historyDetails = cov && !zero && r.days > 90 ? `<details class="card cc-details" style="margin-bottom:1.5rem;"><summary class="card__header"><h3>Need older coverage?</h3></summary><div class="card__body">${historyBody}</div></details>` : '';
 
@@ -4289,14 +4289,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
                     ${wl ? `<div style="display:flex; gap:0.75rem;">
                         <select id="cc-days" aria-label="Reporting period" class="form-select">${COVERAGE_PERIODS.map(([d, label]) => `<option value="${d}" ${!coverageRange && d === r.days ? 'selected' : ''}>${label}</option>`).join('')}<option value="custom" ${coverageRange ? 'selected' : ''}>Custom dates…</option></select>
-                        ${showForm ? '' : '<button id="cc-edit" class="btn btn--secondary" type="button">Edit watchlist</button>'}
-                        ${cov && !zero ? '<button id="cc-export-csv" class="btn btn--secondary" type="button">Export CSV</button><button id="cc-export-pdf" class="btn btn--secondary" type="button">Export PDF</button>' : ''}
+                        ${showForm ? '' : '<button id="cc-edit" class="btn btn-outline" type="button">Edit watchlist</button>'}
+                        ${cov && !zero ? '<button id="cc-export-csv" class="btn btn-outline" type="button">Export CSV</button><button id="cc-export-pdf" class="btn btn-outline" type="button">Export PDF</button>' : ''}
                     </div>` : ''}
                 </div>
                 ${coverageRange ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body"><form id="cc-range-form" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
                     <div class="form-group" style="margin:0;"><label for="cc-from">From</label><input id="cc-from" type="date" class="form-input" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.from)}" required></div>
                     <div class="form-group" style="margin:0;"><label for="cc-to">To (included)</label><input id="cc-to" type="date" class="form-input" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.to)}" required></div>
-                    <button class="btn btn--primary" type="submit">Show this period</button>
+                    <button class="btn btn-primary" type="submit">Show this period</button>
                     <span id="cc-range-msg" class="error-message" role="alert"></span></form></div></div>` : ''}
                 ${cov && cov.truncated ? `<div class="card" style="margin-bottom:1rem;" role="status"><div class="card__body"><strong>More stories match than can be read at once.</strong> This view covers the newest ones, back to ${new Date((cov.coveredFrom || 0) * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. To see older ones, choose <em>Custom dates…</em> and pick the dates you want.</div></div>` : ''}
                 ${form}
@@ -4306,7 +4306,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${insightsHtml}
                 <div class="card" id="cc-social-card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Social buzz, worldwide</h3></div><div class="card__body">
                     <p class="text-secondary" style="margin-top:0;">Live mentions and mood across X, TikTok, YouTube, Reddit and news around the world, for ${escapeHtml(client.name)}. This is global data: a small local brand may show little or nothing, and a name shared with other things can be mixed up with them. Each check uses one credit and is reused for 30 minutes.</p>
-                    <button id="cc-social-go" class="btn btn--secondary" type="button">Check social buzz</button> <button id="cc-social-posts" class="btn btn--secondary" type="button">Show top posts</button>
+                    <button id="cc-social-go" class="btn btn-outline" type="button">Check social buzz</button> <button id="cc-social-posts" class="btn btn-outline" type="button">Show top posts</button>
                     <div id="cc-social-out" aria-live="polite" style="margin-top:0.75rem;"></div><div id="cc-social-list" aria-live="polite" style="margin-top:0.75rem;"></div></div></div>
                 <div class="kpi-grid">
                     ${kpi('Mentions', String(cov.mentions), `${cov.news} news · ${cov.social} social${mentionsDelta ? `<br>${mentionsDelta}` : ''}`)}
@@ -4321,7 +4321,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${cov.topSources.length > 1 ? `<div class="card"><div class="card__header"><h3>Top sources</h3></div><div class="card__body"><ul class="dash-list">${cov.topSources.map((s: any) => `<li>${escapeHtml(s.source)} <span class="text-secondary">· ${s.n} mention${s.n === 1 ? '' : 's'}</span></li>`).join('')}</ul></div></div>` : ''}
                     <div class="card dash-wide"><div class="card__header"><h3>Mentions, newest first</h3></div><div class="card__body"><ul id="cc-mentions" class="mention-list" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
                         <p id="cc-count" class="text-secondary" style="margin-top:0.75rem;">Showing ${cov.latest.length} of ${cov.mentions}</p>
-                        ${cov.mentions > cov.latest.length ? '<button id="cc-more" class="btn btn--secondary" type="button">Show more</button>' : ''}</div></div>
+                        ${cov.mentions > cov.latest.length ? '<button id="cc-more" class="btn btn-outline" type="button">Show more</button>' : ''}</div></div>
                 </div>
                 ${termsCard}
                 ${historyDetails}` : ''}`;
@@ -4625,11 +4625,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="form-group" style="margin:0;"><label>Value<input type="number" step="any" class="form-input" data-val-input="${escapeHtml(i.id)}" /></label></div>
                         <div class="form-group" style="margin:0;"><label>Date<input type="date" class="form-input" value="${today}" max="${today}" data-date-input="${escapeHtml(i.id)}" /></label></div>
                         <div class="form-group" style="margin:0; flex:1; min-width:180px;"><label>Where it came from<input class="form-input" maxlength="200" placeholder="e.g. CRM export, survey wave 2" data-note-input="${escapeHtml(i.id)}" /></label></div>
-                        <button class="btn btn--secondary" type="button" data-add-value="${escapeHtml(i.id)}">Add value</button>
+                        <button class="btn btn-outline" type="button" data-add-value="${escapeHtml(i.id)}">Add value</button>
                     </div>
                     ${i.history.length ? `<details style="margin-top:0.5rem;"><summary>History (${i.history.length})</summary>
-                        <table class="measure-table"><thead><tr><th>Date</th><th>Value</th><th>Source note</th><th></th></tr></thead><tbody>${[...i.history].reverse().map((h: any) => `<tr><td>${escapeHtml(h.onDate)}</td><td>${fmtNum(h.value)}</td><td>${escapeHtml(h.note || '')}</td><td><button class="btn btn--secondary" type="button" data-del-value="${escapeHtml(h.id)}">Remove</button></td></tr>`).join('')}</tbody></table></details>` : ''}
-                    ${body.canDelete ? `<div style="margin-top:0.5rem;"><button class="btn btn--secondary" type="button" data-del-indicator="${escapeHtml(i.id)}">Delete this indicator</button></div>` : ''}
+                        <table class="measure-table"><thead><tr><th>Date</th><th>Value</th><th>Source note</th><th></th></tr></thead><tbody>${[...i.history].reverse().map((h: any) => `<tr><td>${escapeHtml(h.onDate)}</td><td>${fmtNum(h.value)}</td><td>${escapeHtml(h.note || '')}</td><td><button class="btn btn-outline" type="button" data-del-value="${escapeHtml(h.id)}">Remove</button></td></tr>`).join('')}</tbody></table></details>` : ''}
+                    ${body.canDelete ? `<div style="margin-top:0.5rem;"><button class="btn btn-outline" type="button" data-del-indicator="${escapeHtml(i.id)}">Delete this indicator</button></div>` : ''}
                 </div>`;
             const stages = body.stages.map((st: any) => {
                 const list = body.indicators.filter((i: any) => i.stage === st.key);
@@ -4651,7 +4651,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <div class="form-group"><label for="ind-comparator">Goal <span class="text-secondary">(optional)</span></label><select id="ind-comparator" class="form-select"><option value="">No goal</option><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
                             <div class="form-group"><label for="ind-target">Target</label><input id="ind-target" type="number" step="any" class="form-input" /></div>
                         </div>
-                        <button id="ind-add" class="btn btn--primary" type="button">Add indicator</button> <span id="ind-msg" class="error-message" role="alert"></span>
+                        <button id="ind-add" class="btn btn-primary" type="button">Add indicator</button> <span id="ind-msg" class="error-message" role="alert"></span>
                         <p class="text-secondary" style="margin-top:0.5rem;">${measureClientId ? 'These belong to the selected client.' : 'These are organisation-level. Choose a client above to record that client\'s own measures.'}</p>
                     </div>
                 </div>
@@ -4707,7 +4707,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             if (report.needsWatchlist) {
                 container.innerHTML = `<div class="view-header"><div><h2>Measure: Objectives &amp; Report</h2><p class="text-secondary">For ${escapeHtml(report.scope.name)}.</p></div><div>${measureScopeSelect()}</div></div>
-                    <div class="empty-state"><h4>Set up this client's watchlist first</h4><p>A client's objectives and report are measured on its own mentions, which come from its watchlist (brand names, aliases and competitors).</p><button id="measure-go-coverage" class="btn btn--primary" type="button">Set up the watchlist</button></div>`;
+                    <div class="empty-state"><h4>Set up this client's watchlist first</h4><p>A client's objectives and report are measured on its own mentions, which come from its watchlist (brand names, aliases and competitors).</p><button id="measure-go-coverage" class="btn btn-primary" type="button">Set up the watchlist</button></div>`;
                 wireMeasureScope(renderMeasureObjectivesView);
                 document.getElementById('measure-go-coverage')?.addEventListener('click', () => { appState.currentClientId = measureClientId; updateCurrentClient(); updateClientSwitcher(); switchView('client-coverage-view'); });
                 return;
@@ -4720,7 +4720,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <td>${o.comparator === 'atleast' ? '≥' : '≤'} ${o.target}</td>
                     <td>${o.value === null ? '—' : o.value} <span class="text-secondary">(n=${o.sampleSize})</span></td>
                     <td>${statusBadge(o.status)}</td>
-                    <td><button class="btn btn--secondary" data-delete-objective="${escapeHtml(o.id)}">Delete</button></td>
+                    <td><button class="btn btn-outline" data-delete-objective="${escapeHtml(o.id)}">Delete</button></td>
                 </tr>`).join('') || `<tr><td colspan="6" class="text-secondary">No objectives yet. Add one above: a clear, measurable objective is the starting point of the Barcelona Principles.</td></tr>`;
 
             const out = report.outputs, oc = report.outcomes, mix = oc.sentimentMix;
@@ -4739,12 +4739,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <select id="measure-days" aria-label="Reporting period" class="form-select">
                             ${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years']].map(([d, label]) => `<option value="${d}" ${d === report.days ? 'selected' : ''}>${label}</option>`).join('')}
                         </select>
-                        <button id="export-measure-pdf-button" class="btn btn--secondary">Export as PDF</button>
+                        <button id="export-measure-pdf-button" class="btn btn-outline">Export as PDF</button>
                     </div>
                 </div>
                 ${report.scope.type === 'client' && report.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body">
                     <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load up to three years of Malaysian news coverage for ${escapeHtml(report.scope.name)} from the GDELT public archive (about five minutes, can be stopped and resumed). Only headlines that name the client are kept.</p>
-                    ${canLoadHistory() ? '<button id="measure-load-history" class="btn btn--primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
+                    ${canLoadHistory() ? '<button id="measure-load-history" class="btn btn-primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                     <div id="measure-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
                 </div></div>` : ''}
                 ${(() => {
@@ -4771,7 +4771,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <div class="form-group ms-more"><label for="obj-audience">Stakeholder audience (optional)</label><select id="obj-audience" class="form-select">${optionList(INTEL_AUDIENCES, 'Any')}</select></div>
                             </div>
                             <button id="obj-more" type="button" class="link-button" aria-expanded="false" style="margin-top:0.5rem;">More options: time window, sector, audience</button><br />
-                            <button id="obj-add" class="btn btn--primary" style="margin-top:0.75rem;">Add objective</button>
+                            <button id="obj-add" class="btn btn-primary" style="margin-top:0.75rem;">Add objective</button>
                             <span id="obj-msg" class="text-secondary" style="margin-left:0.75rem;"></span>
                         </div>
                     </div>
@@ -4789,8 +4789,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="card__body">
                             <p class="text-secondary" style="margin-top:0;">Suggestions are grounded in your current numbers. Review before use. AI does not invent outcomes or impact.</p>
                             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
-                                <button type="button" id="ai-suggest-objectives" class="btn btn--secondary">Suggest objectives</button>
-                                <button type="button" id="ai-draft-narrative" class="btn btn--secondary">Draft narrative</button>
+                                <button type="button" id="ai-suggest-objectives" class="btn btn-outline">Suggest objectives</button>
+                                <button type="button" id="ai-draft-narrative" class="btn btn-outline">Draft narrative</button>
                             </div>
                             <div id="ai-amec-output" class="text-secondary"></div>
                         </div>
@@ -5121,7 +5121,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
                     <div class="header-actions">
                         ${autoToggleHtml()}
-                        <button id="dash-pull-button" class="btn btn--secondary">Pull latest</button>
+                        <button id="dash-pull-button" class="btn btn-outline">Pull latest</button>
                     </div>
                 </div>
 
@@ -5464,7 +5464,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <td><strong>${escapeHtml(r.sector)}</strong></td><td>${r.n}</td>
                     <td>${r.pos} / ${r.neu} / ${r.neg}</td><td>${netBadge(netOf(r.pos, r.neg, r.n))}</td>
                     <td>${changeCell(changePct(r.n, r.prevN))}</td>
-                    <td><button class="btn btn--secondary" data-sector="${escapeHtml(r.sector)}">Headlines</button></td></tr>
+                    <td><button class="btn btn-outline" data-sector="${escapeHtml(r.sector)}">Headlines</button></td></tr>
                     <tr class="sector-detail hidden" data-detail="${escapeHtml(r.sector)}"><td colspan="6"></td></tr>`).join('') || '<tr><td colspan="6" class="text-secondary">No tagged coverage yet. Pull the latest news first.</td></tr>';
                 const foot = sorted.length ? `<tfoot><tr class="table-total"><th scope="row">All sectors</th><td>${tot.n}</td><td>${tot.pos} / ${tot.neu} / ${tot.neg}</td><td>${netBadge(tot.n ? tot.net : null)}</td><td>${tot.change === null ? '<span class="text-secondary">n/a</span>' : changeCell(tot.change)}</td><td></td></tr></tfoot>` : '';
                 container.innerHTML = `
@@ -5551,11 +5551,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="view-header"><div>
                     <h2>Verify: Claim Check</h2>
                     <p class="text-secondary">Paste a claim or rumour, in English, Malay, Chinese or Tamil. It is checked against the Malaysian news the platform has stored, and every point links to its source.</p>
-                </div><button id="claim-pdf-button" class="btn btn--secondary" style="display: none;">Export as PDF</button></div>
+                </div><button id="claim-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button></div>
                 <div class="card" style="margin-bottom:1rem;"><div class="card__body">
                     <form class="claim-form" novalidate>
                         <textarea class="form-textarea claim-input" aria-label="Claim to check" maxlength="500" placeholder="e.g. Bank Negara has frozen all savings accounts"></textarea>
-                        <button class="btn btn--primary" type="submit">Check claim</button>
+                        <button class="btn btn-primary" type="submit">Check claim</button>
                     </form>
                 </div></div>
                 <div id="claim-results"></div>`;
@@ -5663,7 +5663,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="card" style="margin-bottom:1rem;"><div class="card__body">
                     <form class="coverage-form" novalidate>
                         <input class="form-input coverage-input" aria-label="Person, company or topic to search" maxlength="80" placeholder="Person, company or topic" value="${escapeHtml(preset)}">
-                        <button class="btn btn--primary" type="submit">Search coverage</button>
+                        <button class="btn btn-primary" type="submit">Search coverage</button>
                     </form>
                 </div></div>
                 <div class="coverage-results"></div>`;
@@ -5736,7 +5736,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 return `${yearHead}<details class="rep-group" ${gi < 2 ? 'open' : ''} data-group="${escapeHtml(g.key)}">
                     <summary><span class="rep-group__label">${escapeHtml(g.label)}</span><span class="rep-group__count">${g.items.length} ${g.items.length === 1 ? 'article' : 'articles'}</span>${sentimentBar(g.items)}</summary>
                     <ul class="dash-list">${g.items.slice(0, PAGE).map(mentionLi).join('')}</ul>
-                    ${g.items.length > PAGE ? `<button class="btn btn--secondary" data-more="${escapeHtml(g.key)}">Show all ${g.items.length}</button>` : ''}
+                    ${g.items.length > PAGE ? `<button class="btn btn-outline" data-more="${escapeHtml(g.key)}">Show all ${g.items.length}</button>` : ''}
                 </details>`;
             }).join('');
             out.innerHTML = `
@@ -5798,7 +5798,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const client = appState.currentClient;
             if (!client) {
                 container.innerHTML = `<div class="view-header"><div><h2>Protect: Reputation Monitor</h2></div></div>
-                    <div class="empty-state"><p>Add a client to monitor how Malaysian news covers them.</p><button id="rep-add-client" class="btn btn--primary">Add a client</button></div>`;
+                    <div class="empty-state"><p>Add a client to monitor how Malaysian news covers them.</p><button id="rep-add-client" class="btn btn-primary">Add a client</button></div>`;
                 document.getElementById('rep-add-client')?.addEventListener('click', () => switchView('clients-view'));
                 return;
             }
@@ -5810,8 +5810,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="card" style="margin-bottom:1rem;"><div class="card__body">
                     <p><strong>Load the 3-year history.</strong> The live feeds only reach back a few weeks, so older coverage comes from the GDELT public news archive (Malaysian outlets only). It takes about five minutes (the archive is slow), you can keep using the app, and you can stop and resume. Only headlines that name ${escapeHtml(client.name)} are kept.</p>
                     <p class="text-secondary">Dates are when the archive first saw each article. The archive reads article text but we keep headlines, so a story that names the brand only in its body is not listed. This is not a full background check.</p>
-                    ${canLoadHistory() ? '<button id="rep-load-history" class="btn btn--primary">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
-                    ${canLoadHistory() ? '<button id="rep-cancel-history" class="btn btn--secondary" hidden>Stop</button>' : ''}
+                    ${canLoadHistory() ? '<button id="rep-load-history" class="btn btn-primary">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
+                    ${canLoadHistory() ? '<button id="rep-cancel-history" class="btn btn-outline" hidden>Stop</button>' : ''}
                     <div id="rep-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
                 </div></div>
                 <div id="rep-results">${loadingHtml('Loading coverage…')}</div>`;
@@ -5825,7 +5825,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     const d = await readApiJson(await apiFetch(`/api/reputation?clientId=${encodeURIComponent(client.id)}&years=3`));
                     if (d.error) throw new Error(d.error);
                     if (d.watchlist === null) {
-                        out.innerHTML = `<div class="empty-state"><p>Set up ${escapeHtml(client.name)}'s brand names first so the monitor knows what to look for.</p><button id="rep-open-clients" class="btn btn--primary">Open Clients</button></div>`;
+                        out.innerHTML = `<div class="empty-state"><p>Set up ${escapeHtml(client.name)}'s brand names first so the monitor knows what to look for.</p><button id="rep-open-clients" class="btn btn-primary">Open Clients</button></div>`;
                         if (loadBtn) loadBtn.disabled = true;
                         document.getElementById('rep-open-clients')?.addEventListener('click', () => switchView('clients-view'));
                         return;
@@ -5941,7 +5941,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <form id="auth-form" novalidate>
                                 ${fields}
                                 <p id="auth-error" class="error-message" role="alert" style="min-height:1.2em;"></p>
-                                <button id="auth-submit" class="btn btn--primary" type="submit" style="width:100%;" ${invite && !inviteInfo ? 'disabled' : ''}>${submitLabel}</button>
+                                <button id="auth-submit" class="btn btn-primary" type="submit" style="width:100%;" ${invite && !inviteInfo ? 'disabled' : ''}>${submitLabel}</button>
                             </form>
                             <p class="auth-links">
                                 ${mode === 'login' ? '<button type="button" class="link-button" data-mode="forgot">Forgot password?</button>' : ''}
@@ -6066,7 +6066,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const el = document.getElementById('user-menu-container');
             if (!el || !authState.user) return;
             const unverified = authState.user.emailVerified === false;
-            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</span>${trialLeft() ? '<span class="trend-badge trend-badge--stable" title="This is a trial account">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="verify-resend-button" class="btn btn--secondary" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}${'<button type="button" class="btn btn--secondary" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
+            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</span>${trialLeft() ? '<span class="trend-badge trend-badge--stable" title="This is a trial account">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="verify-resend-button" class="btn btn-outline" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}${'<button type="button" class="btn btn-outline" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="logout-button" class="btn btn-outline" type="button">Sign out</button>`;
             const resend = async () => {
                 const r = await apiFetch('/api/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resend: true }) });
                 const d = await r.json();
@@ -6081,7 +6081,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // On a phone the header has no room for these, so the same controls sit at the bottom of the menu drawer (see .sidebar__account).
             const acct = document.getElementById('nav-account');
             if (acct) {
-                acct.innerHTML = `<div class="nav-account__who"><strong>${escapeHtml(authState.user.name || authState.user.email)}</strong><div class="text-secondary">${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</div></div>${trialLeft() ? '<span class="trend-badge trend-badge--stable">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="nav-verify-resend" class="btn btn--secondary" type="button">Confirm email</button>' : ''}${'<button type="button" class="btn btn--secondary" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="nav-logout-button" class="btn btn--secondary" type="button">Sign out</button>`;
+                acct.innerHTML = `<div class="nav-account__who"><strong>${escapeHtml(authState.user.name || authState.user.email)}</strong><div class="text-secondary">${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</div></div>${trialLeft() ? '<span class="trend-badge trend-badge--stable">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="nav-verify-resend" class="btn btn-outline" type="button">Confirm email</button>' : ''}${'<button type="button" class="btn btn-outline" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="nav-logout-button" class="btn btn-outline" type="button">Sign out</button>`;
                 document.getElementById('nav-verify-resend')?.addEventListener('click', resend);
                 document.getElementById('nav-logout-button')?.addEventListener('click', logout);
             }
@@ -6096,7 +6096,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             o.innerHTML = `<div class="auth-card card" role="alertdialog" aria-modal="true" aria-labelledby="trial-ended-title"><div class="card__body">
                 <h2 id="trial-ended-title">Your trial has ended</h2>
                 <p class="text-secondary">Thank you for trying PRVAIL. Your work is saved. Get in touch to keep using it and we will reopen your account.</p>
-                <button id="trial-ended-signout" class="btn btn--primary" style="width:100%;">Sign out</button>
+                <button id="trial-ended-signout" class="btn btn-primary" style="width:100%;">Sign out</button>
             </div></div>`;
             document.body.appendChild(o);
             document.getElementById('trial-ended-signout')?.addEventListener('click', async () => { try { await apiFetch('/api/auth/logout', { method: 'POST' }); } finally { location.reload(); } });
@@ -6218,7 +6218,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (!container) return;
             
             if (!appState.currentClient) {
-                container.innerHTML = `<button id="go-to-clients-btn" class="btn btn--secondary">Add Client</button>`;
+                container.innerHTML = `<button id="go-to-clients-btn" class="btn btn-outline">Add Client</button>`;
                 document.getElementById('go-to-clients-btn')?.addEventListener('click', () => switchView('clients-view'));
                 return;
             }
@@ -6409,15 +6409,15 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="main-wrapper">
                     <div class="trial-banner" role="note"><strong>Trial version.</strong> Registration and approvals with the relevant Malaysian authorities are in progress. AI results can be wrong: check the source before you act. <a href="/responsible-ai.html" target="_blank" rel="noopener">Responsible AI and Legal Notice</a></div>
                     <header class="header">
-                        <button type="button" id="nav-toggle" class="btn btn--icon nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
+                        <button type="button" id="nav-toggle" class="btn btn-ghost btn-sm btn-square nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
                         <h2 id="view-title">Dashboard</h2>
                         <div class="header__actions">
-                            <button type="button" class="btn btn--secondary palette-button" data-open-palette aria-label="Search and jump"><span>Search</span><kbd>Ctrl K</kbd></button>
+                            <button type="button" class="btn btn-outline palette-button" data-open-palette aria-label="Search and jump"><span>Search</span><kbd>Ctrl K</kbd></button>
                             <div id="user-menu-container" class="user-menu"></div>
                             <div id="client-switcher-container">
                                 <!-- Client switcher is rendered here -->
                             </div>
-                            <button id="theme-toggle-button" class="btn btn--icon" aria-label="Toggle theme">
+                            <button id="theme-toggle-button" class="btn btn-ghost btn-sm btn-square" aria-label="Toggle theme">
                                 <svg id="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
                                 <svg id="theme-icon-moon" class="hidden" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                             </button>
