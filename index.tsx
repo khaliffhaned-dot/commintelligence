@@ -4784,6 +4784,17 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
 
                     ${renderChainHtml(report.chain || [])}
+                    <div class="card" style="margin-bottom:1.5rem;">
+                        <div class="card__header"><h3>AI assistant <span class="amec-stage-tag">Estimate</span></h3></div>
+                        <div class="card__body">
+                            <p class="text-secondary" style="margin-top:0;">Suggestions are grounded in your current numbers. Review before use. AI does not invent outcomes or impact.</p>
+                            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+                                <button type="button" id="ai-suggest-objectives" class="btn btn--secondary">Suggest objectives</button>
+                                <button type="button" id="ai-draft-narrative" class="btn btn--secondary">Draft narrative</button>
+                            </div>
+                            <div id="ai-amec-output" class="text-secondary"></div>
+                        </div>
+                    </div>
 
                     <div class="insights-grid">
                         <div class="card">
@@ -4814,6 +4825,30 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             wireMeasureScope(renderMeasureObjectivesView);
             document.getElementById('measure-days')?.addEventListener('change', (e) => { measureDays = Number((e.target as HTMLSelectElement).value); renderMeasureObjectivesView(); });
+
+            // AI assistant for AMEC
+            const aiOut = document.getElementById('ai-amec-output');
+            document.getElementById('ai-suggest-objectives')?.addEventListener('click', async () => {
+                if (!aiOut) return;
+                aiOut.innerHTML = '<div class="spinner"></div> Suggesting…';
+                try {
+                    const summary = report.impact?.objectives?.map((o: any) => `${o.name}: ${o.value ?? 'n/a'} (target ${o.target})`).join('; ') || 'No objectives set';
+                    const prompt = `You are a PR measurement adviser following AMEC Barcelona Principles. Based on these current objectives and coverage summary, suggest 2-3 new SMART objectives. Return JSON: { "suggestions": [ { "name": "...", "metric": "volume|positive_share|negative_share|net_sentiment|share_of_voice", "comparator": "atleast|atmost", "target": number, "why": "..." } ] }. Current: ${summary}. Do not invent impact or outcomes.`;
+                    const res = await generateJson(prompt);
+                    const items = (res.suggestions || []).map((s: any) => `<li><strong>${escapeHtml(s.name)}</strong> — ${escapeHtml(s.metric)} ${s.comparator === 'atmost' ? '≤' : '≥'} ${s.target}<div class="text-secondary">${escapeHtml(s.why || '')}</div></li>`).join('');
+                    aiOut.innerHTML = items ? `<ul class="dash-list">${items}</ul><p class="text-secondary" style="margin-top:0.5rem;">AI estimate. Copy any suggestion into the form below.</p>` : '<p>No suggestions returned.</p>';
+                } catch (e: any) { aiOut.innerHTML = `<p class="error-message">${escapeHtml(e.message)}</p>`; }
+            });
+            document.getElementById('ai-draft-narrative')?.addEventListener('click', async () => {
+                if (!aiOut) return;
+                aiOut.innerHTML = '<div class="spinner"></div> Drafting…';
+                try {
+                    const chainSummary = (report.chain || []).map((st: any) => `${st.title}: ${st.items?.length || 0} items`).join('; ');
+                    const prompt = `Draft a 3-4 sentence plain-language narrative for a PR measurement report following AMEC. Use only these facts: ${chainSummary}. Label any inference as an estimate. Return JSON: { "narrative": "..." }. Do not claim impact without evidence.`;
+                    const res = await generateJson(prompt);
+                    aiOut.innerHTML = res.narrative ? `<p>${escapeHtml(res.narrative)}</p><p class="text-secondary" style="margin-top:0.5rem;">AI estimate. Edit before use.</p>` : '<p>No narrative returned.</p>';
+                } catch (e: any) { aiOut.innerHTML = `<p class="error-message">${escapeHtml(e.message)}</p>`; }
+            });
             document.getElementById('measure-load-history')?.addEventListener('click', async (e) => {
                 if (repBackfillRunning || !measureClientId) return;
                 const btn = e.currentTarget as HTMLButtonElement;
