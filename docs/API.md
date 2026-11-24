@@ -46,6 +46,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/indicator-values` | POST, DELETE | signed in | blocked | automatic | - | - |
 | `/api/indicators` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | automatic | - | - |
 | `/api/mfa` | GET, POST | signed in | yes (own security) | specific entries | yes | - |
+| `/api/nl-search` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/objectives` | GET, POST, DELETE, PATCH | signed in; owner for some actions | blocked | automatic | - | - |
 | `/api/org-data` | GET, DELETE | signed in; owner for some actions | blocked | exempt (see middleware) | yes | - |
 | `/api/org` | GET, PATCH | signed in; owner for some actions | blocked | specific entries | - | - |

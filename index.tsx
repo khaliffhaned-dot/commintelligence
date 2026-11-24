@@ -1155,6 +1155,30 @@ document.addEventListener('DOMContentLoaded', () => {
             if (button) { button.disabled = false; button.textContent = 'Pull latest'; }
         }
 
+        /** Plain-language search on the feed screen: the request goes to /api/nl-search, and how it was understood is shown before the results. */
+        function wireNlSearch(container: HTMLElement) {
+            const q = container.querySelector('#nl-query') as HTMLTextAreaElement | null, run = container.querySelector('#nl-run') as HTMLButtonElement | null;
+            const status = container.querySelector('#nl-status') as HTMLElement | null, out = container.querySelector('#nl-results') as HTMLElement | null;
+            if (!q || !run || !status || !out) return;
+            const go = async () => {
+                const query = q.value.trim();
+                if (query.length < 3) { status.textContent = 'Describe what you want to find.'; return; }
+                run.disabled = true; status.textContent = 'Searching…'; out.innerHTML = '';
+                try {
+                    const r = await readApiJson(await apiFetch('/api/nl-search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, clientId: appState.currentClientId || undefined }) }));
+                    if (r.error) throw new Error(r.error);
+                    status.textContent = '';
+                    const items = (r.results || []).map((x: any) => `<li><a href="${escapeHtml(httpUrl(x.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(x.title)}</a><div class="text-secondary">${escapeHtml(x.source || '')} · ${escapeHtml(x.sentiment || 'Untagged')} · ${escapeHtml(({ en: 'English', ms: 'Bahasa Melayu', zh: 'Chinese', ta: 'Tamil' } as any)[x.language] || '')}</div></li>`).join('');
+                    out.innerHTML = `<p><strong>Understood as:</strong> ${escapeHtml(r.understood)}.${r.readBy === 'rules' ? ' <span class="text-secondary">(read by simple rules: the AI was unavailable)</span>' : ''}</p>` +
+                        (items ? `<p class="text-secondary">${r.total} found${r.truncated ? ' (the newest are searched)' : ''}${r.total > (r.results || []).length ? ', showing the newest ' + r.results.length : ''}.</p><ul class="dash-list">${items}</ul>` : '<p class="text-secondary">Nothing matched. Try fewer topic words, a longer period, or remove the language.</p>') +
+                        `<p class="text-secondary" style="font-size:0.8rem;">${escapeHtml(r.note || '')}</p>`;
+                } catch (e: any) { status.textContent = ''; out.innerHTML = `<p class="error-message">${escapeHtml(e.message || 'The search could not be run.')}</p>`; }
+                run.disabled = false;
+            };
+            run.addEventListener('click', go);
+            q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void go(); } });
+        }
+
         function renderSignalFeedView() {
             const container = document.getElementById('signal-feed-view');
             if (!container) return;
@@ -1176,6 +1200,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     <button class="toggle-btn" data-channel="social" type="button">Social &amp; forums</button>
                     <button class="toggle-btn" data-channel="whatsapp" type="button">Client WhatsApp</button>
                 </div>
+                <div class="card nl-search" style="margin-bottom:1rem;"><div class="card-body">
+                    <label for="nl-query"><strong>Ask in plain words</strong> <span class="text-secondary">for example: positive coverage of our ESG work in Chinese media this month</span></label>
+                    <textarea id="nl-query" data-voice class="textarea textarea-bordered w-full" rows="2" maxlength="300" placeholder="What coverage do you want to find?"></textarea>
+                    <div style="display:flex; gap:0.75rem; align-items:center; margin-top:0.5rem; flex-wrap:wrap;"><button id="nl-run" type="button" class="btn btn-primary">Find coverage</button><span id="nl-status" class="text-secondary" role="status" aria-live="polite"></span></div>
+                    <div id="nl-results" style="margin-top:0.75rem;"></div>
+                </div></div>
                 <div class="form-control" style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
                     <select id="feed-filter-sector" aria-label="Filter by sector" class="select select-bordered w-full" style="max-width:260px;">${opt(INTEL_SECTORS, 'All sectors')}</select>
                     <select id="feed-filter-sentiment" aria-label="Filter by sentiment" class="select select-bordered w-full" style="max-width:200px;">${opt(['Positive', 'Neutral', 'Negative'], 'Any sentiment')}</select>
@@ -1185,6 +1215,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="signal-feed-column" id="intel-feed-list"></div>
             `;
+            wireNlSearch(container);
 
             if (!feedStateTouched) feedFilters.state = appState.currentClient?.homeState || '';
             (['sector', 'sentiment', 'audience', 'risk', 'state'] as const).forEach(k => {
