@@ -5164,6 +5164,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="dash-below-map">
                     <div class="card dash-chart-wide"><div class="card-body pb-0"><h3>Coverage and net sentiment by day</h3></div><div class="card-body"><div id="dash-trend-chart"></div></div></div>
                     <div class="card dash-chart-side"><div class="card-body pb-0"><h3>Most covered sectors</h3></div><div class="card-body"><div id="dash-sector-chart"></div></div></div>
+                    <div class="card dash-ai-summary dash-full" style="margin-bottom:1rem;">
+                        <div class="card-body pb-0"><h3>This week at a glance <span class="badge badge-ghost">AI estimate</span></h3></div>
+                        <div class="card-body" id="dash-ai-summary"><p class="text-secondary">Loading…</p></div>
+                    </div>
                     <div class="card dash-voices"><div class="card-body pb-0"><h3>Top voices this week</h3></div><div class="card-body" id="dash-voices-body"><p class="text-secondary">Loading…</p></div></div>
                     <div class="card dash-headlines dash-full"><div class="card-body pb-0"><h3>Latest headlines</h3><label class="auto-toggle"><input type="checkbox" id="dash-hide-other"${hideOther ? ' checked' : ''}> Hide “Other”</label></div><div class="card-body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
                 </div>
@@ -5243,6 +5247,16 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     legend: { position: 'top', horizontalAlign: 'right', labels: { colors: axisColor } },
                 });
             } else emptyNote('#dash-trend-chart', 'No tagged coverage yet.');
+
+            // AI summary
+            const summaryEl = document.getElementById('dash-ai-summary');
+            if (summaryEl) {
+                apiFetch('/api/ai-summary').then(r => r.json()).then((s: any) => {
+                    summaryEl.innerHTML = s.summary
+                        ? `<p>${escapeHtml(s.summary)}</p><p class="text-secondary" style="margin-top:0.5rem;font-size:0.8rem;">Based on ${s.grounded || 0} headlines. AI estimate.</p>`
+                        : '<p class="text-secondary">No summary available.</p>';
+                }).catch(() => { summaryEl.innerHTML = '<p class="text-secondary">Summary unavailable.</p>'; });
+            }
 
             // Top voices by sector
             const voicesEl = document.getElementById('dash-voices-body');

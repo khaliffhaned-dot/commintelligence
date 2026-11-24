@@ -1,0 +1,27 @@
+import { json } from '../_lib/intel.js';
+import { route } from '../_lib/ai-router.js';
+
+// GET /api/ai-summary -> AI-generated summary of recent coverage
+export async function onRequestGet({ env, data }) {
+    if (!env.DB || !env.AI) return json({ error: 'Missing D1 or AI binding.' }, 500);
+
+    const now = Math.floor(Date.now() / 1000);
+    const d7 = now - 7 * 86400;
+
+    const { results: headlines } = await env.DB.prepare(
+        'SELECT title, source, sentiment, sector FROM items WHERE published_at >= ? AND classified = 1 ORDER BY published_at DESC LIMIT 15'
+    ).bind(d7).all();
+
+    if (!headlines.length) return json({ summary: 'No classified coverage in the last 7 days.', grounded: 0 });
+
+    const list = headlines.map((h) => `- [${h.sentiment || 'Untagged'}] ${h.title} (${h.source || 'Unknown'})`).join('\n');
+    const prompt = `You are a PR analyst for Malaysia. Summarise this week's coverage in 2-3 sentences. Be factual. Do not invent numbers. Label any inference as an estimate.\n\nHeadlines:\n${list}\n\nReturn JSON: { "summary": "..." }`;
+
+    try {
+        const { result } = await route(env, 'text.summarize', { messages: [{ role: 'user', content: prompt }] }, { orgId: data?.auth?.org?.id });
+        const parsed = typeof result === 'string' ? JSON.parse(result.replace(/```json?/g, '').trim()) : result;
+        return json({ summary: parsed.summary || 'Could not generate summary.', grounded: headlines.length });
+    } catch (e) {
+        return json({ error: String(e.message || e).slice(0, 120) }, 500);
+    }
+}
