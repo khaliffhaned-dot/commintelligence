@@ -906,7 +906,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let riskMinConf = 60; // the organisation's threshold, refreshed from every response that carries it
         function riskBadge(it: any): string {
             if (!it || !it.risk || it.risk === 'none' || (it.riskConf ?? 0) < riskMinConf) return '';
-            return `<span class="trend-badge trend-badge--declining" title="An AI suggestion for a person to review (${Number(it.riskConf)}% confident). Nothing has been hidden or reported.">⚑ ${escapeHtml(RISK_LABELS[it.risk] || it.risk)} · review</span>`;
+            return `<span class="badge badge-error" title="An AI suggestion for a person to review (${Number(it.riskConf)}% confident). Nothing has been hidden or reported.">⚑ ${escapeHtml(RISK_LABELS[it.risk] || it.risk)} · review</span>`;
         }
 
         /** Verify: counts of flagged items over a period, the organisation's threshold, a CSV for client reports and the newest flags. */
@@ -970,8 +970,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const rows = (conns.connections || []).map((c: any) => `<tr>
                     <td><strong>${escapeHtml(c.clientName || 'Client')}</strong>${c.label ? '<div class="text-secondary">' + escapeHtml(c.label) + '</div>' : ''}</td>
                     <td>${c.status === 'pending'
-                        ? `<span class="trend-badge trend-badge--stable">Waiting</span><div class="text-secondary">Send this code as a WhatsApp message to the client number: <strong>${escapeHtml(c.pairingCode)}</strong></div>`
-                        : `<span class="trend-badge trend-badge--rising">Connected</span><div class="text-secondary">${c.messageCount} stored${c.lastMessageAt ? ' · last ' + timeAgo(c.lastMessageAt) : ''}</div>`}</td>
+                        ? `<span class="badge badge-ghost">Waiting</span><div class="text-secondary">Send this code as a WhatsApp message to the client number: <strong>${escapeHtml(c.pairingCode)}</strong></div>`
+                        : `<span class="badge badge-success">Connected</span><div class="text-secondary">${c.messageCount} stored${c.lastMessageAt ? ' · last ' + timeAgo(c.lastMessageAt) : ''}</div>`}</td>
                     <td>${owner ? `<label><input type="checkbox" data-wa-include="${escapeHtml(c.id)}" ${c.includeInCoverage ? 'checked' : ''}> Include in coverage</label>` : (c.includeInCoverage ? 'Included' : 'Excluded')}</td>
                     <td>${owner ? `<button class="btn btn-outline" data-wa-remove="${escapeHtml(c.id)}" type="button">Disconnect</button>` : ''}</td></tr>`).join('');
                 const form = !owner ? '' : !conns.serverConfigured
@@ -991,7 +991,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="text-secondary">Messages to and from a client's own WhatsApp Business number, once the client has agreed to it. Only the message text and time are stored: no phone numbers or names, and number-like digits and e-mail addresses are blanked out. Deleted after ${conns.retentionDays} days.</p></div>
                     <div class="card-body">${rows ? `<div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Client</th><th>Status</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="text-secondary">No numbers connected yet.</p>'}${form}</div></div>`
                     + (items.length ? items.map((m: any) => `<div class="card signal-mention-card">
-                        <div class="mention-card-body pb-0"><div><div class="mention-card__source"><span class="trend-badge trend-badge--stable">${m.direction === 'outbound' ? 'Sent' : 'Received'}</span> ${riskBadge(m)}</div>
+                        <div class="mention-card-body pb-0"><div><div class="mention-card__source"><span class="badge badge-ghost">${m.direction === 'outbound' ? 'Sent' : 'Received'}</span> ${riskBadge(m)}</div>
                         <div class="mention-card__timestamp">${timeAgo(m.publishedAt)}</div></div></div>
                         <p class="mention-card__content">${escapeHtml(m.text)}</p>
                         <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(m.sentiment.toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
@@ -1076,7 +1076,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     list.innerHTML = data.items.map((it: any) => `
                         <div class="card signal-mention-card">
                             <div class="mention-card-body pb-0"><div>
-                                <div class="mention-card__source"><span class="trend-badge trend-badge--stable">${escapeHtml(SOCIAL_LABELS[it.channel] || it.channel)}</span> ${escapeHtml(it.label || '')} ${riskBadge(it)}</div>
+                                <div class="mention-card__source"><span class="badge badge-ghost">${escapeHtml(SOCIAL_LABELS[it.channel] || it.channel)}</span> ${escapeHtml(it.label || '')} ${riskBadge(it)}</div>
                                 <div class="mention-card__timestamp">${timeAgo(it.publishedAt)}${it.score ? ` · ${it.score} ${it.channel === 'youtube' ? 'likes' : 'upvotes'}` : ''}</div>
                             </div></div>
                             <p class="mention-card__content"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.text)}</a></p>
@@ -2178,7 +2178,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Verify: Deepfake Detection <span class="trend-badge trend-badge--stable">Experimental</span></h2>
+                        <h2>Verify: Deepfake Detection <span class="badge badge-ghost">Experimental</span></h2>
                         <p class="text-secondary">Reads an image's own provenance data (Content Credentials, metadata) and adds an opinion from a general AI model.</p>
                         <div class="compliance-card compliance-card--high-risk" role="note" style="margin-top:0.75rem;">
                             <div class="compliance-card-body pb-0"><span class="compliance-card__title">This tool cannot tell you that an image is real</span></div>
@@ -3050,7 +3050,7 @@ document.addEventListener('DOMContentLoaded', () => {
             net_sentiment: 'Net sentiment (-100 to +100)',
             share_of_voice: 'Share of voice (%)',
         };
-        const statusBadge = (s: string) => `<span class="trend-badge trend-badge--${s === 'Met' ? 'rising' : s === 'Behind' ? 'declining' : 'stable'}">${escapeHtml(s)}</span>`;
+        const statusBadge = (s: string) => `<span class="badge ${s === 'Met' ? 'badge-success' : s === 'Behind' ? 'badge-error' : 'badge-ghost'}">${escapeHtml(s)}</span>`;
         const optionList = (items: string[], blank: string) => `<option value="">${blank}</option>` + items.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('');
         let measureDays = 30;
 
@@ -3588,7 +3588,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const when = (ts: number | null) => ts ? new Date(ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
             const rows = trials.map((t: any) => `<tr>
                 <td><strong>${escapeHtml(t.label || '(no label)')}</strong>${t.orgName ? `<div class="text-secondary">${escapeHtml(t.orgName)} · ${escapeHtml(t.ownerEmail || '')}</div>` : ''}</td>
-                <td><span class="trend-badge trend-badge--${t.status === 'active' ? 'rising' : t.status === 'unused' ? 'stable' : 'declining'}">${escapeHtml(t.status)}</span></td>
+                <td><span class="badge ${t.status === 'active' ? 'badge-success' : t.status === 'unused' ? 'badge-ghost' : 'badge-error'}">${escapeHtml(t.status)}</span></td>
                 <td>${t.endsAt ? when(t.endsAt) : t.status === 'unused' ? '<span class="text-secondary">link valid until ' + when(t.linkExpiresAt) + '</span>' : '—'}</td>
                 <td>${t.orgId && t.status !== 'activated' ? `<button class="btn btn-outline" data-trial-extend="${escapeHtml(t.orgId)}">+${defaultDays} days</button> <button class="btn btn-outline" data-trial-activate="${escapeHtml(t.orgId)}">Make permanent</button>` : ''}
                     ${t.status === 'unused' ? `<button class="btn btn-outline" data-trial-cancel="${escapeHtml(t.id)}">Cancel link</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No trial links yet.</td></tr>';
@@ -3648,7 +3648,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 list = out.sessions;
             } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load your devices: ${escapeHtml(e.message)}</p></div></div>`; return; }
             const rows = list.map((s: any) => `<tr>
-                <td><strong>${escapeHtml(s.device)}</strong>${s.current ? ' <span class="trend-badge trend-badge--rising">This device</span>' : ''}</td>
+                <td><strong>${escapeHtml(s.device)}</strong>${s.current ? ' <span class="badge badge-success">This device</span>' : ''}</td>
                 <td class="text-secondary">${escapeHtml(s.ip || '—')}</td>
                 <td>${fmtWhen(s.lastUsedAt)}</td>
                 <td class="text-secondary">${fmtWhen(s.createdAt)}</td>
@@ -3977,8 +3977,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const when = (ts: number | null) => ts ? new Date(ts * 1000).toLocaleString('en-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
             const health = (f: any) => {
                 if (f.last_ts == null) return '<span class="text-secondary">not pulled yet</span>';
-                if (f.last_ok) return `<span class="trend-badge trend-badge--rising">OK</span> <span class="text-secondary">${f.last_items ?? 0} items · ${escapeHtml(when(f.last_ts))}</span>`;
-                return `<span class="trend-badge trend-badge--declining">Failed</span> <span class="text-secondary" title="${escapeHtml(String(f.last_error || ''))}">${escapeHtml((String(f.last_error || 'error')).slice(0, 60))} · ${escapeHtml(when(f.last_ts))}</span>`;
+                if (f.last_ok) return `<span class="badge badge-success">OK</span> <span class="text-secondary">${f.last_items ?? 0} items · ${escapeHtml(when(f.last_ts))}</span>`;
+                return `<span class="badge badge-error">Failed</span> <span class="text-secondary" title="${escapeHtml(String(f.last_error || ''))}">${escapeHtml((String(f.last_error || 'error')).slice(0, 60))} · ${escapeHtml(when(f.last_ts))}</span>`;
             };
             const rows = feeds.map((f) => `
                 <tr>
@@ -4241,7 +4241,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const periodLabel = coverageRange ? `${coverageRange.from} to ${coverageRange.to}` : (COVERAGE_PERIODS.find(([d]) => d === r.days) || [0, `Last ${r.days} days`])[1] as string;
             const mentionLi = (m: any) => `
                 <li class="mention-card"><div class="mention-card-body">
-                    <div class="mention-card__source"><span class="trend-badge trend-badge--stable">${m.kind === 'social' ? 'Social' : 'News'}</span> ${escapeHtml(m.source)} <span class="text-secondary">· ${new Date(m.publishedAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+                    <div class="mention-card__source"><span class="badge badge-ghost">${m.kind === 'social' ? 'Social' : 'News'}</span> ${escapeHtml(m.source)} <span class="text-secondary">· ${new Date(m.publishedAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
                     <p class="mention-card__content"><a href="${escapeHtml(httpUrl(m.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.title)}</a></p>
                     <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(String(m.sentiment).toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
                     ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}${reviewControl(m)}</div>
@@ -4271,10 +4271,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <tr>
                     <td><strong>${escapeHtml(t.term)}</strong>${t.stored ? '' : ' <span class="text-secondary">(from the client name)</span>'}</td>
                     <td>${t.mentions ? String(t.mentions) : '<span class="text-secondary">No matches</span>'}</td>
-                    <td>${t.warning ? `<span class="trend-badge trend-badge--stable">${t.warning.kind === 'boilerplate' ? 'Not a name' : 'Too broad'}</span> <span class="text-secondary">${escapeHtml(t.warning.note)}</span>` : ''}</td>
+                    <td>${t.warning ? `<span class="badge badge-ghost">${t.warning.kind === 'boilerplate' ? 'Not a name' : 'Too broad'}</span> <span class="text-secondary">${escapeHtml(t.warning.note)}</span>` : ''}</td>
                 </tr>`).join('');
             const termsCard = !wl || !cov ? '' : `<details id="cc-terms" class="card cc-details" style="margin-bottom:1.5rem;" ${zero || noisy.length ? 'open' : ''}>
-                <summary class="card-body pb-0"><h3>Search terms (${cov.terms.length})</h3>${noisy.length ? `<span class="trend-badge trend-badge--stable">${noisy.length} to check</span>` : ''}</summary>
+                <summary class="card-body pb-0"><h3>Search terms (${cov.terms.length})</h3>${noisy.length ? `<span class="badge badge-ghost">${noisy.length} to check</span>` : ''}</summary>
                 <div class="card-body" style="overflow-x:auto;">
                     <table class="measure-table"><thead><tr><th>Term</th><th>Matches</th><th>Notes</th></tr></thead><tbody>${termRows}</tbody></table>
                     ${noisy.length && canEdit ? `<button id="cc-clean-terms" class="btn btn-outline" type="button" style="margin-top:0.75rem;">Remove ${noisy.length} noisy term${noisy.length === 1 ? '' : 's'}</button> <span id="cc-clean-msg" class="error-message" role="alert"></span>` : ''}
@@ -4545,7 +4545,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <td>${i.value === null || i.value === undefined ? '—' : fmtNum(i.value)} ${escapeHtml(i.unit || '')}</td>
                 <td>${i.target !== null && i.target !== undefined ? (i.comparator === 'atleast' ? '≥ ' : '≤ ') + fmtNum(i.target) : ''}</td>
                 <td>${i.status ? statusBadge(i.status) : ''}</td>
-                <td><span class="trend-badge trend-badge--stable">${i.source === 'entered' ? 'Entered' : 'Measured'}</span>${i.asOf ? `<div class="text-secondary">as of ${escapeHtml(i.asOf)}</div>` : ''}${i.stale ? '<div class="error-message">out of date</div>' : ''}</td>
+                <td><span class="badge badge-ghost">${i.source === 'entered' ? 'Entered' : 'Measured'}</span>${i.asOf ? `<div class="text-secondary">as of ${escapeHtml(i.asOf)}</div>` : ''}${i.stale ? '<div class="error-message">out of date</div>' : ''}</td>
             </tr>`;
             const body = chain.map(st => { const plain = STAGE_PLAIN[st.key] || { label: st.title, help: '' }; return `<tr><th colspan="5" style="text-align:left; padding-top:1rem;"><span class="amec-stage-tag">${escapeHtml(st.title)}</span> ${escapeHtml(plain.label)}<div class="text-secondary" style="font-weight:400;font-size:0.8rem;">${escapeHtml(plain.help)}</div></th></tr>${st.items.map(row).join('') || `<tr><td colspan="5" class="text-secondary">${st.key === 'inputs' || st.key === 'outcomes' || st.key === 'impact' ? 'Nothing entered yet. Add it under Outcomes &amp; Impact.' : 'Nothing measured in this period.'}</td></tr>`}`).join('');
             return `<div class="card" style="margin-bottom:1.5rem;">
@@ -5313,8 +5313,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
         // Everything here is computed from real stored coverage. Nothing is invented.
         const netOf = (pos: number, neg: number, n: number) => (n ? Math.round(((pos - neg) / n) * 100) : null);
         const netBadge = (net: number | null) => net === null
-            ? '<span class="trend-badge trend-badge--stable">no tags</span>'
-            : `<span class="trend-badge trend-badge--${net > 5 ? 'rising' : net < -5 ? 'declining' : 'stable'}">Net ${net > 0 ? '+' : ''}${net}</span>`;
+            ? '<span class="badge badge-ghost">no tags</span>'
+            : `<span class="badge ${net > 5 ? 'badge-success' : net < -5 ? 'badge-error' : 'badge-ghost'}">Net ${net > 0 ? '+' : ''}${net}</span>`;
         const themeColor = (v: string, fallback: string) => getComputedStyle(document.body).getPropertyValue(v).trim() || fallback;
         const sentimentColor = (net: number | null) => net === null ? themeColor('--text-secondary', '#888888')
             : net > 5 ? themeColor('--success', '#2e9e6b') : net < -5 ? themeColor('--danger', '#d64550') : themeColor('--warning', '#e0a030');
@@ -5336,7 +5336,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const home: string | null = appState.currentClient?.homeState || null;
             const rows = [...d.regions].sort((a: any, b: any) => b.total - a.total);
             const listHtml = rows.filter((r: any) => r.total).map((r: any) => `
-                <li class="region-row" data-region="${escapeHtml(r.name)}" tabindex="0" role="button" aria-label="Show ${escapeHtml(r.name)} on the map"><div><strong>${escapeHtml(r.name)}</strong>${r.name === home ? ' <span class="trend-badge trend-badge--rising">Home state</span>' : ''}<div class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'}</div></div>${netBadge(netOf(r.pos, r.neg, r.tagged))}</li>`).join('')
+                <li class="region-row" data-region="${escapeHtml(r.name)}" tabindex="0" role="button" aria-label="Show ${escapeHtml(r.name)} on the map"><div><strong>${escapeHtml(r.name)}</strong>${r.name === home ? ' <span class="badge badge-success">Home state</span>' : ''}<div class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'}</div></div>${netBadge(netOf(r.pos, r.neg, r.tagged))}</li>`).join('')
                 || '<li class="text-secondary">No headlines in the last 7 days name a state. Pull the latest news first.</li>';
 
             container.innerHTML = `
@@ -5471,7 +5471,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="view-header"><div>
                     <h2>Insights: Sector Analysis</h2>
                     <p class="text-secondary">Coverage and sentiment by sector over the last 7 days, from real stored articles tagged by AI.</p>
-                    <p><span class="scope-badge" title="These figures count all stored Malaysian news. They are not filtered to one client.">Scope: all Malaysian news, every client</span></p>
+                    <p><span class="badge badge-outline" title="These figures count all stored Malaysian news. They are not filtered to one client.">Scope: all Malaysian news, every client</span></p>
                 </div></div>
                 <div class="card"><div class="card-body" style="overflow-x:auto;">
                     <table class="measure-table"><thead><tr>${th(cols[0])}${th(cols[1])}<th>Pos / Neu / Neg</th>${th(cols[2])}${th(cols[3])}<th></th></tr></thead><tbody>${body}</tbody>${foot}</table>
@@ -6066,7 +6066,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const el = document.getElementById('user-menu-container');
             if (!el || !authState.user) return;
             const unverified = authState.user.emailVerified === false;
-            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</span>${trialLeft() ? '<span class="trend-badge trend-badge--stable" title="This is a trial account">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="verify-resend-button" class="btn btn-outline" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}${'<button type="button" class="btn btn-outline" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="logout-button" class="btn btn-outline" type="button">Sign out</button>`;
+            el.innerHTML = `<span class="user-menu__who" title="${escapeHtml(authState.user.email)}">${escapeHtml(authState.user.name || authState.user.email)} · ${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</span>${trialLeft() ? '<span class="badge badge-ghost" title="This is a trial account">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="verify-resend-button" class="btn btn-outline" type="button" title="Some features stay locked until you confirm your email">Confirm email</button>' : ''}${'<button type="button" class="btn btn-outline" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="logout-button" class="btn btn-outline" type="button">Sign out</button>`;
             const resend = async () => {
                 const r = await apiFetch('/api/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resend: true }) });
                 const d = await r.json();
@@ -6081,7 +6081,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // On a phone the header has no room for these, so the same controls sit at the bottom of the menu drawer (see .sidebar__account).
             const acct = document.getElementById('nav-account');
             if (acct) {
-                acct.innerHTML = `<div class="nav-account__who"><strong>${escapeHtml(authState.user.name || authState.user.email)}</strong><div class="text-secondary">${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</div></div>${trialLeft() ? '<span class="trend-badge trend-badge--stable">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="nav-verify-resend" class="btn btn-outline" type="button">Confirm email</button>' : ''}${'<button type="button" class="btn btn-outline" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="nav-logout-button" class="btn btn-outline" type="button">Sign out</button>`;
+                acct.innerHTML = `<div class="nav-account__who"><strong>${escapeHtml(authState.user.name || authState.user.email)}</strong><div class="text-secondary">${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</div></div>${trialLeft() ? '<span class="badge badge-ghost">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="nav-verify-resend" class="btn btn-outline" type="button">Confirm email</button>' : ''}${'<button type="button" class="btn btn-outline" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="nav-logout-button" class="btn btn-outline" type="button">Sign out</button>`;
                 document.getElementById('nav-verify-resend')?.addEventListener('click', resend);
                 document.getElementById('nav-logout-button')?.addEventListener('click', logout);
             }
