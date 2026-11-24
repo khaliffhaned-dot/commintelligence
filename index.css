@@ -3364,3 +3364,8 @@ body.dark #landing-page .section-kicker { color: #cbd5e1 !important; }
 button, .btn, a, .nav-item, .sub-nav-item, .card, .stat {
   transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
+
+/* Sidebar text follows the theme. An earlier rule set pale text for a dark navy sidebar, a later one lets the sidebar background follow the
+   theme, so in light mode the labels were pale on white. Colours now come from the theme variables in both modes. */
+.sidebar, .sidebar__title, .sidebar .nav-item, .sidebar .nav-item__text, .sidebar .sub-nav-item { color: var(--text-primary); }
+.sidebar__tagline, .sidebar .nav-item__arrow { color: var(--text-secondary); }

@@ -6629,7 +6629,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const themeToggleButton = document.getElementById('theme-toggle-button');
             if (themeToggleButton) {
                 themeToggleButton.addEventListener('click', () => {
-                    const isDark = document.body.classList.toggle('dark');
+                    const isDark = !document.body.classList.contains('dark');
+                    document.body.classList.remove('light', 'dark'); document.body.classList.add(isDark ? 'dark' : 'light'); // exactly one theme class
                     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
                     localStorage.setItem('theme', isDark ? 'dark' : 'light');
                     document.getElementById('theme-icon-sun')?.classList.toggle('hidden', isDark);
@@ -6644,7 +6645,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (!localStorage.getItem('theme')) {
                 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
                     const isDark = e.matches;
-                    document.body.classList.toggle('dark', isDark);
+                    document.body.classList.remove('light', 'dark'); document.body.classList.add(isDark ? 'dark' : 'light');
                     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
                     document.getElementById('theme-icon-sun')?.classList.toggle('hidden', isDark);
                     document.getElementById('theme-icon-moon')?.classList.toggle('hidden', !isDark);
