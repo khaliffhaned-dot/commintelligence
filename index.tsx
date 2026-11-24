@@ -6469,7 +6469,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         async function initializeApp() {
             if (appState.isInitialized) return;
-            const theme = localStorage.getItem('theme') || 'light';
+            const stored = localStorage.getItem('theme');
+            const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const theme = stored || (systemDark ? 'dark' : 'light');
             document.body.className = theme;
             document.documentElement.setAttribute('data-theme', theme);
             const sunIcon = document.getElementById('theme-icon-sun');
@@ -6565,6 +6567,18 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     document.getElementById('theme-icon-moon')?.classList.toggle('hidden', !isDark);
                     
                     // Re-render the current view to update charts with the new theme
+                    switchView(getActiveView());
+                });
+            }
+
+            // Follow system preference when user has not set one
+            if (!localStorage.getItem('theme')) {
+                window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+                    const isDark = e.matches;
+                    document.body.classList.toggle('dark', isDark);
+                    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+                    document.getElementById('theme-icon-sun')?.classList.toggle('hidden', isDark);
+                    document.getElementById('theme-icon-moon')?.classList.toggle('hidden', !isDark);
                     switchView(getActiveView());
                 });
             }
