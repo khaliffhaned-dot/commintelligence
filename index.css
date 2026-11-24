@@ -3222,3 +3222,31 @@ body.dark .input:focus, body.dark .select:focus, body.dark .textarea:focus {
   .landing-section, .landing-features { padding: 3rem 1rem; }
   .cta-band { padding: 2.5rem 1rem; }
 }
+
+/* Fix stats strip overflow and spacing */
+.stats-strip {
+  margin-top: 2rem;
+  margin-bottom: 0;
+  padding: 0 1rem 2rem;
+}
+.hero-light {
+  padding-bottom: 0;
+}
+.built-on__title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+}
+.built-on__sub {
+  max-width: 640px;
+  margin: 0 auto 1.5rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.ticker {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 1rem 1.5rem;
+  margin-top: 1rem;
+}
