@@ -3369,3 +3369,16 @@ button, .btn, a, .nav-item, .sub-nav-item, .card, .stat {
    theme, so in light mode the labels were pale on white. Colours now come from the theme variables in both modes. */
 .sidebar, .sidebar__title, .sidebar .nav-item, .sidebar .nav-item__text, .sidebar .sub-nav-item { color: var(--text-primary); }
 .sidebar__tagline, .sidebar .nav-item__arrow { color: var(--text-secondary); }
+
+/* Wordmark V: teal at high contrast in both themes (#0F766E is 5.5:1 on white, #2DD4BF is 9:1 on the dark surface), slowly pulsing.
+   The selectors are heavy on purpose: earlier redesign rules recoloured the V to pale grey, and body.dark had its own colour for it. */
+body .sidebar .sidebar__title-v, body .sidebar__title-v, body .landing-logo .wm-v, body .wm-v {
+    color: var(--brand-teal); font-weight: 800; animation: wm-v-pulse 3.8s ease-in-out infinite;
+}
+@keyframes wm-v-pulse {
+    0%, 100% { opacity: 0.78; text-shadow: none; }
+    50% { opacity: 1; text-shadow: 0 0 10px color-mix(in srgb, var(--brand-teal) 55%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+    body .sidebar .sidebar__title-v, body .sidebar__title-v, body .landing-logo .wm-v, body .wm-v { animation: none; opacity: 1; text-shadow: none; }
+}
