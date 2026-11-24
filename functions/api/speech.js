@@ -2,6 +2,7 @@ import { json } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { consume, limitResponse } from '../_lib/plans.js';
 import { transcribe } from '../_lib/audio.js';
+import { track } from '../_lib/metrics.js';
 
 export const MAX_SPEECH_BYTES = 2 * 1024 * 1024; // about a minute of speech
 const TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/x-m4a', 'video/webm', 'video/mp4'];
@@ -29,6 +30,7 @@ export async function onRequestPost({ request, env, data }) {
         catch (e) { console.error('speech failed', String((e && e.message) || e).slice(0, 160)); return json({ error: 'Your voice could not be turned into text. Please try again.' }, 502); }
         const text = String((out && out.text) || '').replace(/\s+/g, ' ').trim().slice(0, 4000);
         if (!text) return json({ error: 'No speech was heard. Move closer to the microphone and try again.' }, 422);
+        track(env, 'voice_typing', [language], [bytes.length], orgId);
         return json({ text }, 200, { 'Cache-Control': 'no-store' });
     } catch (e) {
         console.error('speech crashed', (e && e.stack) || e);

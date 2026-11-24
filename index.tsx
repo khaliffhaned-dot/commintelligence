@@ -1522,6 +1522,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     pdf.setFontSize(7.5); pdf.setTextColor(100, 116, 139); pdf.text(`Ref ${ref}`, MARGIN, PAGE_H - 20); pdf.text(`${p} / ${total}`, PAGE_W - MARGIN, PAGE_H - 20, { align: 'right' });
                 }
                 pdf.save(reportFileName(reportName, client, now));
+                void apiFetch('/api/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'report_export', label: String(reportName).slice(0, 40) }) }).catch(() => { /* counting must never get in the way of a report */ });
             } catch (error) {
                 console.error('PDF export failed', error);
                 showToast('Failed to export PDF.', 'error');

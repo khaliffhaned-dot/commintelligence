@@ -4,6 +4,7 @@ import { allowAttempt } from '../_lib/auth.js';
 import { auditAs } from '../_lib/audit.js';
 import { tenantKey } from '../_lib/tenant.js';
 import { PORTFOLIO_DAYS, portfolioCoverage } from '../_lib/portfolio.js';
+import { track } from '../_lib/metrics.js';
 import { ALL_TIME_DAYS, analyze, fetchCandidates, findMentions, mentionsPage, normalizeWatchlist, parseStored, summarize, withClientName } from '../_lib/watchlist.js';
 
 const MAX_DAYS = ALL_TIME_DAYS; // up to "all time"
@@ -73,6 +74,7 @@ export async function onRequestGet({ request, env, data }) {
     }
     const coverage = analyze(rows, effective, { days: w.days, now, windowStart: w.windowStart, windowEnd: w.windowEnd, storedTerms: watchlist ? watchlist.include : [] });
     coverage.previous = await previousPeriod(env, { effective, orgId, w, now, current: rows });
+    track(env, 'coverage_view', [w.custom ? 'custom' : String(w.days)], [rows.length], orgId); // a client's coverage was opened
     return json({ ...base, coverage, generatedAt: now }, 200, { 'Cache-Control': 'no-store' });
 }
 
@@ -85,6 +87,7 @@ async function portfolio({ request, env, data, u }) {
     const days = Number(u.searchParams.get('days') || 7);
     if (!PORTFOLIO_DAYS.includes(days)) return json({ error: `Choose ${PORTFOLIO_DAYS.join(' or ')} days.` }, 400);
     if (!(await allowAttempt(env, `cov-portfolio:${orgId}`, PORTFOLIO_PER_HOUR, 3600))) return json({ error: 'Too many requests. Try again shortly.' }, 429);
+    track(env, 'portfolio_view', [String(days)], [1], orgId); // the All Clients overview was opened
 
     // Cached per organisation AND person: a person who may not see a restricted client must never be served another person's overview.
     const key = `portfolio:${tenantKey(data, data.auth.user.id, String(days))}`;

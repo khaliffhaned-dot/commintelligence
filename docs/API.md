@@ -40,6 +40,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/cron/webhooks` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/detect` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/draft` | POST, GET | signed in | blocked | specific entries | yes | yes |
+| `/api/event` | POST | signed in | blocked | automatic | yes | - |
 | `/api/feed` | GET | signed in | - | - | - | - |
 | `/api/feeds` | GET, POST, DELETE, PATCH | platform admin | blocked | specific entries | - | - |
 | `/api/health` | GET | anyone | - | - | - | - |

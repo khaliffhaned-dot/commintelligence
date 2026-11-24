@@ -5,6 +5,7 @@ import { loadClient } from '../_lib/clientaccess.js';
 import { containsAny } from '../_lib/sqltext.js';
 import { parseStored, withClientName } from '../_lib/watchlist.js';
 import { describe, parseQuery, titleLanguage } from '../_lib/nlsearch.js';
+import { track } from '../_lib/metrics.js';
 
 const MAX_ROWS = 600, MAX_RESULTS = 40;
 
@@ -41,6 +42,7 @@ export async function onRequestPost({ request, env, data }) {
             `SELECT id, title, url, source, published_at AS publishedAt, sector, sentiment FROM items WHERE ${where.join(' AND ')} ORDER BY published_at DESC LIMIT ?`,
         ).bind(...args, MAX_ROWS).all();
 
+        track(env, 'nl_search', [by], [results.length], orgId);
         const rows = results.map((r) => ({ ...r, language: titleLanguage(r.title) })).filter((r) => !filters.language || r.language === filters.language);
         return json({
             query, understood: describe(filters, ownName), filters, readBy: by, total: rows.length, truncated: results.length >= MAX_ROWS,
