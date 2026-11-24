@@ -3453,3 +3453,48 @@ html[data-theme] #landing-page :is([class*="bg-white"], [class*="bg-slate-50"], 
 html[data-theme] #landing-page :is([class*="border-slate-"], [class*="border-gray-"]) { border-color: var(--lp-line); }
 html[data-theme] #landing-page :is(.vrow, .vbar, .vchips) :is(b, em) { background: var(--lp-bg-alt); color: var(--lp-text-2); border: 1px solid var(--lp-line); border-radius: 980px; padding: 0.1rem 0.55rem; font-weight: 600; }
 html[data-theme] #landing-page .skip-link { background: var(--lp-card); color: var(--lp-text); border: 1px solid var(--lp-line); }
+
+/* ======================================================================================================================================
+   App, final layer: the same Apple-style tokens as the landing page, so the whole product reads as one. Light uses the system greys
+   (#f5f5f7 page, white cards, #1d1d1f text). Dark uses true black with raised #1c1c1e surfaces and #f5f5f7 text. The variables the
+   app already uses are re-pointed here, so every component that reads them follows, and the few components that set their own
+   colours are fixed below. Text is 7:1 or better, secondary text 4.5:1 or better.
+   ====================================================================================================================================== */
+html[data-theme="light"] body {
+    --background: #f5f5f7; --surface: #ffffff; --surface-light: #f5f5f7; --border-color: rgba(0, 0, 0, 0.12);
+    --text-primary: #1d1d1f; --text-secondary: #515154; --app-accent: #b4232a; --app-accent-text: #ffffff; --app-ok: #14672a; --app-bad: #c4262e; --app-warn: #8a5a00;
+    --app-ok-bg: rgba(26, 127, 55, 0.12); --app-bad-bg: rgba(196, 38, 46, 0.1); --app-warn-bg: rgba(138, 90, 0, 0.12);
+}
+html[data-theme="dark"] body {
+    --background: #000000; --surface: #1c1c1e; --surface-light: #2c2c2e; --border-color: rgba(255, 255, 255, 0.16);
+    --text-primary: #f5f5f7; --text-secondary: #c7c7cc; --app-accent: #ff453a; --app-accent-text: #000000; --app-ok: #30d158; --app-bad: #ff8a84; --app-warn: #ffd60a;
+    --app-ok-bg: rgba(48, 209, 88, 0.16); --app-bad-bg: rgba(255, 105, 97, 0.16); --app-warn-bg: rgba(255, 214, 10, 0.16);
+}
+html[data-theme] #app-container { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+html[data-theme] #app-container :is(h1, h2, h3, h4, h5, strong, b, th, .kpi__value, .card-body strong) { color: var(--text-primary); }
+html[data-theme] #app-container :is(.text-secondary, small, .kpi__label, .kpi__sub, [class*="text-slate-"], [class*="text-gray-"]) { color: var(--text-secondary); }
+html[data-theme] #app-container :is(.table, .table td, .table th, table, td) { color: var(--text-primary); }
+html[data-theme] #app-container :is(.card, .modal) { border-radius: 16px; }
+html[data-theme] #app-container :is(.btn, .btn-primary, .btn-outline) { border-radius: 980px; font-weight: 600; letter-spacing: -0.01em; }
+html[data-theme] #app-container .btn-outline { color: var(--text-primary); border-color: var(--border-color); background: transparent; }
+html[data-theme] #app-container .btn-primary { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-text); }
+html[data-theme] #app-container .btn-primary:not(:disabled):hover { filter: brightness(1.08); }
+html[data-theme] #app-container :is(.btn:disabled, .btn[disabled]) { opacity: 0.45; }
+
+/* trial banner: tinted, with text that reads on the tint in both themes */
+html[data-theme="light"] .trial-banner { background: #fff4d6; color: #4a3600; border-color: rgba(138, 90, 0, 0.3); }
+html[data-theme="dark"] .trial-banner { background: #2e2506; color: #ffe08a; border-color: rgba(255, 214, 10, 0.3); }
+html[data-theme] .trial-banner :is(strong, a) { color: inherit; }
+
+/* header search button */
+html[data-theme] .palette-button kbd { color: var(--text-secondary); background: transparent; border: 1px solid var(--border-color); }
+
+/* status badges and tags: soft tints, readable text, never colour alone (the words stay) */
+html[data-theme] #app-container :is(.badge-success, .pf-flag--good, .trend-badge--rising, .pchip--ok) { color: var(--app-ok); background: var(--app-ok-bg); border-color: transparent; }
+html[data-theme] #app-container :is(.badge-error, .pf-flag--bad, .trend-badge--declining, .pchip--due) { color: var(--app-bad); background: var(--app-bad-bg); border-color: transparent; }
+html[data-theme] #app-container :is(.badge-warning, .pf-flag--warn) { color: var(--app-warn); background: var(--app-warn-bg); border-color: transparent; }
+html[data-theme] #app-container .amec-stage-tag { color: var(--text-primary); background: var(--surface-light); border: 1px solid var(--border-color); }
+html[data-theme] #app-container .empty-state :is(p, h3, h4) { color: var(--text-secondary); }
+html[data-theme] #app-container .empty-state :is(h3, h4) { color: var(--text-primary); }
+html[data-theme] #app-container .table-total :is(th, td, strong, .badge) { color: var(--text-primary); }
+html[data-theme] #app-container .dash-time { color: var(--text-secondary); }

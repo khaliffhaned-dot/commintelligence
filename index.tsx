@@ -5180,7 +5180,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${kpi('Negative share', tagged ? Math.round((mix.Negative / tagged) * 100) + '%' : '—', 'of tagged articles', mix.Negative > mix.Positive ? 'kpi__value--bad' : '', '', '', 'Share of tagged articles marked Negative. Click for the breakdown.')}
                 </div>
 
-                <div class="dash-time" style="text-align:right;font-size:0.85rem;color:#64748b;margin:0.5rem 0 1rem;">
+                <div class="dash-time" style="text-align:right;font-size:0.85rem;color:var(--text-secondary);margin:0.5rem 0 1rem;">
                   ${new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT
                 </div>
 
@@ -5323,7 +5323,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
               const sectors = Object.keys(bySector).slice(0, 4);
               voicesEl.innerHTML = sectors.map(s => `
                 <div style="margin-bottom:0.75rem;">
-                  <div style="font-size:0.8rem;font-weight:600;color:#475569;margin-bottom:0.25rem;">${escapeHtml(s)}</div>
+                  <div style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.25rem;">${escapeHtml(s)}</div>
                   <ul style="margin:0;padding:0;list-style:none;font-size:0.85rem;">
                     ${bySector[s].slice(0, 3).map(v => `<li style="display:flex;justify-content:space-between;padding:0.2rem 0;border-bottom:1px solid #f1f5f9;"><span>${escapeHtml(v.source)}</span><span class="text-secondary">${v.n}</span></li>`).join('')}
                   </ul>
