@@ -3382,3 +3382,74 @@ body .sidebar .sidebar__title-v, body .sidebar__title-v, body .landing-logo .wm-
 @media (prefers-reduced-motion: reduce) {
     body .sidebar .sidebar__title-v, body .sidebar__title-v, body .landing-logo .wm-v, body .wm-v { animation: none; opacity: 1; text-shadow: none; }
 }
+
+/* ======================================================================================================================================
+   Landing page, final layer: one token set per theme, in the spirit of Apple's design language: quiet neutral surfaces, a single accent,
+   large confident type, generous space, soft 1px separators, pill buttons. Earlier layers (an all-dark pass, a light pass and several
+   dark-mode patches) disagreed with each other, so this layer sets every component's colours from the tokens below and wins by specificity.
+   Light: Apple's system greys. Dark: true black with raised #1c1c1e surfaces. Text is 15:1 or better, secondary text 7:1 or better.
+   ====================================================================================================================================== */
+#landing-page {
+    --lp-bg: #ffffff; --lp-bg-alt: #f5f5f7; --lp-card: #ffffff; --lp-card-2: #f5f5f7; --lp-line: rgba(0, 0, 0, 0.12);
+    --lp-text: #1d1d1f; --lp-text-2: #515154; --lp-accent: #b4232a; --lp-accent-text: #ffffff; --lp-teal: #0f766e; --lp-radius: 20px;
+    --lp-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, "Helvetica Neue", system-ui, sans-serif;
+}
+html[data-theme="dark"] #landing-page {
+    --lp-bg: #000000; --lp-bg-alt: #0a0a0c; --lp-card: #1c1c1e; --lp-card-2: #2c2c2e; --lp-line: rgba(255, 255, 255, 0.16);
+    --lp-text: #f5f5f7; --lp-text-2: #c7c7cc; --lp-accent: #ff453a; --lp-accent-text: #000000; --lp-teal: #2dd4bf;
+}
+html[data-theme] #landing-page { background: var(--lp-bg); color: var(--lp-text); font-family: var(--lp-font); -webkit-font-smoothing: antialiased; line-height: 1.47; }
+html[data-theme] #landing-page .landing-bg { display: none; }
+
+/* sections breathe, and alternate between two quiet backgrounds */
+html[data-theme] #landing-page :is(.hero-dark, .landing-dark, .dot-grid, .landing-features, .landing-section, .stats-strip, .built-on, .tour, .trust-compliance, .cta-band) { background: transparent; color: var(--lp-text); }
+html[data-theme] #landing-page :is(.landing-section, .landing-features, .tour, .trust-compliance) { padding-top: clamp(4rem, 9vw, 7rem); padding-bottom: clamp(4rem, 9vw, 7rem); }
+html[data-theme] #landing-page :is(#how, #measurement, #trust, .tour) { background: var(--lp-bg-alt); }
+html[data-theme] #landing-page .cta-band, html[data-theme] #landing-page .landing-footer { background: var(--lp-bg-alt); border-color: var(--lp-line); color: var(--lp-text-2); }
+
+/* type: large, tight, calm */
+html[data-theme] #landing-page :is(h1, h2, h3, h4, h5, strong, b, .hero-headline, .features-headline, .stat__value, .landing-logo, summary) { color: var(--lp-text); }
+html[data-theme] #landing-page :is(.hero-headline, .features-headline) { font-weight: 650; letter-spacing: -0.03em; line-height: 1.07; }
+html[data-theme] #landing-page .hero-headline { font-size: clamp(2.4rem, 6.2vw, 4.4rem); }
+html[data-theme] #landing-page .features-headline { font-size: clamp(1.9rem, 4.2vw, 3rem); }
+html[data-theme] #landing-page :is(p, small, em, li, figcaption, label, .text-secondary, .features-subheadline, .hero-subheadline, .hero-note, .section-kicker, .stat__label, [class*="text-slate-"], [class*="text-gray-"]) { color: var(--lp-text-2); }
+html[data-theme] #landing-page .ai-highlight { color: var(--lp-accent); -webkit-text-fill-color: currentColor; background: none; }
+html[data-theme] #landing-page a:not(.btn) { color: var(--lp-text); text-decoration-color: var(--lp-line); }
+html[data-theme] #landing-page a:not(.btn):hover { text-decoration-color: currentColor; }
+
+/* surfaces: every card-like component takes the same fill, line and radius */
+html[data-theme] #landing-page :is(.card, .kpi, .how-step, .scan-card, .principle-card, .trust-item, .trust-card, .measurement-card, .pr, .tt, .cov, .pipe__step, .pipe__viz, .mviz,
+    .msearch, .sentbar, .scan__img, .fx-chip, .lang-toggle, .coverage-note, .faq__item, .stat, .feature-card, .plan-card, .flow__step, [class*="card"]) {
+    background: var(--lp-card); color: var(--lp-text); border: 1px solid var(--lp-line); border-radius: var(--lp-radius); box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html[data-theme] #landing-page :is(.pipe__viz, .mviz, .sentbar, .msearch, .fx-chip, .lang-toggle) { background: var(--lp-card-2); border-radius: 14px; }
+html[data-theme] #landing-page :is(.card, .kpi, .tt, .cov, .pr, .pipe__step, .how-step, .faq__item, .stat) :is(div, span, b, em, small, i, u) { color: inherit; }
+html[data-theme] #landing-page :is(.kpi__label, .kpi__sub, .tt__chips, .tt__big small, .dash-headline__meta, .vrow, .vchips, .vbar, .fx-verdict .text-secondary, .coverage-note) { color: var(--lp-text-2); }
+html[data-theme] #landing-page :is(.kpi__value, .kpi__row, .tt__big) { color: var(--lp-text); }
+html[data-theme] #landing-page .cov :is(li, span) { color: var(--lp-text); }
+html[data-theme] #landing-page .cov li:not([class*="not"]) { background: color-mix(in srgb, var(--lp-teal) 14%, transparent); border-color: color-mix(in srgb, var(--lp-teal) 55%, transparent); }
+
+/* controls: pills, one accent */
+html[data-theme] #landing-page .btn { border-radius: 980px; font-weight: 600; letter-spacing: -0.01em; }
+html[data-theme] #landing-page .btn-primary { background: var(--lp-accent); border-color: var(--lp-accent); color: var(--lp-accent-text); }
+html[data-theme] #landing-page .btn-primary:hover { filter: brightness(1.08); }
+html[data-theme] #landing-page :is(.btn-outline, .btn-ghost, .faq__chip, .tour__tabs button, .lang-toggle button, .scan__rescan) { background: transparent; color: var(--lp-text); border: 1px solid var(--lp-line); border-radius: 980px; }
+html[data-theme] #landing-page :is(.btn-outline, .btn-ghost, .faq__chip, .tour__tabs button, .lang-toggle button):hover { background: var(--lp-card-2); }
+html[data-theme] #landing-page :is(.faq__chip[aria-pressed="true"], .lang-toggle button[aria-pressed="true"], .tour__tabs button[aria-selected="true"]) { background: var(--lp-text); color: var(--lp-bg); border-color: var(--lp-text); }
+html[data-theme] #landing-page .landing-header { background: color-mix(in srgb, var(--lp-bg) 78%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--lp-line); }
+html[data-theme] #landing-page .landing-nav__link { color: var(--lp-text-2); }
+html[data-theme] #landing-page .landing-nav__link:hover { color: var(--lp-text); }
+html[data-theme] #landing-page :is(.faq__chip, .btn):focus-visible, html[data-theme] #landing-page a:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+html[data-theme] #landing-page .faq__item { padding: 0; }
+html[data-theme] #landing-page .faq__item summary { color: var(--lp-text); }
+html[data-theme] #landing-page .faq__item[open] { border-color: var(--lp-text-2); }
+html[data-theme] #landing-page .ave-mark { color: var(--lp-accent); }
+html[data-theme] #landing-page .ai-highlight { color: var(--lp-accent) !important; -webkit-text-fill-color: currentColor !important; background: none !important; }
+/* small chips (tags, roles, sector names) sit on the card surface in both themes */
+html[data-theme] #landing-page :is(em, u, i):not([class]) { font-style: normal; text-decoration: none; background: var(--lp-bg-alt); color: var(--lp-text-2); border: 1px solid var(--lp-line); border-radius: 980px; padding: 0.1rem 0.6rem; }
+html[data-theme] #landing-page .tt :is(em, u, i) { background: var(--lp-card-2); }
+html[data-theme] #landing-page :is([class*="bg-white"], [class*="bg-slate-50"], [class*="bg-slate-100"], [class*="bg-gray-50"], [class*="bg-gray-100"]) { background-color: var(--lp-card); }
+html[data-theme] #landing-page :is([class*="border-slate-"], [class*="border-gray-"]) { border-color: var(--lp-line); }
+html[data-theme] #landing-page :is(.vrow, .vbar, .vchips) :is(b, em) { background: var(--lp-bg-alt); color: var(--lp-text-2); border: 1px solid var(--lp-line); border-radius: 980px; padding: 0.1rem 0.55rem; font-weight: 600; }
+html[data-theme] #landing-page .skip-link { background: var(--lp-card); color: var(--lp-text); border: 1px solid var(--lp-line); }
