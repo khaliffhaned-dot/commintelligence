@@ -1328,7 +1328,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const sheets: HTMLElement[] = [];
 
             try {
-                const PAGE_W = 595.28, PAGE_H = 841.89, MARGIN = 36, TOP = 48, BOTTOM = 44, GAP = 8;
+                const PAGE_W = 595.28, PAGE_H = 841.89, MARGIN = 28, TOP = 36, BOTTOM = 32, GAP = 4;
                 const contentW = PAGE_W - 2 * MARGIN;
                 const now = new Date();
                 const ref = reportReference(now);
