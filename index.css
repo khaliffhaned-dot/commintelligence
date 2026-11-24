@@ -2806,3 +2806,11 @@ button:disabled {
   font-weight: 600;
   margin: 0;
 }
+
+/* DaisyUI table in cards */
+.card .table {
+  margin: 0;
+}
+.card .table th {
+  background: transparent;
+}

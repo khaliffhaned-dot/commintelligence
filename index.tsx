@@ -654,7 +654,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const dry = await post(true);
                     const rows = dry.results.map((r: any) => `<tr><td>${r.row}</td><td>${escapeHtml(r.name || '(blank)')}</td><td>${r.ok ? 'Ready to add' : '<span class="error-message">' + escapeHtml(r.error) + '</span>'}</td></tr>`).join('');
                     preview.innerHTML = `<p style="margin-top:1rem;"><strong>${dry.added}</strong> ready to add, <strong>${dry.rejected}</strong> will be skipped. Nothing has been saved yet.</p>
-                        <div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Row</th><th>Client</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>
+                        <div style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Row</th><th>Client</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>
                         ${dry.added ? `<button id="clients-import-go" class="btn btn-primary" type="button" style="margin-top:0.75rem;">Add ${dry.added} client${dry.added === 1 ? '' : 's'}</button>` : ''}`;
                     preview.querySelector('#clients-import-go')?.addEventListener('click', async (e) => {
                         (e.currentTarget as HTMLButtonElement).disabled = true;
@@ -679,7 +679,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const fmt = (t: number) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
             el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Archived clients (${d.clients.length})</h3></div><div class="card-body" style="overflow-x:auto;">
                 <p class="text-secondary">Archived clients are hidden and stop collecting. They are deleted for good after ${d.retentionDays} days.</p>
-                <table class="measure-table"><thead><tr><th>Client</th><th>Deleted for good on</th><th></th></tr></thead><tbody>${d.clients.map((c: any) => `<tr>
+                <table class="table table-sm"><thead><tr><th>Client</th><th>Deleted for good on</th><th></th></tr></thead><tbody>${d.clients.map((c: any) => `<tr>
                     <td>${escapeHtml(c.name)}</td><td>${fmt(c.purgeAt)}</td>
                     <td><button class="btn btn-outline" data-restore-client="${escapeHtml(c.id)}">Restore</button> <button class="btn btn-outline" data-purge-client="${escapeHtml(c.id)}">Delete now</button></td></tr>`).join('')}</tbody></table></div></div>`;
             el.querySelectorAll('[data-restore-client]').forEach(b => b.addEventListener('click', async () => {
@@ -929,7 +929,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <select id="risk-days" class="select select-bordered w-full" style="width:auto;">${[7, 30, 90].map(n => `<option value="${n}" ${n === d.days ? 'selected' : ''}>Last ${n} days</option>`).join('')}</select>
                             <button id="risk-csv" class="btn btn-outline" type="button">Download for client report (CSV)</button>
                         </div>
-                        <div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Source</th>${labels.map(l => `<th>${RISK_LABELS[l]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+                        <div style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Source</th>${labels.map(l => `<th>${RISK_LABELS[l]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
                         <ul class="dash-list" style="margin-top:0.75rem;">${list}</ul>
                         <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-top:0.75rem;">
                             <label for="risk-min"><strong>Show flags at or above</strong></label>
@@ -989,7 +989,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const items = (msgs.items || []).filter((m: any) => (!feedFilters.sentiment || m.sentiment === feedFilters.sentiment) && (!flaggedOnly || riskBadge(m)));
                 list.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Client WhatsApp</h3>
                     <p class="text-secondary">Messages to and from a client's own WhatsApp Business number, once the client has agreed to it. Only the message text and time are stored: no phone numbers or names, and number-like digits and e-mail addresses are blanked out. Deleted after ${conns.retentionDays} days.</p></div>
-                    <div class="card-body">${rows ? `<div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Client</th><th>Status</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="text-secondary">No numbers connected yet.</p>'}${form}</div></div>`
+                    <div class="card-body">${rows ? `<div style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Client</th><th>Status</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="text-secondary">No numbers connected yet.</p>'}${form}</div></div>`
                     + (items.length ? items.map((m: any) => `<div class="card signal-mention-card">
                         <div class="mention-card-body pb-0"><div><div class="mention-card__source"><span class="badge badge-ghost">${m.direction === 'outbound' ? 'Sent' : 'Received'}</span> ${riskBadge(m)}</div>
                         <div class="mention-card__timestamp">${timeAgo(m.publishedAt)}</div></div></div>
@@ -3182,7 +3182,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
                 <div class="card"><div class="card-body pb-0"><h3>Contacts (${contacts.length} of ${max})</h3></div>
-                    <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Contact</th><th>Beat</th><th>Email</th><th>Pitches</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+                    <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Contact</th><th>Beat</th><th>Email</th><th>Pitches</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
                 </div>`;
             document.getElementById('ct-add')?.addEventListener('click', async () => {
                 const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
@@ -3231,7 +3231,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 out.innerHTML = `
                     <p><strong>${p.willAdd}</strong> of ${p.total} rows will be added${skippedTotal ? `; ${skippedTotal} skipped (${sk.invalid} invalid, ${sk.duplicate} already in your list, ${sk.overLimit} over the limit)` : ''}.</p>
                     <p class="text-secondary">Columns used: ${recognised}.${p.ignoredColumns.length ? ` Ignored: ${p.ignoredColumns.map((x: string) => escapeHtml(x)).join(', ')}.` : ''}</p>
-                    <div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Row</th><th>Result</th><th>Contact</th><th>Why</th></tr></thead><tbody>${body}</tbody></table></div>
+                    <div style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Row</th><th>Result</th><th>Contact</th><th>Why</th></tr></thead><tbody>${body}</tbody></table></div>
                     ${p.total > p.rows.length ? `<p class="text-secondary">Showing the first ${p.rows.length} rows.</p>` : ''}
                     <button id="ct-import-go" class="btn btn-primary" ${p.willAdd ? '' : 'disabled'}>Import ${p.willAdd} contact${p.willAdd === 1 ? '' : 's'}</button>
                     <button id="ct-import-cancel" class="btn btn-outline">Cancel</button>
@@ -3370,7 +3370,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </tr>`;
             }).join('') || `<tr><td colspan="5" class="text-secondary">No pitches yet. Log one above, then link the article when it is published.</td></tr>`;
             const listHtml = `<div class="card"><div class="card-body pb-0"><h3>Pitches (${pitches.length})</h3></div>
-                <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Pitch</th><th>Status</th><th>Follow-up</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+                <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Pitch</th><th>Status</th><th>Follow-up</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 
             // --- campaigns: progress for each, and a filter ---
             const seg = (n: number, tot: number, cls: string) => n ? `<i class="cseg cseg--${cls}" style="width:${(n / tot) * 100}%"></i>` : '';
@@ -3601,7 +3601,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 </div>
                 <button id="trial-create" class="btn btn-primary">Create trial links</button> <span id="trial-msg" class="error-message" role="alert"></span>
                 <div id="trial-links" style="margin-top:1rem;"></div>
-                <table class="measure-table" style="margin-top:1rem;"><thead><tr><th>Person</th><th>Status</th><th>Ends</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+                <table class="table table-sm" style="margin-top:1rem;"><thead><tr><th>Person</th><th>Status</th><th>Ends</th><th></th></tr></thead><tbody>${rows}</tbody></table>
             </div></div>`;
             const num = (id: string) => Number((document.getElementById(id) as HTMLInputElement).value);
             document.getElementById('trial-create')?.addEventListener('click', async () => {
@@ -3656,7 +3656,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Your devices (${list.length})</h3></div>
                 <div class="card-body" style="overflow-x:auto;">
                     <p class="text-secondary">Everywhere you are signed in. If you do not recognise one, sign it out and change your password. Sessions end after 30 days without use, and always after 90 days.</p>
-                    <table class="measure-table"><thead><tr><th>Device</th><th>Network</th><th>Last active</th><th>Signed in</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+                    <table class="table table-sm"><thead><tr><th>Device</th><th>Network</th><th>Last active</th><th>Signed in</th><th></th></tr></thead><tbody>${rows}</tbody></table>
                     ${list.length > 1 ? '<button id="end-other-sessions" class="btn btn-outline" style="margin-top:0.75rem;">Sign out all other devices</button>' : ''}
                 </div></div>`;
             el.querySelectorAll<HTMLElement>('[data-end-session]').forEach(btn => btn.addEventListener('click', async () => {
@@ -3693,7 +3693,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Activity log</h3></div>
                     <div class="card-body" style="overflow-x:auto;">
                         <p class="text-secondary">Who signed in, who was invited or removed, and other sensitive actions in your organisation. Kept for 13 months. Network addresses are partly hidden.</p>
-                        <table class="measure-table"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Network</th></tr></thead><tbody>${rows}</tbody></table>
+                        <table class="table table-sm"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Network</th></tr></thead><tbody>${rows}</tbody></table>
                         ${hasMore ? '<button id="audit-more" class="btn btn-outline" style="margin-top:0.75rem;">Show older</button>' : ''}
                     </div></div>`;
                 document.getElementById('audit-more')?.addEventListener('click', async () => {
@@ -3715,7 +3715,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     return `<tr><td>${escapeHtml(m.label)}</td><td>${m.used}${m.limit ? ' of ' + m.limit : ' (unlimited)'}</td><td style="width:40%;">${m.limit ? `<progress max="100" value="${pct}" aria-label="${escapeHtml(m.label)} used" style="width:100%;"></progress>` : ''}</td></tr>`;
                 }).join('');
                 el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Plan and usage: ${escapeHtml(p.planName)}</h3></div><div class="card-body" style="overflow-x:auto;">
-                    <table class="measure-table"><thead><tr><th>Feature</th><th>Used this month (${escapeHtml(p.period)})</th><th></th></tr></thead><tbody>${rows}${p.clients ? `<tr><td>Clients</td><td>${p.clients.used} of ${p.clients.limit}</td><td></td></tr>` : ''}</tbody></table>
+                    <table class="table table-sm"><thead><tr><th>Feature</th><th>Used this month (${escapeHtml(p.period)})</th><th></th></tr></thead><tbody>${rows}${p.clients ? `<tr><td>Clients</td><td>${p.clients.used} of ${p.clients.limit}</td><td></td></tr>` : ''}</tbody></table>
                     <p class="text-secondary" style="margin-top:0.75rem;">Allowances reset on the first day of each month (UTC). To change your plan, contact us.</p></div></div>`;
             } catch { el.innerHTML = ''; }
         }
@@ -3891,9 +3891,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
                 </div>` : ''}
                 <div class="card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Members (${body.members.length})</h3></div>
-                    <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
+                    <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
                 ${owner ? `<div class="card"><div class="card-body pb-0"><h3>Pending invitations (${body.invites.length})</h3></div>
-                    <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
+                    <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
                 ${authState.user?.email === 'admin@prvail.local' || authState.user?.platformAdmin ? '<div id="team-trials" style="margin-top:1.5rem;"></div>' : ''}
                 ${owner ? '<div id="team-org" style="margin-top:1.5rem;"></div>' : ''}
                 <div id="team-plan" style="margin-top:1.5rem;"></div>
@@ -4006,7 +4006,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
                 </div>
                 <div class="card"><div class="card-body pb-0"><h3>Sources (${feeds.length})</h3></div>
-                    <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Source</th><th>Lang</th><th>Last pull</th><th>Active</th><th></th></tr></thead>
+                    <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Source</th><th>Lang</th><th>Last pull</th><th>Active</th><th></th></tr></thead>
                     <tbody>${rows || '<tr><td colspan="5" class="text-secondary">No sources yet. Add one above.</td></tr>'}</tbody></table></div></div>`;
 
             document.getElementById('feed-add')?.addEventListener('click', async () => {
@@ -4276,7 +4276,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const termsCard = !wl || !cov ? '' : `<details id="cc-terms" class="card cc-details" style="margin-bottom:1.5rem;" ${zero || noisy.length ? 'open' : ''}>
                 <summary class="card-body pb-0"><h3>Search terms (${cov.terms.length})</h3>${noisy.length ? `<span class="badge badge-ghost">${noisy.length} to check</span>` : ''}</summary>
                 <div class="card-body" style="overflow-x:auto;">
-                    <table class="measure-table"><thead><tr><th>Term</th><th>Matches</th><th>Notes</th></tr></thead><tbody>${termRows}</tbody></table>
+                    <table class="table table-sm"><thead><tr><th>Term</th><th>Matches</th><th>Notes</th></tr></thead><tbody>${termRows}</tbody></table>
                     ${noisy.length && canEdit ? `<button id="cc-clean-terms" class="btn btn-outline" type="button" style="margin-top:0.75rem;">Remove ${noisy.length} noisy term${noisy.length === 1 ? '' : 's'}</button> <span id="cc-clean-msg" class="error-message" role="alert"></span>` : ''}
                 </div></details>`;
             const historyDetails = cov && !zero && r.days > 90 ? `<details class="card cc-details" style="margin-bottom:1.5rem;"><summary class="card-body pb-0"><h3>Need older coverage?</h3></summary><div class="card-body">${historyBody}</div></details>` : '';
@@ -4553,7 +4553,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="card-body" style="overflow-x:auto;">
                     <div class="amec-ribbon" role="list" aria-label="Evaluation stages">${chain.map((st: any, i: number) => { const plain = STAGE_PLAIN[st.key] || { label: st.title, help: '' }; const done = st.items && st.items.some((it: any) => it.value !== null && it.value !== undefined); return `<div class="amec-ribbon__step amec-ribbon__step--${done ? 'done' : 'empty'}" role="listitem" title="${escapeHtml(plain.help)}"><span class="amec-ribbon__num">${i + 1}</span><span class="amec-ribbon__label">${escapeHtml(plain.label)}</span></div>`; }).join('<span class="amec-ribbon__arrow" aria-hidden="true">→</span>')}</div>
                     <p class="text-secondary" style="margin-top:0.75rem;">Following the AMEC Integrated Evaluation Framework. <strong>Measured</strong> items come from coverage. <strong>Entered</strong> items are numbers your team supplied. Outcomes and impact cannot be read from news coverage alone.</p>
-                    <table class="measure-table"><thead><tr><th>Stage and measure</th><th>Value</th><th>Goal</th><th>Status</th><th>Source</th></tr></thead><tbody>${body}</tbody></table>
+                    <table class="table table-sm"><thead><tr><th>Stage and measure</th><th>Value</th><th>Goal</th><th>Status</th><th>Source</th></tr></thead><tbody>${body}</tbody></table>
                 </div></div>`;
         }
 
@@ -4628,7 +4628,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <button class="btn btn-outline" type="button" data-add-value="${escapeHtml(i.id)}">Add value</button>
                     </div>
                     ${i.history.length ? `<details style="margin-top:0.5rem;"><summary>History (${i.history.length})</summary>
-                        <table class="measure-table"><thead><tr><th>Date</th><th>Value</th><th>Source note</th><th></th></tr></thead><tbody>${[...i.history].reverse().map((h: any) => `<tr><td>${escapeHtml(h.onDate)}</td><td>${fmtNum(h.value)}</td><td>${escapeHtml(h.note || '')}</td><td><button class="btn btn-outline" type="button" data-del-value="${escapeHtml(h.id)}">Remove</button></td></tr>`).join('')}</tbody></table></details>` : ''}
+                        <table class="table table-sm"><thead><tr><th>Date</th><th>Value</th><th>Source note</th><th></th></tr></thead><tbody>${[...i.history].reverse().map((h: any) => `<tr><td>${escapeHtml(h.onDate)}</td><td>${fmtNum(h.value)}</td><td>${escapeHtml(h.note || '')}</td><td><button class="btn btn-outline" type="button" data-del-value="${escapeHtml(h.id)}">Remove</button></td></tr>`).join('')}</tbody></table></details>` : ''}
                     ${body.canDelete ? `<div style="margin-top:0.5rem;"><button class="btn btn-outline" type="button" data-del-indicator="${escapeHtml(i.id)}">Delete this indicator</button></div>` : ''}
                 </div>`;
             const stages = body.stages.map((st: any) => {
@@ -4779,7 +4779,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card" style="margin-bottom:1.5rem;">
                         <div class="card-body pb-0"><h3>Impact · objectives (${report.impact.met} of ${report.impact.total} met)</h3></div>
                         <div class="card-body" style="overflow-x:auto;">
-                            <table class="measure-table"><thead><tr><th>Objective</th><th>Metric</th><th>Target</th><th>Measured</th><th>Status</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>
+                            <table class="table table-sm"><thead><tr><th>Objective</th><th>Metric</th><th>Target</th><th>Measured</th><th>Status</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>
                         </div>
                     </div>
 
@@ -4816,7 +4816,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="card" style="grid-column:1 / -1;">
                             <div class="card-body pb-0"><h3>Outcomes · by stakeholder audience</h3></div>
                             <div class="card-body" style="overflow-x:auto;">
-                                <table class="measure-table"><thead><tr><th>Audience</th><th>Articles</th><th>Net sentiment</th></tr></thead><tbody>${audienceHtml}</tbody></table>
+                                <table class="table table-sm"><thead><tr><th>Audience</th><th>Articles</th><th>Net sentiment</th></tr></thead><tbody>${audienceHtml}</tbody></table>
                             </div>
                         </div>
                     </div>
@@ -4936,7 +4936,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p class="text-secondary">How this platform maps to the AMEC Barcelona Principles V4.0 (2025), and what its data can and cannot tell you.</p>
                 </div></div>
                 <div class="card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Barcelona Principles V4.0: coverage in this platform</h3></div>
-                    <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>#</th><th>Principle and how it is applied</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+                    <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>#</th><th>Principle and how it is applied</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>
                 <div class="insights-grid">
                     <div class="card"><div class="card-body pb-0"><h3>Data and method</h3></div><div class="card-body"><div class="ai-report-section"><ul>
                         <li><strong>Sources:</strong> RSS feeds from Free Malaysia Today, New Straits Times and Malaysiakini, each linked to the original article. Social: public YouTube comments and Reddit posts through their official APIs, when enabled. No author names are stored, and social posts are deleted after 14 days.</li>
@@ -4951,11 +4951,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="propagation-metric"><span class="propagation-metric__label">With audience label</span><span class="propagation-metric__value">${pct(q.withAudience, q.total)}</span></div>` : '<p class="text-secondary">Unavailable right now.</p>'}
                     </div></div>
                     <div class="card"><div class="card-body pb-0"><h3>AI tag accuracy (your reviews)</h3></div><div class="card-body">
-                        ${tr ? `<table class="measure-table"><thead><tr><th>Tag</th><th>Reviewed</th><th>AI was right</th><th>Range*</th></tr></thead><tbody>${['sentiment', 'sector', 'audience'].map(f => `<tr><td>${f}</td><td>${tr[f].reviewed}</td><td>${tr[f].rate === null ? '—' : tr[f].rate + '%'}</td><td>${tr[f].low === null ? '—' : tr[f].low + '–' + tr[f].high + '%'}</td></tr>`).join('')}</tbody></table>
+                        ${tr ? `<table class="table table-sm"><thead><tr><th>Tag</th><th>Reviewed</th><th>AI was right</th><th>Range*</th></tr></thead><tbody>${['sentiment', 'sector', 'audience'].map(f => `<tr><td>${f}</td><td>${tr[f].reviewed}</td><td>${tr[f].rate === null ? '—' : tr[f].rate + '%'}</td><td>${tr[f].low === null ? '—' : tr[f].low + '–' + tr[f].high + '%'}</td></tr>`).join('')}</tbody></table>
                         <p class="text-secondary">From the tags your organisation has confirmed or corrected in Client Coverage. *A range that reflects how few reviews there are: with only a handful, treat the figure as indicative. These figures describe the AI's headline tagging, not the quality of any client's coverage.</p>` : '<p class="text-secondary">Unavailable right now.</p>'}
                     </div></div>
                     <div class="card"><div class="card-body pb-0"><h3>Evaluation framework: where each stage comes from</h3></div><div class="card-body" style="overflow-x:auto;">
-                        <table class="measure-table"><thead><tr><th>Stage</th><th>In this platform</th></tr></thead><tbody>
+                        <table class="table table-sm"><thead><tr><th>Stage</th><th>In this platform</th></tr></thead><tbody>
                             <tr><td>Objectives</td><td>Set per client or for all coverage (Objectives &amp; Report). <em>Measured.</em></td></tr>
                             <tr><td>Inputs</td><td>Budget, hours and similar. <em>Entered</em> under Outcomes &amp; Impact.</td></tr>
                             <tr><td>Activities</td><td>Pitches sent and covered (Engage). <em>Measured.</em> Other activities <em>entered</em>.</td></tr>
@@ -5474,7 +5474,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p><span class="badge badge-outline" title="These figures count all stored Malaysian news. They are not filtered to one client.">Scope: all Malaysian news, every client</span></p>
                 </div></div>
                 <div class="card"><div class="card-body" style="overflow-x:auto;">
-                    <table class="measure-table"><thead><tr>${th(cols[0])}${th(cols[1])}<th>Pos / Neu / Neg</th>${th(cols[2])}${th(cols[3])}<th></th></tr></thead><tbody>${body}</tbody>${foot}</table>
+                    <table class="table table-sm"><thead><tr>${th(cols[0])}${th(cols[1])}<th>Pos / Neu / Neg</th>${th(cols[2])}${th(cols[3])}<th></th></tr></thead><tbody>${body}</tbody>${foot}</table>
                 </div></div>
                 <p class="text-secondary" style="margin-top:1rem;">The week-on-week change appears once the platform has collected at least two weeks of data. Net sentiment is positive minus negative as a share of articles, an AI estimate.</p>`;
                 container.querySelectorAll<HTMLElement>('[data-sort]').forEach((b) => b.addEventListener('click', () => {
@@ -5598,7 +5598,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${group('Evidence that contradicts it', d.contradicting || [])}
                     ${group(cited.size ? 'Other related coverage' : 'Related coverage', related)}
                     ${d.spread.matches ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Spread in stored coverage</h3></div><div class="card-body">
-                        <table class="measure-table"><thead><tr><th>Date</th><th>Related articles</th><th></th></tr></thead><tbody>${d.spread.timeline.map((t: any) => `<tr><td>${escapeHtml(t.day)}</td><td>${t.n}</td><td><span style="display:inline-block;height:0.6rem;width:${Math.round((t.n / maxDay) * 100)}%;min-width:0.4rem;background:currentColor;opacity:0.5;border-radius:3px;" aria-hidden="true"></span></td></tr>`).join('')}</tbody></table>
+                        <table class="table table-sm"><thead><tr><th>Date</th><th>Related articles</th><th></th></tr></thead><tbody>${d.spread.timeline.map((t: any) => `<tr><td>${escapeHtml(t.day)}</td><td>${t.n}</td><td><span style="display:inline-block;height:0.6rem;width:${Math.round((t.n / maxDay) * 100)}%;min-width:0.4rem;background:currentColor;opacity:0.5;border-radius:3px;" aria-hidden="true"></span></td></tr>`).join('')}</tbody></table>
                         <p class="text-secondary" style="margin-top:0.75rem;">Outlets: ${d.spread.sources.map((s: any) => `${escapeHtml(s.source)} (${s.n})`).join(', ')}</p>
                     </div></div>` : ''}
                     <p class="text-secondary"><strong>Read this first:</strong> the verdict is based on headlines the platform has stored (${d.corpus.articles} articles, going back to ${day(d.corpus.oldest)}), not full articles and not the open web. “Unverified” means the platform has no evidence either way, not that the claim is true or false. Confirm with the original sources before publishing or responding.</p>`;
