@@ -31,7 +31,7 @@ async function computeShared(env) {
         all("SELECT date(published_at, 'unixepoch') AS day, COUNT(*) AS n, SUM(CASE WHEN sentiment='Positive' THEN 1 ELSE 0 END) AS pos, SUM(CASE WHEN sentiment='Negative' THEN 1 ELSE 0 END) AS neg FROM items WHERE published_at >= ? AND classified = 1 GROUP BY day ORDER BY day", d7),
         all("SELECT sector, sentiment, COUNT(*) AS n FROM items WHERE published_at >= ? AND classified = 1 AND sector IS NOT NULL GROUP BY sector, sentiment", d7),
         // Fetch a generous slice so near-duplicate wire stories can be grouped before we keep the newest ten.
-        all('SELECT title, url, source, published_at AS publishedAt, sector, sentiment FROM items ORDER BY published_at DESC LIMIT 60'),
+        all('SELECT title, url, source, published_at AS publishedAt, sector, sentiment, image_url AS imageUrl FROM items ORDER BY published_at DESC LIMIT 60'),
         all('SELECT source, COUNT(*) AS n FROM items WHERE published_at >= ? GROUP BY source ORDER BY n DESC LIMIT 6', d7),
         one("SELECT value FROM meta WHERE key = 'last_pull'"),
         one('SELECT COUNT(*) AS total, SUM(classified) AS tagged FROM items WHERE published_at >= ?', d7),

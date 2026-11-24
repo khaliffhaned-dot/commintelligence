@@ -55,7 +55,15 @@ export function parseRss(xml, limit = 10, defaultSource = 'Unknown') {
         const url = tag(block, 'link');
         const published = Date.parse(tag(block, 'pubDate'));
         if (!title || !url || Number.isNaN(published)) continue;
-        out.push({ title, url, source: source || defaultSource, publishedAt: correctPublished(Math.floor(published / 1000)) });
+        // Extract image from media:content, enclosure, or content
+        let imageUrl = '';
+        const mediaMatch = block.match(/<media:content[^>]+url=["']([^"']+)["']/i) || block.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i);
+        const enclosureMatch = block.match(/<enclosure[^>]+url=["']([^"']+)["'][^>]+type=["']image/i);
+        const contentImg = block.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (mediaMatch) imageUrl = mediaMatch[1];
+        else if (enclosureMatch) imageUrl = enclosureMatch[1];
+        else if (contentImg) imageUrl = contentImg[1];
+        out.push({ title, url, source: source || defaultSource, publishedAt: correctPublished(Math.floor(published / 1000)), imageUrl });
         if (out.length >= limit) break;
     }
     return out;

@@ -41,9 +41,9 @@ export async function storeFresh(env, articles, now) {
     const fresh = [...unique.values()].filter((a) => !known.has(a.id));
     if (fresh.length) {
         const stmt = env.DB.prepare(`INSERT OR IGNORE INTO items
-            (id, title, url, source, published_at, fetched_at, query, classified) VALUES (?, ?, ?, ?, ?, ?, ?, 0)`);
+            (id, title, url, source, published_at, fetched_at, query, classified, image_url) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`);
         for (let i = 0; i < fresh.length; i += 50) {
-            await env.DB.batch(fresh.slice(i, i + 50).map((a) => stmt.bind(a.id, a.title, a.url, a.source, a.publishedAt, now, a.feed)));
+            await env.DB.batch(fresh.slice(i, i + 50).map((a) => stmt.bind(a.id, a.title, a.url, a.source, a.publishedAt, now, a.feed, a.imageUrl || null)));
         }
     }
     return fresh;
