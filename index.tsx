@@ -4551,7 +4551,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             return `<div class="card" style="margin-bottom:1.5rem;">
                 <div class="card__header"><h3>Evaluation chain · objectives to impact</h3></div>
                 <div class="card__body" style="overflow-x:auto;">
-                    <p class="text-secondary">Following the AMEC Integrated Evaluation Framework. <strong>Measured</strong> items are computed from coverage and your pitches. <strong>Entered</strong> items are numbers your team supplied under Outcomes &amp; Impact, with the date they apply to. Outcomes and impact cannot be read from news coverage.</p>
+                    <div class="amec-ribbon" role="list" aria-label="Evaluation stages">${chain.map((st: any, i: number) => { const plain = STAGE_PLAIN[st.key] || { label: st.title, help: '' }; const done = st.items && st.items.some((it: any) => it.value !== null && it.value !== undefined); return `<div class="amec-ribbon__step amec-ribbon__step--${done ? 'done' : 'empty'}" role="listitem" title="${escapeHtml(plain.help)}"><span class="amec-ribbon__num">${i + 1}</span><span class="amec-ribbon__label">${escapeHtml(plain.label)}</span></div>`; }).join('<span class="amec-ribbon__arrow" aria-hidden="true">→</span>')}</div>
+                    <p class="text-secondary" style="margin-top:0.75rem;">Following the AMEC Integrated Evaluation Framework. <strong>Measured</strong> items come from coverage. <strong>Entered</strong> items are numbers your team supplied. Outcomes and impact cannot be read from news coverage alone.</p>
                     <table class="measure-table"><thead><tr><th>Stage and measure</th><th>Value</th><th>Goal</th><th>Status</th><th>Source</th></tr></thead><tbody>${body}</tbody></table>
                 </div></div>`;
         }
