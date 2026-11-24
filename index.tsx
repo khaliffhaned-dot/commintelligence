@@ -6460,6 +6460,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (appState.isInitialized) return;
             const theme = localStorage.getItem('theme') || 'light';
             document.body.className = theme;
+            document.documentElement.setAttribute('data-theme', theme);
             const sunIcon = document.getElementById('theme-icon-sun');
             const moonIcon = document.getElementById('theme-icon-moon');
             if(sunIcon && moonIcon) {
