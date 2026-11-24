@@ -4527,6 +4527,17 @@ const AUDIT_LABELS: { [k: string]: string } = {
             document.getElementById(id)?.addEventListener('change', (e) => { set((e.target as HTMLSelectElement).value); rerender(); });
         }
 
+        /** Plain-language labels for AMEC stages. */
+        const STAGE_PLAIN: { [k: string]: { label: string; help: string } } = {
+            objectives: { label: 'What you set out to do', help: 'The goals you agreed before the work started.' },
+            inputs: { label: 'What you put in', help: 'Budget, staff time, and other resources.' },
+            activities: { label: 'What you did', help: 'Releases issued, events held, pitches sent.' },
+            outputs: { label: 'What was published', help: 'Articles and posts that appeared. This is coverage, not results.' },
+            outtakes: { label: 'What people took away', help: 'Message pull-through and tone of coverage.' },
+            outcomes: { label: 'What changed', help: 'Behaviour or attitude shifts you measured separately.' },
+            impact: { label: 'What it was worth', help: 'Business or organisational effect, with evidence you entered.' },
+        };
+
         /** The AMEC evaluation chain: every item says whether the platform measured it or a person entered it, and when. */
         function renderChainHtml(chain: any[]) {
             const row = (i: any) => `<tr>
@@ -4536,7 +4547,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <td>${i.status ? statusBadge(i.status) : ''}</td>
                 <td><span class="trend-badge trend-badge--stable">${i.source === 'entered' ? 'Entered' : 'Measured'}</span>${i.asOf ? `<div class="text-secondary">as of ${escapeHtml(i.asOf)}</div>` : ''}${i.stale ? '<div class="error-message">out of date</div>' : ''}</td>
             </tr>`;
-            const body = chain.map(st => `<tr><th colspan="5" style="text-align:left; padding-top:1rem;">${escapeHtml(st.title)}</th></tr>${st.items.map(row).join('') || `<tr><td colspan="5" class="text-secondary">${st.key === 'inputs' || st.key === 'outcomes' || st.key === 'impact' ? 'Nothing entered yet. Add it under Outcomes &amp; Impact.' : 'Nothing measured in this period.'}</td></tr>`}`).join('');
+            const body = chain.map(st => { const plain = STAGE_PLAIN[st.key] || { label: st.title, help: '' }; return `<tr><th colspan="5" style="text-align:left; padding-top:1rem;"><span class="amec-stage-tag">${escapeHtml(st.title)}</span> ${escapeHtml(plain.label)}<div class="text-secondary" style="font-weight:400;font-size:0.8rem;">${escapeHtml(plain.help)}</div></th></tr>${st.items.map(row).join('') || `<tr><td colspan="5" class="text-secondary">${st.key === 'inputs' || st.key === 'outcomes' || st.key === 'impact' ? 'Nothing entered yet. Add it under Outcomes &amp; Impact.' : 'Nothing measured in this period.'}</td></tr>`}`).join('');
             return `<div class="card" style="margin-bottom:1.5rem;">
                 <div class="card__header"><h3>Evaluation chain · objectives to impact</h3></div>
                 <div class="card__body" style="overflow-x:auto;">
