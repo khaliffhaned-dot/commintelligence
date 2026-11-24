@@ -4547,7 +4547,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <td>${i.status ? statusBadge(i.status) : ''}</td>
                 <td><span class="badge badge-ghost">${i.source === 'entered' ? 'Entered' : 'Measured'}</span>${i.asOf ? `<div class="text-secondary">as of ${escapeHtml(i.asOf)}</div>` : ''}${i.stale ? '<div class="error-message">out of date</div>' : ''}</td>
             </tr>`;
-            const body = chain.map(st => { const plain = STAGE_PLAIN[st.key] || { label: st.title, help: '' }; return `<tr><th colspan="5" style="text-align:left; padding-top:1rem;"><span class="amec-stage-tag">${escapeHtml(st.title)}</span> ${escapeHtml(plain.label)}<div class="text-secondary" style="font-weight:400;font-size:0.8rem;">${escapeHtml(plain.help)}</div></th></tr>${st.items.map(row).join('') || `<tr><td colspan="5" class="text-secondary">${st.key === 'inputs' || st.key === 'outcomes' || st.key === 'impact' ? 'Nothing entered yet. Add it under Outcomes &amp; Impact.' : 'Nothing measured in this period.'}</td></tr>`}`).join('');
+            const body = chain.map((st: any) => {
+                const plain = STAGE_PLAIN[st.key] || { label: st.title, help: '' };
+                const emptyMsg = st.key === 'inputs' || st.key === 'outcomes' || st.key === 'impact' ? 'Nothing entered yet. Add it under Outcomes & Impact.' : 'Nothing measured in this period.';
+                const rows = st.items.map(row).join('') || `<tr><td colspan="5" class="text-secondary">${emptyMsg}</td></tr>`;
+                return `<tr><th colspan="5" style="text-align:left; padding-top:1rem;"><span class="amec-stage-tag">${escapeHtml(st.title)}</span> ${escapeHtml(plain.label)}<div class="text-secondary" style="font-weight:400;font-size:0.8rem;">${escapeHtml(plain.help)}</div></th></tr>${rows}`;
+            }).join('');
             return `<div class="card" style="margin-bottom:1.5rem;">
                 <div class="card-body pb-0"><h3>Evaluation chain · objectives to impact</h3></div>
                 <div class="card-body" style="overflow-x:auto;">
