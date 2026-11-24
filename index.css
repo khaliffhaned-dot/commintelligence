@@ -56,17 +56,17 @@
 }
 
 body.dark {
-    /* --- Dark Theme --- */
-    --background: #18191a;
-    --surface: #242526;
-    --surface-light: #3a3b3c;
-    --border-color: #4b5563;
+    /* --- Dark Theme (enterprise) --- */
+    --background: #0f1115;
+    --surface: #1a1d23;
+    --surface-light: #252830;
+    --border-color: #3d424d;
 
-    --primary: #e53e3e;
-    --primary-hover: #c53030;
+    --primary: #ef4444;
+    --primary-hover: #dc2626;
 
-    --text-primary: #e4e6eb;
-    --text-secondary: #b0b3b8;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
     
     --success: #28a745;
     --danger: #f87171;
@@ -2904,4 +2904,74 @@ button:disabled {
   .hero-headline { font-size: 1.75rem; }
   .stats-strip { gap: 0.75rem; }
   .landing-section, .landing-features { padding: 2.5rem 1rem; }
+}
+
+/* ===== Enterprise dark mode refinements ===== */
+
+body.dark {
+  color-scheme: dark;
+}
+
+body.dark .card {
+  background: var(--surface);
+  border-color: var(--border-color);
+}
+
+body.dark .btn-outline {
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+body.dark .btn-outline:hover {
+  background: var(--surface-light);
+  border-color: var(--text-secondary);
+}
+
+body.dark .input,
+body.dark .select,
+body.dark .textarea {
+  background: var(--surface-light);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+body.dark .table {
+  color: var(--text-primary);
+}
+body.dark .table th {
+  background: var(--surface-light);
+  color: var(--text-secondary);
+}
+body.dark .table td {
+  border-color: var(--border-color);
+}
+
+body.dark .badge-ghost {
+  background: var(--surface-light);
+  color: var(--text-secondary);
+}
+
+body.dark .sidebar {
+  background: var(--surface);
+  border-color: var(--border-color);
+}
+
+body.dark .header {
+  background: var(--surface);
+  border-color: var(--border-color);
+}
+
+/* Ensure text contrast */
+body.dark h1, body.dark h2, body.dark h3, body.dark h4 {
+  color: var(--text-primary);
+}
+body.dark .text-secondary {
+  color: var(--text-secondary);
+}
+
+/* Theme toggle visibility */
+#theme-toggle-button svg {
+  stroke: currentColor;
+}
+body.dark #theme-toggle-button {
+  color: var(--text-primary);
 }
