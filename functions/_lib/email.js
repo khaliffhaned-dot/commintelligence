@@ -2,13 +2,21 @@
 // When it is not (it needs an onboarded sending domain and the Workers Paid plan), nothing is sent and callers fall back
 // to showing a copyable link to the person who triggered the action. EMAIL_FROM is the verified sender address.
 
-export const emailConfigured = (env) => !!(env.EMAIL && typeof env.EMAIL.send === 'function' && env.EMAIL_FROM);
+// Two ways to send, tried in this order:
+//   1. a send_email binding named EMAIL on this project (needs EMAIL_FROM), or
+//   2. a private mailer Worker that holds the binding: MAIL_RELAY_URL and MAIL_RELAY_SECRET, with EMAIL_FROM saying who it sends as.
+// Cloudflare Pages projects cannot hold a send_email binding, so the second way is what runs in production.
+const hasBinding = (env) => !!(env.EMAIL && typeof env.EMAIL.send === 'function' && env.EMAIL_FROM);
+const hasRelay = (env) => !!(env.MAIL_RELAY_URL && env.MAIL_RELAY_SECRET && env.EMAIL_FROM);
+export const emailConfigured = (env) => hasBinding(env) || hasRelay(env);
 
 /** Sends one message. Never throws: returns { sent, reason }. Never logs the message body (it can contain a secret link). */
 export async function sendEmail(env, { to, subject, text, html }) {
     if (!emailConfigured(env)) return { sent: false, reason: 'not_configured' };
     try {
-        await env.EMAIL.send({ to, from: env.EMAIL_FROM, subject, text, html: html || undefined });
+        if (hasBinding(env)) { await env.EMAIL.send({ to, from: env.EMAIL_FROM, subject, text, html: html || undefined }); return { sent: true }; }
+        const res = await fetch(env.MAIL_RELAY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mailer-Secret': env.MAIL_RELAY_SECRET }, body: JSON.stringify({ to, subject, text, html: html || undefined }) });
+        if (!res.ok) { let code = 'relay_' + res.status; try { const j = await res.json(); if (j && j.error) code = String(j.error).slice(0, 40); } catch { /* not JSON */ } console.error('email relay refused', res.status, code); return { sent: false, reason: code }; }
         return { sent: true };
     } catch (e) {
         console.error('email send failed', e && e.code, e && e.message);
