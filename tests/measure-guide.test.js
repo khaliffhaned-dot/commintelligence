@@ -58,6 +58,6 @@ test('snapshot approval: only an owner, only your own snapshots, the first appro
 
 test('the screen: a checklist with a next step, one-click templates, optional fields tucked away, and snapshot approval for owners', () => {
     const tsx = read('../index.tsx'), css = read('../index.css');
-    for (const t of [/from '\.\/measure-guide';/, /Your measurement checklist/, /data-ms-go=/, /Start from one of these/, /data-template=/, /id="obj-more"/, /class="form-group ms-more"><label for="obj-days"/, /class="form-group ms-more"><label for="obj-sector"/, /class="form-group ms-more"><label for="obj-audience"/, /data-approve=/, /method: 'PATCH'/, /Approved by/, /Fingerprint \(SHA-256\)/, /authState\.role === 'owner' \? ` <button type="button" class="link-button" data-approve/]) assert.match(tsx, t);
+    for (const t of [/from '\.\/measure-guide';/, /Your measurement checklist/, /data-ms-go=/, /Start from one of these/, /data-template=/, /id="obj-more"/, /class="form-control ms-more"><label for="obj-days"/, /class="form-control ms-more"><label for="obj-sector"/, /class="form-control ms-more"><label for="obj-audience"/, /data-approve=/, /method: 'PATCH'/, /Approved by/, /Fingerprint \(SHA-256\)/, /authState\.role === 'owner' \? ` <button type="button" class="link-button" data-approve/]) assert.match(tsx, t);
     assert.match(css, /\.obj-grid:not\(\.show-more\) \.ms-more \{ display: none; \}/);
 });

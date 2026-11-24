@@ -145,7 +145,7 @@ test('campaign builder to pitch board: the plan asks for pitch angles, is cleane
     assert.match(tsx, /campaignRollup as engageCampaigns/);
     assert.match(tsx, /Campaigns<\/h3>/);
     assert.match(tsx, /engageCampaignKey\(p\.campaign\) === engageCampaignKey\(pitchCampaign\)/, 'the board can be limited to one campaign');
-    assert.match(tsx, /id="pt-campaign" class="form-input" maxlength="120" value="\$\{escapeHtml\(pitchCampaign \|\| ''\)\}"/, 'new pitches inherit the campaign being viewed');
+    assert.match(tsx, /id="pt-campaign" class="input input-bordered w-full" maxlength="120" value="\$\{escapeHtml\(pitchCampaign \|\| ''\)\}"/, 'new pitches inherit the campaign being viewed');
     assert.match(css, /\.cgrid \{/);
     assert.match(css, /\.cseg--covered \{ background: var\(--success\); \}/);
 });

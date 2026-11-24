@@ -18,11 +18,11 @@ test('headline actions: one quiet "Actions" control per headline, with all four 
     assert.doesNotMatch(headlineActions('<img src=x onerror=alert(1)>'), /<img/, 'the headline is escaped');
 });
 
-test('dashboard: layout puts trend and sectors together, headlines beside a sticky trust card, with a remembered "Hide Other" filter', () => {
-    const grid = cut('<div class="dash-grid">\n                    <div class="card dash-wide"><div class="card__header"><h3>Coverage and net sentiment by day', '</div>`;');
+test('dashboard: trend and sectors come first, then the summary, headlines, and a sticky trust card, with a remembered "Hide Other" filter', () => {
+    const grid = cut('<div class="dash-below-map">', "document.getElementById('dash-hide-other')");
     const order = ['Coverage and net sentiment by day', 'Most covered sectors', 'Latest headlines', 'Coverage &amp; trust'].map((t) => grid.indexOf(t));
     assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || v > order[i - 1]), 'trend, sectors, headlines, trust');
-    assert.match(grid, /class="card dash-wide dash-headlines"/);
+    assert.match(grid, /class="card dash-headlines dash-full"/);
     assert.match(grid, /class="card dash-sticky"/);
     assert.match(grid, /id="dash-hide-other"/);
     assert.match(src, /localStorage\.setItem\('prvail\.dash\.hideOther'/);

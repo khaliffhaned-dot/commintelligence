@@ -9,6 +9,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | Route | Methods | Who | Viewer writes | Audit of changes | Burst limit | Plan quota or cap |
 |---|---|---|---|---|---|---|
 | `/api/admin/erase-tenant` | POST | platform admin | blocked | specific entries | yes | - |
+| `/api/ai-summary` | GET | signed in | - | - | - | - |
 | `/api/ai` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/audio-file` | GET, POST | signed in | blocked | automatic | - | - |
 | `/api/audio-frames` | POST | signed in | blocked | automatic | yes | yes |
@@ -53,6 +54,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/plan` | GET | signed in | - | - | - | - |
 | `/api/pull-social` | POST | signed in; owner for some actions | blocked | automatic | - | - |
 | `/api/pull` | POST | signed in; owner for some actions | blocked | specific entries | - | - |
+| `/api/rag` | POST, PUT | signed in | blocked | automatic | - | - |
 | `/api/regions` | GET | signed in | - | - | - | - |
 | `/api/report` | GET | signed in | - | - | - | - |
 | `/api/reputation` | GET | signed in | - | - | yes | - |

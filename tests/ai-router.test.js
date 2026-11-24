@@ -25,9 +25,9 @@ test('the model map is the one specified, task by task', () => {
         'text.summarize': LLAMA_70B,
         'text.embeddings': '@cf/baai/bge-m3',
         'vision.caption': '@cf/moondream/moondream3.1-9B-A2B',
-        'vision.query': '@cf/moondream/moondream3.1-9B-A2B',
-        'vision.deep': '@cf/meta/llama-3.2-11b-vision-instruct',
-        'vision.ai_detect': '@cf/meta/llama-3.2-11b-vision-instruct',
+        'vision.query': '@cf/moonshotai/kimi-k2.6',
+        'vision.deep': '@cf/moonshotai/kimi-k2.6',
+        'vision.ai_detect': '@cf/moonshotai/kimi-k2.6',
         'translation': '@cf/meta/m2m100-1.2b',
         'code.extract': '@cf/qwen/qwen2.5-coder-32b-instruct',
     });

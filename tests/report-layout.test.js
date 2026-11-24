@@ -87,7 +87,7 @@ const app = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8').re
 const exportFn = app.slice(app.indexOf('async function handleGenericPdfExport('), app.indexOf('Handles the content verification process.'));
 
 test('the PDF export builds a report: cover with details and contents, running header and footer with page numbers, an "About this report" page', () => {
-    for (const must of ["'Organisation'", "'Client'", "'Scope'", "'Generated'", "'Reference'", '<h2>Contents</h2>', 'About this report', 'Page ${p} of ${total}', 'Reference ${ref}', "pdf.text('PRVAIL'", 'pdf.setProperties', 'reportFileName(reportName, client, now)', 'paginate(blocks', 'snap']) {
+    for (const must of ["'Organisation'", "'Client'", "'Scope'", "'Generated'", "'Reference'", '<h2>Contents</h2>', 'About this report', '${p} / ${total}', 'Ref ${ref}', "pdf.text('PRVAIL'", 'pdf.setProperties', 'reportFileName(reportName, client, now)', 'paginate(blocks', 'snap']) {
         assert.ok(exportFn.includes(must), `the export includes ${must}`);
     }
     assert.ok(!exportFn.includes('canvas.width, canvas.height]'), 'no longer one giant page sized to the screenshot');

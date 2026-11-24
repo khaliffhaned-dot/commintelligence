@@ -31,7 +31,7 @@ test('on a phone the menu is a drawer that can reach every screen: the old icon 
 test('wiring: a menu button in the header, a backdrop beside the sidebar, wired once; Escape, the backdrop and choosing a screen all close it; the closed drawer is inert', () => {
     assert.match(tsx, /import \{ initMobileNav \} from '\.\/mobile-nav';/);
     assert.match(tsx, /<div class="nav-backdrop" id="nav-backdrop" aria-hidden="true"><\/div>\s*<aside class="sidebar" id="sidebar">/);
-    assert.match(tsx, /<header class="header">\s*<button type="button" id="nav-toggle" class="btn btn--icon nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">/);
+    assert.match(tsx, /<header class="header">\s*<button type="button" id="nav-toggle" class="btn btn-ghost btn-sm btn-square nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">/);
     assert.match(tsx, /function setupEventListeners\(\) \{\s*initMobileNav\(\);/);
     assert.match(nav, /sidebar\.dataset\.navWired === '1'/, 'wired once');
     assert.match(nav, /e\.key === 'Escape' && open/);

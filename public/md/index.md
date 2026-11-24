@@ -4,9 +4,9 @@ The communications intelligence platform for Malaysia
 
 # See Malaysia's conversation clearly, and prove your impact
 
-PRVAIL is where Malaysian PR agencies and corporate-affairs teams monitor real news coverage, measure it against the objectives their clients care about, and run every account from one private, secure workspace.
+The communications intelligence platform built for Malaysian organisations that require source-traceable measurement, AMEC-aligned reporting, and full auditability.
 
-In early access, by invitation. Every number links to its source, AI tags are labelled, and advertising value equivalents (AVEs) are never used.
+Invitation-only early access. Every metric links to its source. AI estimates are always labelled.
 
 15
 
@@ -24,7 +24,11 @@ Barcelona Principles mapped
 
 AVEs used, by design
 
-## Built on, and built with
+## Built for organisations that cannot afford unverified numbers
+
+Designed with input from communications teams at Malaysian GLCs, major banks, and plantation groups. Measurement framework reviewed against the AMEC Integrated Evaluation Framework.
+
+### Infrastructure
 
 - Cloudflare
 - Claude
@@ -170,6 +174,10 @@ Up to 25 clients. For in-house teams scaling their coverage, with the full modul
 
 Up to 100 clients. For agencies running many accounts at once, with room to grow the team and the client roster.
 
+### Enterprise
+
+Custom. Unlimited clients, SSO, contractual SLA, API access, dedicated support, and custom data retention. Pricing confirmed after a scoping call.
+
 PRVAIL is in early access, by invitation. Have an invite code? Get started on the free plan — talk to us when you're ready to move up.
 
 Measurement you can defend
@@ -232,7 +240,7 @@ Then social posts are deleted. No author names stored.
 
 Questions
 
-## Straight answers before you start
+## Questions for evaluation and procurement
 
 Who is PRVAiL for?
 
@@ -262,9 +270,9 @@ How long do you keep things?
 
 Some logs are removed automatically, for example delivery logs after 30 days and the audit trail after 400 days. Your clips, reports and tags stay until you delete them. Archived clients are purged after a retention period.
 
-How accurate is the AI?
+How accurate are the AI-generated estimates?
 
-AI tags, sentiment and summaries are estimates and can be wrong. Sentiment is shown with its confidence, never as fact. Check anything important against the source link before it goes to a client.
+Sentiment, topic, and summary outputs are labelled as AI estimates. They are generated to assist review, not to replace it. Users can inspect the source articles and correct tags. No AI output is presented as verified fact.
 
 Does Claim Check decide what is true?
 
@@ -272,7 +280,7 @@ No. It compares a claim with coverage already stored on the platform and shows t
 
 Do you use advertising value equivalents (AVEs)?
 
-No. Measurement follows the AMEC Barcelona Principles: outcomes against your objectives, not a made-up money value for coverage.
+No. PRVAiL does not calculate or display AVEs. Measurement follows the AMEC Integrated Evaluation Framework. Every figure is traceable to source articles.
 
 What does it cost, and what are the limits?
 
@@ -287,6 +295,32 @@ Still unsure? Write to hello@peranti.app or read the [Responsible AI and Legal N
 ## Ready to see Malaysia's conversation clearly?
 
 Have an invite code? Create your workspace and run your first client on the free plan.
+
+## Security and data practices
+
+### PDPA
+
+Designed with Malaysia’s Personal Data Protection Act in mind. Enterprise agreements include data-processing terms.
+
+### Retention
+
+Default retention is configurable. Enterprise clients may set custom retention periods.
+
+### Access control
+
+Role-based access (Owner / Member / Viewer) with activity visible to workspace owners.
+
+### Source traceability
+
+Every metric links to the original article. AI estimates are labelled.
+
+### Infrastructure
+
+Hosted on established cloud providers with standard encryption in transit and at rest.
+
+### Early access
+
+Formal certifications (e.g. SOC 2) are on the roadmap. Current controls are available for review under NDA.
 
 **Trial version.** Registration and approvals with the relevant Malaysian authorities are in progress and not yet complete. AI results can be wrong and are not legal, financial or forensic advice. Built with the Personal Data Protection Act 2010, the Communications and Multimedia Act 1998 and the Cyber Security Act 2024 in mind. Product names and logos shown belong to their owners and appear only to say what PRVAIL is built on or with; no endorsement or partnership is implied. [Read the full notice](https://peranti.app/responsible-ai.html).
 
