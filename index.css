@@ -2814,3 +2814,94 @@ button:disabled {
 .card .table th {
   background: transparent;
 }
+
+/* ===== Landing page layout revamp ===== */
+
+.landing-hero {
+  padding: 4rem 1.5rem 3rem;
+  text-align: center;
+}
+.hero-headline {
+  letter-spacing: -0.02em;
+  margin-bottom: 1rem;
+}
+.hero-subheadline {
+  line-height: 1.6;
+}
+.hero-map {
+  margin-top: 2rem;
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.hero-map img {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.stats-strip {
+  padding: 0 1rem;
+}
+.stats-strip .stat {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.stats-strip .stat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.built-on {
+  padding: 3rem 1.5rem;
+  text-align: center;
+  background: var(--surface-light);
+  margin: 2rem 0;
+}
+.built-on__title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.built-on__sub {
+  max-width: 640px;
+  margin: 0 auto 1.5rem;
+  color: var(--text-secondary);
+}
+
+.landing-section,
+.landing-features,
+.tour {
+  padding: 4rem 1.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.landing-section h2,
+.landing-features h2,
+.tour h2 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.cta-band {
+  background: var(--primary);
+  color: #fff;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+.cta-band h2 {
+  font-size: 1.75rem;
+  margin-bottom: 1rem;
+}
+.cta-band .btn {
+  background: #fff;
+  color: var(--primary);
+}
+
+@media (max-width: 640px) {
+  .landing-hero { padding: 2.5rem 1rem 2rem; }
+  .hero-headline { font-size: 1.75rem; }
+  .stats-strip { gap: 0.75rem; }
+  .landing-section, .landing-features { padding: 2.5rem 1rem; }
+}
