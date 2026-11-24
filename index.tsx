@@ -5177,9 +5177,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="dash-top">
                     ${leadCard}
                     ${kpi('Articles in the last 24 hours', String(d.articles24h), delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% against the 24 hours before`, '', '', sparkArticles)}
-                    ${kpi('Sources in the last 7 days', String(d.sources.length), 'Outlets with coverage')}
                     ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met} of ${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'None behind target') : '<span class="link-button">Set your first objective</span>', '', 'measure-objectives-view', '', 'Open Measure to review or set objectives.')}
-                    ${kpi('AI-tagged', d.quality.total ? Math.round((d.quality.tagged / d.quality.total) * 100) + '%' : '—', 'of collected articles', '', '', '', 'Percentage of articles that received sector, sentiment or audience tags from the model.')}
                     ${kpi('Top sector', sectorRows[0] ? escapeHtml(sectorRows[0].name) : '—', sectorRows[0] ? sectorRows[0].total + ' mentions' : 'No data yet', '', '', '', sectorRows[0] ? 'Most covered sector in the current period.' : 'Pull coverage to see sector distribution.')}
                     ${kpi('Negative share', tagged ? Math.round((mix.Negative / tagged) * 100) + '%' : '—', 'of tagged articles', mix.Negative > mix.Positive ? 'kpi__value--bad' : '', '', '', 'Share of tagged articles marked Negative. Click for the breakdown.')}
                 </div>
