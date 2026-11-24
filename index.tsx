@@ -5168,6 +5168,16 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="card-body pb-0"><h3>This week at a glance <span class="badge badge-ghost">AI estimate</span></h3></div>
                         <div class="card-body" id="dash-ai-summary"><p class="text-secondary">Loading…</p></div>
                     </div>
+                    <div class="card dash-rag dash-full" style="margin-bottom:1rem;">
+                        <div class="card-body pb-0"><h3>Ask your documents <span class="badge badge-ghost">RAG</span></h3></div>
+                        <div class="card-body">
+                            <div style="display:flex;gap:0.5rem;">
+                                <input id="rag-query" class="input input-bordered w-full" placeholder="Ask about your uploaded documents…" />
+                                <button id="rag-ask" class="btn btn-primary" type="button">Ask</button>
+                            </div>
+                            <div id="rag-answer" class="text-secondary" style="margin-top:0.75rem;"></div>
+                        </div>
+                    </div>
                     <div class="card dash-voices"><div class="card-body pb-0"><h3>Top voices this week</h3></div><div class="card-body" id="dash-voices-body"><p class="text-secondary">Loading…</p></div></div>
                     <div class="card dash-headlines dash-full"><div class="card-body pb-0"><h3>Latest headlines</h3><label class="auto-toggle"><input type="checkbox" id="dash-hide-other"${hideOther ? ' checked' : ''}> Hide “Other”</label></div><div class="card-body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
                 </div>
@@ -5247,6 +5257,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     legend: { position: 'top', horizontalAlign: 'right', labels: { colors: axisColor } },
                 });
             } else emptyNote('#dash-trend-chart', 'No tagged coverage yet.');
+
+            // RAG query
+            document.getElementById('rag-ask')?.addEventListener('click', async () => {
+                const q = (document.getElementById('rag-query') as HTMLInputElement)?.value?.trim();
+                const out = document.getElementById('rag-answer');
+                if (!q || !out) return;
+                out.innerHTML = '<div class="spinner"></div> Searching…';
+                try {
+                    const res = await apiFetch('/api/rag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
+                    const d = await res.json();
+                    if (d.error) throw new Error(d.error);
+                    out.innerHTML = `<p>${escapeHtml(d.answer || 'No answer.')}</p>${d.sources?.length ? `<p class="text-secondary" style="font-size:0.8rem;margin-top:0.5rem;">Sources: ${d.sources.map((s: string) => escapeHtml(s)).join(', ')}</p>` : ''}`;
+                } catch (e: any) { out.innerHTML = `<p class="error-message">${escapeHtml(e.message)}</p>`; }
+            });
 
             // AI summary
             const summaryEl = document.getElementById('dash-ai-summary');
