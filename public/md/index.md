@@ -26,7 +26,7 @@ AVEs used, by design
 
 ## Built for organisations that cannot afford unverified numbers
 
-Designed with input from communications teams at Malaysian GLCs, major banks, and plantation groups. Measurement framework reviewed against the AMEC Integrated Evaluation Framework.
+Built for Malaysian communications teams, from corporate affairs to agencies. Measurement is structured around the AMEC Integrated Evaluation Framework.
 
 ### Infrastructure
 

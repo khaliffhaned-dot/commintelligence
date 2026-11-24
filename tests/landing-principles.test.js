@@ -38,3 +38,8 @@ test('the trial and legal notice is still on the page', () => {
     assert.match(landing, /Trial version/i);
     assert.match(landing, /Responsible AI and Legal Notice/);
 });
+
+test('no claim of who helped design it or who reviewed it: nothing we cannot show', () => {
+    assert.doesNotMatch(landing, /designed with input from|reviewed (against|by) |endorsed by|trusted by|used by (leading|major)/i);
+    assert.match(landing, /structured around the AMEC Integrated Evaluation Framework/);
+});
