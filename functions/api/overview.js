@@ -24,7 +24,7 @@ async function computeShared(env) {
     const all = (sql, ...a) => env.DB.prepare(sql).bind(...a).all().then((r) => r.results);
 
     const since = await one('SELECT MIN(fetched_at) AS t FROM items');
-    const [last24, prev24, mix, trend, sectors, latest, sources, lastPull, quality] = await Promise.all([
+    const [last24, prev24, mix, trend, sectors, latest, sources, lastPull, quality, topVoices] = await Promise.all([
         one('SELECT COUNT(*) AS n FROM items WHERE published_at >= ?', d1),
         one('SELECT COUNT(*) AS n FROM items WHERE published_at >= ? AND published_at < ?', d2, d1),
         all("SELECT sentiment, COUNT(*) AS n FROM items WHERE published_at >= ? AND classified = 1 GROUP BY sentiment", d7),
@@ -35,6 +35,7 @@ async function computeShared(env) {
         all('SELECT source, COUNT(*) AS n FROM items WHERE published_at >= ? GROUP BY source ORDER BY n DESC LIMIT 6', d7),
         one("SELECT value FROM meta WHERE key = 'last_pull'"),
         one('SELECT COUNT(*) AS total, SUM(classified) AS tagged FROM items WHERE published_at >= ?', d7),
+        all("SELECT source, sector, COUNT(*) AS n FROM items WHERE published_at >= ? AND source IS NOT NULL AND sector IS NOT NULL GROUP BY source, sector ORDER BY n DESC LIMIT 20", d7),
     ]);
 
     return ({
@@ -44,7 +45,7 @@ async function computeShared(env) {
         articlesPrev24h: prev24.n,
         sentimentMix: Object.fromEntries(['Positive', 'Neutral', 'Negative'].map((s) => [s, (mix.find((r) => r.sentiment === s) || {}).n || 0])),
         trendDays: 7, // the trend chart and the sentiment numbers both cover this many days, so the screen's "last 7 days" label is honest
-        trend, sectors, sources,
+        trend, sectors, sources, topVoices,
         latest: clusterHeadlines(latest).slice(0, 10),
         lastPull: lastPull ? Number(lastPull.value) : null,
         quality: { total: quality.total, tagged: quality.tagged || 0 },

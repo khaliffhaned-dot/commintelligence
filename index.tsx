@@ -5106,6 +5106,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="dash-below-map">
                     <div class="card dash-chart-wide"><div class="card__header"><h3>Coverage and net sentiment by day</h3></div><div class="card__body"><div id="dash-trend-chart"></div></div></div>
                     <div class="card dash-chart-side"><div class="card__header"><h3>Most covered sectors</h3></div><div class="card__body"><div id="dash-sector-chart"></div></div></div>
+                    <div class="card dash-voices"><div class="card__header"><h3>Top voices this week</h3></div><div class="card__body" id="dash-voices-body"><p class="text-secondary">Loading…</p></div></div>
                     <div class="card dash-headlines dash-full"><div class="card__header"><h3>Latest headlines</h3><label class="auto-toggle"><input type="checkbox" id="dash-hide-other"${hideOther ? ' checked' : ''}> Hide “Other”</label></div><div class="card__body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
                 </div>
                 <div class="dash-grid" style="margin-top:1rem;">
@@ -5184,6 +5185,25 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     legend: { position: 'top', horizontalAlign: 'right', labels: { colors: axisColor } },
                 });
             } else emptyNote('#dash-trend-chart', 'No tagged coverage yet.');
+
+            // Top voices by sector
+            const voicesEl = document.getElementById('dash-voices-body');
+            if (voicesEl && d.topVoices && d.topVoices.length) {
+              const bySector: { [k: string]: { source: string; n: number }[] } = {};
+              d.topVoices.forEach((v: any) => {
+                (bySector[v.sector] = bySector[v.sector] || []).push({ source: v.source, n: v.n });
+              });
+              const sectors = Object.keys(bySector).slice(0, 4);
+              voicesEl.innerHTML = sectors.map(s => `
+                <div style="margin-bottom:0.75rem;">
+                  <div style="font-size:0.8rem;font-weight:600;color:#475569;margin-bottom:0.25rem;">${escapeHtml(s)}</div>
+                  <ul style="margin:0;padding:0;list-style:none;font-size:0.85rem;">
+                    ${bySector[s].slice(0, 3).map(v => `<li style="display:flex;justify-content:space-between;padding:0.2rem 0;border-bottom:1px solid #f1f5f9;"><span>${escapeHtml(v.source)}</span><span class="text-secondary">${v.n}</span></li>`).join('')}
+                  </ul>
+                </div>`).join('') || '<p class="text-secondary">No outlet data yet.</p>';
+            } else if (voicesEl) {
+              voicesEl.innerHTML = '<p class="text-secondary">Pull coverage to see top outlets by sector.</p>';
+            }
 
             // Regional map (from Monitor: Regional Map data)
             const mapEl = document.getElementById('dash-region-map') as HTMLElement | null;
