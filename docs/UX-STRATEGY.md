@@ -6,7 +6,7 @@ Everything marked **[assumption]** has no evidence behind it yet. Everything els
 
 **Who it is for.** Malaysian communications teams: agency account teams (several clients each) and in-house corporate-affairs or public-sector teams (one brand, high scrutiny).
 
-**The business outcome.** Paying organisations that stay. Right now: 12 trial links made, 1 organisation signed up, 3 invited people not yet converted.
+**The business outcome.** Paying organisations that stay. Checked in the database on 24 Nov: 3 trial organisations have signed up. 2 of the 3 added a client (67%); 1 signed up and did nothing else. Links 1 to 4 were still unused when last checked.
 
 **Product outcome to pursue (one only).** *More trial organisations reach their first useful result within their first session.* A "first useful result" is a client added and a coverage view or report they would show someone. Learning goal first, performance goal later: **discover what stops a trial user reaching that result.**
 
@@ -65,7 +65,7 @@ HEART, choosing two categories only:
 - **Task success:** time from sign-up to first coverage view; share of coverage views that end in a PDF or a pitch.
 - Watch, do not optimise: **Happiness** (one question after the first report: "Would you send this to your client?"), and **harm indicators**: number of tag corrections, support messages about wrong sentiment.
 
-Instrument first (the cheapest data you can have now): sign-up, client added, coverage viewed, report exported, voice or plain-language search used. Nothing is tracked in this form today **[assumption: verify the existing metrics table before adding events]**.
+Instrument first (the cheapest data you can have now): sign-up, client added, coverage viewed, report exported, voice or plain-language search used. Checked: the app already records AI requests, claim checks, image checks, drafts, news pulls, snapshots and audit-log actions (sign-up, client created, trial started, audio, voice). **Not recorded:** a coverage view, a report export (the PDF is built in the browser), plain-language search and the sign-up steps before the account exists.
 
 ## 6. Riskiest assumptions and the smallest tests
 
