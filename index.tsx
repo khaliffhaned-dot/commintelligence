@@ -454,11 +454,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="veritas-grid">
                     <div class="input-panel">
                          <div class="card">
-                            <div class="card__header">
+                            <div class="card-body pb-0">
                                 <h3>Live Integrity Analysis</h3>
                                 <p class="text-secondary">Submit content for real-time AI risk assessment.</p>
                             </div>
-                            <div class="card__body">
+                            <div class="card-body">
                                 <textarea id="content-verification-input" class="form-textarea" placeholder="Enter content here..."></textarea>
                                 <button id="verify-content-button" class="btn btn-primary">Analyze Content</button>
                             </div>
@@ -504,11 +504,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="veritas-grid">
                     <div class="input-panel">
                          <div class="card" id="vi-input-panel">
-                            <div class="card__header">
+                            <div class="card-body pb-0">
                                 <h3>Image Upload & Analysis</h3>
                                 <p class="text-secondary">Upload an image to identify objects and assess context.</p>
                             </div>
-                            <div class="card__body">
+                            <div class="card-body">
                                 <div id="image-upload-dropzone" class="image-dropzone">
                                     <input type="file" id="image-upload-input" accept="image/*" class="image-dropzone-input" style="display: none;">
                                     <div class="image-dropzone-prompt">
@@ -611,7 +611,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const owner = !!appState.canDeleteClients;
             const readOnly = authState.role === 'viewer';
             el.innerHTML = `
-                <div class="card" style="margin-top:1.5rem;"><div class="card__header"><h3>Import and export</h3></div><div class="card__body">
+                <div class="card" style="margin-top:1.5rem;"><div class="card-body pb-0"><h3>Import and export</h3></div><div class="card-body">
                     <p class="text-secondary">Move clients in and out with a spreadsheet. Columns: <code>name, website, industry, home_state, include_terms, exclude_terms</code>. You see a preview before anything is saved.</p>
                     <button id="clients-export" class="btn btn-outline" type="button">Download CSV</button>
                     ${readOnly ? '' : '<label class="btn btn-outline" style="margin-left:0.5rem;cursor:pointer;">Import CSV<input id="clients-import-file" type="file" accept=".csv,text/csv" hidden></label>'}
@@ -677,7 +677,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try { d = await readApiJson(await apiFetch('/api/clients?archived=1')); if (d.error) throw new Error(d.error); } catch { el.innerHTML = ''; return; }
             if (!d.clients.length) { el.innerHTML = ''; return; }
             const fmt = (t: number) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-            el.innerHTML = `<div class="card"><div class="card__header"><h3>Archived clients (${d.clients.length})</h3></div><div class="card__body" style="overflow-x:auto;">
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Archived clients (${d.clients.length})</h3></div><div class="card-body" style="overflow-x:auto;">
                 <p class="text-secondary">Archived clients are hidden and stop collecting. They are deleted for good after ${d.retentionDays} days.</p>
                 <table class="measure-table"><thead><tr><th>Client</th><th>Deleted for good on</th><th></th></tr></thead><tbody>${d.clients.map((c: any) => `<tr>
                     <td>${escapeHtml(c.name)}</td><td>${fmt(c.purgeAt)}</td>
@@ -757,7 +757,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 note.className = 'card';
                 note.setAttribute('role', 'status');
                 note.style.cssText = 'margin-bottom:1rem;';
-                note.innerHTML = `<div class="card__body" style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+                note.innerHTML = `<div class="card-body" style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
                     <span style="flex:1; min-width:240px;"><strong>${leftovers.length} client${leftovers.length === 1 ? ' is' : 's are'} saved only in this browser.</strong> Move ${leftovers.length === 1 ? 'it' : 'them'} to your organisation so your team can see ${leftovers.length === 1 ? 'it' : 'them'}.</span>
                     <button id="clients-import-button" class="btn btn-primary" type="button">Move to organisation</button>
                     <button id="clients-import-dismiss" class="btn btn-outline" type="button">Not now</button></div>`;
@@ -793,7 +793,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         return `
                         <div class="card client-card">
-                            <div class="client-card__header">
+                            <div class="client-card-body pb-0">
                                 <div class="client-card__logo">${logoContent}</div>
                                 <div>
                                     <div class="client-card__name">${escapeHtml(client.name)}</div>
@@ -911,7 +911,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         /** Verify: counts of flagged items over a period, the organisation's threshold, a CSV for client reports and the newest flags. */
         async function renderRiskSummary(el: HTMLElement, days = 30) {
-            el.innerHTML = `<div class="card"><div class="card__header"><h3>Risk summary</h3></div><div class="card__body"><div class="spinner"></div></div></div>`;
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Risk summary</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
             try {
                 const d = await readApiJson(await apiFetch(`/api/risk?days=${days}`));
                 if (d.error) throw new Error(d.error);
@@ -921,9 +921,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const rows = Object.keys(d.counts).map(k => `<tr><td>${sources[k] || k}</td>${labels.map(l => `<td>${d.counts[k][l] || 0}</td>`).join('')}</tr>`).join('');
                 const list = d.items.slice(0, 10).map((i: any) => `<li class="dash-headline">${riskBadge(i)} ${i.url ? `<a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.text.slice(0, 160))}</a>` : escapeHtml(i.text.slice(0, 160))}
                     <div class="text-secondary">${sources[i.kind] || i.kind} · ${fullDate(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No flags in this period.</li>';
-                el.innerHTML = `<div class="card"><div class="card__header"><h3>Risk summary</h3>
+                el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Risk summary</h3>
                     <p class="text-secondary">Items the AI thinks may be a scam, impersonation, racial or religious hate, or other harm. They are suggestions for a person to check, not findings. Nothing is hidden or reported automatically.</p></div>
-                    <div class="card__body">
+                    <div class="card-body">
                         <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-bottom:0.75rem;">
                             <label for="risk-days"><strong>Period</strong></label>
                             <select id="risk-days" class="form-select" style="width:auto;">${[7, 30, 90].map(n => `<option value="${n}" ${n === d.days ? 'selected' : ''}>Last ${n} days</option>`).join('')}</select>
@@ -951,7 +951,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const r = await readApiJson(await apiFetch('/api/risk', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ minConf: v }) }));
                     if (r.error) showToast(r.error, 'error'); else { showToast('Saved.'); renderRiskSummary(el, d.days); }
                 });
-            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card__body"><p class="error-message">Could not load the risk summary: ${escapeHtml(e.message)}</p></div></div>`; }
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load the risk summary: ${escapeHtml(e.message)}</p></div></div>`; }
         }
 
         // --- CLIENT WHATSAPP (a client's own WhatsApp Business number; text and time only, kept 14 days) ---
@@ -987,11 +987,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 riskMinConf = msgs.minConf ?? riskMinConf;
                 const flaggedOnly = feedFilters.risk === 'flagged';
                 const items = (msgs.items || []).filter((m: any) => (!feedFilters.sentiment || m.sentiment === feedFilters.sentiment) && (!flaggedOnly || riskBadge(m)));
-                list.innerHTML = `<div class="card"><div class="card__header"><h3>Client WhatsApp</h3>
+                list.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Client WhatsApp</h3>
                     <p class="text-secondary">Messages to and from a client's own WhatsApp Business number, once the client has agreed to it. Only the message text and time are stored: no phone numbers or names, and number-like digits and e-mail addresses are blanked out. Deleted after ${conns.retentionDays} days.</p></div>
-                    <div class="card__body">${rows ? `<div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Client</th><th>Status</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="text-secondary">No numbers connected yet.</p>'}${form}</div></div>`
+                    <div class="card-body">${rows ? `<div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Client</th><th>Status</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="text-secondary">No numbers connected yet.</p>'}${form}</div></div>`
                     + (items.length ? items.map((m: any) => `<div class="card signal-mention-card">
-                        <div class="mention-card__header"><div><div class="mention-card__source"><span class="trend-badge trend-badge--stable">${m.direction === 'outbound' ? 'Sent' : 'Received'}</span> ${riskBadge(m)}</div>
+                        <div class="mention-card-body pb-0"><div><div class="mention-card__source"><span class="trend-badge trend-badge--stable">${m.direction === 'outbound' ? 'Sent' : 'Received'}</span> ${riskBadge(m)}</div>
                         <div class="mention-card__timestamp">${timeAgo(m.publishedAt)}</div></div></div>
                         <p class="mention-card__content">${escapeHtml(m.text)}</p>
                         <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(m.sentiment.toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
@@ -1063,7 +1063,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 riskMinConf = data.minConf ?? riskMinConf;
                 const cfg = data.configured || {};
                 if (!cfg.youtube && !cfg.reddit) {
-                    list.innerHTML = `<div class="card"><div class="card__body">
+                    list.innerHTML = `<div class="card"><div class="card-body">
                         <h3>Social sources are not switched on yet</h3>
                         <p>This view collects public YouTube comments and Reddit posts through their official APIs. An administrator needs to add the API credentials to the project first.</p>
                         <p class="text-secondary">Until then the platform covers online news only.</p></div></div>`;
@@ -1075,7 +1075,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     list.innerHTML = data.items.map((it: any) => `
                         <div class="card signal-mention-card">
-                            <div class="mention-card__header"><div>
+                            <div class="mention-card-body pb-0"><div>
                                 <div class="mention-card__source"><span class="trend-badge trend-badge--stable">${escapeHtml(SOCIAL_LABELS[it.channel] || it.channel)}</span> ${escapeHtml(it.label || '')} ${riskBadge(it)}</div>
                                 <div class="mention-card__timestamp">${timeAgo(it.publishedAt)}${it.score ? ` · ${it.score} ${it.channel === 'youtube' ? 'likes' : 'upvotes'}` : ''}</div>
                             </div></div>
@@ -1112,7 +1112,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     list.innerHTML = data.items.map((it: any) => `
                         <div class="card signal-mention-card">
-                            <div class="mention-card__header">
+                            <div class="mention-card-body pb-0">
                                 <div>
                                     <div class="mention-card__source">${escapeHtml(it.source)} ${riskBadge(it)}</div>
                                     <div class="mention-card__timestamp">${timeAgo(it.publishedAt)}</div>
@@ -1250,8 +1250,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="amplify-grid">
                      <div class="card">
-                         <div class="card__header"><h3>AI Content Engine</h3></div>
-                         <div class="card__body">
+                         <div class="card-body pb-0"><h3>AI Content Engine</h3></div>
+                         <div class="card-body">
                             <div class="form-group">
                                 <label for="content-angle-select">Select Content Angle</label>
                                 <select id="content-angle-select" class="form-select">
@@ -1580,7 +1580,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const complianceHtml = data.complianceChecks.map((check: any) => `
                 <div class="compliance-card compliance-card--${check.severity.toLowerCase()}">
-                    <div class="compliance-card__header">
+                    <div class="compliance-card-body pb-0">
                         <span class="compliance-card__title">${check.checkName}</span>
                         <span class="compliance-card__severity">${check.severity}</span>
                     </div>
@@ -1595,10 +1595,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="veritas-results-grid">
                     <div class="card">
-                        <div class="card__header">
+                        <div class="card-body pb-0">
                             <h4>Overall Risk Score</h4>
                         </div>
-                        <div class="card__body">
+                        <div class="card-body">
                             <div class="score-dial-container">
                                 <svg viewBox="0 0 100 100">
                                     <circle class="score-dial-track" cx="50" cy="50" r="45"></circle>
@@ -1614,10 +1614,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                     </div>
                      <div class="card">
-                        <div class="card__header">
+                        <div class="card-body pb-0">
                             <h4>Recommended Action</h4>
                         </div>
-                         <div class="card__body">
+                         <div class="card-body">
                             <div class="insight-card-container">
                                 <div class="insight-card">
                                     <p><strong>${data.recommendedAction}</strong></p>
@@ -1626,10 +1626,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                     </div>
                     <div class="card">
-                        <div class="card__header">
+                        <div class="card-body pb-0">
                             <h4>Compliance & Sensitivity Checks</h4>
                         </div>
-                         <div class="card__body">
+                         <div class="card-body">
                             ${complianceHtml}
                         </div>
                     </div>
@@ -1715,7 +1715,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="card" style="margin-bottom: 1.5rem;">
                     <img src="${data.imageUrl}" alt="Analyzed image" style="width: 100%; height: auto; border-bottom: 1px solid var(--border-color);" />
-                    <div class="card__body">
+                    <div class="card-body">
                         <div class="ai-report-section">
                             <h4>AI Summary</h4>
                             <p>${data.description}</p>
@@ -1723,10 +1723,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
                  <div class="card">
-                    <div class="card__header">
+                    <div class="card-body pb-0">
                         <h4>Analysis Details</h4>
                     </div>
-                     <div class="card__body">
+                     <div class="card-body">
                         <div class="ai-report-section">
                             <h4>Identified Objects & Concepts</h4>
                             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -1736,7 +1736,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="ai-report-section">
                             <h4>Brand Safety Assessment</h4>
                              <div class="compliance-card compliance-card--${data.brandSafety.toLowerCase().replace(' ', '-')}">
-                                <div class="compliance-card__header">
+                                <div class="compliance-card-body pb-0">
                                     <span class="compliance-card__title">Risk Level</span>
                                     <span class="compliance-card__severity">${data.brandSafety}</span>
                                 </div>
@@ -2181,7 +2181,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <h2>Verify: Deepfake Detection <span class="trend-badge trend-badge--stable">Experimental</span></h2>
                         <p class="text-secondary">Reads an image's own provenance data (Content Credentials, metadata) and adds an opinion from a general AI model.</p>
                         <div class="compliance-card compliance-card--high-risk" role="note" style="margin-top:0.75rem;">
-                            <div class="compliance-card__header"><span class="compliance-card__title">This tool cannot tell you that an image is real</span></div>
+                            <div class="compliance-card-body pb-0"><span class="compliance-card__title">This tool cannot tell you that an image is real</span></div>
                             <p>It is not a forensic detector. Realistic AI images, and edits of real photos, often pass it, and real photos are sometimes flagged. Only a valid signed Content Credential or an AI marker in the file is firm evidence. Otherwise the answer is "cannot tell": find the original source before you rely on, or publish, any image.</p>
                         </div>
                     </div>
@@ -2190,8 +2190,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="veritas-grid" id="deepfake-export-content">
                     <div class="input-panel">
                          <div class="card">
-                            <div class="card__header"><h3>Image Authenticity Check</h3></div>
-                            <div class="card__body">
+                            <div class="card-body pb-0"><h3>Image Authenticity Check</h3></div>
+                            <div class="card-body">
                                 <div id="deepfake-upload-dropzone" class="image-dropzone">
                                     <input type="file" id="deepfake-upload-input" accept="image/*" style="display: none;">
                                     <div class="image-dropzone-prompt"><p>Drop image here or click to upload</p></div>
@@ -2364,10 +2364,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 resultsContainer.innerHTML = `
                     <div class="card">
-                        <div class="card__header"><h4>Result</h4></div>
-                        <div class="card__body">
+                        <div class="card-body pb-0"><h4>Result</h4></div>
+                        <div class="card-body">
                             <div class="compliance-card compliance-card--${v.tone}">
-                                <div class="compliance-card__header"><span class="compliance-card__title">${escapeHtml(v.title)}</span></div>
+                                <div class="compliance-card-body pb-0"><span class="compliance-card__title">${escapeHtml(v.title)}</span></div>
                                 ${v.text ? `<p>${escapeHtml(v.text)}</p>` : ''}
                             </div>
                             <p class="text-secondary" role="note"><strong>How to read this check.</strong> This panel runs the image through AI vision models that look for specific signs of generation or manipulation (hands and fingers, faces, background figures, text, lighting, geometry and texture) and reports only what they can actually locate. It is an opinion, not a measurement: a clean result does <strong>not</strong> prove the image is authentic, and a flagged result is a prompt to look closer, not a verdict. Where available, the Content Credentials (C2PA) check under File provenance is stronger evidence of provenance than any visual review. When the models disagree, or only one responds, treat the result as inconclusive.</p>
@@ -2376,14 +2376,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                     </div>
                     <div class="card">
-                        <div class="card__header"><h4>AI visual review</h4></div>
-                        <div class="card__body">
+                        <div class="card-body pb-0"><h4>AI visual review</h4></div>
+                        <div class="card-body">
                             ${forensicCard}
                         </div>
                     </div>
                     <div class="card">
-                        <div class="card__header"><h4>File provenance</h4></div>
-                        <div class="card__body">
+                        <div class="card-body pb-0"><h4>File provenance</h4></div>
+                        <div class="card-body">
                             <ul class="dash-list">
                                 <li><strong>Content Credentials signature check:</strong> ${escapeHtml(credRow)}<div class="text-secondary">Done in your browser; the image is not uploaded for this step. A valid signature shows who signed the file and that it is unchanged, not that the picture is true or the signer trusted. No credential proves nothing: screenshots and re-shares strip it.</div></li>
                                 ${signal('Content Credentials (C2PA) marker', pv.c2pa, 'A provenance record some cameras and AI tools embed. Found here means present, not verified. Its absence proves nothing, since it is easily stripped.')}
@@ -2420,16 +2420,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="insights-grid" id="insights-export-content">
                     <div class="card">
-                        <div class="card__header"><h3>Share of Voice</h3></div>
-                        <div id="sov-chart" class="card__body"></div>
+                        <div class="card-body pb-0"><h3>Share of Voice</h3></div>
+                        <div id="sov-chart" class="card-body"></div>
                     </div>
                     <div class="card">
-                        <div class="card__header"><h3>Sentiment Comparison</h3></div>
-                        <div id="sentiment-comparison-chart" class="card__body"></div>
+                        <div class="card-body pb-0"><h3>Sentiment Comparison</h3></div>
+                        <div id="sentiment-comparison-chart" class="card-body"></div>
                     </div>
                     <div class="card" style="grid-column: 1 / -1;">
-                        <div class="card__header"><h3>Key Competitor Insights</h3></div>
-                        <div class="card__body"><p>${data.competitorInsights}</p></div>
+                        <div class="card-body pb-0"><h3>Key Competitor Insights</h3></div>
+                        <div class="card-body"><p>${data.competitorInsights}</p></div>
                     </div>
                 </div>
             `;
@@ -2458,8 +2458,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                  <div class="scenario-grid">
                      <div class="card">
-                         <div class="card__header"><h3>Define Crisis Scenario</h3></div>
-                         <div class="card__body">
+                         <div class="card-body pb-0"><h3>Define Crisis Scenario</h3></div>
+                         <div class="card-body">
                             <div class="form-group">
                                 <label for="scenario-title-input">Scenario Title</label>
                                 <input type="text" id="scenario-title-input" class="form-input" placeholder="e.g., Product Contamination Allegation">
@@ -2528,8 +2528,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 outputContainer.innerHTML = `
                     <div class="card" id="scenario-plan-export-content">
-                        <div class="card__header"><h3>Response Plan: ${title}</h3></div>
-                        <div class="card__body">
+                        <div class="card-body pb-0"><h3>Response Plan: ${title}</h3></div>
+                        <div class="card-body">
                             <div class="plan-stage-card">
                                 <h4>Immediate Actions (First 24 Hours)</h4>
                                 <ul>${result.immediate.map((s: string) => `<li>${s}</li>`).join('')}</ul>
@@ -2568,8 +2568,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="campaign-grid">
                     <div class="card">
-                         <div class="card__header"><h3>Campaign Goal</h3></div>
-                         <div class="card__body">
+                         <div class="card-body pb-0"><h3>Campaign Goal</h3></div>
+                         <div class="card-body">
                             <div class="form-group">
                                 <label for="campaign-goal-input">What is the primary goal of this campaign?</label>
                                 <textarea id="campaign-goal-input" class="form-textarea" placeholder="e.g., Launch our new 'Hijau' line of sustainable products to the Malaysian market."></textarea>
@@ -2633,8 +2633,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 outputContainer.innerHTML = `
                     <div class="card" id="campaign-plan-export-content">
-                        <div class="card__header"><h3>Campaign Plan: ${escapeHtml(plan.campaignName)}</h3></div>
-                        <div class="card__body">
+                        <div class="card-body pb-0"><h3>Campaign Plan: ${escapeHtml(plan.campaignName)}</h3></div>
+                        <div class="card-body">
                             <div class="ai-report-section"><h4>Key Message</h4><p>${escapeHtml(plan.keyMessage)}</p></div>
                              <div class="ai-report-section">
                                 <h4>Campaign Timeline</h4>
@@ -2661,7 +2661,7 @@ document.addEventListener('DOMContentLoaded', () => {
         function renderCampaignPitchLink(plan: { campaignName: string; angles: string[] }) {
             const box = document.getElementById('campaign-pitch-link');
             if (!box) return;
-            box.innerHTML = `<div class="card"><div class="card__header"><h3>Turn this plan into pitches</h3></div><div class="card__body">
+            box.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Turn this plan into pitches</h3></div><div class="card-body">
                 <p class="text-secondary">Edit the angles and untick any you do not want. The rest go to the Pitch Board as drafts under “${escapeHtml(plan.campaignName)}”, ready to be matched with journalists and sent.</p>
                 <ul class="cpl">${plan.angles.map((a, i) => `<li><input type="checkbox" data-angle-on="${i}" checked aria-label="Include angle ${i + 1}" /><input class="form-input" data-angle="${i}" value="${escapeHtml(a)}" maxlength="200" aria-label="Pitch angle ${i + 1}" /></li>`).join('')}</ul>
                 <div class="form-group" style="max-width:22rem;"><label for="cpl-client">Client</label><select id="cpl-client" class="form-select"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
@@ -2689,7 +2689,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     } catch (e: any) { problem = e.message || 'Could not add the pitch.'; break; }
                 }
                 if (!made) { btn.disabled = false; msg.textContent = problem || 'Nothing was added.'; return; }
-                box.innerHTML = `<div class="card"><div class="card__body"><p><strong>${made} draft pitch${made === 1 ? '' : 'es'} added</strong> under “${escapeHtml(plan.campaignName)}”.${problem ? ` <span class="error-message">The rest were not added: ${escapeHtml(problem)}</span>` : ''}</p>
+                box.innerHTML = `<div class="card"><div class="card-body"><p><strong>${made} draft pitch${made === 1 ? '' : 'es'} added</strong> under “${escapeHtml(plan.campaignName)}”.${problem ? ` <span class="error-message">The rest were not added: ${escapeHtml(problem)}</span>` : ''}</p>
                     <button id="cpl-open" class="btn btn-primary">Open the Pitch Board</button></div></div>`;
                 document.getElementById('cpl-open')?.addEventListener('click', () => { pitchCampaign = plan.campaignName; pitchView = 'board'; pitchScope = 'all'; switchView('outreach-pitches-view'); });
             });
@@ -2708,8 +2708,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="text-secondary">Write campaign copy in English, Bahasa Malaysia, Chinese or Tamil, in your organisation's voice. The copy is written by AI as a first draft: check every fact and figure before you use it.</p>
                 </div></div>
                 <div class="card" style="margin-bottom:1.5rem;">
-                    <div class="card__header"><h3>What do you need written?</h3></div>
-                    <div class="card__body">
+                    <div class="card-body pb-0"><h3>What do you need written?</h3></div>
+                    <div class="card-body">
                         <div class="form-group"><label for="cmp-brief">Brief</label>
                             <textarea id="cmp-brief" class="form-textarea" rows="4" maxlength="2000" placeholder="e.g. Launch of our new ESG report for investors and journalists. Key point: emissions down 30% since 2022 [replace with your figure]."></textarea>
                             <div class="text-secondary" style="font-size:0.8rem;"><span id="cmp-count">0</span> / 2000</div></div>
@@ -2726,8 +2726,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
                 <details class="card cmp-voice" style="margin-bottom:1.5rem;">
-                    <summary class="card__header"><h3>Brand voice</h3><span class="text-secondary" id="cmp-voice-state">Applied to every draft your team writes</span></summary>
-                    <div class="card__body">
+                    <summary class="card-body pb-0"><h3>Brand voice</h3><span class="text-secondary" id="cmp-voice-state">Applied to every draft your team writes</span></summary>
+                    <div class="card-body">
                         <div class="cmp-fields">
                             <div class="form-group"><label for="bv-tone">Tone</label><input id="bv-tone" class="form-input" maxlength="120" placeholder="e.g. confident, warm, no jargon" /></div>
                             <div class="form-group"><label for="bv-level">Reading level</label><input id="bv-level" class="form-input" maxlength="60" placeholder="e.g. plain language, Grade 8" /></div>
@@ -2739,7 +2739,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </details>
                 <div id="cmp-results" aria-live="polite"></div>
-                <div class="card" style="margin-top:1.5rem;"><div class="card__header"><h3>Recent drafts</h3></div><div class="card__body" id="cmp-history"><div class="spinner"></div></div></div>`;
+                <div class="card" style="margin-top:1.5rem;"><div class="card-body pb-0"><h3>Recent drafts</h3></div><div class="card-body" id="cmp-history"><div class="spinner"></div></div></div>`;
 
             const brief = document.getElementById('cmp-brief') as HTMLTextAreaElement;
             const count = document.getElementById('cmp-count')!;
@@ -2865,7 +2865,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const container = document.getElementById('signal-audio-view');
             if (!container) return;
             container.innerHTML = `<div class="view-header"><div><h2>Monitor: Audio Coverage</h2><p class="text-secondary">Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.</p></div></div>
-                <details class="card pnew" id="au-add" style="margin-bottom:1rem;"><summary class="card__header"><h3>Add a clip</h3></summary><div class="card__body">
+                <details class="card pnew" id="au-add" style="margin-bottom:1rem;"><summary class="card-body pb-0"><h3>Add a clip</h3></summary><div class="card-body">
                     <p class="text-secondary">Upload a broadcast or podcast clip, or a video clip (audio up to 8 MB; video up to about 4 minutes). For a video, its sound and six still frames are taken in your browser, and the video itself is not uploaded. AI transcribes the sound, your clients' names are searched for, and each spoken mention is rated, with a short summary and topics. The frames are checked for on-screen text and logos, which can reveal a client that is shown but never spoken; those are marked "On screen" and are not rated. Only six moments are looked at, so something shown between them is missed. This takes about a minute. Check the transcript before you rely on it.</p>
                     <div class="cmp-fields">
                         <div class="form-group"><label for="au-file">Audio or video file</label><input id="au-file" type="file" accept="audio/*,video/*" class="form-input" /></div>
@@ -2874,7 +2874,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <button id="au-upload" class="btn btn-primary" type="button">Upload and transcribe</button> <span id="au-msg" class="text-secondary" role="status"></span>
                 </div></details>
-                <div id="au-body"><div class="card"><div class="card__body"><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--chart"></div><div class="skeleton skeleton--row"></div></div></div></div>`;
+                <div id="au-body"><div class="card"><div class="card-body"><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--chart"></div><div class="skeleton skeleton--row"></div></div></div></div>`;
             document.getElementById('au-upload')?.addEventListener('click', async (ev) => {
                 const btn = ev.currentTarget as HTMLButtonElement, msg = document.getElementById('au-msg')!;
                 const file = (document.getElementById('au-file') as HTMLInputElement).files?.[0];
@@ -2958,12 +2958,12 @@ document.addEventListener('DOMContentLoaded', () => {
             body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="form-select">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${c.kind === 'video' ? 'Video · ' : ''}${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-delete" class="btn btn-outline" type="button">Delete clip</button></div>
                 <div class="au-layout" id="au-root" tabindex="0" aria-label="Audio player. Space plays or pauses, left and right arrows move 5 seconds.">
                     <div class="au-left">
-                        ${t.summary || (t.topics || []).length || t.kind === 'video' ? `<div class="card"><div class="card__header"><h3>About this clip</h3></div><div class="card__body">
+                        ${t.summary || (t.topics || []).length || t.kind === 'video' ? `<div class="card"><div class="card-body pb-0"><h3>About this clip</h3></div><div class="card-body">
                             ${t.kind === 'video' ? `<p class="text-secondary" style="margin-top:0;">A video clip, analysed through what is said, plus on-screen text and logos in six frames. ${t.hasVideo ? 'The video plays below.' : 'Only its sound was kept, so playback is of the sound.'}</p>` : ''}
                             ${t.summary ? `<p>${escapeHtml(t.summary)}</p>` : ''}
                             ${(t.topics || []).length ? `<ul class="pf-flags">${(t.topics as string[]).map((x) => `<li class="pf-flag">${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
                             <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">The summary and topics are written by AI from the transcript. Check them before you use them.</p></div></div>` : ''}
-                        <div class="card"><div class="card__body">
+                        <div class="card"><div class="card-body">
                             ${t.hasStream && !t.hasVideo ? '<div id="au-stream" class="au-stream" role="region" aria-label="Video player" aria-live="polite"><p class="text-secondary">Loading the video…</p></div>' : ''}${t.hasVideo ? `<video id="au-el" class="au-video" controls playsinline preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}&video=1"></video>` : t.hasAudio ? `<audio id="au-el" preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}"></audio>` : '<p class="vcard__warn" role="note">The audio file is not available for this clip. The transcript is shown without playback.</p>'}
                             <div class="au-track"><div class="au-ribbon" aria-hidden="true">${ribbonHtml}</div><div class="au-ticks">${tickHtml}</div>
                                 <input id="au-seek" type="range" min="0" max="${Math.max(1, t.durationSec)}" step="1" value="0" aria-label="Seek" ${t.hasAudio ? '' : 'disabled'} ${t.hasStream && !t.hasVideo ? 'hidden' : ''} /></div>
@@ -2971,11 +2971,11 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <span class="au-speeds" role="group" aria-label="Speed">${[1, 1.5, 2].map((s) => `<button type="button" class="btn btn-outline" data-speed="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</span></div>
                             <p class="text-secondary au-legend">The ribbon shows where the brand is mentioned: <span class="au-chip au-chip--pos">▲ positive</span> <span class="au-chip au-chip--neu">● neutral</span> <span class="au-chip au-chip--neg">▼ negative</span>. Sentiment is an AI estimate.</p>
                         </div></div>
-                        <div class="card"><div class="card__header"><h3>Mentions (${mentions.length})</h3></div><div class="card__body">
+                        <div class="card"><div class="card-body pb-0"><h3>Mentions (${mentions.length})</h3></div><div class="card-body">
                             ${mentions.length ? `<div class="segment-tabs" role="group" aria-label="Filter mentions">${(['all', 'Positive', 'Negative'] as const).map((f) => `<button type="button" class="segment-tab ${audioFilter === f ? 'active' : ''}" data-filter="${f}" aria-pressed="${audioFilter === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div><div id="au-mlist">${listHtml()}</div>` : '<p class="text-secondary">No brand mentions detected in this clip.</p>'}
                         </div></div>
                     </div>
-                    <div class="card au-right"><div class="card__header"><h3>Transcript</h3><span class="text-secondary">${escapeHtml(t.source)} · ${escapeHtml(t.language)}</span></div><div class="card__body" id="au-transcript">${transcript}</div></div>
+                    <div class="card au-right"><div class="card-body pb-0"><h3>Transcript</h3><span class="text-secondary">${escapeHtml(t.source)} · ${escapeHtml(t.language)}</span></div><div class="card-body" id="au-transcript">${transcript}</div></div>
                 </div>`;
 
             const el = document.getElementById('au-el') as HTMLAudioElement | null;
@@ -3056,7 +3056,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         /** Saved report snapshots kept in Cloudflare R2, so results can be shown over time. */
         function setupSnapshots(container: HTMLElement) {
-            container.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:1.5rem;"><div class="card__header"><h3>Saved snapshots</h3></div><div class="card__body">
+            container.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:1.5rem;"><div class="card-body pb-0"><h3>Saved snapshots</h3></div><div class="card-body">
                 <p class="text-secondary">Keep a dated record of this report to show how results changed over time (Barcelona Principle 7, transparency).</p>
                 <button id="snapshot-save" class="btn btn-primary" type="button">Save snapshot</button> <span id="snapshot-msg" class="text-secondary"></span>
                 <ul id="snapshot-list" class="dash-list" style="margin-top:1rem;"></ul></div></div>`);
@@ -3160,8 +3160,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="text-secondary">Your organisation's private list of journalists and editors. Only your team can see it. Keep to business details and delete anyone who asks to be removed (PDPA).</p>
                 </div></div>
                 <div class="card" style="margin-bottom:1.5rem;">
-                    <div class="card__header"><h3>Add a contact</h3></div>
-                    <div class="card__body">
+                    <div class="card-body pb-0"><h3>Add a contact</h3></div>
+                    <div class="card-body">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="ct-name">Name</label><input id="ct-name" class="form-input" maxlength="120" /></div>
                             <div class="form-group"><label for="ct-outlet">Outlet</label><input id="ct-outlet" class="form-input" maxlength="120" placeholder="e.g. The Edge" /></div>
@@ -3173,16 +3173,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
                 <div class="card" style="margin-bottom:1.5rem;">
-                    <div class="card__header"><h3>Import or export</h3></div>
-                    <div class="card__body">
+                    <div class="card-body pb-0"><h3>Import or export</h3></div>
+                    <div class="card-body">
                         <p class="text-secondary">Import a CSV file saved from Excel or Google Sheets. The first row must name the columns: <strong>name</strong> (required), outlet, email, beat, notes. You will see a preview before anything is added. People already in your list are skipped.</p>
                         <div class="form-group"><label for="ct-file">CSV file</label><input id="ct-file" type="file" accept=".csv,.txt,text/csv" class="form-input" /></div>
                         <button id="ct-export" class="btn btn-outline" ${contacts.length ? '' : 'disabled'}>Export list as CSV</button>
                         <div id="ct-import-out" aria-live="polite" style="margin-top:1rem;"></div>
                     </div>
                 </div>
-                <div class="card"><div class="card__header"><h3>Contacts (${contacts.length} of ${max})</h3></div>
-                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Contact</th><th>Beat</th><th>Email</th><th>Pitches</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+                <div class="card"><div class="card-body pb-0"><h3>Contacts (${contacts.length} of ${max})</h3></div>
+                    <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Contact</th><th>Beat</th><th>Email</th><th>Pitches</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
                 </div>`;
             document.getElementById('ct-add')?.addEventListener('click', async () => {
                 const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
@@ -3316,7 +3316,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // --- the funnel: how far pitches get ---
             const top = Math.max(f.drafted, f.sent, 1);
             const frow = (label: string, n: number, note = '') => `<div class="pfun__row"><span class="pfun__label">${label}</span><span class="pfun__track"><i style="width:${Math.max(n ? 3 : 0, Math.round((n / top) * 100))}%"></i></span><b>${n}</b><span class="text-secondary pfun__note">${note}</span></div>`;
-            const funnelHtml = `<div class="card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Where pitches get to</h3></div><div class="card__body pfun">
+            const funnelHtml = `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Where pitches get to</h3></div><div class="card-body pfun">
                 ${frow('Drafted', f.drafted, 'not sent yet')}${frow('Sent', f.sent, 'went out')}${frow('Replied', f.replied, f.repliedRate === null ? '' : `${f.repliedRate}% of sent`)}${frow('Covered', f.covered, f.coveredRate === null ? '' : `${f.coveredRate}% of sent`)}</div></div>`;
 
             // --- who needs a person today ---
@@ -3329,7 +3329,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         : `<button class="btn btn-outline" data-copy-pitch="${id}">Copy pitch email</button><button class="btn btn-primary" data-set-status="${id}" data-to="Sent">Mark as sent</button>`;
                 return `<li class="patt patt--${a.kind}"><div class="patt__text"><strong>${escapeHtml(p.subject)}</strong><div class="text-secondary">${escapeHtml([a.label, p.contactName, p.clientName].filter(Boolean).join(' · '))}</div></div><div class="patt__actions">${actions}</div></li>`;
             }).join('') : '<li class="text-secondary patt--none">Nothing is waiting. Follow-ups that fall due and drafts left unsent will show up here.</li>';
-            const attentionHtml = `<div class="card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Needs attention today${attention.length ? ` (${attention.length})` : ''}</h3></div><div class="card__body"><ul class="patt-list">${attHtml}</ul></div></div>`;
+            const attentionHtml = `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Needs attention today${attention.length ? ` (${attention.length})` : ''}</h3></div><div class="card-body"><ul class="patt-list">${attHtml}</ul></div></div>`;
 
             // --- the board ---
             const cardHtml = (c: any) => {
@@ -3369,13 +3369,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td><button class="btn btn-outline" data-delete-pitch="${escapeHtml(p.id)}">Delete</button></td>
                 </tr>`;
             }).join('') || `<tr><td colspan="5" class="text-secondary">No pitches yet. Log one above, then link the article when it is published.</td></tr>`;
-            const listHtml = `<div class="card"><div class="card__header"><h3>Pitches (${pitches.length})</h3></div>
-                <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Pitch</th><th>Status</th><th>Follow-up</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+            const listHtml = `<div class="card"><div class="card-body pb-0"><h3>Pitches (${pitches.length})</h3></div>
+                <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Pitch</th><th>Status</th><th>Follow-up</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 
             // --- campaigns: progress for each, and a filter ---
             const seg = (n: number, tot: number, cls: string) => n ? `<i class="cseg cseg--${cls}" style="width:${(n / tot) * 100}%"></i>` : '';
-            const campaignsHtml = campaigns.length ? `<div class="card" style="margin-bottom:1.5rem;"><div class="card__header card__header--row"><h3>Campaigns</h3>${pitchCampaign ? '<button type="button" class="btn btn-outline" data-campaign="">Show all pitches</button>' : ''}</div>
-                <div class="card__body"><div class="cgrid">${campaigns.map((c) => {
+            const campaignsHtml = campaigns.length ? `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body pb-0 card-body pb-0--row"><h3>Campaigns</h3>${pitchCampaign ? '<button type="button" class="btn btn-outline" data-campaign="">Show all pitches</button>' : ''}</div>
+                <div class="card-body"><div class="cgrid">${campaigns.map((c) => {
                     const on = engageCampaignKey(c.name) === engageCampaignKey(pitchCampaign);
                     return `<button type="button" class="ccard${on ? ' ccard--on' : ''}" data-campaign="${escapeHtml(c.name)}" aria-pressed="${on}">
                         <strong>${escapeHtml(c.name)}</strong>
@@ -3400,8 +3400,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${funnelHtml}
                 ${campaignsHtml}
                 <details class="card pnew" id="pt-new" ${prefilled ? 'open' : ''} style="margin-bottom:1.5rem;">
-                    <summary class="card__header"><h3>Log a pitch</h3></summary>
-                    <div class="card__body">
+                    <summary class="card-body pb-0"><h3>Log a pitch</h3></summary>
+                    <div class="card-body">
                         <div class="form-group"><label for="pt-subject">Subject</label><input id="pt-subject" class="form-input" maxlength="200" placeholder="e.g. Exclusive: new SME financing report" /></div>
                         <div id="pt-suggest" class="psuggest" aria-live="polite"></div>
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:0.75rem;">
@@ -3578,13 +3578,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         /** Site admin only: create trial links and manage the trials they started. */
         async function renderTrialsCard(el: HTMLElement, fresh?: any) {
-            el.innerHTML = `<div class="card"><div class="card__header"><h3>Trial access</h3></div><div class="card__body"><div class="spinner"></div></div></div>`;
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Trial access</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
             let trials: any[], defaultDays = 3;
             try {
                 const out = await readApiJson(await apiFetch('/api/trials'));
                 if (out.error) throw new Error(out.error);
                 trials = out.trials; defaultDays = out.defaultDays;
-            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card__body"><p class="error-message">Could not load trials: ${escapeHtml(e.message)}</p></div></div>`; return; }
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load trials: ${escapeHtml(e.message)}</p></div></div>`; return; }
             const when = (ts: number | null) => ts ? new Date(ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
             const rows = trials.map((t: any) => `<tr>
                 <td><strong>${escapeHtml(t.label || '(no label)')}</strong>${t.orgName ? `<div class="text-secondary">${escapeHtml(t.orgName)} · ${escapeHtml(t.ownerEmail || '')}</div>` : ''}</td>
@@ -3592,7 +3592,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <td>${t.endsAt ? when(t.endsAt) : t.status === 'unused' ? '<span class="text-secondary">link valid until ' + when(t.linkExpiresAt) + '</span>' : '—'}</td>
                 <td>${t.orgId && t.status !== 'activated' ? `<button class="btn btn-outline" data-trial-extend="${escapeHtml(t.orgId)}">+${defaultDays} days</button> <button class="btn btn-outline" data-trial-activate="${escapeHtml(t.orgId)}">Make permanent</button>` : ''}
                     ${t.status === 'unused' ? `<button class="btn btn-outline" data-trial-cancel="${escapeHtml(t.id)}">Cancel link</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No trial links yet.</td></tr>';
-            el.innerHTML = `<div class="card"><div class="card__header"><h3>Trial access (${trials.length})</h3></div><div class="card__body" style="overflow-x:auto;">
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Trial access (${trials.length})</h3></div><div class="card-body" style="overflow-x:auto;">
                 <p class="text-secondary">Each link creates one separate trial account that stops working after the chosen number of days. Trials cannot trigger news pulls or history loads. Give each person their own link.</p>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.75rem;">
                     <div class="form-group"><label for="trial-count">How many links</label><input id="trial-count" type="number" min="1" max="20" value="10" class="form-input" /></div>
@@ -3614,7 +3614,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const showLinks = (out: any) => {
                 const text = out.links.map((l: any) => `${l.label}: ${l.link}`).join('\n');
                 const box = document.getElementById('trial-links')!;
-                box.innerHTML = `<div class="card" role="status"><div class="card__body">
+                box.innerHTML = `<div class="card" role="status"><div class="card-body">
                     <p><strong>${out.links.length} link${out.links.length === 1 ? '' : 's'} created.</strong> Copy them now: they cannot be shown again. Each works once and must be used within ${out.linkValidDays} days.</p>
                     <textarea id="trial-links-text" class="form-input" rows="${Math.min(out.links.length + 1, 12)}" readonly aria-label="Trial links">${escapeHtml(text)}</textarea>
                     <button id="trial-links-copy" class="btn btn-primary" style="margin-top:0.5rem;">Copy all</button></div></div>`;
@@ -3640,21 +3640,21 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         /** Your own signed-in devices, with sign-out. */
         async function renderSessionsCard(el: HTMLElement) {
-            el.innerHTML = `<div class="card"><div class="card__header"><h3>Your devices</h3></div><div class="card__body"><div class="spinner"></div></div></div>`;
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Your devices</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
             let list: any[];
             try {
                 const out = await readApiJson(await apiFetch('/api/sessions'));
                 if (out.error) throw new Error(out.error);
                 list = out.sessions;
-            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card__body"><p class="error-message">Could not load your devices: ${escapeHtml(e.message)}</p></div></div>`; return; }
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load your devices: ${escapeHtml(e.message)}</p></div></div>`; return; }
             const rows = list.map((s: any) => `<tr>
                 <td><strong>${escapeHtml(s.device)}</strong>${s.current ? ' <span class="trend-badge trend-badge--rising">This device</span>' : ''}</td>
                 <td class="text-secondary">${escapeHtml(s.ip || '—')}</td>
                 <td>${fmtWhen(s.lastUsedAt)}</td>
                 <td class="text-secondary">${fmtWhen(s.createdAt)}</td>
                 <td><button class="btn btn-outline" data-end-session="${escapeHtml(s.id)}" data-current="${s.current ? '1' : ''}">Sign out</button></td></tr>`).join('');
-            el.innerHTML = `<div class="card"><div class="card__header"><h3>Your devices (${list.length})</h3></div>
-                <div class="card__body" style="overflow-x:auto;">
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Your devices (${list.length})</h3></div>
+                <div class="card-body" style="overflow-x:auto;">
                     <p class="text-secondary">Everywhere you are signed in. If you do not recognise one, sign it out and change your password. Sessions end after 30 days without use, and always after 90 days.</p>
                     <table class="measure-table"><thead><tr><th>Device</th><th>Network</th><th>Last active</th><th>Signed in</th><th></th></tr></thead><tbody>${rows}</tbody></table>
                     ${list.length > 1 ? '<button id="end-other-sessions" class="btn btn-outline" style="margin-top:0.75rem;">Sign out all other devices</button>' : ''}
@@ -3676,7 +3676,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         /** Owners only: the organisation's recent security-relevant actions. */
         async function renderAuditCard(el: HTMLElement) {
-            el.innerHTML = `<div class="card"><div class="card__header"><h3>Activity log</h3></div><div class="card__body"><div class="spinner"></div></div></div>`;
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Activity log</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
             const entries: any[] = [];
             let hasMore = false;
             const load = async (before?: number) => {
@@ -3690,8 +3690,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <td>${escapeHtml(e.actor || '—')}</td>
                     <td>${escapeHtml(AUDIT_LABELS[e.action] || e.action)}${e.target ? ' <strong>' + escapeHtml(e.target) + '</strong>' : ''}${e.detail ? '<div class="text-secondary">' + escapeHtml(e.detail) + '</div>' : ''}</td>
                     <td class="text-secondary">${escapeHtml(e.ip || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">Nothing recorded yet.</td></tr>';
-                el.innerHTML = `<div class="card"><div class="card__header"><h3>Activity log</h3></div>
-                    <div class="card__body" style="overflow-x:auto;">
+                el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Activity log</h3></div>
+                    <div class="card-body" style="overflow-x:auto;">
                         <p class="text-secondary">Who signed in, who was invited or removed, and other sensitive actions in your organisation. Kept for 13 months. Network addresses are partly hidden.</p>
                         <table class="measure-table"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Network</th></tr></thead><tbody>${rows}</tbody></table>
                         ${hasMore ? '<button id="audit-more" class="btn btn-outline" style="margin-top:0.75rem;">Show older</button>' : ''}
@@ -3700,7 +3700,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     try { await load(entries[entries.length - 1].createdAt); draw(); } catch (e: any) { showToast(e.message, 'error'); }
                 });
             };
-            try { await load(); draw(); } catch (e: any) { el.innerHTML = `<div class="card"><div class="card__body"><p class="error-message">Could not load the activity log: ${escapeHtml(e.message)}</p></div></div>`; }
+            try { await load(); draw(); } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load the activity log: ${escapeHtml(e.message)}</p></div></div>`; }
         }
 
         /** Plan and this month's usage against the plan's limits. */
@@ -3714,7 +3714,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     const pct = m.limit ? Math.min(100, Math.round((m.used / m.limit) * 100)) : 0;
                     return `<tr><td>${escapeHtml(m.label)}</td><td>${m.used}${m.limit ? ' of ' + m.limit : ' (unlimited)'}</td><td style="width:40%;">${m.limit ? `<progress max="100" value="${pct}" aria-label="${escapeHtml(m.label)} used" style="width:100%;"></progress>` : ''}</td></tr>`;
                 }).join('');
-                el.innerHTML = `<div class="card"><div class="card__header"><h3>Plan and usage: ${escapeHtml(p.planName)}</h3></div><div class="card__body" style="overflow-x:auto;">
+                el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Plan and usage: ${escapeHtml(p.planName)}</h3></div><div class="card-body" style="overflow-x:auto;">
                     <table class="measure-table"><thead><tr><th>Feature</th><th>Used this month (${escapeHtml(p.period)})</th><th></th></tr></thead><tbody>${rows}${p.clients ? `<tr><td>Clients</td><td>${p.clients.used} of ${p.clients.limit}</td><td></td></tr>` : ''}</tbody></table>
                     <p class="text-secondary" style="margin-top:0.75rem;">Allowances reset on the first day of each month (UTC). To change your plan, contact us.</p></div></div>`;
             } catch { el.innerHTML = ''; }
@@ -3724,7 +3724,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         function renderPrivacyCard(el: HTMLElement | null) {
             if (!el) return;
             const orgName = String(authState.org?.name || '');
-            el.innerHTML = `<div class="card"><div class="card__header"><h3>Data and privacy</h3></div><div class="card__body">
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Data and privacy</h3></div><div class="card-body">
                 <p>Download a copy of everything your organisation holds in PRVAiL: clients, contacts, pitches, objectives, claim checks, team list and audit log. Passwords and one-time tokens are never included.</p>
                 <button id="org-export" class="btn btn-outline" type="button">Download my organisation's data</button> <span id="org-export-msg" class="error-message" role="alert"></span>
                 <hr style="margin:1.25rem 0;">
@@ -3772,7 +3772,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (!el) return;
             let st: any;
             try { st = await readApiJson(await apiFetch('/api/mfa')); if (st.error) throw new Error(st.error); } catch { el.innerHTML = ''; return; }
-            const paint = (inner: string) => { el.innerHTML = `<div class="card"><div class="card__header"><h3>Two-step sign-in</h3></div><div class="card__body">${inner}</div></div>`; };
+            const paint = (inner: string) => { el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Two-step sign-in</h3></div><div class="card-body">${inner}</div></div>`; };
             if (!st.available) { paint('<p class="text-secondary">Two-step sign-in is not available yet. The site owner needs to finish its set-up.</p>'); return; }
             if (st.enabled) {
                 paint(`<p>Two-step sign-in is <strong>on</strong>. You need a code from your authenticator app each time you sign in. Recovery codes left: ${st.recoveryCodesLeft}.</p>
@@ -3820,7 +3820,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         /** Organisation name (owners). */
         function renderOrgCard(el: HTMLElement | null) {
             if (!el) return;
-            el.innerHTML = `<div class="card"><div class="card__header"><h3>Organisation</h3></div><div class="card__body">
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Organisation</h3></div><div class="card-body">
                 <div class="form-group"><label for="org-name-input">Organisation name</label><input id="org-name-input" class="form-input" maxlength="80" value="${escapeHtml(authState.org?.name || '')}"></div>
                 <button id="org-name-save" class="btn btn-outline" type="button">Save name</button> <span id="org-name-msg" class="error-message" role="alert"></span>
             </div></div>`;
@@ -3865,8 +3865,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 </tr>`).join('');
             const box = teamLinkBox ? `
                 <div class="card" style="margin-bottom:1.5rem;" role="status">
-                    <div class="card__header"><h3>${escapeHtml(teamLinkBox.title)}</h3></div>
-                    <div class="card__body">
+                    <div class="card-body pb-0"><h3>${escapeHtml(teamLinkBox.title)}</h3></div>
+                    <div class="card-body">
                         <p>${escapeHtml(teamLinkBox.note)}</p>
                         <div style="display:flex; gap:0.5rem;"><input id="team-link-input" class="form-input" readonly value="${escapeHtml(teamLinkBox.link)}" aria-label="One-time link" /><button id="team-link-copy" class="btn btn-primary" type="button">Copy</button></div>
                         <p class="text-secondary" style="margin-top:0.5rem;">Share it only with the person it is for. It works once and cannot be shown again.</p>
@@ -3880,8 +3880,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${box}
                 ${owner ? `
                 <div class="card" style="margin-bottom:1.5rem;">
-                    <div class="card__header"><h3>Invite someone</h3></div>
-                    <div class="card__body">
+                    <div class="card-body pb-0"><h3>Invite someone</h3></div>
+                    <div class="card-body">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="inv-email">Email</label><input id="inv-email" type="email" class="form-input" autocomplete="off" maxlength="254" /></div>
                             <div class="form-group"><label for="inv-role">Role</label><select id="inv-role" class="form-select"><option value="member">Member: uses the app</option><option value="viewer">Viewer: read-only</option><option value="owner">Owner: also manages team, objectives and data pulls</option></select></div>
@@ -3890,10 +3890,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <p class="text-secondary" style="margin-top:0.5rem;">${body.emailEnabled ? 'The invitation is emailed, and you also get a link to share yourself.' : 'Email is not set up yet, so you will get a link to send to them yourself.'}</p>
                     </div>
                 </div>` : ''}
-                <div class="card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Members (${body.members.length})</h3></div>
-                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
-                ${owner ? `<div class="card"><div class="card__header"><h3>Pending invitations (${body.invites.length})</h3></div>
-                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
+                <div class="card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Members (${body.members.length})</h3></div>
+                    <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
+                ${owner ? `<div class="card"><div class="card-body pb-0"><h3>Pending invitations (${body.invites.length})</h3></div>
+                    <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
                 ${authState.user?.email === 'admin@prvail.local' || authState.user?.platformAdmin ? '<div id="team-trials" style="margin-top:1.5rem;"></div>' : ''}
                 ${owner ? '<div id="team-org" style="margin-top:1.5rem;"></div>' : ''}
                 <div id="team-plan" style="margin-top:1.5rem;"></div>
@@ -3995,8 +3995,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p class="text-secondary">The RSS feeds the monitor reads. Add, disable or remove sources and see each one's last pull — no deploy needed. ${feeds.length} source${feeds.length === 1 ? '' : 's'}${failing ? `, <span class="error-message">${failing} failing</span>` : ''}.</p>
                 </div></div>
                 <div class="card" style="margin-bottom:1.5rem;">
-                    <div class="card__header"><h3>Add a source</h3></div>
-                    <div class="card__body">
+                    <div class="card-body pb-0"><h3>Add a source</h3></div>
+                    <div class="card-body">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="feed-name">Name</label><input id="feed-name" class="form-input" maxlength="80" placeholder="e.g. The Star" /></div>
                             <div class="form-group"><label for="feed-url">RSS URL</label><input id="feed-url" class="form-input" type="url" maxlength="400" placeholder="https://…/feed" /></div>
@@ -4005,8 +4005,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <button id="feed-add" class="btn btn-primary">Add source</button> <span id="feed-msg" class="error-message" role="alert"></span>
                     </div>
                 </div>
-                <div class="card"><div class="card__header"><h3>Sources (${feeds.length})</h3></div>
-                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Source</th><th>Lang</th><th>Last pull</th><th>Active</th><th></th></tr></thead>
+                <div class="card"><div class="card-body pb-0"><h3>Sources (${feeds.length})</h3></div>
+                    <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Source</th><th>Lang</th><th>Last pull</th><th>Active</th><th></th></tr></thead>
                     <tbody>${rows || '<tr><td colspan="5" class="text-secondary">No sources yet. Add one above.</td></tr>'}</tbody></table></div></div>`;
 
             document.getElementById('feed-add')?.addEventListener('click', async () => {
@@ -4158,9 +4158,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
             <div class="view-header"><div><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--line skeleton--short"></div></div></div>
             <div class="kpi-grid">${'<div class="card kpi"><div class="skeleton skeleton--line skeleton--short"></div><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--line"></div></div>'.repeat(4)}</div>
             <div class="dash-grid">
-                <div class="card dash-wide"><div class="card__body"><div class="skeleton skeleton--chart"></div></div></div>
-                <div class="card"><div class="card__body"><div class="skeleton skeleton--chart"></div></div></div>
-                <div class="card dash-wide"><div class="card__body">${'<div class="skeleton skeleton--row"></div>'.repeat(3)}</div></div>
+                <div class="card dash-wide"><div class="card-body"><div class="skeleton skeleton--chart"></div></div></div>
+                <div class="card"><div class="card-body"><div class="skeleton skeleton--chart"></div></div></div>
+                <div class="card dash-wide"><div class="card-body">${'<div class="skeleton skeleton--row"></div>'.repeat(3)}</div></div>
             </div></div>`;
 
         /** Only web addresses become links. */
@@ -4211,8 +4211,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             const form = !showForm ? '' : `
                 <div class="card" style="margin-bottom:1.5rem;">
-                    <div class="card__header"><h3>${wl ? 'Edit watchlist' : 'Tell us what to look for'}</h3></div>
-                    <div class="card__body">
+                    <div class="card-body pb-0"><h3>${wl ? 'Edit watchlist' : 'Tell us what to look for'}</h3></div>
+                    <div class="card-body">
                         <p class="text-secondary">Matching is on whole words, any capital letters, over headlines and social posts. Put one name per line. We can't see article body text, so a brand named only inside an article is missed.</p>
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:1rem;">
                             <div class="form-group"><label for="wl-include">Brand names and aliases</label><textarea id="wl-include" class="form-input" rows="5" placeholder="Maybank&#10;Malayan Banking">${escapeHtml(text.include)}</textarea><small class="text-secondary">A story that contains any of these counts as a mention.</small></div>
@@ -4236,11 +4236,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const mentionsDelta = prev && cov ? deltaText(cov.mentions, prev.mentions) : '';
             const sentimentDelta = prev && cov ? pointsText(cov.netSentiment, prev.netSentiment, cov.tagged, prev.tagged) : '';
             const insights = cov && cov.mentions > 0 ? coverageInsights(cov, client.name) : [];
-            const insightsHtml = !insights.length ? '' : `<div class="card cc-insights" style="margin-bottom:1.5rem;"><div class="card__header"><h3>What changed</h3><span class="text-secondary">${prev ? `Compared with ${escapeHtml(prev.from)} to ${escapeHtml(prev.to)}` : 'This period'}. Worked out from the numbers on this page, with no AI.</span></div>
-                <div class="card__body"><ul class="cc-insights__list">${insights.map((i) => `<li class="cc-insight cc-insight--${i.tone}"><span class="cc-insight__tag">${i.tone === 'bad' ? 'Watch' : i.tone === 'good' ? 'Good' : 'Note'}</span><span>${escapeHtml(i.text)}</span></li>`).join('')}</ul></div></div>`;
+            const insightsHtml = !insights.length ? '' : `<div class="card cc-insights" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>What changed</h3><span class="text-secondary">${prev ? `Compared with ${escapeHtml(prev.from)} to ${escapeHtml(prev.to)}` : 'This period'}. Worked out from the numbers on this page, with no AI.</span></div>
+                <div class="card-body"><ul class="cc-insights__list">${insights.map((i) => `<li class="cc-insight cc-insight--${i.tone}"><span class="cc-insight__tag">${i.tone === 'bad' ? 'Watch' : i.tone === 'good' ? 'Good' : 'Note'}</span><span>${escapeHtml(i.text)}</span></li>`).join('')}</ul></div></div>`;
             const periodLabel = coverageRange ? `${coverageRange.from} to ${coverageRange.to}` : (COVERAGE_PERIODS.find(([d]) => d === r.days) || [0, `Last ${r.days} days`])[1] as string;
             const mentionLi = (m: any) => `
-                <li class="mention-card"><div class="mention-card__body">
+                <li class="mention-card"><div class="mention-card-body">
                     <div class="mention-card__source"><span class="trend-badge trend-badge--stable">${m.kind === 'social' ? 'Social' : 'News'}</span> ${escapeHtml(m.source)} <span class="text-secondary">· ${new Date(m.publishedAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
                     <p class="mention-card__content"><a href="${escapeHtml(httpUrl(m.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.title)}</a></p>
                     <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(String(m.sentiment).toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
@@ -4258,7 +4258,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn-primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                 <div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>`;
             // Two different empties, two different next steps: nothing in THIS period (widen it) versus nothing at all (look further back, or fix the terms).
-            const zeroState = !zero ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card__body"><div class="empty-state" role="status">${isAllTime ? `
+            const zeroState = !zero ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body"><div class="empty-state" role="status">${isAllTime ? `
                     <h4>No coverage found for ${escapeHtml(client.name)} yet</h4>
                     <p>Live feeds reach back about three weeks. Load up to three years of news to find older stories.</p>
                     ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn-primary" type="button">Load 3-year history</button><div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>' : '<p class="text-secondary">' + historyNote() + '</p>'}
@@ -4274,12 +4274,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <td>${t.warning ? `<span class="trend-badge trend-badge--stable">${t.warning.kind === 'boilerplate' ? 'Not a name' : 'Too broad'}</span> <span class="text-secondary">${escapeHtml(t.warning.note)}</span>` : ''}</td>
                 </tr>`).join('');
             const termsCard = !wl || !cov ? '' : `<details id="cc-terms" class="card cc-details" style="margin-bottom:1.5rem;" ${zero || noisy.length ? 'open' : ''}>
-                <summary class="card__header"><h3>Search terms (${cov.terms.length})</h3>${noisy.length ? `<span class="trend-badge trend-badge--stable">${noisy.length} to check</span>` : ''}</summary>
-                <div class="card__body" style="overflow-x:auto;">
+                <summary class="card-body pb-0"><h3>Search terms (${cov.terms.length})</h3>${noisy.length ? `<span class="trend-badge trend-badge--stable">${noisy.length} to check</span>` : ''}</summary>
+                <div class="card-body" style="overflow-x:auto;">
                     <table class="measure-table"><thead><tr><th>Term</th><th>Matches</th><th>Notes</th></tr></thead><tbody>${termRows}</tbody></table>
                     ${noisy.length && canEdit ? `<button id="cc-clean-terms" class="btn btn-outline" type="button" style="margin-top:0.75rem;">Remove ${noisy.length} noisy term${noisy.length === 1 ? '' : 's'}</button> <span id="cc-clean-msg" class="error-message" role="alert"></span>` : ''}
                 </div></details>`;
-            const historyDetails = cov && !zero && r.days > 90 ? `<details class="card cc-details" style="margin-bottom:1.5rem;"><summary class="card__header"><h3>Need older coverage?</h3></summary><div class="card__body">${historyBody}</div></details>` : '';
+            const historyDetails = cov && !zero && r.days > 90 ? `<details class="card cc-details" style="margin-bottom:1.5rem;"><summary class="card-body pb-0"><h3>Need older coverage?</h3></summary><div class="card-body">${historyBody}</div></details>` : '';
 
             container.innerHTML = `
                 <div class="view-header">
@@ -4293,18 +4293,18 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         ${cov && !zero ? '<button id="cc-export-csv" class="btn btn-outline" type="button">Export CSV</button><button id="cc-export-pdf" class="btn btn-outline" type="button">Export PDF</button>' : ''}
                     </div>` : ''}
                 </div>
-                ${coverageRange ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body"><form id="cc-range-form" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
+                ${coverageRange ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body"><form id="cc-range-form" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
                     <div class="form-group" style="margin:0;"><label for="cc-from">From</label><input id="cc-from" type="date" class="form-input" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.from)}" required></div>
                     <div class="form-group" style="margin:0;"><label for="cc-to">To (included)</label><input id="cc-to" type="date" class="form-input" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.to)}" required></div>
                     <button class="btn btn-primary" type="submit">Show this period</button>
                     <span id="cc-range-msg" class="error-message" role="alert"></span></form></div></div>` : ''}
-                ${cov && cov.truncated ? `<div class="card" style="margin-bottom:1rem;" role="status"><div class="card__body"><strong>More stories match than can be read at once.</strong> This view covers the newest ones, back to ${new Date((cov.coveredFrom || 0) * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. To see older ones, choose <em>Custom dates…</em> and pick the dates you want.</div></div>` : ''}
+                ${cov && cov.truncated ? `<div class="card" style="margin-bottom:1rem;" role="status"><div class="card-body"><strong>More stories match than can be read at once.</strong> This view covers the newest ones, back to ${new Date((cov.coveredFrom || 0) * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. To see older ones, choose <em>Custom dates…</em> and pick the dates you want.</div></div>` : ''}
                 ${form}
                 ${zeroState}
                 ${zero ? termsCard : ''}
                 ${cov && !zero ? `
                 ${insightsHtml}
-                <div class="card" id="cc-social-card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Social buzz, worldwide</h3></div><div class="card__body">
+                <div class="card" id="cc-social-card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Social buzz, worldwide</h3></div><div class="card-body">
                     <p class="text-secondary" style="margin-top:0;">Live mentions and mood across X, TikTok, YouTube, Reddit and news around the world, for ${escapeHtml(client.name)}. This is global data: a small local brand may show little or nothing, and a name shared with other things can be mixed up with them. Each check uses one credit and is reused for 30 minutes.</p>
                     <button id="cc-social-go" class="btn btn-outline" type="button">Check social buzz</button> <button id="cc-social-posts" class="btn btn-outline" type="button">Show top posts</button>
                     <div id="cc-social-out" aria-live="polite" style="margin-top:0.75rem;"></div><div id="cc-social-list" aria-live="polite" style="margin-top:0.75rem;"></div></div></div>
@@ -4315,11 +4315,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${kpi('Top source', cov.topSources[0] ? escapeHtml(cov.topSources[0].source) : '—', cov.topSources[0] ? `${cov.topSources[0].n} mentions` : 'no mentions yet')}
                 </div>
                 <div class="dash-grid">
-                    <div class="card dash-wide"><div class="card__header"><h3>Mentions per ${cov.granularity === 'month' ? 'month' : 'day'}</h3></div><div class="card__body"><div id="cc-daily-chart"></div></div></div>
-                    <div class="card"><div class="card__header"><h3>Sentiment</h3></div><div class="card__body"><div id="cc-sentiment-chart"></div></div></div>
-                    ${hasRivals ? '<div class="card"><div class="card__header"><h3>Share of voice</h3></div><div class="card__body"><div id="cc-voice-chart"></div></div></div>' : ''}
-                    ${cov.topSources.length > 1 ? `<div class="card"><div class="card__header"><h3>Top sources</h3></div><div class="card__body"><ul class="dash-list">${cov.topSources.map((s: any) => `<li>${escapeHtml(s.source)} <span class="text-secondary">· ${s.n} mention${s.n === 1 ? '' : 's'}</span></li>`).join('')}</ul></div></div>` : ''}
-                    <div class="card dash-wide"><div class="card__header"><h3>Mentions, newest first</h3></div><div class="card__body"><ul id="cc-mentions" class="mention-list" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
+                    <div class="card dash-wide"><div class="card-body pb-0"><h3>Mentions per ${cov.granularity === 'month' ? 'month' : 'day'}</h3></div><div class="card-body"><div id="cc-daily-chart"></div></div></div>
+                    <div class="card"><div class="card-body pb-0"><h3>Sentiment</h3></div><div class="card-body"><div id="cc-sentiment-chart"></div></div></div>
+                    ${hasRivals ? '<div class="card"><div class="card-body pb-0"><h3>Share of voice</h3></div><div class="card-body"><div id="cc-voice-chart"></div></div></div>' : ''}
+                    ${cov.topSources.length > 1 ? `<div class="card"><div class="card-body pb-0"><h3>Top sources</h3></div><div class="card-body"><ul class="dash-list">${cov.topSources.map((s: any) => `<li>${escapeHtml(s.source)} <span class="text-secondary">· ${s.n} mention${s.n === 1 ? '' : 's'}</span></li>`).join('')}</ul></div></div>` : ''}
+                    <div class="card dash-wide"><div class="card-body pb-0"><h3>Mentions, newest first</h3></div><div class="card-body"><ul id="cc-mentions" class="mention-list" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
                         <p id="cc-count" class="text-secondary" style="margin-top:0.75rem;">Showing ${cov.latest.length} of ${cov.mentions}</p>
                         ${cov.mentions > cov.latest.length ? '<button id="cc-more" class="btn btn-outline" type="button">Show more</button>' : ''}</div></div>
                 </div>
@@ -4549,8 +4549,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             </tr>`;
             const body = chain.map(st => { const plain = STAGE_PLAIN[st.key] || { label: st.title, help: '' }; return `<tr><th colspan="5" style="text-align:left; padding-top:1rem;"><span class="amec-stage-tag">${escapeHtml(st.title)}</span> ${escapeHtml(plain.label)}<div class="text-secondary" style="font-weight:400;font-size:0.8rem;">${escapeHtml(plain.help)}</div></th></tr>${st.items.map(row).join('') || `<tr><td colspan="5" class="text-secondary">${st.key === 'inputs' || st.key === 'outcomes' || st.key === 'impact' ? 'Nothing entered yet. Add it under Outcomes &amp; Impact.' : 'Nothing measured in this period.'}</td></tr>`}`).join('');
             return `<div class="card" style="margin-bottom:1.5rem;">
-                <div class="card__header"><h3>Evaluation chain · objectives to impact</h3></div>
-                <div class="card__body" style="overflow-x:auto;">
+                <div class="card-body pb-0"><h3>Evaluation chain · objectives to impact</h3></div>
+                <div class="card-body" style="overflow-x:auto;">
                     <div class="amec-ribbon" role="list" aria-label="Evaluation stages">${chain.map((st: any, i: number) => { const plain = STAGE_PLAIN[st.key] || { label: st.title, help: '' }; const done = st.items && st.items.some((it: any) => it.value !== null && it.value !== undefined); return `<div class="amec-ribbon__step amec-ribbon__step--${done ? 'done' : 'empty'}" role="listitem" title="${escapeHtml(plain.help)}"><span class="amec-ribbon__num">${i + 1}</span><span class="amec-ribbon__label">${escapeHtml(plain.label)}</span></div>`; }).join('<span class="amec-ribbon__arrow" aria-hidden="true">→</span>')}</div>
                     <p class="text-secondary" style="margin-top:0.75rem;">Following the AMEC Integrated Evaluation Framework. <strong>Measured</strong> items come from coverage. <strong>Entered</strong> items are numbers your team supplied. Outcomes and impact cannot be read from news coverage alone.</p>
                     <table class="measure-table"><thead><tr><th>Stage and measure</th><th>Value</th><th>Goal</th><th>Status</th><th>Source</th></tr></thead><tbody>${body}</tbody></table>
@@ -4633,7 +4633,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 </div>`;
             const stages = body.stages.map((st: any) => {
                 const list = body.indicators.filter((i: any) => i.stage === st.key);
-                return `<div class="card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>${escapeHtml(st.label)}</h3></div><div class="card__body"><p class="text-secondary">${escapeHtml(STAGE_HELP[st.key] || '')}</p>${list.map(card).join('') || '<p class="text-secondary">Nothing here yet.</p>'}</div></div>`;
+                return `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>${escapeHtml(st.label)}</h3></div><div class="card-body"><p class="text-secondary">${escapeHtml(STAGE_HELP[st.key] || '')}</p>${list.map(card).join('') || '<p class="text-secondary">Nothing here yet.</p>'}</div></div>`;
             }).join('');
 
             container.innerHTML = `
@@ -4642,8 +4642,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p class="text-secondary">Coverage shows outputs and tone. Outcomes and impact come from your own data: record each measure with its date and where the number came from, and the report shows it beside the coverage figures. Nothing here is estimated by the platform.</p>
                 </div><div>${measureScopeSelect('ind-scope')}</div></div>
                 <div class="card" style="margin-bottom:1.5rem;">
-                    <div class="card__header"><h3>Add an indicator</h3></div>
-                    <div class="card__body">
+                    <div class="card-body pb-0"><h3>Add an indicator</h3></div>
+                    <div class="card-body">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:0.75rem;">
                             <div class="form-group"><label for="ind-stage">Stage</label><select id="ind-stage" class="form-select">${body.stages.map((s: any) => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.label)}</option>`).join('')}</select></div>
                             <div class="form-group"><label for="ind-name">Name</label><input id="ind-name" class="form-input" maxlength="80" placeholder="e.g. Qualified leads" /></div>
@@ -4742,7 +4742,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <button id="export-measure-pdf-button" class="btn btn-outline">Export as PDF</button>
                     </div>
                 </div>
-                ${report.scope.type === 'client' && report.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card__body">
+                ${report.scope.type === 'client' && report.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body">
                     <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load up to three years of Malaysian news coverage for ${escapeHtml(report.scope.name)} from the GDELT public archive (about five minutes, can be stopped and resumed). Only headlines that name the client are kept.</p>
                     ${canLoadHistory() ? '<button id="measure-load-history" class="btn btn-primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                     <div id="measure-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
@@ -4750,14 +4750,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${(() => {
                     const steps = measureSteps({ needsWatchlist: report.needsWatchlist, objectives: report.impact.total, articles: report.outputs?.articles || 0, reviewed: report.dataQuality?.reviewed || 0, snapshots: 0 });
                     const p = measureProgress(steps), next = measureNext(steps.filter((s) => s.id !== 'snapshot')) || measureNext(steps);
-                    return `<div class="card ms-guide" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Your measurement checklist (<span id="ms-count">${p.done}</span> of ${p.total})</h3></div><div class="card__body">
+                    return `<div class="card ms-guide" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Your measurement checklist (<span id="ms-count">${p.done}</span> of ${p.total})</h3></div><div class="card-body">
                         <ol class="ms-steps">${steps.map((s) => `<li id="ms-step-${s.id}" class="${s.done ? 'is-done' : ''}"><span class="ms-step__mark" aria-hidden="true">✓</span><div><strong>${escapeHtml(s.label)}</strong><div class="text-secondary">${escapeHtml(s.hint)}</div></div></li>`).join('')}</ol>
                         ${next ? `<p class="ms-next"><strong>Next:</strong> ${escapeHtml(next.label)}. <button type="button" class="link-button" data-ms-go="${next.target}">Go there</button></p>` : '<p class="ms-next"><strong>All steps are done.</strong></p>'}</div></div>`;
                 })()}
                 <div id="measure-export-content">
                     <div class="card" style="margin-bottom:1.5rem;">
-                        <div class="card__header"><h3>1 · Set a measurable objective</h3></div>
-                        <div class="card__body">
+                        <div class="card-body pb-0"><h3>1 · Set a measurable objective</h3></div>
+                        <div class="card-body">
                             <p class="text-secondary" style="margin-top:0;">Start from one of these, then change anything you like:</p>
                             <div class="ms-templates" role="group" aria-label="Objective templates">${OBJECTIVE_TEMPLATES.map((t) => `<button type="button" class="ms-template" data-template="${t.id}"><strong>${escapeHtml(t.label)}</strong><span class="text-secondary">${escapeHtml(t.why)}</span></button>`).join('')}</div>
                             <div class="form-group"><label for="obj-name">Objective name</label><input id="obj-name" class="form-input" maxlength="120" placeholder="e.g. Keep net sentiment above 0 among investors" /></div>
@@ -4777,16 +4777,16 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
 
                     <div class="card" style="margin-bottom:1.5rem;">
-                        <div class="card__header"><h3>Impact · objectives (${report.impact.met} of ${report.impact.total} met)</h3></div>
-                        <div class="card__body" style="overflow-x:auto;">
+                        <div class="card-body pb-0"><h3>Impact · objectives (${report.impact.met} of ${report.impact.total} met)</h3></div>
+                        <div class="card-body" style="overflow-x:auto;">
                             <table class="measure-table"><thead><tr><th>Objective</th><th>Metric</th><th>Target</th><th>Measured</th><th>Status</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>
                         </div>
                     </div>
 
                     ${renderChainHtml(report.chain || [])}
                     <div class="card" style="margin-bottom:1.5rem;">
-                        <div class="card__header"><h3>AI assistant <span class="amec-stage-tag">Estimate</span></h3></div>
-                        <div class="card__body">
+                        <div class="card-body pb-0"><h3>AI assistant <span class="amec-stage-tag">Estimate</span></h3></div>
+                        <div class="card-body">
                             <p class="text-secondary" style="margin-top:0;">Suggestions are grounded in your current numbers. Review before use. AI does not invent outcomes or impact.</p>
                             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
                                 <button type="button" id="ai-suggest-objectives" class="btn btn-outline">Suggest objectives</button>
@@ -4798,8 +4798,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
                     <div class="insights-grid">
                         <div class="card">
-                            <div class="card__header"><h3>Outputs</h3></div>
-                            <div class="card__body">
+                            <div class="card-body pb-0"><h3>Outputs</h3></div>
+                            <div class="card-body">
                                 <div class="propagation-metric"><span class="propagation-metric__label">Articles collected</span><span class="propagation-metric__value">${out.articles}</span></div>
                                 <div class="propagation-metric"><span class="propagation-metric__label">Distinct sources</span><span class="propagation-metric__value">${out.sources}</span></div>
                                 <p class="text-secondary" style="margin:0.5rem 0;">Channels: ${escapeHtml(out.channels.join(', '))}</p>
@@ -4807,15 +4807,15 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                         </div>
                         <div class="card">
-                            <div class="card__header"><h3>Outcomes · sentiment of coverage</h3></div>
-                            <div class="card__body">
+                            <div class="card-body pb-0"><h3>Outcomes · sentiment of coverage</h3></div>
+                            <div class="card-body">
                                 <div class="propagation-metric"><span class="propagation-metric__label">Net sentiment</span><span class="propagation-metric__value">${oc.netSentiment === null ? '—' : (oc.netSentiment > 0 ? '+' : '') + oc.netSentiment}</span></div>
                                 <div id="measure-sentiment-chart"></div>
                             </div>
                         </div>
                         <div class="card" style="grid-column:1 / -1;">
-                            <div class="card__header"><h3>Outcomes · by stakeholder audience</h3></div>
-                            <div class="card__body" style="overflow-x:auto;">
+                            <div class="card-body pb-0"><h3>Outcomes · by stakeholder audience</h3></div>
+                            <div class="card-body" style="overflow-x:auto;">
                                 <table class="measure-table"><thead><tr><th>Audience</th><th>Articles</th><th>Net sentiment</th></tr></thead><tbody>${audienceHtml}</tbody></table>
                             </div>
                         </div>
@@ -4935,26 +4935,26 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <h2>Measure: Methodology &amp; Ethics</h2>
                     <p class="text-secondary">How this platform maps to the AMEC Barcelona Principles V4.0 (2025), and what its data can and cannot tell you.</p>
                 </div></div>
-                <div class="card" style="margin-bottom:1.5rem;"><div class="card__header"><h3>Barcelona Principles V4.0: coverage in this platform</h3></div>
-                    <div class="card__body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>#</th><th>Principle and how it is applied</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+                <div class="card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Barcelona Principles V4.0: coverage in this platform</h3></div>
+                    <div class="card-body" style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>#</th><th>Principle and how it is applied</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>
                 <div class="insights-grid">
-                    <div class="card"><div class="card__header"><h3>Data and method</h3></div><div class="card__body"><div class="ai-report-section"><ul>
+                    <div class="card"><div class="card-body pb-0"><h3>Data and method</h3></div><div class="card-body"><div class="ai-report-section"><ul>
                         <li><strong>Sources:</strong> RSS feeds from Free Malaysia Today, New Straits Times and Malaysiakini, each linked to the original article. Social: public YouTube comments and Reddit posts through their official APIs, when enabled. No author names are stored, and social posts are deleted after 14 days.</li>
                         <li><strong>GNews (optional):</strong> when enabled, Malaysian headlines in English, Chinese and Tamil (the service does not support Malay), delayed by up to 12 hours on its free plan. The free plan is for non-commercial use only.</li>
                         <li><strong>Pulling:</strong> on a schedule (every 30 minutes) and on demand by organisation owners. A failed run leaves a gap until the next one, so check the freshest article date before reporting.</li>
                         <li><strong>AI tagging:</strong> an AI model assigns sector, sentiment and audience from the headline only, not the full text.</li>
                         <li><strong>De-duplication:</strong> articles are matched by URL; the same story from different outlets counts separately.</li>
                     </ul></div></div></div>
-                    <div class="card"><div class="card__header"><h3>Data quality (last 90 days)</h3></div><div class="card__body">
+                    <div class="card"><div class="card-body pb-0"><h3>Data quality (last 90 days)</h3></div><div class="card-body">
                         ${q ? `<div class="propagation-metric"><span class="propagation-metric__label">Articles stored</span><span class="propagation-metric__value">${q.total}</span></div>
                         <div class="propagation-metric"><span class="propagation-metric__label">AI-tagged</span><span class="propagation-metric__value">${pct(q.tagged, q.total)}</span></div>
                         <div class="propagation-metric"><span class="propagation-metric__label">With audience label</span><span class="propagation-metric__value">${pct(q.withAudience, q.total)}</span></div>` : '<p class="text-secondary">Unavailable right now.</p>'}
                     </div></div>
-                    <div class="card"><div class="card__header"><h3>AI tag accuracy (your reviews)</h3></div><div class="card__body">
+                    <div class="card"><div class="card-body pb-0"><h3>AI tag accuracy (your reviews)</h3></div><div class="card-body">
                         ${tr ? `<table class="measure-table"><thead><tr><th>Tag</th><th>Reviewed</th><th>AI was right</th><th>Range*</th></tr></thead><tbody>${['sentiment', 'sector', 'audience'].map(f => `<tr><td>${f}</td><td>${tr[f].reviewed}</td><td>${tr[f].rate === null ? '—' : tr[f].rate + '%'}</td><td>${tr[f].low === null ? '—' : tr[f].low + '–' + tr[f].high + '%'}</td></tr>`).join('')}</tbody></table>
                         <p class="text-secondary">From the tags your organisation has confirmed or corrected in Client Coverage. *A range that reflects how few reviews there are: with only a handful, treat the figure as indicative. These figures describe the AI's headline tagging, not the quality of any client's coverage.</p>` : '<p class="text-secondary">Unavailable right now.</p>'}
                     </div></div>
-                    <div class="card"><div class="card__header"><h3>Evaluation framework: where each stage comes from</h3></div><div class="card__body" style="overflow-x:auto;">
+                    <div class="card"><div class="card-body pb-0"><h3>Evaluation framework: where each stage comes from</h3></div><div class="card-body" style="overflow-x:auto;">
                         <table class="measure-table"><thead><tr><th>Stage</th><th>In this platform</th></tr></thead><tbody>
                             <tr><td>Objectives</td><td>Set per client or for all coverage (Objectives &amp; Report). <em>Measured.</em></td></tr>
                             <tr><td>Inputs</td><td>Budget, hours and similar. <em>Entered</em> under Outcomes &amp; Impact.</td></tr>
@@ -4965,7 +4965,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <tr><td>Organisational impact</td><td>Results for the organisation. <em>Entered</em> only, with its date and source.</td></tr>
                         </tbody></table>
                     </div></div>
-                    <div class="card" style="grid-column:1 / -1;"><div class="card__header"><h3>Limits to keep in mind</h3></div><div class="card__body"><div class="ai-report-section"><ul>
+                    <div class="card" style="grid-column:1 / -1;"><div class="card-body pb-0"><h3>Limits to keep in mind</h3></div><div class="card-body"><div class="ai-report-section"><ul>
                         <li>Tags are machine-generated from headlines and are sometimes wrong. In Client Coverage you can confirm or correct each mention's sentiment: corrections apply to your own numbers and feed the accuracy figure on this page. Spot-check before using a number in a client report.</li>
                         <li>Coverage is mainly news, so this is not public opinion and not polling. Outcomes and impact are not measured from coverage: they appear in the report only when your team enters them under Outcomes &amp; Impact.</li>
                         <li>Sentiment describes the tone of an article, not the opinion of a stakeholder audience.</li>
@@ -5050,8 +5050,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             <div class="view-header"><div><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--line skeleton--short"></div></div></div>
             <div class="dash-top"><div class="card kpi kpi--lead"><div class="skeleton skeleton--kpi"></div></div>${'<div class="card kpi"><div class="skeleton skeleton--line skeleton--short"></div><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--line"></div></div>'.repeat(3)}</div>
             <div class="dash-grid">
-                <div class="card dash-wide"><div class="card__body"><div class="skeleton skeleton--chart"></div></div></div>
-                <div class="card"><div class="card__body">${'<div class="skeleton skeleton--row"></div>'.repeat(3)}</div></div>
+                <div class="card dash-wide"><div class="card-body"><div class="skeleton skeleton--chart"></div></div></div>
+                <div class="card"><div class="card-body">${'<div class="skeleton skeleton--row"></div>'.repeat(3)}</div></div>
             </div></div>`;
 
         async function renderDashboardView() {
@@ -5126,7 +5126,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 </div>
 
                 ${stale && d.quality.total ? `<div class="dash-stale" role="status">The newest articles are more than an hour old.${autoPullOn() ? '' : ' Select Pull latest to fetch more.'}</div>` : ''}
-                ${d.quality.total ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card__body"><strong>No coverage collected yet.</strong> Click <em>Pull latest</em> to fetch Malaysian news.</div></div>`}
+                ${d.quality.total ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body"><strong>No coverage collected yet.</strong> Click <em>Pull latest</em> to fetch Malaysian news.</div></div>`}
 
                 <div class="dash-top">
                     ${leadCard}
@@ -5143,21 +5143,21 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 </div>
 
                 <div class="card" style="margin-bottom:1.25rem;">
-                  <div class="card__header"><h3>Regional coverage</h3></div>
-                  <div class="card__body" style="padding:0;">
+                  <div class="card-body pb-0"><h3>Regional coverage</h3></div>
+                  <div class="card-body" style="padding:0;">
                     <div id="dash-region-map" style="height:320px;width:100%;border-radius:0 0 10px 10px;"></div>
                   </div>
                 </div>
 
-                ${d.quality.total ? `<div class="card dash-glance"><div class="card__header"><h3>This week at a glance</h3></div><div class="card__body"><ul class="dash-list">${glanceLines(d, nowTs, timeAgo).map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul><p class="text-secondary" style="margin:0;">Written from the numbers on this page by fixed rules. No AI model is involved and nothing is estimated.</p></div></div>` : ''}
+                ${d.quality.total ? `<div class="card dash-glance"><div class="card-body pb-0"><h3>This week at a glance</h3></div><div class="card-body"><ul class="dash-list">${glanceLines(d, nowTs, timeAgo).map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul><p class="text-secondary" style="margin:0;">Written from the numbers on this page by fixed rules. No AI model is involved and nothing is estimated.</p></div></div>` : ''}
                 <div class="dash-below-map">
-                    <div class="card dash-chart-wide"><div class="card__header"><h3>Coverage and net sentiment by day</h3></div><div class="card__body"><div id="dash-trend-chart"></div></div></div>
-                    <div class="card dash-chart-side"><div class="card__header"><h3>Most covered sectors</h3></div><div class="card__body"><div id="dash-sector-chart"></div></div></div>
-                    <div class="card dash-voices"><div class="card__header"><h3>Top voices this week</h3></div><div class="card__body" id="dash-voices-body"><p class="text-secondary">Loading…</p></div></div>
-                    <div class="card dash-headlines dash-full"><div class="card__header"><h3>Latest headlines</h3><label class="auto-toggle"><input type="checkbox" id="dash-hide-other"${hideOther ? ' checked' : ''}> Hide “Other”</label></div><div class="card__body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
+                    <div class="card dash-chart-wide"><div class="card-body pb-0"><h3>Coverage and net sentiment by day</h3></div><div class="card-body"><div id="dash-trend-chart"></div></div></div>
+                    <div class="card dash-chart-side"><div class="card-body pb-0"><h3>Most covered sectors</h3></div><div class="card-body"><div id="dash-sector-chart"></div></div></div>
+                    <div class="card dash-voices"><div class="card-body pb-0"><h3>Top voices this week</h3></div><div class="card-body" id="dash-voices-body"><p class="text-secondary">Loading…</p></div></div>
+                    <div class="card dash-headlines dash-full"><div class="card-body pb-0"><h3>Latest headlines</h3><label class="auto-toggle"><input type="checkbox" id="dash-hide-other"${hideOther ? ' checked' : ''}> Hide “Other”</label></div><div class="card-body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
                 </div>
                 <div class="dash-grid" style="margin-top:1rem;">
-                    <div class="card dash-sticky"><div class="card__header"><h3>Coverage &amp; trust</h3></div><div class="card__body">
+                    <div class="card dash-sticky"><div class="card-body pb-0"><h3>Coverage &amp; trust</h3></div><div class="card-body">
                         <ul class="dash-list">
                             <li><strong>News:</strong> RSS feeds from Malaysian outlets, plus GNews headlines in English, Chinese and Tamil when it is enabled. Malay-language coverage comes from RSS only.</li>
                             <li><strong>Social:</strong> social posts are not counted on this page.</li>
@@ -5345,8 +5345,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p class="text-secondary">Coverage by state and federal territory over the last ${d.days} days. ${d.matched} of ${d.totalArticles} stored articles name a state.</p>
                 </div></div>
                 <div class="region-layout">
-                    <div class="card"><div class="card__body"><div id="region-map" role="region" aria-label="Map of coverage by state" style="height:min(560px, 70vh); border-radius: 8px;"></div></div></div>
-                    <div class="card"><div class="card__header"><h3>Most covered</h3></div><div class="card__body"><ul class="dash-list">${listHtml}</ul></div></div>
+                    <div class="card"><div class="card-body"><div id="region-map" role="region" aria-label="Map of coverage by state" style="height:min(560px, 70vh); border-radius: 8px;"></div></div></div>
+                    <div class="card"><div class="card-body pb-0"><h3>Most covered</h3></div><div class="card-body"><ul class="dash-list">${listHtml}</ul></div></div>
                 </div>
                 <p class="text-secondary" style="margin-top:1rem;">Counts come only from headlines that name the place, so national stories are not shown here. A story naming several states counts for each. Circle size is coverage volume; colour is net sentiment. Marker positions are approximate state centres.</p>`;
 
@@ -5473,7 +5473,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p class="text-secondary">Coverage and sentiment by sector over the last 7 days, from real stored articles tagged by AI.</p>
                     <p><span class="scope-badge" title="These figures count all stored Malaysian news. They are not filtered to one client.">Scope: all Malaysian news, every client</span></p>
                 </div></div>
-                <div class="card"><div class="card__body" style="overflow-x:auto;">
+                <div class="card"><div class="card-body" style="overflow-x:auto;">
                     <table class="measure-table"><thead><tr>${th(cols[0])}${th(cols[1])}<th>Pos / Neu / Neg</th>${th(cols[2])}${th(cols[3])}<th></th></tr></thead><tbody>${body}</tbody>${foot}</table>
                 </div></div>
                 <p class="text-secondary" style="margin-top:1rem;">The week-on-week change appears once the platform has collected at least two weeks of data. Net sentiment is positive minus negative as a share of articles, an AI estimate.</p>`;
@@ -5552,7 +5552,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <h2>Verify: Claim Check</h2>
                     <p class="text-secondary">Paste a claim or rumour, in English, Malay, Chinese or Tamil. It is checked against the Malaysian news the platform has stored, and every point links to its source.</p>
                 </div><button id="claim-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button></div>
-                <div class="card" style="margin-bottom:1rem;"><div class="card__body">
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body">
                     <form class="claim-form" novalidate>
                         <textarea class="form-textarea claim-input" aria-label="Claim to check" maxlength="500" placeholder="e.g. Bank Negara has frozen all savings accounts"></textarea>
                         <button class="btn btn-primary" type="submit">Check claim</button>
@@ -5582,7 +5582,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const day = (t: number | null) => t ? new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'n/a';
                 const tone: Record<string, string> = { Supported: 'positive', Contradicted: 'negative', Mixed: 'neutral', Unverified: 'neutral' };
                 const item = (i: number) => { const ev = d.evidence[i]; return `<li class="dash-headline"><a href="${escapeHtml(ev.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ev.title)}</a><div class="text-secondary">${escapeHtml(ev.source)} · ${timeAgo(ev.publishedAt)} · similarity ${Math.round(ev.score * 100)}%</div></li>`; };
-                const group = (title: string, idx: number[]) => idx.length ? `<div class="card" style="margin-bottom:1rem;"><div class="card__header"><h3>${title}</h3></div><div class="card__body"><ul class="dash-list">${idx.map(item).join('')}</ul></div></div>` : '';
+                const group = (title: string, idx: number[]) => idx.length ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>${title}</h3></div><div class="card-body"><ul class="dash-list">${idx.map(item).join('')}</ul></div></div>` : '';
                 const cited = new Set<number>([...(d.supporting || []), ...(d.contradicting || [])]);
                 const related = d.evidence.map((_: any, i: number) => i).filter((i: number) => !cited.has(i));
                 const maxDay = Math.max(1, ...d.spread.timeline.map((t: any) => t.n));
@@ -5593,11 +5593,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="card kpi"><div class="kpi__label">Harm if false and shared</div><div class="kpi__value">${escapeHtml(d.risk || '—')}</div><div class="kpi__sub">${escapeHtml(d.riskReason || '')}</div></div>
                         <div class="card kpi"><div class="kpi__label">Related coverage</div><div class="kpi__value">${d.spread.matches}</div><div class="kpi__sub">${d.spread.sources.length} outlet${d.spread.sources.length === 1 ? '' : 's'} · first seen ${day(d.spread.firstSeen)}</div></div>
                     </div>
-                    <div class="card" style="margin-bottom:1rem;"><div class="card__header"><h3>Claim</h3></div><div class="card__body"><p>${escapeHtml(d.claim)}</p>${d.reasoning ? `<p style="margin-top:0.75rem;"><strong>Assessment:</strong> ${escapeHtml(d.reasoning)}</p>` : ''}${d.error ? `<p class="error-message">${escapeHtml(d.error)}</p>` : ''}</div></div>
+                    <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Claim</h3></div><div class="card-body"><p>${escapeHtml(d.claim)}</p>${d.reasoning ? `<p style="margin-top:0.75rem;"><strong>Assessment:</strong> ${escapeHtml(d.reasoning)}</p>` : ''}${d.error ? `<p class="error-message">${escapeHtml(d.error)}</p>` : ''}</div></div>
                     ${group('Evidence that supports it', d.supporting || [])}
                     ${group('Evidence that contradicts it', d.contradicting || [])}
                     ${group(cited.size ? 'Other related coverage' : 'Related coverage', related)}
-                    ${d.spread.matches ? `<div class="card" style="margin-bottom:1rem;"><div class="card__header"><h3>Spread in stored coverage</h3></div><div class="card__body">
+                    ${d.spread.matches ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Spread in stored coverage</h3></div><div class="card-body">
                         <table class="measure-table"><thead><tr><th>Date</th><th>Related articles</th><th></th></tr></thead><tbody>${d.spread.timeline.map((t: any) => `<tr><td>${escapeHtml(t.day)}</td><td>${t.n}</td><td><span style="display:inline-block;height:0.6rem;width:${Math.round((t.n / maxDay) * 100)}%;min-width:0.4rem;background:currentColor;opacity:0.5;border-radius:3px;" aria-hidden="true"></span></td></tr>`).join('')}</tbody></table>
                         <p class="text-secondary" style="margin-top:0.75rem;">Outlets: ${d.spread.sources.map((s: any) => `${escapeHtml(s.source)} (${s.n})`).join(', ')}</p>
                     </div></div>` : ''}
@@ -5629,7 +5629,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const seen = new Set((d.news as any[]).map(n => n.url));
                 const related = (s.items || []).filter((i: any) => !seen.has(i.url)).slice(0, 10);
                 if (s.available && related.length) {
-                    semHtml = `<div class="card" style="margin-bottom:1rem;"><div class="card__header"><h3>Related by meaning</h3></div><div class="card__body"><p class="text-secondary" style="margin-bottom:0.75rem;">Stories about the same subject that may not contain the exact words, including in Malay, Chinese or Tamil.</p><ul class="dash-list">${related.map((i: any) => `<li class="dash-headline"><a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a><div class="text-secondary">${escapeHtml(i.source)} · ${timeAgo(i.publishedAt)} · similarity ${Math.round(i.score * 100)}%</div></li>`).join('')}</ul></div></div>`;
+                    semHtml = `<div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Related by meaning</h3></div><div class="card-body"><p class="text-secondary" style="margin-bottom:0.75rem;">Stories about the same subject that may not contain the exact words, including in Malay, Chinese or Tamil.</p><ul class="dash-list">${related.map((i: any) => `<li class="dash-headline"><a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a><div class="text-secondary">${escapeHtml(i.source)} · ${timeAgo(i.publishedAt)} · similarity ${Math.round(i.score * 100)}%</div></li>`).join('')}</ul></div></div>`;
                 }
             } catch { /* semantic search is optional */ }
             const tagged = d.tally.Positive + d.tally.Neutral + d.tally.Negative;
@@ -5645,8 +5645,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card kpi"><div class="kpi__label">Net sentiment</div><div class="kpi__value">${tagged ? (netOf(d.tally.Positive, d.tally.Negative, tagged)! > 0 ? '+' : '') + netOf(d.tally.Positive, d.tally.Negative, tagged) : '—'}</div><div class="kpi__sub">${d.tally.Positive} positive · ${d.tally.Neutral} neutral · ${d.tally.Negative} negative</div></div>
                     <div class="card kpi"><div class="kpi__label">Social mentions</div><div class="kpi__value">${d.social.length}</div><div class="kpi__sub">YouTube / Reddit, if connected</div></div>
                 </div>
-                <div class="card" style="margin-bottom:1rem;"><div class="card__header"><h3>News</h3></div><div class="card__body"><ul class="dash-list">${newsHtml || '<li class="text-secondary">No stored headlines mention this name.</li>'}</ul></div></div>
-                ${d.social.length ? `<div class="card" style="margin-bottom:1rem;"><div class="card__header"><h3>Social</h3></div><div class="card__body"><ul class="dash-list">${socialHtml}</ul></div></div>` : ''}
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>News</h3></div><div class="card-body"><ul class="dash-list">${newsHtml || '<li class="text-secondary">No stored headlines mention this name.</li>'}</ul></div></div>
+                ${d.social.length ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Social</h3></div><div class="card-body"><ul class="dash-list">${socialHtml}</ul></div></div>` : ''}
                 <p class="text-secondary">Searched ${d.corpus.articles} stored articles, going back to ${oldest}. <strong>No result here does not mean no risk</strong>: this covers only the news the platform collects, and it is not a background check.</p>`;
             insertSemanticCard(out, semHtml);
         }
@@ -5660,7 +5660,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         function renderCoverageSearch(container: HTMLElement, title: string, subtitle: string, preset: string, autoRun: boolean) {
             container.innerHTML = `
                 <div class="view-header"><div><h2>${title}</h2><p class="text-secondary">${subtitle}</p></div></div>
-                <div class="card" style="margin-bottom:1rem;"><div class="card__body">
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body">
                     <form class="coverage-form" novalidate>
                         <input class="form-input coverage-input" aria-label="Person, company or topic to search" maxlength="80" placeholder="Person, company or topic" value="${escapeHtml(preset)}">
                         <button class="btn btn-primary" type="submit">Search coverage</button>
@@ -5745,7 +5745,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card kpi"><div class="kpi__label">Net sentiment</div><div class="kpi__value">${net === null ? '—' : (net > 0 ? '+' : '') + net}</div><div class="kpi__sub">${pos} positive · ${neg} negative · ${items.length - tagged} not yet tagged</div></div>
                     <div class="card kpi"><div class="kpi__label">Earliest article</div><div class="kpi__value" style="font-size:1.25rem;">${fullDate(d.oldest)}</div><div class="kpi__sub">latest ${fullDate(d.newest)}</div></div>
                 </div>
-                <div class="card" style="margin:1rem 0;"><div class="card__body" style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+                <div class="card" style="margin:1rem 0;"><div class="card-body" style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
                     <label for="rep-group-by"><strong>Group by</strong></label>
                     <select id="rep-group-by" class="form-select" style="width:auto;">${Object.entries(REP_GROUPS).map(([k, v]) => `<option value="${k}" ${k === repGroupBy ? 'selected' : ''}>${v}</option>`).join('')}</select>
                     <span class="text-secondary">${groups.length} ${groups.length === 1 ? 'group' : 'groups'}</span>
@@ -5807,7 +5807,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <h2>Protect: Reputation Monitor</h2>
                     <p class="text-secondary">Every stored news mention of ${escapeHtml(client.name)} from the last three years, grouped. Sentiment comes from the platform's AI tagging and your own corrections.</p>
                 </div></div>
-                <div class="card" style="margin-bottom:1rem;"><div class="card__body">
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body">
                     <p><strong>Load the 3-year history.</strong> The live feeds only reach back a few weeks, so older coverage comes from the GDELT public news archive (Malaysian outlets only). It takes about five minutes (the archive is slow), you can keep using the app, and you can stop and resume. Only headlines that name ${escapeHtml(client.name)} are kept.</p>
                     <p class="text-secondary">Dates are when the archive first saw each article. The archive reads article text but we keep headlines, so a story that names the brand only in its body is not listed. This is not a full background check.</p>
                     ${canLoadHistory() ? '<button id="rep-load-history" class="btn btn-primary">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
@@ -5934,7 +5934,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const submitLabel = mfa ? 'Verify' : admin ? 'Enter' : signup ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Save new password' : invite ? 'Join and sign in' : 'Sign in';
                 overlay.innerHTML = `
                     <div class="auth-card card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-                        <div class="card__body">
+                        <div class="card-body">
                             <h2 id="auth-title">${titles[mode]}</h2>
                             <p class="text-secondary">${blurb}</p>
                             ${notice ? `<p class="success-message" role="status">${escapeHtml(notice)}</p>` : ''}
@@ -6093,7 +6093,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const o = document.createElement('div');
             o.id = 'trial-ended-overlay';
             o.setAttribute('style', 'position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:var(--bg-primary, #111); padding:1rem;');
-            o.innerHTML = `<div class="auth-card card" role="alertdialog" aria-modal="true" aria-labelledby="trial-ended-title"><div class="card__body">
+            o.innerHTML = `<div class="auth-card card" role="alertdialog" aria-modal="true" aria-labelledby="trial-ended-title"><div class="card-body">
                 <h2 id="trial-ended-title">Your trial has ended</h2>
                 <p class="text-secondary">Thank you for trying PRVAIL. Your work is saved. Get in touch to keep using it and we will reopen your account.</p>
                 <button id="trial-ended-signout" class="btn btn-primary" style="width:100%;">Sign out</button>

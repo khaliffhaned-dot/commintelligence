@@ -2796,3 +2796,13 @@ button:disabled {
   .amec-ribbon__step { padding: 0.25rem 0.45rem; font-size: 0.7rem; }
   .amec-ribbon__arrow { display: none; }
 }
+
+/* DaisyUI card compatibility */
+.card .card-body.pb-0 {
+  padding-bottom: 0;
+}
+.card .card-body.pb-0 h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0;
+}
