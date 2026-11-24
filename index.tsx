@@ -459,7 +459,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <p class="text-secondary">Submit content for real-time AI risk assessment.</p>
                             </div>
                             <div class="card-body">
-                                <textarea id="content-verification-input" class="form-textarea" placeholder="Enter content here..."></textarea>
+                                <textarea id="content-verification-input" class="textarea textarea-bordered w-full" placeholder="Enter content here..."></textarea>
                                 <button id="verify-content-button" class="btn btn-primary">Analyze Content</button>
                             </div>
                         </div>
@@ -737,7 +737,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <div class="view-header__search">
                         <svg class="view-header__search-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                        <input type="search" id="client-search-input" class="form-input" placeholder="Search by name or industry...">
+                        <input type="search" id="client-search-input" class="input input-bordered w-full" placeholder="Search by name or industry...">
                     </div>
                 </div>
                 <div class="clients-grid" id="clients-grid-container">
@@ -926,14 +926,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card-body">
                         <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-bottom:0.75rem;">
                             <label for="risk-days"><strong>Period</strong></label>
-                            <select id="risk-days" class="form-select" style="width:auto;">${[7, 30, 90].map(n => `<option value="${n}" ${n === d.days ? 'selected' : ''}>Last ${n} days</option>`).join('')}</select>
+                            <select id="risk-days" class="select select-bordered w-full" style="width:auto;">${[7, 30, 90].map(n => `<option value="${n}" ${n === d.days ? 'selected' : ''}>Last ${n} days</option>`).join('')}</select>
                             <button id="risk-csv" class="btn btn-outline" type="button">Download for client report (CSV)</button>
                         </div>
                         <div style="overflow-x:auto;"><table class="measure-table"><thead><tr><th>Source</th>${labels.map(l => `<th>${RISK_LABELS[l]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
                         <ul class="dash-list" style="margin-top:0.75rem;">${list}</ul>
                         <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-top:0.75rem;">
                             <label for="risk-min"><strong>Show flags at or above</strong></label>
-                            <input id="risk-min" type="number" min="1" max="100" value="${d.minConf}" class="form-input" style="width:5.5rem;" ${d.canEdit ? '' : 'disabled'}> %
+                            <input id="risk-min" type="number" min="1" max="100" value="${d.minConf}" class="input input-bordered w-full" style="width:5.5rem;" ${d.canEdit ? '' : 'disabled'}> %
                             ${d.canEdit ? '<button id="risk-min-save" class="btn btn-outline" type="button">Save</button>' : '<span class="text-secondary">Only an organisation owner can change this.</span>'}
                         </div></div></div>`;
                 el.querySelector('#risk-days')?.addEventListener('change', (e) => renderRiskSummary(el, Number((e.target as HTMLSelectElement).value)));
@@ -977,9 +977,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const form = !owner ? '' : !conns.serverConfigured
                     ? `<p class="text-secondary">WhatsApp is not switched on for this site yet. The site operator needs to set <code>WHATSAPP_VERIFY_TOKEN</code> and <code>WHATSAPP_APP_SECRET</code> and register the webhook <code>${escapeHtml(conns.webhookPath)}</code> with Meta.</p>`
                     : free.length ? `<div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end; margin-top:0.75rem;">
-                        <div class="form-group"><label for="wa-client">Client</label><select id="wa-client" class="form-select">${free.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}</select></div>
-                        <div class="form-group"><label for="wa-pnid">Phone number ID (from Meta, digits only)</label><input id="wa-pnid" class="form-input" inputmode="numeric" autocomplete="off"></div>
-                        <div class="form-group"><label for="wa-label">Label (optional)</label><input id="wa-label" class="form-input" maxlength="80"></div>
+                        <div class="form-control"><label for="wa-client">Client</label><select id="wa-client" class="select select-bordered w-full">${free.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}</select></div>
+                        <div class="form-control"><label for="wa-pnid">Phone number ID (from Meta, digits only)</label><input id="wa-pnid" class="input input-bordered w-full" inputmode="numeric" autocomplete="off"></div>
+                        <div class="form-control"><label for="wa-label">Label (optional)</label><input id="wa-label" class="input input-bordered w-full" maxlength="80"></div>
                         <button id="wa-connect" class="btn btn-primary" type="button">Connect</button></div>`
                     : '<p class="text-secondary">Every client already has a connection. Add a client first to connect another number.</p>';
                 const msgs = await readApiJson(await apiFetch('/api/whatsapp?messages=1&limit=60'));
@@ -1176,12 +1176,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     <button class="toggle-btn" data-channel="social" type="button">Social &amp; forums</button>
                     <button class="toggle-btn" data-channel="whatsapp" type="button">Client WhatsApp</button>
                 </div>
-                <div class="form-group" style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
-                    <select id="feed-filter-sector" aria-label="Filter by sector" class="form-select" style="max-width:260px;">${opt(INTEL_SECTORS, 'All sectors')}</select>
-                    <select id="feed-filter-sentiment" aria-label="Filter by sentiment" class="form-select" style="max-width:200px;">${opt(['Positive', 'Neutral', 'Negative'], 'Any sentiment')}</select>
-                    <select id="feed-filter-risk" aria-label="Filter by risk flag" class="form-select" style="max-width:220px;"><option value="">All items</option><option value="flagged">Flagged for review</option></select>
-                    <select id="feed-filter-state" aria-label="Filter news by state" class="form-select" style="max-width:240px;" title="Applies to news: headlines that name the state.">${stateOptionsHtml('', 'All Malaysia')}</select>
-                    <select id="feed-filter-audience" aria-label="Filter by stakeholder audience" class="form-select" style="max-width:240px;">${opt(INTEL_AUDIENCES, 'All stakeholder audiences')}</select>
+                <div class="form-control" style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
+                    <select id="feed-filter-sector" aria-label="Filter by sector" class="select select-bordered w-full" style="max-width:260px;">${opt(INTEL_SECTORS, 'All sectors')}</select>
+                    <select id="feed-filter-sentiment" aria-label="Filter by sentiment" class="select select-bordered w-full" style="max-width:200px;">${opt(['Positive', 'Neutral', 'Negative'], 'Any sentiment')}</select>
+                    <select id="feed-filter-risk" aria-label="Filter by risk flag" class="select select-bordered w-full" style="max-width:220px;"><option value="">All items</option><option value="flagged">Flagged for review</option></select>
+                    <select id="feed-filter-state" aria-label="Filter news by state" class="select select-bordered w-full" style="max-width:240px;" title="Applies to news: headlines that name the state.">${stateOptionsHtml('', 'All Malaysia')}</select>
+                    <select id="feed-filter-audience" aria-label="Filter by stakeholder audience" class="select select-bordered w-full" style="max-width:240px;">${opt(INTEL_AUDIENCES, 'All stakeholder audiences')}</select>
                 </div>
                 <div class="signal-feed-column" id="intel-feed-list"></div>
             `;
@@ -1252,9 +1252,9 @@ document.addEventListener('DOMContentLoaded', () => {
                      <div class="card">
                          <div class="card-body pb-0"><h3>AI Content Engine</h3></div>
                          <div class="card-body">
-                            <div class="form-group">
+                            <div class="form-control">
                                 <label for="content-angle-select">Select Content Angle</label>
-                                <select id="content-angle-select" class="form-select">
+                                <select id="content-angle-select" class="select select-bordered w-full">
                                     <option value="innovation">Highlight Innovation</option>
                                     <option value="community">Focus on Community</option>
                                     <option value="sustainability">Emphasize Sustainability</option>
@@ -1902,7 +1902,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     describeBox.className = 'hidden';
                     describeBox.style.marginTop = '0.75rem';
                     describeBox.innerHTML = `<label for="${id}" class="text-secondary">Or describe what the business does</label>
-                        <textarea id="${id}" class="form-textarea" rows="2" maxlength="300" placeholder="e.g. A Malaysian engineering and construction group"></textarea>
+                        <textarea id="${id}" class="textarea textarea-bordered w-full" rows="2" maxlength="300" placeholder="e.g. A Malaysian engineering and construction group"></textarea>
                         <button type="button" class="btn btn-outline" style="margin-top:0.5rem;">Suggest industry</button>`;
                     status.insertAdjacentElement('afterend', describeBox);
                     const ta = describeBox.querySelector('textarea') as HTMLTextAreaElement, btn = describeBox.querySelector('button') as HTMLButtonElement;
@@ -2460,13 +2460,13 @@ document.addEventListener('DOMContentLoaded', () => {
                      <div class="card">
                          <div class="card-body pb-0"><h3>Define Crisis Scenario</h3></div>
                          <div class="card-body">
-                            <div class="form-group">
+                            <div class="form-control">
                                 <label for="scenario-title-input">Scenario Title</label>
-                                <input type="text" id="scenario-title-input" class="form-input" placeholder="e.g., Product Contamination Allegation">
+                                <input type="text" id="scenario-title-input" class="input input-bordered w-full" placeholder="e.g., Product Contamination Allegation">
                             </div>
-                            <div class="form-group">
+                            <div class="form-control">
                                 <label for="scenario-details-input">Scenario Details</label>
-                                <textarea id="scenario-details-input" class="form-textarea" placeholder="Describe the crisis in detail..."></textarea>
+                                <textarea id="scenario-details-input" class="textarea textarea-bordered w-full" placeholder="Describe the crisis in detail..."></textarea>
                             </div>
                             <button id="generate-plan-button" class="btn btn-primary">Generate Response Plan</button>
                         </div>
@@ -2570,9 +2570,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card">
                          <div class="card-body pb-0"><h3>Campaign Goal</h3></div>
                          <div class="card-body">
-                            <div class="form-group">
+                            <div class="form-control">
                                 <label for="campaign-goal-input">What is the primary goal of this campaign?</label>
-                                <textarea id="campaign-goal-input" class="form-textarea" placeholder="e.g., Launch our new 'Hijau' line of sustainable products to the Malaysian market."></textarea>
+                                <textarea id="campaign-goal-input" class="textarea textarea-bordered w-full" placeholder="e.g., Launch our new 'Hijau' line of sustainable products to the Malaysian market."></textarea>
                             </div>
                             <button id="build-campaign-button" class="btn btn-primary">Build Campaign</button>
                         </div>
@@ -2663,8 +2663,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!box) return;
             box.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Turn this plan into pitches</h3></div><div class="card-body">
                 <p class="text-secondary">Edit the angles and untick any you do not want. The rest go to the Pitch Board as drafts under “${escapeHtml(plan.campaignName)}”, ready to be matched with journalists and sent.</p>
-                <ul class="cpl">${plan.angles.map((a, i) => `<li><input type="checkbox" data-angle-on="${i}" checked aria-label="Include angle ${i + 1}" /><input class="form-input" data-angle="${i}" value="${escapeHtml(a)}" maxlength="200" aria-label="Pitch angle ${i + 1}" /></li>`).join('')}</ul>
-                <div class="form-group" style="max-width:22rem;"><label for="cpl-client">Client</label><select id="cpl-client" class="form-select"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
+                <ul class="cpl">${plan.angles.map((a, i) => `<li><input type="checkbox" data-angle-on="${i}" checked aria-label="Include angle ${i + 1}" /><input class="input input-bordered w-full" data-angle="${i}" value="${escapeHtml(a)}" maxlength="200" aria-label="Pitch angle ${i + 1}" /></li>`).join('')}</ul>
+                <div class="form-control" style="max-width:22rem;"><label for="cpl-client">Client</label><select id="cpl-client" class="select select-bordered w-full"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
                 <button id="cpl-create" class="btn btn-primary">Create draft pitches</button> <span id="cpl-msg" class="error-message" role="alert"></span>
             </div></div>`;
             document.getElementById('cpl-create')?.addEventListener('click', async (ev) => {
@@ -2710,17 +2710,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="card" style="margin-bottom:1.5rem;">
                     <div class="card-body pb-0"><h3>What do you need written?</h3></div>
                     <div class="card-body">
-                        <div class="form-group"><label for="cmp-brief">Brief</label>
-                            <textarea id="cmp-brief" class="form-textarea" rows="4" maxlength="2000" placeholder="e.g. Launch of our new ESG report for investors and journalists. Key point: emissions down 30% since 2022 [replace with your figure]."></textarea>
+                        <div class="form-control"><label for="cmp-brief">Brief</label>
+                            <textarea id="cmp-brief" class="textarea textarea-bordered w-full" rows="4" maxlength="2000" placeholder="e.g. Launch of our new ESG report for investors and journalists. Key point: emissions down 30% since 2022 [replace with your figure]."></textarea>
                             <div class="text-secondary" style="font-size:0.8rem;"><span id="cmp-count">0</span> / 2000</div></div>
                         <div class="cmp-fields">
-                            <div class="form-group"><label for="cmp-language">Language</label><select id="cmp-language" class="form-select">${opt(COMPOSER_LANGUAGES, 'en')}</select></div>
-                            <div class="form-group"><label for="cmp-format">Format</label><select id="cmp-format" class="form-select">${opt(COMPOSER_FORMATS, 'general')}</select></div>
-                            <div class="form-group"><label for="cmp-variants">Options</label><select id="cmp-variants" class="form-select">${[1, 2, 3, 4, 5].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-                            <div class="form-group"><label for="cmp-quality">Quality</label><select id="cmp-quality" class="form-select">${COMPOSER_QUALITIES.map(q => `<option value="${q.value}" ${q.value === 'standard' ? 'selected' : ''}>${escapeHtml(q.label)}: ${escapeHtml(q.hint)}</option>`).join('')}</select></div>
-                            <div class="form-group"><label for="cmp-tone">Tone for this draft (optional)</label><input id="cmp-tone" class="form-input" maxlength="120" placeholder="Uses your brand voice if empty" /></div>
-                            <div class="form-group"><label for="cmp-campaign">Campaign (optional)</label><input id="cmp-campaign" class="form-input" maxlength="120" placeholder="Tags pitches you create" /></div>
-                            <div class="form-group"><label for="cmp-client">Client (optional)</label><select id="cmp-client" class="form-select"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
+                            <div class="form-control"><label for="cmp-language">Language</label><select id="cmp-language" class="select select-bordered w-full">${opt(COMPOSER_LANGUAGES, 'en')}</select></div>
+                            <div class="form-control"><label for="cmp-format">Format</label><select id="cmp-format" class="select select-bordered w-full">${opt(COMPOSER_FORMATS, 'general')}</select></div>
+                            <div class="form-control"><label for="cmp-variants">Options</label><select id="cmp-variants" class="select select-bordered w-full">${[1, 2, 3, 4, 5].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+                            <div class="form-control"><label for="cmp-quality">Quality</label><select id="cmp-quality" class="select select-bordered w-full">${COMPOSER_QUALITIES.map(q => `<option value="${q.value}" ${q.value === 'standard' ? 'selected' : ''}>${escapeHtml(q.label)}: ${escapeHtml(q.hint)}</option>`).join('')}</select></div>
+                            <div class="form-control"><label for="cmp-tone">Tone for this draft (optional)</label><input id="cmp-tone" class="input input-bordered w-full" maxlength="120" placeholder="Uses your brand voice if empty" /></div>
+                            <div class="form-control"><label for="cmp-campaign">Campaign (optional)</label><input id="cmp-campaign" class="input input-bordered w-full" maxlength="120" placeholder="Tags pitches you create" /></div>
+                            <div class="form-control"><label for="cmp-client">Client (optional)</label><select id="cmp-client" class="select select-bordered w-full"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
                         </div>
                         <button id="cmp-go" class="btn btn-primary">Write the copy</button> <span id="cmp-msg" class="error-message" role="alert"></span>
                     </div>
@@ -2729,11 +2729,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     <summary class="card-body pb-0"><h3>Brand voice</h3><span class="text-secondary" id="cmp-voice-state">Applied to every draft your team writes</span></summary>
                     <div class="card-body">
                         <div class="cmp-fields">
-                            <div class="form-group"><label for="bv-tone">Tone</label><input id="bv-tone" class="form-input" maxlength="120" placeholder="e.g. confident, warm, no jargon" /></div>
-                            <div class="form-group"><label for="bv-level">Reading level</label><input id="bv-level" class="form-input" maxlength="60" placeholder="e.g. plain language, Grade 8" /></div>
+                            <div class="form-control"><label for="bv-tone">Tone</label><input id="bv-tone" class="input input-bordered w-full" maxlength="120" placeholder="e.g. confident, warm, no jargon" /></div>
+                            <div class="form-control"><label for="bv-level">Reading level</label><input id="bv-level" class="input input-bordered w-full" maxlength="60" placeholder="e.g. plain language, Grade 8" /></div>
                         </div>
-                        <div class="form-group"><label for="bv-banned">Words and phrases to never use (one per line, or separated by commas)</label><textarea id="bv-banned" class="form-textarea" rows="3" placeholder="cheap&#10;world-class&#10;revolutionary"></textarea></div>
-                        <div class="form-group"><label for="bv-examples">Examples of past copy that sounds like you (up to 3, separated by a line with only ---)</label><textarea id="bv-examples" class="form-textarea" rows="6"></textarea></div>
+                        <div class="form-control"><label for="bv-banned">Words and phrases to never use (one per line, or separated by commas)</label><textarea id="bv-banned" class="textarea textarea-bordered w-full" rows="3" placeholder="cheap&#10;world-class&#10;revolutionary"></textarea></div>
+                        <div class="form-control"><label for="bv-examples">Examples of past copy that sounds like you (up to 3, separated by a line with only ---)</label><textarea id="bv-examples" class="textarea textarea-bordered w-full" rows="6"></textarea></div>
                         <button id="bv-save" class="btn btn-primary">Save brand voice</button> <span id="bv-msg" role="status" class="text-secondary"></span>
                         <p class="text-secondary" style="font-size:0.8rem;margin-top:0.75rem;">Only an organisation owner can save changes. Everyone on the team uses the saved voice.</p>
                     </div>
@@ -2787,10 +2787,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="vcard__head"><strong>Option ${i + 1}</strong></div>
                         ${(d.warnings || []).map((w: string) => `<p class="vcard__warn" role="note">${escapeHtml(w)}</p>`).join('')}
                         ${d.raw ? '<p class="vcard__warn" role="note">This came back as one block of text. Edit it into a headline and body, or write the copy again.</p>' : ''}
-                        <label class="vcard__label" for="vh-${i}">Headline</label><textarea id="vh-${i}" class="form-textarea" rows="2" lang="${lang}" data-vf="headline">${escapeHtml(d.headline)}</textarea>
-                        <label class="vcard__label" for="vb-${i}">Body</label><textarea id="vb-${i}" class="form-textarea" rows="7" lang="${lang}" data-vf="body">${escapeHtml(d.body)}</textarea>
-                        <label class="vcard__label" for="vc-${i}">Call to action</label><input id="vc-${i}" class="form-input" lang="${lang}" data-vf="cta" value="${escapeHtml(d.cta)}" />
-                        <label class="vcard__label" for="vt-${i}">Hashtags</label><input id="vt-${i}" class="form-input" lang="${lang}" data-vf="hashtags" value="${escapeHtml((d.hashtags || []).join(' '))}" />
+                        <label class="vcard__label" for="vh-${i}">Headline</label><textarea id="vh-${i}" class="textarea textarea-bordered w-full" rows="2" lang="${lang}" data-vf="headline">${escapeHtml(d.headline)}</textarea>
+                        <label class="vcard__label" for="vb-${i}">Body</label><textarea id="vb-${i}" class="textarea textarea-bordered w-full" rows="7" lang="${lang}" data-vf="body">${escapeHtml(d.body)}</textarea>
+                        <label class="vcard__label" for="vc-${i}">Call to action</label><input id="vc-${i}" class="input input-bordered w-full" lang="${lang}" data-vf="cta" value="${escapeHtml(d.cta)}" />
+                        <label class="vcard__label" for="vt-${i}">Hashtags</label><input id="vt-${i}" class="input input-bordered w-full" lang="${lang}" data-vf="hashtags" value="${escapeHtml((d.hashtags || []).join(' '))}" />
                         <div class="vcard__actions"><button class="btn btn-primary" data-copy-variant="${i}">Copy</button><button class="btn btn-outline" data-to-pitch="${i}">Add to Pitch Board</button></div>
                     </article>`).join('');
                 results.innerHTML = `<div class="view-header" style="margin-bottom:0.75rem;"><div><h3>Your options</h3><p class="text-secondary" style="margin:0;">Edit anything, then copy it or add it to the Pitch Board as a draft pitch.${composerLast.note ? ` <strong>${escapeHtml(composerLast.note)}</strong>` : ''}</p></div></div><div class="vgrid">${cards}</div>`;
@@ -2868,9 +2868,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 <details class="card pnew" id="au-add" style="margin-bottom:1rem;"><summary class="card-body pb-0"><h3>Add a clip</h3></summary><div class="card-body">
                     <p class="text-secondary">Upload a broadcast or podcast clip, or a video clip (audio up to 8 MB; video up to about 4 minutes). For a video, its sound and six still frames are taken in your browser, and the video itself is not uploaded. AI transcribes the sound, your clients' names are searched for, and each spoken mention is rated, with a short summary and topics. The frames are checked for on-screen text and logos, which can reveal a client that is shown but never spoken; those are marked "On screen" and are not rated. Only six moments are looked at, so something shown between them is missed. This takes about a minute. Check the transcript before you rely on it.</p>
                     <div class="cmp-fields">
-                        <div class="form-group"><label for="au-file">Audio or video file</label><input id="au-file" type="file" accept="audio/*,video/*" class="form-input" /></div>
-                        <div class="form-group"><label for="au-source">Where it is from</label><input id="au-source" class="form-input" maxlength="120" placeholder="e.g. Bernama Radio, morning news" /></div>
-                        <div class="form-group"><label for="au-lang">Language</label><select id="au-lang" class="form-select"><option value="auto">Detect it</option><option value="en">English</option><option value="ms">Bahasa Malaysia</option><option value="zh">中文</option><option value="ta">தமிழ்</option></select></div>
+                        <div class="form-control"><label for="au-file">Audio or video file</label><input id="au-file" type="file" accept="audio/*,video/*" class="input input-bordered w-full" /></div>
+                        <div class="form-control"><label for="au-source">Where it is from</label><input id="au-source" class="input input-bordered w-full" maxlength="120" placeholder="e.g. Bernama Radio, morning news" /></div>
+                        <div class="form-control"><label for="au-lang">Language</label><select id="au-lang" class="select select-bordered w-full"><option value="auto">Detect it</option><option value="en">English</option><option value="ms">Bahasa Malaysia</option><option value="zh">中文</option><option value="ta">தமிழ்</option></select></div>
                     </div>
                     <button id="au-upload" class="btn btn-primary" type="button">Upload and transcribe</button> <span id="au-msg" class="text-secondary" role="status"></span>
                 </div></details>
@@ -2955,7 +2955,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const tickHtml = audioTicks(t.durationSec, mentions).map((k) => `<button type="button" class="au-tick au-tick--${markOf(k.sentiment).cls}" style="left:${k.pct}%" data-tick="${escapeHtml(k.id)}" aria-label="Jump to mention at ${fmtAudioTime((mentions.find((m) => m.id === k.id) || { startSec: 0 }).startSec)}"></button>`).join('');
             const ribbonHtml = audioRibbon(t.durationSec, mentions).map((r) => `<i class="au-r au-r--${r.sentiment ? markOf(r.sentiment).cls : 'none'}"></i>`).join('');
             const listHtml = () => { const shown = filterAudioMentions(mentions, audioFilter); return shown.length ? `<ul class="au-list">${shown.map((m) => { const k = markOf(m.sentiment); return `<li><div><strong>${escapeHtml(m.entity)}</strong> ${m.via === 'screen' ? '<span class="au-chip au-chip--neu">On screen</span>' : `<span class="au-chip au-chip--${k.cls}">${k.symbol} ${k.label}</span>`}<div class="text-secondary au-list__ctx">${escapeHtml(m.context || '')}</div></div><button type="button" class="btn btn-outline" data-jump="${escapeHtml(m.id)}" aria-label="Jump to ${escapeHtml(audioMentionLabel(m))}">${fmtAudioTime(m.startSec)}</button></li>`; }).join('')}</ul>` : '<p class="text-secondary">No mentions match this filter.</p>'; };
-            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="form-select">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${c.kind === 'video' ? 'Video · ' : ''}${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-delete" class="btn btn-outline" type="button">Delete clip</button></div>
+            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="select select-bordered w-full">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${c.kind === 'video' ? 'Video · ' : ''}${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-delete" class="btn btn-outline" type="button">Delete clip</button></div>
                 <div class="au-layout" id="au-root" tabindex="0" aria-label="Audio player. Space plays or pauses, left and right arrows move 5 seconds.">
                     <div class="au-left">
                         ${t.summary || (t.topics || []).length || t.kind === 'video' ? `<div class="card"><div class="card-body pb-0"><h3>About this clip</h3></div><div class="card-body">
@@ -3133,7 +3133,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const rows = contacts.map((c: any) => {
                 if (c.id === editingContactId) {
-                    const f = (key: string, label: string, val: string, extra = '') => `<input class="form-input" data-edit="${key}" value="${escapeHtml(val || '')}" aria-label="${label}" ${extra} />`;
+                    const f = (key: string, label: string, val: string, extra = '') => `<input class="input input-bordered w-full" data-edit="${key}" value="${escapeHtml(val || '')}" aria-label="${label}" ${extra} />`;
                     return `<tr>
                         <td>${f('name', 'Name', c.name, 'maxlength="120"')}<div style="margin-top:0.25rem;">${f('outlet', 'Outlet', c.outlet, 'maxlength="120" placeholder="Outlet"')}</div>
                             <div style="margin-top:0.25rem;">${f('notes', 'Notes', c.notes, 'maxlength="1000" placeholder="Notes"')}</div></td>
@@ -3163,12 +3163,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card-body pb-0"><h3>Add a contact</h3></div>
                     <div class="card-body">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:0.75rem;">
-                            <div class="form-group"><label for="ct-name">Name</label><input id="ct-name" class="form-input" maxlength="120" /></div>
-                            <div class="form-group"><label for="ct-outlet">Outlet</label><input id="ct-outlet" class="form-input" maxlength="120" placeholder="e.g. The Edge" /></div>
-                            <div class="form-group"><label for="ct-beat">Beat</label><input id="ct-beat" class="form-input" maxlength="120" placeholder="e.g. Banking &amp; Finance" /></div>
-                            <div class="form-group"><label for="ct-email">Email (optional)</label><input id="ct-email" type="email" class="form-input" maxlength="254" /></div>
+                            <div class="form-control"><label for="ct-name">Name</label><input id="ct-name" class="input input-bordered w-full" maxlength="120" /></div>
+                            <div class="form-control"><label for="ct-outlet">Outlet</label><input id="ct-outlet" class="input input-bordered w-full" maxlength="120" placeholder="e.g. The Edge" /></div>
+                            <div class="form-control"><label for="ct-beat">Beat</label><input id="ct-beat" class="input input-bordered w-full" maxlength="120" placeholder="e.g. Banking &amp; Finance" /></div>
+                            <div class="form-control"><label for="ct-email">Email (optional)</label><input id="ct-email" type="email" class="input input-bordered w-full" maxlength="254" /></div>
                         </div>
-                        <div class="form-group"><label for="ct-notes">Notes (optional)</label><input id="ct-notes" class="form-input" maxlength="1000" placeholder="Preferred format, best time to call" /></div>
+                        <div class="form-control"><label for="ct-notes">Notes (optional)</label><input id="ct-notes" class="input input-bordered w-full" maxlength="1000" placeholder="Preferred format, best time to call" /></div>
                         <button id="ct-add" class="btn btn-primary">Add contact</button> <span id="ct-msg" class="error-message" role="alert"></span>
                     </div>
                 </div>
@@ -3176,7 +3176,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card-body pb-0"><h3>Import or export</h3></div>
                     <div class="card-body">
                         <p class="text-secondary">Import a CSV file saved from Excel or Google Sheets. The first row must name the columns: <strong>name</strong> (required), outlet, email, beat, notes. You will see a preview before anything is added. People already in your list are skipped.</p>
-                        <div class="form-group"><label for="ct-file">CSV file</label><input id="ct-file" type="file" accept=".csv,.txt,text/csv" class="form-input" /></div>
+                        <div class="form-control"><label for="ct-file">CSV file</label><input id="ct-file" type="file" accept=".csv,.txt,text/csv" class="input input-bordered w-full" /></div>
                         <button id="ct-export" class="btn btn-outline" ${contacts.length ? '' : 'disabled'}>Export list as CSV</button>
                         <div id="ct-import-out" aria-live="polite" style="margin-top:1rem;"></div>
                     </div>
@@ -3341,10 +3341,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <strong class="pcard__title">${escapeHtml(p.subject)}</strong>
                     <div class="text-secondary pcard__meta">${meta}</div>
                     <div class="pcard__chips">${age ? `<span class="pchip">${age}</span>` : ''}${c.due ? '<span class="pchip pchip--due">Follow-up due</span>' : p.status === 'Sent' && p.followupAt ? `<span class="pchip">follow up ${fmtDay(p.followupAt)}</span>` : ''}${p.coverageUrl ? `<a class="pchip pchip--ok" href="${escapeHtml(p.coverageUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.coverageSentiment || 'Article')}${p.coverageSource ? ' · ' + escapeHtml(p.coverageSource) : ''}</a>` : ''}</div>
-                    ${linking ? `<div class="pcard__link"><input class="form-input" data-cov-input="${id}" placeholder="Paste the article link" aria-label="Published article link" /><button class="btn btn-primary" data-cov-save="${id}">Save</button><button class="btn btn-outline" data-cov-cancel>Cancel</button></div>` : `<div class="pcard__actions">
+                    ${linking ? `<div class="pcard__link"><input class="input input-bordered w-full" data-cov-input="${id}" placeholder="Paste the article link" aria-label="Published article link" /><button class="btn btn-primary" data-cov-save="${id}">Save</button><button class="btn btn-outline" data-cov-cancel>Cancel</button></div>` : `<div class="pcard__actions">
                         ${next ? `<button class="btn btn-outline" data-next="${id}" data-to="${next}">${next === 'Covered' ? 'Link article' : 'Move to ' + next}</button>` : ''}
                         ${p.status === 'Sent' ? `<button class="btn btn-outline" data-copy-followup="${id}">Follow-up email</button>` : p.status === 'Drafted' ? `<button class="btn btn-outline" data-copy-pitch="${id}">Pitch email</button>` : ''}
-                        <select class="form-select" data-move="${id}" aria-label="Move this pitch to">${statusOptions(p.status, true)}</select>
+                        <select class="select select-bordered w-full" data-move="${id}" aria-label="Move this pitch to">${statusOptions(p.status, true)}</select>
                     </div>`}
                 </article>`;
             };
@@ -3357,14 +3357,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const coverage = p.coverageUrl
                     ? `<a href="${escapeHtml(p.coverageUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.coverageTitle || 'View article')}</a>
                        <div class="text-secondary">${escapeHtml([p.coverageSource, p.coverageSentiment].filter(Boolean).join(' · ') || 'Not in the collected feed')}</div>`
-                    : `<input class="form-input" data-cov-input="${escapeHtml(p.id)}" placeholder="Paste article link" aria-label="Published article link" />
+                    : `<input class="input input-bordered w-full" data-cov-input="${escapeHtml(p.id)}" placeholder="Paste article link" aria-label="Published article link" />
                        <button class="btn btn-outline" data-cov-save="${escapeHtml(p.id)}">Link</button>`;
                 return `<tr>
                     <td><strong>${escapeHtml(p.subject)}</strong><div class="text-secondary">${escapeHtml([p.campaign, p.contactName ? `${p.contactName}${p.contactOutlet ? ' · ' + p.contactOutlet : ''}` : 'No contact'].filter(Boolean).join(' · '))}</div>
-                        <select class="form-select" data-pitch-client="${escapeHtml(p.id)}" aria-label="Client for this pitch" style="margin-top:0.25rem;"><option value="">No client</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === p.clientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></td>
-                    <td><select class="form-select" data-status="${escapeHtml(p.id)}" aria-label="Status">${statusOptions(p.status)}</select>
+                        <select class="select select-bordered w-full" data-pitch-client="${escapeHtml(p.id)}" aria-label="Client for this pitch" style="margin-top:0.25rem;"><option value="">No client</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === p.clientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></td>
+                    <td><select class="select select-bordered w-full" data-status="${escapeHtml(p.id)}" aria-label="Status">${statusOptions(p.status)}</select>
                         <span class="trend-badge trend-badge--${PITCH_TONE[p.status] || 'stable'}">${escapeHtml(p.status)}</span></td>
-                    <td><input type="date" class="form-input" data-followup="${escapeHtml(p.id)}" value="${dayInput(p.followupAt)}" aria-label="Follow-up date" />${due ? '<div class="error-message">Follow-up due</div>' : ''}</td>
+                    <td><input type="date" class="input input-bordered w-full" data-followup="${escapeHtml(p.id)}" value="${dayInput(p.followupAt)}" aria-label="Follow-up date" />${due ? '<div class="error-message">Follow-up due</div>' : ''}</td>
                     <td>${coverage}</td>
                     <td><button class="btn btn-outline" data-delete-pitch="${escapeHtml(p.id)}">Delete</button></td>
                 </tr>`;
@@ -3402,16 +3402,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 <details class="card pnew" id="pt-new" ${prefilled ? 'open' : ''} style="margin-bottom:1.5rem;">
                     <summary class="card-body pb-0"><h3>Log a pitch</h3></summary>
                     <div class="card-body">
-                        <div class="form-group"><label for="pt-subject">Subject</label><input id="pt-subject" class="form-input" maxlength="200" placeholder="e.g. Exclusive: new SME financing report" /></div>
+                        <div class="form-control"><label for="pt-subject">Subject</label><input id="pt-subject" class="input input-bordered w-full" maxlength="200" placeholder="e.g. Exclusive: new SME financing report" /></div>
                         <div id="pt-suggest" class="psuggest" aria-live="polite"></div>
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:0.75rem;">
-                            <div class="form-group"><label for="pt-contact">Contact</label><select id="pt-contact" class="form-select"><option value="">None</option>${contacts.map((c: any) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${c.outlet ? ' · ' + escapeHtml(c.outlet) : ''}</option>`).join('')}</select></div>
-                            <div class="form-group"><label for="pt-campaign">Campaign (optional)</label><input id="pt-campaign" class="form-input" maxlength="120" value="${escapeHtml(pitchCampaign || '')}" /></div>
-                            <div class="form-group"><label for="pt-client">Client</label><select id="pt-client" class="form-select"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
-                            <div class="form-group"><label for="pt-status">Status</label><select id="pt-status" class="form-select">${['Drafted', 'Sent', 'Replied', 'Declined'].map(x => `<option>${x}</option>`).join('')}</select></div>
-                            <div class="form-group"><label for="pt-followup">Follow up on</label><input id="pt-followup" type="date" class="form-input" /></div>
+                            <div class="form-control"><label for="pt-contact">Contact</label><select id="pt-contact" class="select select-bordered w-full"><option value="">None</option>${contacts.map((c: any) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${c.outlet ? ' · ' + escapeHtml(c.outlet) : ''}</option>`).join('')}</select></div>
+                            <div class="form-control"><label for="pt-campaign">Campaign (optional)</label><input id="pt-campaign" class="input input-bordered w-full" maxlength="120" value="${escapeHtml(pitchCampaign || '')}" /></div>
+                            <div class="form-control"><label for="pt-client">Client</label><select id="pt-client" class="select select-bordered w-full"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
+                            <div class="form-control"><label for="pt-status">Status</label><select id="pt-status" class="select select-bordered w-full">${['Drafted', 'Sent', 'Replied', 'Declined'].map(x => `<option>${x}</option>`).join('')}</select></div>
+                            <div class="form-control"><label for="pt-followup">Follow up on</label><input id="pt-followup" type="date" class="input input-bordered w-full" /></div>
                         </div>
-                        <div class="form-group"><label for="pt-draft">Email to send (edit it, then copy)</label><textarea id="pt-draft" class="form-input" rows="9"></textarea></div>
+                        <div class="form-control"><label for="pt-draft">Email to send (edit it, then copy)</label><textarea id="pt-draft" class="input input-bordered w-full" rows="9"></textarea></div>
                         <button id="pt-copy" class="btn btn-outline" type="button">Copy email</button>
                         <button id="pt-add" class="btn btn-primary">Add pitch</button> <span id="pt-msg" class="error-message" role="alert"></span>
                     </div>
@@ -3595,9 +3595,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
             el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Trial access (${trials.length})</h3></div><div class="card-body" style="overflow-x:auto;">
                 <p class="text-secondary">Each link creates one separate trial account that stops working after the chosen number of days. Trials cannot trigger news pulls or history loads. Give each person their own link.</p>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.75rem;">
-                    <div class="form-group"><label for="trial-count">How many links</label><input id="trial-count" type="number" min="1" max="20" value="10" class="form-input" /></div>
-                    <div class="form-group"><label for="trial-days">Trial length (days)</label><input id="trial-days" type="number" min="1" max="30" value="${defaultDays}" class="form-input" /></div>
-                    <div class="form-group"><label for="trial-label">Label (optional)</label><input id="trial-label" maxlength="80" class="form-input" placeholder="e.g. Beta tester" /></div>
+                    <div class="form-control"><label for="trial-count">How many links</label><input id="trial-count" type="number" min="1" max="20" value="10" class="input input-bordered w-full" /></div>
+                    <div class="form-control"><label for="trial-days">Trial length (days)</label><input id="trial-days" type="number" min="1" max="30" value="${defaultDays}" class="input input-bordered w-full" /></div>
+                    <div class="form-control"><label for="trial-label">Label (optional)</label><input id="trial-label" maxlength="80" class="input input-bordered w-full" placeholder="e.g. Beta tester" /></div>
                 </div>
                 <button id="trial-create" class="btn btn-primary">Create trial links</button> <span id="trial-msg" class="error-message" role="alert"></span>
                 <div id="trial-links" style="margin-top:1rem;"></div>
@@ -3616,7 +3616,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const box = document.getElementById('trial-links')!;
                 box.innerHTML = `<div class="card" role="status"><div class="card-body">
                     <p><strong>${out.links.length} link${out.links.length === 1 ? '' : 's'} created.</strong> Copy them now: they cannot be shown again. Each works once and must be used within ${out.linkValidDays} days.</p>
-                    <textarea id="trial-links-text" class="form-input" rows="${Math.min(out.links.length + 1, 12)}" readonly aria-label="Trial links">${escapeHtml(text)}</textarea>
+                    <textarea id="trial-links-text" class="input input-bordered w-full" rows="${Math.min(out.links.length + 1, 12)}" readonly aria-label="Trial links">${escapeHtml(text)}</textarea>
                     <button id="trial-links-copy" class="btn btn-primary" style="margin-top:0.5rem;">Copy all</button></div></div>`;
                 document.getElementById('trial-links-copy')?.addEventListener('click', async () => {
                     const ta = document.getElementById('trial-links-text') as HTMLTextAreaElement;
@@ -3731,8 +3731,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <h4>Delete this organisation</h4>
                 <p class="text-secondary">This permanently erases the organisation, its data, stored reports and every person who belongs to no other organisation. It cannot be undone. Download your data first.</p>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:0.75rem;">
-                    <div class="form-group"><label for="org-del-name">Type the organisation name (${escapeHtml(orgName)})</label><input id="org-del-name" class="form-input" autocomplete="off"></div>
-                    <div class="form-group"><label for="org-del-pass">Your password</label><input id="org-del-pass" type="password" class="form-input" autocomplete="current-password"></div>
+                    <div class="form-control"><label for="org-del-name">Type the organisation name (${escapeHtml(orgName)})</label><input id="org-del-name" class="input input-bordered w-full" autocomplete="off"></div>
+                    <div class="form-control"><label for="org-del-pass">Your password</label><input id="org-del-pass" type="password" class="input input-bordered w-full" autocomplete="current-password"></div>
                 </div>
                 <button id="org-delete" class="btn btn-outline" type="button">Delete organisation permanently</button> <span id="org-del-msg" class="error-message" role="alert"></span>
             </div></div>`;
@@ -3777,8 +3777,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (st.enabled) {
                 paint(`<p>Two-step sign-in is <strong>on</strong>. You need a code from your authenticator app each time you sign in. Recovery codes left: ${st.recoveryCodesLeft}.</p>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:0.75rem;">
-                        <div class="form-group"><label for="mfa-off-pass">Password</label><input id="mfa-off-pass" type="password" class="form-input" autocomplete="current-password"></div>
-                        <div class="form-group"><label for="mfa-off-code">Code</label><input id="mfa-off-code" class="form-input" autocomplete="one-time-code" inputmode="numeric" maxlength="11"></div>
+                        <div class="form-control"><label for="mfa-off-pass">Password</label><input id="mfa-off-pass" type="password" class="input input-bordered w-full" autocomplete="current-password"></div>
+                        <div class="form-control"><label for="mfa-off-code">Code</label><input id="mfa-off-code" class="input input-bordered w-full" autocomplete="one-time-code" inputmode="numeric" maxlength="11"></div>
                     </div>
                     <button id="mfa-off" class="btn btn-outline" type="button">Turn off</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
                 document.getElementById('mfa-off')?.addEventListener('click', async () => {
@@ -3791,7 +3791,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 return;
             }
             paint(`<p>Add a second step to sign-in. You will need an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Owners should turn this on.</p>
-                <div class="form-group"><label for="mfa-pass">Your password</label><input id="mfa-pass" type="password" class="form-input" autocomplete="current-password"></div>
+                <div class="form-control"><label for="mfa-pass">Your password</label><input id="mfa-pass" type="password" class="input input-bordered w-full" autocomplete="current-password"></div>
                 <button id="mfa-begin" class="btn btn-primary" type="button">Set up</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
             document.getElementById('mfa-begin')?.addEventListener('click', async () => {
                 const msg = document.getElementById('mfa-msg') as HTMLElement;
@@ -3802,7 +3802,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p><code style="font-size:1.1rem;letter-spacing:0.08em;word-break:break-all;">${escapeHtml(d.secret)}</code></p>
                     <p><a href="${escapeHtml(d.otpauth)}">Open in authenticator app</a></p>
                     <p>2. Enter the 6-digit code the app shows:</p>
-                    <div class="form-group"><label for="mfa-code">Code</label><input id="mfa-code" class="form-input" autocomplete="one-time-code" inputmode="numeric" maxlength="6" style="max-width:10rem;"></div>
+                    <div class="form-control"><label for="mfa-code">Code</label><input id="mfa-code" class="input input-bordered w-full" autocomplete="one-time-code" inputmode="numeric" maxlength="6" style="max-width:10rem;"></div>
                     <button id="mfa-confirm" class="btn btn-primary" type="button">Turn on</button> <span id="mfa-msg" class="error-message" role="alert"></span>`);
                 document.getElementById('mfa-confirm')?.addEventListener('click', async () => {
                     const r2 = await apiFetch('/api/mfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'confirm', code: (document.getElementById('mfa-code') as HTMLInputElement).value }) });
@@ -3821,7 +3821,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         function renderOrgCard(el: HTMLElement | null) {
             if (!el) return;
             el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Organisation</h3></div><div class="card-body">
-                <div class="form-group"><label for="org-name-input">Organisation name</label><input id="org-name-input" class="form-input" maxlength="80" value="${escapeHtml(authState.org?.name || '')}"></div>
+                <div class="form-control"><label for="org-name-input">Organisation name</label><input id="org-name-input" class="input input-bordered w-full" maxlength="80" value="${escapeHtml(authState.org?.name || '')}"></div>
                 <button id="org-name-save" class="btn btn-outline" type="button">Save name</button> <span id="org-name-msg" class="error-message" role="alert"></span>
             </div></div>`;
             document.getElementById('org-name-save')?.addEventListener('click', async () => {
@@ -3853,7 +3853,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const memberRows = body.members.map((m: any) => `
                 <tr>
                     <td><strong>${escapeHtml(m.name || m.email)}</strong>${m.isYou ? ' <span class="text-secondary">(you)</span>' : ''}<div class="text-secondary">${escapeHtml(m.email)}</div></td>
-                    <td>${owner && !m.isYou ? `<select class="form-select" data-role-user="${escapeHtml(m.id)}" aria-label="Role for ${escapeHtml(m.name || m.email)}">${['member', 'viewer', 'owner'].map(r => `<option value="${r}" ${r === m.role ? 'selected' : ''}>${roleLabel(r)}</option>`).join('')}</select>` : escapeHtml(roleLabel(m.role))}</td>
+                    <td>${owner && !m.isYou ? `<select class="select select-bordered w-full" data-role-user="${escapeHtml(m.id)}" aria-label="Role for ${escapeHtml(m.name || m.email)}">${['member', 'viewer', 'owner'].map(r => `<option value="${r}" ${r === m.role ? 'selected' : ''}>${roleLabel(r)}</option>`).join('')}</select>` : escapeHtml(roleLabel(m.role))}</td>
                     <td>${m.verified ? 'Confirmed' : '<span class="text-secondary">Not confirmed</span>'}</td>
                     <td>${owner && !m.isYou ? `<button class="btn btn-outline" data-reset-link="${escapeHtml(m.id)}">Reset link</button> <button class="btn btn-outline" data-remove-member="${escapeHtml(m.id)}">Remove</button>` : ''}</td>
                 </tr>`).join('');
@@ -3868,7 +3868,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card-body pb-0"><h3>${escapeHtml(teamLinkBox.title)}</h3></div>
                     <div class="card-body">
                         <p>${escapeHtml(teamLinkBox.note)}</p>
-                        <div style="display:flex; gap:0.5rem;"><input id="team-link-input" class="form-input" readonly value="${escapeHtml(teamLinkBox.link)}" aria-label="One-time link" /><button id="team-link-copy" class="btn btn-primary" type="button">Copy</button></div>
+                        <div style="display:flex; gap:0.5rem;"><input id="team-link-input" class="input input-bordered w-full" readonly value="${escapeHtml(teamLinkBox.link)}" aria-label="One-time link" /><button id="team-link-copy" class="btn btn-primary" type="button">Copy</button></div>
                         <p class="text-secondary" style="margin-top:0.5rem;">Share it only with the person it is for. It works once and cannot be shown again.</p>
                     </div>
                 </div>` : '';
@@ -3883,8 +3883,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card-body pb-0"><h3>Invite someone</h3></div>
                     <div class="card-body">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:0.75rem;">
-                            <div class="form-group"><label for="inv-email">Email</label><input id="inv-email" type="email" class="form-input" autocomplete="off" maxlength="254" /></div>
-                            <div class="form-group"><label for="inv-role">Role</label><select id="inv-role" class="form-select"><option value="member">Member: uses the app</option><option value="viewer">Viewer: read-only</option><option value="owner">Owner: also manages team, objectives and data pulls</option></select></div>
+                            <div class="form-control"><label for="inv-email">Email</label><input id="inv-email" type="email" class="input input-bordered w-full" autocomplete="off" maxlength="254" /></div>
+                            <div class="form-control"><label for="inv-role">Role</label><select id="inv-role" class="select select-bordered w-full"><option value="member">Member: uses the app</option><option value="viewer">Viewer: read-only</option><option value="owner">Owner: also manages team, objectives and data pulls</option></select></div>
                         </div>
                         <button id="inv-send" class="btn btn-primary">Create invitation</button> <span id="inv-msg" class="error-message" role="alert"></span>
                         <p class="text-secondary" style="margin-top:0.5rem;">${body.emailEnabled ? 'The invitation is emailed, and you also get a link to share yourself.' : 'Email is not set up yet, so you will get a link to send to them yourself.'}</p>
@@ -3998,9 +3998,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card-body pb-0"><h3>Add a source</h3></div>
                     <div class="card-body">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:0.75rem;">
-                            <div class="form-group"><label for="feed-name">Name</label><input id="feed-name" class="form-input" maxlength="80" placeholder="e.g. The Star" /></div>
-                            <div class="form-group"><label for="feed-url">RSS URL</label><input id="feed-url" class="form-input" type="url" maxlength="400" placeholder="https://…/feed" /></div>
-                            <div class="form-group"><label for="feed-lang">Language</label><select id="feed-lang" class="form-select"><option value="en">English</option><option value="ms">Malay</option><option value="zh">Chinese</option><option value="ta">Tamil</option><option value="mixed">Mixed</option></select></div>
+                            <div class="form-control"><label for="feed-name">Name</label><input id="feed-name" class="input input-bordered w-full" maxlength="80" placeholder="e.g. The Star" /></div>
+                            <div class="form-control"><label for="feed-url">RSS URL</label><input id="feed-url" class="input input-bordered w-full" type="url" maxlength="400" placeholder="https://…/feed" /></div>
+                            <div class="form-control"><label for="feed-lang">Language</label><select id="feed-lang" class="select select-bordered w-full"><option value="en">English</option><option value="ms">Malay</option><option value="zh">Chinese</option><option value="ta">Tamil</option><option value="mixed">Mixed</option></select></div>
                         </div>
                         <button id="feed-add" class="btn btn-primary">Add source</button> <span id="feed-msg" class="error-message" role="alert"></span>
                     </div>
@@ -4105,8 +4105,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <p class="text-secondary">Coverage for every client you can see, with what changed since the period before. ${data.capped ? `Showing the first ${rows.length} of ${data.total} clients.` : ''} Updated ${escapeHtml(fmtWhen(data.generatedAt))}.</p>
                     </div>
                     <div class="pf-controls">
-                        <select id="pf-days" class="form-select" aria-label="Period">${[7, 30].map((d) => `<option value="${d}" ${d === portfolioDays ? 'selected' : ''}>Last ${d} days</option>`).join('')}</select>
-                        <select id="pf-sort" class="form-select" aria-label="Order clients by">${[['attention', 'Needs attention first'], ['mentions', 'Most mentions'], ['name', 'Name']].map(([v, l]) => `<option value="${v}" ${v === portfolioSort ? 'selected' : ''}>${l}</option>`).join('')}</select>
+                        <select id="pf-days" class="select select-bordered w-full" aria-label="Period">${[7, 30].map((d) => `<option value="${d}" ${d === portfolioDays ? 'selected' : ''}>Last ${d} days</option>`).join('')}</select>
+                        <select id="pf-sort" class="select select-bordered w-full" aria-label="Order clients by">${[['attention', 'Needs attention first'], ['mentions', 'Most mentions'], ['name', 'Name']].map(([v, l]) => `<option value="${v}" ${v === portfolioSort ? 'selected' : ''}>${l}</option>`).join('')}</select>
                         <button id="pf-refresh" class="btn btn-outline" type="button">Refresh</button>
                         <button id="pf-export" class="btn btn-outline" type="button" ${rows.length ? '' : 'disabled'}>Export CSV</button>
                     </div>
@@ -4215,9 +4215,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card-body">
                         <p class="text-secondary">Matching is on whole words, any capital letters, over headlines and social posts. Put one name per line. We can't see article body text, so a brand named only inside an article is missed.</p>
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:1rem;">
-                            <div class="form-group"><label for="wl-include">Brand names and aliases</label><textarea id="wl-include" class="form-input" rows="5" placeholder="Maybank&#10;Malayan Banking">${escapeHtml(text.include)}</textarea><small class="text-secondary">A story that contains any of these counts as a mention.</small></div>
-                            <div class="form-group"><label for="wl-exclude">Ignore stories containing <span class="text-secondary">(optional)</span></label><textarea id="wl-exclude" class="form-input" rows="5" placeholder="Maybank Foundation">${escapeHtml(text.exclude)}</textarea><small class="text-secondary">Removes look-alikes and noise.</small></div>
-                            <div class="form-group"><label for="wl-competitors">Competitors <span class="text-secondary">(optional, up to 5)</span></label><textarea id="wl-competitors" class="form-input" rows="5" placeholder="CIMB&#10;Public Bank: Public Bank, PBB">${escapeHtml(text.competitors)}</textarea><small class="text-secondary">One per line. Add aliases after a colon.</small></div>
+                            <div class="form-control"><label for="wl-include">Brand names and aliases</label><textarea id="wl-include" class="input input-bordered w-full" rows="5" placeholder="Maybank&#10;Malayan Banking">${escapeHtml(text.include)}</textarea><small class="text-secondary">A story that contains any of these counts as a mention.</small></div>
+                            <div class="form-control"><label for="wl-exclude">Ignore stories containing <span class="text-secondary">(optional)</span></label><textarea id="wl-exclude" class="input input-bordered w-full" rows="5" placeholder="Maybank Foundation">${escapeHtml(text.exclude)}</textarea><small class="text-secondary">Removes look-alikes and noise.</small></div>
+                            <div class="form-control"><label for="wl-competitors">Competitors <span class="text-secondary">(optional, up to 5)</span></label><textarea id="wl-competitors" class="input input-bordered w-full" rows="5" placeholder="CIMB&#10;Public Bank: Public Bank, PBB">${escapeHtml(text.competitors)}</textarea><small class="text-secondary">One per line. Add aliases after a colon.</small></div>
                         </div>
                         <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:0.5rem;">
                             <button id="wl-preview" class="btn btn-outline" type="button">Preview matches</button>
@@ -4288,14 +4288,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <p class="text-secondary">Mentions in the news and social coverage we have stored, matched to this client's watchlist.</p>
                     </div>
                     ${wl ? `<div style="display:flex; gap:0.75rem;">
-                        <select id="cc-days" aria-label="Reporting period" class="form-select">${COVERAGE_PERIODS.map(([d, label]) => `<option value="${d}" ${!coverageRange && d === r.days ? 'selected' : ''}>${label}</option>`).join('')}<option value="custom" ${coverageRange ? 'selected' : ''}>Custom dates…</option></select>
+                        <select id="cc-days" aria-label="Reporting period" class="select select-bordered w-full">${COVERAGE_PERIODS.map(([d, label]) => `<option value="${d}" ${!coverageRange && d === r.days ? 'selected' : ''}>${label}</option>`).join('')}<option value="custom" ${coverageRange ? 'selected' : ''}>Custom dates…</option></select>
                         ${showForm ? '' : '<button id="cc-edit" class="btn btn-outline" type="button">Edit watchlist</button>'}
                         ${cov && !zero ? '<button id="cc-export-csv" class="btn btn-outline" type="button">Export CSV</button><button id="cc-export-pdf" class="btn btn-outline" type="button">Export PDF</button>' : ''}
                     </div>` : ''}
                 </div>
                 ${coverageRange ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body"><form id="cc-range-form" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
-                    <div class="form-group" style="margin:0;"><label for="cc-from">From</label><input id="cc-from" type="date" class="form-input" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.from)}" required></div>
-                    <div class="form-group" style="margin:0;"><label for="cc-to">To (included)</label><input id="cc-to" type="date" class="form-input" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.to)}" required></div>
+                    <div class="form-control" style="margin:0;"><label for="cc-from">From</label><input id="cc-from" type="date" class="input input-bordered w-full" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.from)}" required></div>
+                    <div class="form-control" style="margin:0;"><label for="cc-to">To (included)</label><input id="cc-to" type="date" class="input input-bordered w-full" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.to)}" required></div>
                     <button class="btn btn-primary" type="submit">Show this period</button>
                     <span id="cc-range-msg" class="error-message" role="alert"></span></form></div></div>` : ''}
                 ${cov && cov.truncated ? `<div class="card" style="margin-bottom:1rem;" role="status"><div class="card-body"><strong>More stories match than can be read at once.</strong> This view covers the newest ones, back to ${new Date((cov.coveredFrom || 0) * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. To see older ones, choose <em>Custom dates…</em> and pick the dates you want.</div></div>` : ''}
@@ -4522,7 +4522,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         /** The "Report for" selector shared by the report and the indicator screens. */
         const measureScopeSelect = (id = 'measure-scope', value = measureClientId) =>
-            `<select id="${id}" aria-label="Report for" class="form-select"><option value="">All coverage</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === value ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select>`;
+            `<select id="${id}" aria-label="Report for" class="select select-bordered w-full"><option value="">All coverage</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === value ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select>`;
         function wireMeasureScope(rerender: () => void, id = 'measure-scope', set: (v: string) => void = (v) => { measureClientId = v; }) {
             document.getElementById(id)?.addEventListener('change', (e) => { set((e.target as HTMLSelectElement).value); rerender(); });
         }
@@ -4562,7 +4562,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const id = escapeHtml(m.id), kind = escapeHtml(m.kind);
             const options = ['Positive', 'Neutral', 'Negative'].map(x => `<option value="${x}" ${x === m.sentiment ? 'selected' : ''}>${x}</option>`).join('');
             return `<span class="mention-review" style="margin-left:0.5rem;">
-                <select class="form-select" aria-label="Sentiment tag for this mention" data-review="${id}" data-kind="${kind}" style="width:auto; padding:2px 6px;">${m.sentiment ? '' : '<option value="" selected>Untagged</option>'}${options}</select>
+                <select class="select select-bordered w-full" aria-label="Sentiment tag for this mention" data-review="${id}" data-kind="${kind}" style="width:auto; padding:2px 6px;">${m.sentiment ? '' : '<option value="" selected>Untagged</option>'}${options}</select>
                 ${m.reviewed
                     ? `<span class="text-secondary">checked${m.sentiment !== m.aiSentiment ? `, AI said ${escapeHtml(m.aiSentiment || 'nothing')}` : ''}</span> <button type="button" class="link-button" data-review-undo="${id}" data-kind="${kind}">Undo</button>`
                     : (m.sentiment ? `<button type="button" class="link-button" data-review-ok="${id}" data-kind="${kind}" data-value="${escapeHtml(m.sentiment)}">Looks right</button>` : '')}
@@ -4622,9 +4622,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div>${i.status ? statusBadge(i.status) : ''}</div>
                     </div>
                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem; align-items:flex-end;">
-                        <div class="form-group" style="margin:0;"><label>Value<input type="number" step="any" class="form-input" data-val-input="${escapeHtml(i.id)}" /></label></div>
-                        <div class="form-group" style="margin:0;"><label>Date<input type="date" class="form-input" value="${today}" max="${today}" data-date-input="${escapeHtml(i.id)}" /></label></div>
-                        <div class="form-group" style="margin:0; flex:1; min-width:180px;"><label>Where it came from<input class="form-input" maxlength="200" placeholder="e.g. CRM export, survey wave 2" data-note-input="${escapeHtml(i.id)}" /></label></div>
+                        <div class="form-control" style="margin:0;"><label>Value<input type="number" step="any" class="input input-bordered w-full" data-val-input="${escapeHtml(i.id)}" /></label></div>
+                        <div class="form-control" style="margin:0;"><label>Date<input type="date" class="input input-bordered w-full" value="${today}" max="${today}" data-date-input="${escapeHtml(i.id)}" /></label></div>
+                        <div class="form-control" style="margin:0; flex:1; min-width:180px;"><label>Where it came from<input class="input input-bordered w-full" maxlength="200" placeholder="e.g. CRM export, survey wave 2" data-note-input="${escapeHtml(i.id)}" /></label></div>
                         <button class="btn btn-outline" type="button" data-add-value="${escapeHtml(i.id)}">Add value</button>
                     </div>
                     ${i.history.length ? `<details style="margin-top:0.5rem;"><summary>History (${i.history.length})</summary>
@@ -4645,11 +4645,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card-body pb-0"><h3>Add an indicator</h3></div>
                     <div class="card-body">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:0.75rem;">
-                            <div class="form-group"><label for="ind-stage">Stage</label><select id="ind-stage" class="form-select">${body.stages.map((s: any) => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.label)}</option>`).join('')}</select></div>
-                            <div class="form-group"><label for="ind-name">Name</label><input id="ind-name" class="form-input" maxlength="80" placeholder="e.g. Qualified leads" /></div>
-                            <div class="form-group"><label for="ind-unit">Unit <span class="text-secondary">(optional)</span></label><input id="ind-unit" class="form-input" maxlength="20" placeholder="e.g. leads, RM, %" /></div>
-                            <div class="form-group"><label for="ind-comparator">Goal <span class="text-secondary">(optional)</span></label><select id="ind-comparator" class="form-select"><option value="">No goal</option><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
-                            <div class="form-group"><label for="ind-target">Target</label><input id="ind-target" type="number" step="any" class="form-input" /></div>
+                            <div class="form-control"><label for="ind-stage">Stage</label><select id="ind-stage" class="select select-bordered w-full">${body.stages.map((s: any) => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.label)}</option>`).join('')}</select></div>
+                            <div class="form-control"><label for="ind-name">Name</label><input id="ind-name" class="input input-bordered w-full" maxlength="80" placeholder="e.g. Qualified leads" /></div>
+                            <div class="form-control"><label for="ind-unit">Unit <span class="text-secondary">(optional)</span></label><input id="ind-unit" class="input input-bordered w-full" maxlength="20" placeholder="e.g. leads, RM, %" /></div>
+                            <div class="form-control"><label for="ind-comparator">Goal <span class="text-secondary">(optional)</span></label><select id="ind-comparator" class="select select-bordered w-full"><option value="">No goal</option><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
+                            <div class="form-control"><label for="ind-target">Target</label><input id="ind-target" type="number" step="any" class="input input-bordered w-full" /></div>
                         </div>
                         <button id="ind-add" class="btn btn-primary" type="button">Add indicator</button> <span id="ind-msg" class="error-message" role="alert"></span>
                         <p class="text-secondary" style="margin-top:0.5rem;">${measureClientId ? 'These belong to the selected client.' : 'These are organisation-level. Choose a client above to record that client\'s own measures.'}</p>
@@ -4736,7 +4736,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
                     <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
                         ${measureScopeSelect()}
-                        <select id="measure-days" aria-label="Reporting period" class="form-select">
+                        <select id="measure-days" aria-label="Reporting period" class="select select-bordered w-full">
                             ${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years']].map(([d, label]) => `<option value="${d}" ${d === report.days ? 'selected' : ''}>${label}</option>`).join('')}
                         </select>
                         <button id="export-measure-pdf-button" class="btn btn-outline">Export as PDF</button>
@@ -4760,15 +4760,15 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="card-body">
                             <p class="text-secondary" style="margin-top:0;">Start from one of these, then change anything you like:</p>
                             <div class="ms-templates" role="group" aria-label="Objective templates">${OBJECTIVE_TEMPLATES.map((t) => `<button type="button" class="ms-template" data-template="${t.id}"><strong>${escapeHtml(t.label)}</strong><span class="text-secondary">${escapeHtml(t.why)}</span></button>`).join('')}</div>
-                            <div class="form-group"><label for="obj-name">Objective name</label><input id="obj-name" class="form-input" maxlength="120" placeholder="e.g. Keep net sentiment above 0 among investors" /></div>
+                            <div class="form-control"><label for="obj-name">Objective name</label><input id="obj-name" class="input input-bordered w-full" maxlength="120" placeholder="e.g. Keep net sentiment above 0 among investors" /></div>
                             <div id="obj-grid" class="obj-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:0.75rem;">
-                                <div class="form-group"><label for="obj-metric">Metric</label><select id="obj-metric" class="form-select">${Object.keys(MEASURE_METRICS).map(k => `<option value="${k}">${MEASURE_METRICS[k]}</option>`).join('')}</select></div>
-                                <div class="form-group"><label for="obj-comparator">Goal</label><select id="obj-comparator" class="form-select"><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
-                                <div class="form-group"><label for="obj-target">Target</label><input id="obj-target" type="number" class="form-input" value="50" /></div>
-                                <div class="form-group"><label for="obj-client">Applies to</label><select id="obj-client" class="form-select"><option value="">All coverage</option>${appState.clients.filter((c: any) => c.watchlist).map(c => `<option value="${escapeHtml(c.id)}" ${c.id === measureClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
-                                <div class="form-group ms-more"><label for="obj-days">Window (days, up to 1095)</label><input id="obj-days" type="number" min="1" max="1095" class="form-input" value="30" /></div>
-                                <div class="form-group ms-more"><label for="obj-sector">Sector (optional)</label><select id="obj-sector" class="form-select">${optionList(INTEL_SECTORS, 'Any')}</select></div>
-                                <div class="form-group ms-more"><label for="obj-audience">Stakeholder audience (optional)</label><select id="obj-audience" class="form-select">${optionList(INTEL_AUDIENCES, 'Any')}</select></div>
+                                <div class="form-control"><label for="obj-metric">Metric</label><select id="obj-metric" class="select select-bordered w-full">${Object.keys(MEASURE_METRICS).map(k => `<option value="${k}">${MEASURE_METRICS[k]}</option>`).join('')}</select></div>
+                                <div class="form-control"><label for="obj-comparator">Goal</label><select id="obj-comparator" class="select select-bordered w-full"><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
+                                <div class="form-control"><label for="obj-target">Target</label><input id="obj-target" type="number" class="input input-bordered w-full" value="50" /></div>
+                                <div class="form-control"><label for="obj-client">Applies to</label><select id="obj-client" class="select select-bordered w-full"><option value="">All coverage</option>${appState.clients.filter((c: any) => c.watchlist).map(c => `<option value="${escapeHtml(c.id)}" ${c.id === measureClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
+                                <div class="form-control ms-more"><label for="obj-days">Window (days, up to 1095)</label><input id="obj-days" type="number" min="1" max="1095" class="input input-bordered w-full" value="30" /></div>
+                                <div class="form-control ms-more"><label for="obj-sector">Sector (optional)</label><select id="obj-sector" class="select select-bordered w-full">${optionList(INTEL_SECTORS, 'Any')}</select></div>
+                                <div class="form-control ms-more"><label for="obj-audience">Stakeholder audience (optional)</label><select id="obj-audience" class="select select-bordered w-full">${optionList(INTEL_AUDIENCES, 'Any')}</select></div>
                             </div>
                             <button id="obj-more" type="button" class="link-button" aria-expanded="false" style="margin-top:0.5rem;">More options: time window, sector, audience</button><br />
                             <button id="obj-add" class="btn btn-primary" style="margin-top:0.75rem;">Add objective</button>
@@ -5554,7 +5554,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 </div><button id="claim-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button></div>
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body">
                     <form class="claim-form" novalidate>
-                        <textarea class="form-textarea claim-input" aria-label="Claim to check" maxlength="500" placeholder="e.g. Bank Negara has frozen all savings accounts"></textarea>
+                        <textarea class="textarea textarea-bordered w-full claim-input" aria-label="Claim to check" maxlength="500" placeholder="e.g. Bank Negara has frozen all savings accounts"></textarea>
                         <button class="btn btn-primary" type="submit">Check claim</button>
                     </form>
                 </div></div>
@@ -5662,7 +5662,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="view-header"><div><h2>${title}</h2><p class="text-secondary">${subtitle}</p></div></div>
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body">
                     <form class="coverage-form" novalidate>
-                        <input class="form-input coverage-input" aria-label="Person, company or topic to search" maxlength="80" placeholder="Person, company or topic" value="${escapeHtml(preset)}">
+                        <input class="input input-bordered w-full coverage-input" aria-label="Person, company or topic to search" maxlength="80" placeholder="Person, company or topic" value="${escapeHtml(preset)}">
                         <button class="btn btn-primary" type="submit">Search coverage</button>
                     </form>
                 </div></div>
@@ -5747,7 +5747,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 </div>
                 <div class="card" style="margin:1rem 0;"><div class="card-body" style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
                     <label for="rep-group-by"><strong>Group by</strong></label>
-                    <select id="rep-group-by" class="form-select" style="width:auto;">${Object.entries(REP_GROUPS).map(([k, v]) => `<option value="${k}" ${k === repGroupBy ? 'selected' : ''}>${v}</option>`).join('')}</select>
+                    <select id="rep-group-by" class="select select-bordered w-full" style="width:auto;">${Object.entries(REP_GROUPS).map(([k, v]) => `<option value="${k}" ${k === repGroupBy ? 'selected' : ''}>${v}</option>`).join('')}</select>
                     <span class="text-secondary">${groups.length} ${groups.length === 1 ? 'group' : 'groups'}</span>
                 </div></div>
                 <div class="rep-groups">${html}</div>`;
@@ -5913,7 +5913,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const trialToken = initial?.mode === 'trial' ? initial.token : '';
 
             const field = (id: string, label: string, attrs: string, hint = '') =>
-                `<div class="form-group"><label for="${id}">${label}</label><input id="${id}" class="form-input" ${attrs}>${hint ? `<small class="text-secondary">${hint}</small>` : ''}</div>`;
+                `<div class="form-control"><label for="${id}">${label}</label><input id="${id}" class="input input-bordered w-full" ${attrs}>${hint ? `<small class="text-secondary">${hint}</small>` : ''}</div>`;
 
             const render = () => {
                 const signup = mode === 'signup', admin = mode === 'admin', forgot = mode === 'forgot', reset = mode === 'reset', invite = mode === 'invite', mfa = mode === 'mfa';
@@ -5928,8 +5928,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         + field('auth-password', 'Password', `type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" required`, signup ? 'At least 10 characters.' : '')
                         + (signup && trialToken ? '<p class="success-message">You have been invited to a free trial. Your account will work for a few days.</p>' : '')
                             + (signup && !trialToken ? field('auth-code', 'Invite code <span class="text-secondary">(if you were given one)</span>', 'autocomplete="off"') : '')
-                            + (signup ? '<div id="auth-turnstile" class="form-group" hidden></div>' : '')
-                    + (signup ? '<div class="form-group"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label></div>' : '');
+                            + (signup ? '<div id="auth-turnstile" class="form-control" hidden></div>' : '')
+                    + (signup ? '<div class="form-control"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label></div>' : '');
                 const blurb = invite ? (inviteInfo ? `You were invited to join <strong>${escapeHtml(inviteInfo.orgName)}</strong> as ${escapeHtml(inviteInfo.email)}.` : 'Checking your invitation…') : escapeHtml(blurbs[mode] || '');
                 const submitLabel = mfa ? 'Verify' : admin ? 'Enter' : signup ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Save new password' : invite ? 'Join and sign in' : 'Sign in';
                 overlay.innerHTML = `
