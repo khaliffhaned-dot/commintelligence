@@ -13,9 +13,9 @@ export const MODEL_MAP = {
     'text.summarize': '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
     'text.embeddings': '@cf/baai/bge-m3',
     'vision.caption': '@cf/moondream/moondream3.1-9B-A2B',
-    'vision.query': '@cf/moondream/moondream3.1-9B-A2B',
-    'vision.deep': '@cf/meta/llama-3.2-11b-vision-instruct',
-    'vision.ai_detect': '@cf/meta/llama-3.2-11b-vision-instruct',
+    'vision.query': '@cf/moonshotai/kimi-k2.6',
+    'vision.deep': '@cf/moonshotai/kimi-k2.6',
+    'vision.ai_detect': '@cf/moonshotai/kimi-k2.6',
     'translation': '@cf/meta/m2m100-1.2b',
     'code.extract': '@cf/qwen/qwen2.5-coder-32b-instruct',
 };
@@ -24,6 +24,8 @@ const LLAMA_70B = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const LLAMA_8B = '@cf/meta/llama-3.1-8b-instruct-fp8';
 const LLAMA_VISION = '@cf/meta/llama-3.2-11b-vision-instruct';
 const MOONDREAM = '@cf/moondream/moondream3.1-9B-A2B';
+const KIMI_VISION = '@cf/moonshotai/kimi-k2.6';
+const LLAMA4_SCOUT = '@cf/meta/llama-4-scout-17b-16e-instruct';
 
 // Tried in order after the preferred model fails. A model only appears here if its answer can be put in the same shape, so the caller
 // never has to know which one ran. Embeddings have NO fallback on purpose: another embedding model writes vectors of a different size,
@@ -34,9 +36,9 @@ export const FALLBACKS = {
     'text.summarize': [LLAMA_8B],
     'text.embeddings': [],
     'vision.caption': [LLAMA_VISION],
-    'vision.query': [LLAMA_VISION],
-    'vision.deep': [],
-    'vision.ai_detect': [],
+    'vision.query': [LLAMA4_SCOUT, LLAMA_VISION],
+    'vision.deep': [LLAMA4_SCOUT, LLAMA_VISION],
+    'vision.ai_detect': [LLAMA4_SCOUT, LLAMA_VISION],
     'translation': [],
     'code.extract': [LLAMA_70B],
 };

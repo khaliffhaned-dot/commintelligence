@@ -5,6 +5,8 @@
 const PRICES = {
     '@cf/qwen/qwen2.5-coder-32b-instruct': [0.66, 1.0],
     '@cf/moondream/moondream3.1-9B-A2B': [0.3, 1.0],
+    '@cf/moonshotai/kimi-k2.6': [0.95, 4.0],
+    '@cf/meta/llama-4-scout-17b-16e-instruct': [0.27, 0.85],
 };
 
 /** Rough token count of a value: about four characters a token. Used only when the model does not report its own usage. */
