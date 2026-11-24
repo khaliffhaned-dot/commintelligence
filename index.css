@@ -2975,3 +2975,243 @@ body.dark .text-secondary {
 body.dark #theme-toggle-button {
   color: var(--text-primary);
 }
+
+/* ==========================================================================
+   VISUAL POLISH — Enterprise refinement
+   ========================================================================== */
+
+/* Smooth page transitions */
+* { transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+
+/* Typography refinement */
+h1, .hero-headline { letter-spacing: -0.025em; font-weight: 700; }
+h2, .features-headline { letter-spacing: -0.015em; font-weight: 600; }
+h3 { letter-spacing: -0.01em; font-weight: 600; }
+
+/* Landing header — glass effect */
+.landing-header {
+  backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+body.dark .landing-header {
+  background: rgba(15, 17, 21, 0.92) !important;
+}
+
+/* Hero refinement */
+.landing-hero {
+  padding: 5rem 1.5rem 3rem;
+  position: relative;
+}
+.hero-headline {
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  line-height: 1.1;
+  max-width: 720px;
+}
+.hero-subheadline {
+  font-size: 1.125rem;
+  line-height: 1.65;
+  max-width: 560px;
+}
+.hero-cta { margin-top: 1.75rem; gap: 0.75rem; }
+.hero-map {
+  margin-top: 3rem;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.08));
+}
+.hero-map img { border-radius: 16px; }
+
+/* Stats strip — elevated cards */
+.stats-strip .stat {
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.5rem 1rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.stats-strip .stat:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.12);
+}
+.stat__value { font-variant-numeric: tabular-nums; }
+
+/* Feature cards */
+.feature-card {
+  border-radius: 14px;
+  padding: 1.75rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.feature-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.1);
+}
+.feature-card__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-light);
+  margin-bottom: 1rem;
+}
+
+/* Buttons — refined */
+.btn {
+  border-radius: 8px;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+.btn-primary, .btn--primary {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.btn-primary:hover, .btn--primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.25);
+}
+.btn-outline, .btn--secondary {
+  border-width: 1.5px;
+}
+.btn-outline:hover, .btn--secondary:hover {
+  background: var(--surface-light);
+}
+
+/* App shell refinement */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border-color);
+}
+.sidebar__title {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+.nav-item {
+  border-radius: 8px;
+  margin: 2px 0;
+  transition: background 0.15s ease;
+}
+.nav-item:hover { background: var(--surface-light); }
+.nav-item.active {
+  background: rgba(185, 28, 28, 0.08);
+  color: var(--primary);
+}
+.sub-nav-item {
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 1px 0;
+}
+.sub-nav-item:hover { background: var(--surface-light); }
+.sub-nav-item.active {
+  background: rgba(185, 28, 28, 0.1);
+  color: var(--primary);
+  font-weight: 500;
+}
+
+/* Header */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-color);
+  backdrop-filter: blur(8px);
+}
+
+/* Cards — consistent elevation */
+.card {
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: box-shadow 0.2s ease;
+}
+.card:hover { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); }
+.card-body { padding: 1.25rem 1.5rem; }
+
+/* KPI cards */
+.kpi {
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+.kpi__value {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.kpi__label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+/* Tables */
+.table th {
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+.table tr:hover td { background: var(--surface-light); }
+
+/* Inputs */
+.input, .select, .textarea {
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input:focus, .select:focus, .textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.1);
+  outline: none;
+}
+
+/* Badges */
+.badge {
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 0.75rem;
+  padding: 0.2rem 0.5rem;
+}
+
+/* Section spacing */
+.landing-section, .landing-features, .tour {
+  padding: 5rem 1.5rem;
+}
+.landing-section h2, .landing-features h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  margin-bottom: 0.75rem;
+}
+
+/* CTA band */
+.cta-band {
+  padding: 4rem 1.5rem;
+  background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+}
+.cta-band h2 { color: #fff; font-size: 1.75rem; }
+.cta-band p { color: rgba(255, 255, 255, 0.9); }
+.cta-band .btn { background: #fff; color: #b91c1c; border: none; }
+.cta-band .btn:hover { background: #f8fafc; transform: translateY(-1px); }
+
+/* FAQ refinement */
+.faq__item {
+  border-radius: 10px;
+  transition: border-color 0.15s ease;
+}
+.faq__item[open] { border-color: var(--primary); box-shadow: 0 2px 8px rgba(185, 28, 28, 0.08); }
+
+/* Dark mode adjustments */
+body.dark .card { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+body.dark .card:hover { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+body.dark .nav-item.active { background: rgba(239, 68, 68, 0.12); }
+body.dark .sub-nav-item.active { background: rgba(239, 68, 68, 0.15); }
+body.dark .input:focus, body.dark .select:focus, body.dark .textarea:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+
+/* Mobile refinements */
+@media (max-width: 640px) {
+  .landing-hero { padding: 3rem 1rem 2rem; }
+  .hero-headline { font-size: 1.875rem; }
+  .stats-strip .stat { padding: 1rem 0.75rem; }
+  .landing-section, .landing-features { padding: 3rem 1rem; }
+  .cta-band { padding: 2.5rem 1rem; }
+}
