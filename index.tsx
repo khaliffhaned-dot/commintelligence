@@ -6547,6 +6547,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (themeToggleButton) {
                 themeToggleButton.addEventListener('click', () => {
                     const isDark = document.body.classList.toggle('dark');
+                    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
                     localStorage.setItem('theme', isDark ? 'dark' : 'light');
                     document.getElementById('theme-icon-sun')?.classList.toggle('hidden', isDark);
                     document.getElementById('theme-icon-moon')?.classList.toggle('hidden', !isDark);
