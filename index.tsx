@@ -5185,33 +5185,37 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 });
             } else emptyNote('#dash-trend-chart', 'No tagged coverage yet.');
 
-            // Regional map
+            // Regional map (from Monitor: Regional Map data)
             const mapEl = document.getElementById('dash-region-map') as HTMLElement | null;
             if (mapEl && typeof L !== 'undefined') {
               if ((window as any).__dashMap) {
                 try { (window as any).__dashMap.remove(); } catch (e) {}
                 (window as any).__dashMap = null;
               }
-              mapEl.style.height = '320px';
+              mapEl.style.height = '360px';
               mapEl.style.width = '100%';
-              const map = L.map(mapEl, { zoomControl: true, attributionControl: true }).setView([4.2105, 101.9758], 6);
+              const map = L.map(mapEl, { zoomControl: true, attributionControl: true, minZoom: 5, maxZoom: 10 }).setView([4.2, 108], 5.5);
               L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 18,
                 attribution: '&copy; OpenStreetMap'
               }).addTo(map);
-              const regions = [
-                { name: 'Kuala Lumpur', lat: 3.139, lng: 101.687 },
-                { name: 'Penang', lat: 5.416, lng: 100.333 },
-                { name: 'Johor Bahru', lat: 1.492, lng: 103.742 },
-                { name: 'Kota Kinabalu', lat: 5.980, lng: 116.073 },
-                { name: 'Kuching', lat: 1.553, lng: 110.359 }
-              ];
-              regions.forEach(r => L.circleMarker([r.lat, r.lng], {
-                radius: 8, color: '#b91c1c', weight: 2, fillColor: '#b91c1c', fillOpacity: 0.75
-              }).addTo(map).bindPopup(r.name));
               (window as any).__dashMap = map;
-              requestAnimationFrame(() => map.invalidateSize());
-              setTimeout(() => map.invalidateSize(), 250);
+
+              // Load real regional coverage
+              apiFetch('/api/regions?days=7').then(r => r.json()).then((reg: any) => {
+                if (!reg || reg.error || !reg.regions) return;
+                const maxTotal = Math.max(1, ...reg.regions.map((r: any) => r.total || 0));
+                reg.regions.filter((r: any) => r.total && r.lat && r.lng).forEach((r: any) => {
+                  const net = r.tagged ? Math.round(((r.pos - r.neg) / r.tagged) * 100) : null;
+                  const col = sentimentColor(net);
+                  const radius = 6 + Math.sqrt(r.total / maxTotal) * 14;
+                  L.circleMarker([r.lat, r.lng], {
+                    radius, color: col, weight: 2, fillColor: col, fillOpacity: 0.7
+                  }).addTo(map).bindPopup(`<strong>${escapeHtml(r.name)}</strong><br>${r.total} article${r.total === 1 ? '' : 's'}${net !== null ? ', net ' + (net > 0 ? '+' : '') + net : ''}`);
+                });
+                requestAnimationFrame(() => map.invalidateSize());
+              }).catch(() => {});
+              setTimeout(() => map.invalidateSize(), 300);
             }
 
             if (appState.charts.dashMix) { appState.charts.dashMix.destroy(); delete appState.charts.dashMix; } // the donut was replaced by the bar in the lead figure
