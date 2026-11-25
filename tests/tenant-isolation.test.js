@@ -98,6 +98,7 @@ const SYSTEM_JOB = 'a platform-wide maintenance job (cron or webhook), not a req
 const PLATFORM_ADMIN = 'platform-administrator only (requireSiteAdmin); trial links exist before any organisation does';
 const SCHEMA_PROBE = 'a one-row schema probe for /api/health; nothing from the row is returned';
 const REVIEWED_WITHOUT_ORG = [
+    { file: 'functions/n/[[path]].js', startsWith: 'SELECT org_id, slug, name, about, contact_email FROM newsrooms WHERE slug', why: 'the public newsroom is found by its public address; only published releases of that organisation are then read, by its org_id' },
     { file: 'functions/api/auth/accept-invite.js', startsWith: 'SELECT i.id, i.org_id AS orgId', why: BY_SECRET },
     { file: 'functions/api/auth/accept-invite.js', startsWith: 'UPDATE invites SET accepted_at', why: 'by the invite id that was just found through its secret token' },
     { file: 'functions/api/auth/admin.js', startsWith: 'SELECT o.id, o.name FROM memberships', why: OWN_MEMBERSHIPS },

@@ -1,5 +1,14 @@
 {
   "version": 1,
-  "include": ["/api/*", "/webhooks/*", "/", "/privacy", "/privacy.html", "/terms", "/terms.html"],
+  "include": [
+    "/api/*",
+    "/webhooks/*",
+    "/",
+    "/privacy",
+    "/privacy.html",
+    "/terms",
+    "/terms.html",
+    "/n/*"
+  ],
   "exclude": []
 }

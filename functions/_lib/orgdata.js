@@ -7,6 +7,8 @@ export const ORG_TABLES = [
     { table: 'client_access' },
     { table: 'contacts' },
     { table: 'pitches' },
+    { table: 'newsrooms' },
+    { table: 'newsroom_posts' },
     { table: 'objectives' },
     { table: 'indicators' },
     { table: 'indicator_values' },

@@ -2798,6 +2798,76 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         /** Renders Engage: Prep Lab (interview preparation and message testing, both written by Cloudflare Workers AI and labelled as estimates). */
+        /** Engage > Newsroom: the organisation's public page of releases. Members write and submit; an owner approves and publishes. */
+        async function renderNewsroomView() {
+            const container = document.getElementById('engage-newsroom-view');
+            if (!container) return;
+            container.innerHTML = `<div class="view-header"><div><h2>Engage: Newsroom</h2><p class="text-secondary">Your public page of news releases. Write a release, send it for approval, and an owner publishes it. Nothing is public until it is published.</p></div></div><div id="nr-body">${loadingHtml('Loading the newsroom…')}</div>`;
+            const body = container.querySelector<HTMLElement>('#nr-body')!;
+            let d: any;
+            try { d = await readApiJson(await apiFetch('/api/newsroom')); if (d.error) throw new Error(d.error); } catch (e: any) { body.innerHTML = errorHtml(e.message); return; }
+            const owner = !!d.canPublish, room = d.newsroom;
+            const url = room ? `${location.origin}/n/${room.slug}` : '';
+            const when = (t: number | null) => (t ? new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+            const badge = (st: string) => st === 'published' ? '<span class="ep-badge ep-badge--verified">Published</span>' : st === 'pending' ? '<span class="ep-badge ep-badge--estimate">Awaiting approval</span>' : '<span class="ep-badge ep-badge--unverified">Draft</span>';
+            const rows = (d.posts || []).map((x: any) => `<tr>
+                <td><strong>${escapeHtml(x.title)}</strong>${x.status === 'published' && room ? `<div><a href="${escapeHtml(url)}/${escapeHtml(x.slug)}" target="_blank" rel="noopener">View public page</a></div>` : ''}<div class="text-secondary">${escapeHtml(x.authorName || '')}</div></td>
+                <td>${badge(x.status)}</td><td>${when(x.publishedAt || x.updatedAt)}</td>
+                <td class="nr-actions">
+                    <button class="btn btn-outline" data-nr-edit="${escapeHtml(x.id)}">Edit</button>
+                    ${x.status === 'draft' ? `<button class="btn btn-outline" data-nr-act="submit" data-id="${escapeHtml(x.id)}">Send for approval</button>` : ''}
+                    ${owner && x.status !== 'published' ? `<button class="btn btn-primary" data-nr-act="publish" data-id="${escapeHtml(x.id)}">Approve and publish</button>` : ''}
+                    ${owner && x.status === 'pending' ? `<button class="btn btn-outline" data-nr-act="reject" data-id="${escapeHtml(x.id)}">Return to draft</button>` : ''}
+                    ${owner && x.status === 'published' ? `<button class="btn btn-outline" data-nr-act="unpublish" data-id="${escapeHtml(x.id)}">Unpublish</button>` : ''}
+                    <button class="btn btn-outline" data-nr-del="${escapeHtml(x.id)}">Delete</button>
+                </td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No releases yet. Write the first one below.</td></tr>';
+            body.innerHTML = `
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Newsroom page</h3></div><div class="card-body">
+                    ${room ? `<p>Public address: <a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(url)}</a></p>` : '<p class="text-secondary">Not set up yet. Choose an address to give your organisation a public newsroom.</p>'}
+                    ${owner ? `<div class="nr-settings">
+                        <div class="form-control"><label for="nr-slug">Address (${escapeHtml(location.origin)}/n/…)</label><input id="nr-slug" class="input" maxlength="40" value="${escapeHtml(room?.slug || '')}" placeholder="your-organisation"></div>
+                        <div class="form-control"><label for="nr-name">Name shown on the page</label><input id="nr-name" class="input" maxlength="120" value="${escapeHtml(room?.name || authState.org?.name || '')}"></div>
+                        <div class="form-control"><label for="nr-email">Press contact email (optional)</label><input id="nr-email" class="input" type="email" value="${escapeHtml(room?.contactEmail || '')}"></div>
+                        <div class="form-control"><label for="nr-about">About (optional)</label><textarea id="nr-about" class="textarea" maxlength="1200">${escapeHtml(room?.about || '')}</textarea></div>
+                        <button class="btn btn-primary" id="nr-save-settings">${room ? 'Save newsroom' : 'Create newsroom'}</button></div>` : '<p class="text-secondary">An organisation owner sets the address.</p>'}
+                </div></div>
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Releases</h3></div><div class="card-body" style="overflow-x:auto;">
+                    <table class="table"><thead><tr><th>Release</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+                </div></div>
+                <div class="card" id="nr-editor"><div class="card-body pb-0"><h3 id="nr-editor-title">Write a release</h3></div><div class="card-body">
+                    <input type="hidden" id="nr-id" value="">
+                    <div class="form-control"><label for="nr-title">Title</label><input id="nr-title" class="input" maxlength="160"></div>
+                    <div class="form-control"><label for="nr-summary">Summary (one or two sentences, optional)</label><textarea id="nr-summary" class="textarea" maxlength="400" style="min-height:4rem"></textarea></div>
+                    <div class="form-control"><label for="nr-text">Text (a blank line starts a new paragraph)</label><textarea id="nr-text" class="textarea" maxlength="20000" style="min-height:14rem"></textarea></div>
+                    <p class="text-secondary" style="font-size:0.85rem;">Tip: draft it in Composer, then paste it here. Saving keeps it as a private draft.</p>
+                    <button class="btn btn-primary" id="nr-save">Save draft</button> <button class="btn btn-outline" id="nr-new">Clear</button>
+                </div></div>`;
+            const val = (id: string) => (body.querySelector<HTMLInputElement | HTMLTextAreaElement>('#' + id)!).value;
+            const set = (id: string, v: string) => { (body.querySelector<HTMLInputElement | HTMLTextAreaElement>('#' + id)!).value = v; };
+            const call = async (url2: string, method: string, payload?: any) => { const o = await readApiJson(await apiFetch(url2, { method, headers: { 'Content-Type': 'application/json' }, ...(payload ? { body: JSON.stringify(payload) } : {}) })); if (o.error) throw new Error(o.error); return o; };
+            body.querySelector('#nr-save-settings')?.addEventListener('click', async () => {
+                try { await call('/api/newsroom', 'PUT', { slug: val('nr-slug').trim().toLowerCase(), name: val('nr-name'), contactEmail: val('nr-email'), about: val('nr-about') }); showToast('Newsroom saved.'); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
+            });
+            body.querySelector('#nr-save')?.addEventListener('click', async () => {
+                const id = val('nr-id'), payload = { title: val('nr-title'), summary: val('nr-summary'), body: val('nr-text'), clientId: appState.currentClientId || null };
+                try { if (id) await call('/api/newsroom?id=' + encodeURIComponent(id), 'PATCH', payload); else await call('/api/newsroom', 'POST', payload); showToast('Draft saved.'); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
+            });
+            body.querySelector('#nr-new')?.addEventListener('click', () => { ['nr-id', 'nr-title', 'nr-summary', 'nr-text'].forEach((i) => set(i, '')); (body.querySelector('#nr-editor-title') as HTMLElement).textContent = 'Write a release'; });
+            body.querySelectorAll<HTMLElement>('[data-nr-edit]').forEach((b) => b.addEventListener('click', () => {
+                const x = (d.posts || []).find((q: any) => q.id === b.dataset.nrEdit); if (!x) return;
+                set('nr-id', x.id); set('nr-title', x.title); set('nr-summary', x.summary || ''); set('nr-text', x.body);
+                (body.querySelector('#nr-editor-title') as HTMLElement).textContent = 'Edit release';
+                body.querySelector('#nr-editor')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            }));
+            body.querySelectorAll<HTMLElement>('[data-nr-act]').forEach((b) => b.addEventListener('click', async () => {
+                const act = b.dataset.nrAct!, done: Record<string, string> = { submit: 'Sent for approval.', publish: 'Published.', unpublish: 'Unpublished.', reject: 'Returned to draft.' };
+                try { await call('/api/newsroom?id=' + encodeURIComponent(b.dataset.id!), 'PATCH', { action: act }); showToast(done[act]); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
+            }));
+            body.querySelectorAll<HTMLElement>('[data-nr-del]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Delete this release? This cannot be undone.', async () => {
+                try { await call('/api/newsroom?id=' + encodeURIComponent(b.dataset.nrDel!), 'DELETE'); showToast('Release deleted.'); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
+            })));
+        }
+
         function renderEngagePrepView() {
             const container = document.getElementById('engage-prep-view');
             if (!container) return;
@@ -3996,7 +4066,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'login.success': 'Signed in', 'login.failed': 'Failed sign-in attempt', 'account.created': 'Account created', 'password.reset': 'Password reset',
             'session.revoked': 'Signed out', 'team.invite': 'Invited', 'team.invite_cancelled': 'Cancelled an invitation', 'team.joined': 'Joined the team',
             'team.remove': 'Removed from the team', 'team.reset_link': 'Created a password reset link for', 'client.delete': 'Deleted client', 'client.update': 'Changed settings for client',
-            'contacts.import': 'Imported contacts', 'history.load': 'Loaded history for', 'news.pull': 'Pulled the latest news', 'admin.login': 'Admin sign-in', 'trial.created': 'Created trial links', 'trial.started': 'Trial started', 'trial.extended': 'Extended a trial', 'trial.activated': 'Made a trial permanent', 'trial.link_cancelled': 'Cancelled a trial link', 'wa.connect': 'Connected WhatsApp for', 'wa.activate': 'WhatsApp number confirmed', 'wa.ingest': 'WhatsApp messages stored', 'wa.coverage': 'Changed WhatsApp coverage', 'wa.disconnect': 'Disconnected WhatsApp', 'wa.rate_limited': 'WhatsApp messages dropped (rate limit)', 'risk.threshold': 'Changed the risk flag threshold',
+            'contacts.import': 'Imported contacts', 'history.load': 'Loaded history for', 'news.pull': 'Pulled the latest news', 'admin.login': 'Admin sign-in', 'trial.created': 'Created trial links', 'newsroom.publish': 'Published a newsroom release', 'newsroom.unpublish': 'Unpublished a newsroom release', 'newsroom.delete': 'Deleted a newsroom release', 'newsroom.settings': 'Changed the newsroom settings', 'trial.started': 'Trial started', 'trial.extended': 'Extended a trial', 'trial.activated': 'Made a trial permanent', 'trial.link_cancelled': 'Cancelled a trial link', 'wa.connect': 'Connected WhatsApp for', 'wa.activate': 'WhatsApp number confirmed', 'wa.ingest': 'WhatsApp messages stored', 'wa.coverage': 'Changed WhatsApp coverage', 'wa.disconnect': 'Disconnected WhatsApp', 'wa.rate_limited': 'WhatsApp messages dropped (rate limit)', 'risk.threshold': 'Changed the risk flag threshold',
         };
 
         /** Site admin only: people who asked for early access from the landing page, oldest unanswered first. They can be marked as contacted or removed. */
@@ -6929,6 +6999,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'aegis-scenario-view': renderAegisScenarioView,
             'amplify-campaign-view': renderAmplifyCampaignView,
             'engage-prep-view': renderEngagePrepView,
+            'engage-newsroom-view': renderNewsroomView,
             'amplify-composer-view': renderAmplifyComposerView,
             'client-coverage-view': renderClientCoverageView,
             'client-portfolio-view': () => renderPortfolioView(),
@@ -7169,6 +7240,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="amplify-campaign-view">Campaign Builder</a></li>
                                 <li><a class="sub-nav-item" data-view="amplify-composer-view">Composer</a></li>
+                                <li><a class="sub-nav-item" data-view="engage-newsroom-view">Newsroom</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-pitches-view">Pitch Board</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-contacts-view">Media List</a></li>
                             </ul>
@@ -7239,6 +7311,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="aegis-scenario-view" class="view view-hidden"></div>
                         <div id="amplify-campaign-view" class="view view-hidden"></div>
                         <div id="engage-prep-view" class="view view-hidden"></div>
+                        <div id="engage-newsroom-view" class="view view-hidden"></div>
                         <div id="amplify-composer-view" class="view view-hidden"></div>
                         <div id="client-coverage-view" class="view view-hidden"></div>
                         <div id="client-portfolio-view" class="view view-hidden"></div>
