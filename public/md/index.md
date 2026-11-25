@@ -54,45 +54,9 @@ The product
 
 Three screens your team uses every day. The numbers here are sample data, there to show the layout.
 
-Illustrated sample: a hand holding a cup, beside a shop sign
+Audio Coverage screen: a short video greeting with its transcript, an AI summary and topics, and a timeline of brand mentions
 
-Sample image · illustrative annotations
-
-1. Faces and eyes
-2. Hands and fingers
-3. Text and logos
-4. Background
-5. Lighting and shadows
-6. Objects and geometry
-7. Textures
-
-### AI visual review
-
-Inconclusive low confidence
-
-Reviewer A · Likely AI-generatedReviewer B · Likely authentic
-
-The reviewers disagreed, so treat this as inconclusive. Each reviewer’s findings are below so you can judge.
-
-Findings (2)
-
-##### Hands and fingers
-
-- weak Fingers appear to merge with the cup
-
-Where: left hand, seen by Reviewer A
-
-##### Text and logos
-
-- strong Lettering on the shop sign is warped
-
-Where: sign, top left, seen by Reviewer A
-
-No findings in: faces and eyes, background, lighting and shadows, objects and geometry, textures.
-
-An AI opinion, not proof. It reports only located artifacts: a clean result doesn’t mean the image is real. Check Content Credentials for stronger provenance evidence.
-
-Reviewed independently by 2 AI models.
+Audio Coverage · sample clip. The transcript, summary and sentiment are AI estimates: listen before you rely on them.
 
 Illustration with sample data. Headlines, outlets and numbers are examples, not real coverage.
 

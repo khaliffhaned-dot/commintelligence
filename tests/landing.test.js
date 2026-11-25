@@ -64,7 +64,7 @@ test('stats: the three numbers count up from their final value in the markup; "0
 
 test('the product tour: a real tablist with three panels, the first shown, the others hidden, every id and control wired up', () => {
     const tabs = [...page.matchAll(/<button type="button" role="tab" id="(tour-tab-\d)" aria-controls="(tour-panel-\d)" aria-selected="(true|false)"( tabindex="-1")?>([^<]+)</g)];
-    assert.deepEqual(tabs.map((t) => [t[1], t[2], t[3], !!t[4], t[5]]), [['tour-tab-1', 'tour-panel-1', 'true', false, 'Image authenticity'], ['tour-tab-2', 'tour-panel-2', 'false', true, 'Dashboard'], ['tour-tab-3', 'tour-panel-3', 'false', true, 'Coverage feed']]);
+    assert.deepEqual(tabs.map((t) => [t[1], t[2], t[3], !!t[4], t[5]]), [['tour-tab-1', 'tour-panel-1', 'true', false, 'Audio coverage'], ['tour-tab-2', 'tour-panel-2', 'false', true, 'Dashboard'], ['tour-tab-3', 'tour-panel-3', 'false', true, 'Coverage feed']]);
     for (const n of [1, 2, 3]) assert.match(page, new RegExp(`<div role="tabpanel" id="tour-panel-${n}" aria-labelledby="tour-tab-${n}" tabindex="0"( hidden)?>`));
     assert.equal((page.match(/role="tabpanel"[^>]*hidden>/g) || []).length, 2);
     assert.match(page, /id="tour"/);
@@ -131,23 +131,10 @@ test('wiring: the script is started from the app, the progress bar exists, and n
 
 // ---- the image authenticity scan in the tour ----
 
-test('scan: seven checks in order, the sample finds one strong and one weak artifact, and every check and box exists in the markup', () => {
-    const { SCAN_STEPS, SCAN_STEP_MS } = landing;
-    assert.deepEqual(SCAN_STEPS.map((s) => s.key), ['faces', 'hands', 'text', 'background', 'lighting', 'objects', 'textures']);
-    assert.deepEqual(SCAN_STEPS.filter((s) => s.found !== 'none').map((s) => [s.key, s.found]), [['hands', 'weak'], ['text', 'strong']]);
-    assert.ok(SCAN_STEP_MS >= 300 && SCAN_STEP_MS <= 600);
-    for (const s of SCAN_STEPS) assert.match(page, new RegExp(`<li data-step="${s.key}">${s.label}</li>`), s.key);
-    for (const k of ['hands', 'text']) assert.match(page, new RegExp(`data-box="${k}"`));
-    assert.match(css, /\.scan__box--strong \{ border-color: #e03131;/);
-    assert.match(css, /\.scan__box--weak \{ border-color: #f59f00;/);
-});
-
-test('scan: honest and public. Labelled as a sample, a Re-scan button, the disclaimer, no network call and no secret in the script', () => {
-    assert.match(page, /Sample image · illustrative annotations/);
-    assert.match(page, /<button type="button" class="scan__rescan" data-rescan>Re-scan<\/button>/);
-    assert.match(page, /An AI opinion, not proof\./);
-    assert.match(page, /<img src="\/demo\/sample-scene\.svg" alt="[^"]+"/);
-    assert.ok(fs.existsSync(new URL('../public/demo/sample-scene.svg', import.meta.url)));
+test('the tour shows the Audio Coverage screen as a labelled sample, and the landing script sends nothing anywhere', () => {
+    assert.match(page, /<img src="\/demo\/audio-coverage\.webp" alt="[^"]+"/);
+    assert.ok(fs.existsSync(new URL('../public/demo/audio-coverage.webp', import.meta.url)));
+    assert.match(page, /AI estimates: listen before you rely on them/);
     assert.doesNotMatch(landingSrc, /fetch\(|XMLHttpRequest|CRON_SECRET|\/api\//, 'nothing is sent anywhere from the landing script');
     assert.match(landingSrc, /if \(reduced\) \{ finishScan\(\); return; \}/, 'under reduced motion the results show instantly');
     assert.match(css, /prefers-reduced-motion: reduce\) \{ \.scan\.is-scanning \.scan__line \{ animation: none/);

@@ -119,42 +119,16 @@
                 <h2 id="tour-title" class="features-headline">See the work, not just the claims</h2>
                 <p class="features-subheadline">Three screens your team uses every day. The numbers here are sample data, there to show the layout.</p>
                 <div class="tour__tabs" role="tablist" aria-label="Product screens">
-                    <button type="button" role="tab" id="tour-tab-1" aria-controls="tour-panel-1" aria-selected="true">Image authenticity</button>
+                    <button type="button" role="tab" id="tour-tab-1" aria-controls="tour-panel-1" aria-selected="true">Audio coverage</button>
                     <button type="button" role="tab" id="tour-tab-2" aria-controls="tour-panel-2" aria-selected="false" tabindex="-1">Dashboard</button>
                     <button type="button" role="tab" id="tour-tab-3" aria-controls="tour-panel-3" aria-selected="false" tabindex="-1">Coverage feed</button>
                 </div>
                 <div class="tour__frame">
                     <div role="tabpanel" id="tour-panel-1" aria-labelledby="tour-tab-1" tabindex="0">
-                      <div class="scan" data-scan>
-                        <figure class="scan__figure">
-                            <div class="scan__img">
-                                <img src="/demo/sample-scene.svg" alt="Illustrated sample: a hand holding a cup, beside a shop sign" width="600" height="400">
-                                <span class="scan__line" aria-hidden="true"></span>
-                                <span class="scan__box scan__box--strong" data-box="text" aria-hidden="true" style="left:5%;top:6%;width:38%;height:21%"></span>
-                                <span class="scan__box scan__box--weak" data-box="hands" aria-hidden="true" style="left:14%;top:56%;width:34%;height:32%"></span>
-                            </div>
-                            <figcaption class="text-secondary">Sample image · illustrative annotations</figcaption>
-                        </figure>
-                        <div class="scan__side">
-                            <ol class="scan__steps" aria-label="The seven checks">
-                                <li data-step="faces">Faces and eyes</li><li data-step="hands">Hands and fingers</li><li data-step="text">Text and logos</li><li data-step="background">Background</li><li data-step="lighting">Lighting and shadows</li><li data-step="objects">Objects and geometry</li><li data-step="textures">Textures</li>
-                            </ol>
-                            <button type="button" class="scan__rescan" data-rescan>Re-scan</button>
-                        </div>
-                        <div class="scan__result" aria-live="polite">
-                        <div class="card"><div class="card__header"><h3>AI visual review</h3></div><div class="card__body">
-                            <div class="fx-verdict"><span class="fx-badge fx-badge--grey">Inconclusive</span> <span class="text-secondary">low confidence</span></div>
-                            <div class="fx-chips"><span class="fx-chip fx-chip--warn">Reviewer A · Likely AI-generated</span><span class="fx-chip fx-chip--ok">Reviewer B · Likely authentic</span></div>
-                            <p class="fx-note" role="note">The reviewers disagreed, so treat this as inconclusive. Each reviewer’s findings are below so you can judge.</p>
-                            <details class="fx-findings" open><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">Findings (2)</summary>
-                                <div class="fx-area"><h5>Hands and fingers</h5><ul class="fx-list"><li><span class="fx-strength fx-strength--weak">weak</span> Fingers appear to merge with the cup<div class="text-secondary">Where: left hand, seen by Reviewer A</div></li></ul></div>
-                                <div class="fx-area"><h5>Text and logos</h5><ul class="fx-list"><li><span class="fx-strength fx-strength--strong">strong</span> Lettering on the shop sign is warped<div class="text-secondary">Where: sign, top left, seen by Reviewer A</div></li></ul></div>
-                                <p class="text-secondary fx-clean">No findings in: faces and eyes, background, lighting and shadows, objects and geometry, textures.</p></details>
-                            <p class="text-secondary" role="note" style="margin-top:1rem;">An AI opinion, not proof. It reports only located artifacts: a clean result doesn’t mean the image is real. Check Content Credentials for stronger provenance evidence.</p>
-                            <p class="text-secondary fx-models">Reviewed independently by 2 AI models.</p>
-                        </div></div>
-                        </div>
-                      </div>
+                      <figure class="audio-shot">
+                        <img src="/demo/audio-coverage.webp" alt="Audio Coverage screen: a short video greeting with its transcript, an AI summary and topics, and a timeline of brand mentions" width="967" height="1290" loading="lazy">
+                        <figcaption class="text-secondary">Audio Coverage · sample clip. The transcript, summary and sentiment are AI estimates: listen before you rely on them.</figcaption>
+                      </figure>
                     </div>
                     <div role="tabpanel" id="tour-panel-2" aria-labelledby="tour-tab-2" tabindex="0" hidden>
                         <div class="dash-top">
