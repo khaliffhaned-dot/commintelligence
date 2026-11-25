@@ -1451,12 +1451,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     const pxPerPt = scale / b.ptPerPx;
                     const startPx = b.y + fromPt * pxPerPt, wantPx = Math.floor(wantPt * pxPerPt);
                     const inset = Math.ceil(6 * scale), width = Math.max(1, Math.floor(b.w) - 2 * inset); // skip the card's own border and rounded corners
-                    for (let r = wantPx; r > wantPx * 0.85; r--) {
+                    for (let r = wantPx; r > wantPx * 0.7; r--) {
                         const y = Math.floor(startPx + r);
                         if (y < 0 || y >= canvas.height) continue;
                         const row = ctx2d.getImageData(Math.floor(b.x) + inset, y, width, 1).data;
+                        // Blank means one flat colour across the row (a tinted card counts), not only white: a row of near-identical pixels has no text on it.
                         let blank = true;
-                        for (let i = 0; i < row.length; i += 8) { if (row[i] < 244 || row[i + 1] < 244 || row[i + 2] < 244) { blank = false; break; } }
+                        for (let i = 4; i < row.length; i += 8) { if (Math.abs(row[i] - row[0]) > 10 || Math.abs(row[i + 1] - row[1]) > 10 || Math.abs(row[i + 2] - row[2]) > 10) { blank = false; break; } }
                         if (blank) return r / pxPerPt;
                     }
                     return wantPt;
