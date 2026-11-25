@@ -4590,14 +4590,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const isAllTime = !coverageRange && r.days >= ALL_TIME_DAYS_UI;
             const canEdit = authState.role !== 'viewer';
             const noisy = (cov?.terms || []).filter((t: any) => t.stored && t.warning);
-            const historyBody = `<p>The live feeds only reach back about three weeks. Load up to three years of Malaysian news that names ${escapeHtml(client.name)} from the GDELT public archive. It takes about five minutes and can be stopped and resumed.</p>
-                ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn-primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
+            const historyBody = `<p>The live feeds only reach back about three weeks. Load all the Malaysian news that names ${escapeHtml(client.name)} from the GDELT public archive, back to 2015. It takes about fifteen minutes and can be stopped and resumed.</p>
+                ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn-primary" type="button">Load all-time history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                 <div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>`;
             // Two different empties, two different next steps: nothing in THIS period (widen it) versus nothing at all (look further back, or fix the terms).
             const zeroState = !zero ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body"><div class="empty-state" role="status">${isAllTime ? `
                     <h4>No coverage found for ${escapeHtml(client.name)} yet</h4>
-                    <p>Live feeds reach back about three weeks. Load up to three years of news to find older stories.</p>
-                    ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn-primary" type="button">Load 3-year history</button><div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>' : '<p class="text-secondary">' + historyNote() + '</p>'}
+                    <p>Live feeds reach back about three weeks. Load all-time history to find older stories.</p>
+                    ${canLoadHistory() ? '<button id="cc-load-history" class="btn btn-primary" type="button">Load all-time history</button><div id="cc-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                     <button id="cc-review-terms" class="link-button" type="button">${noisy.length ? `Review ${noisy.length} search term${noisy.length === 1 ? '' : 's'} that look wrong` : 'Review search terms'}</button>` : `
                     <h4>No coverage in this period</h4>
                     <p>Older stories may name ${escapeHtml(client.name)}. Widen the period to check.</p>
@@ -5090,8 +5090,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
                 </div>
                 ${report.scope.type === 'client' && report.days > 90 ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body">
-                    <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load up to three years of Malaysian news coverage for ${escapeHtml(report.scope.name)} from the GDELT public archive (about five minutes, can be stopped and resumed). Only headlines that name the client are kept.</p>
-                    ${canLoadHistory() ? '<button id="measure-load-history" class="btn btn-primary" type="button">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
+                    <p><strong>Older than a few weeks?</strong> The live feeds only reach back a short way. Load all the Malaysian news coverage, back to 2015, for ${escapeHtml(report.scope.name)} from the GDELT public archive (about five minutes, can be stopped and resumed). Only headlines that name the client are kept.</p>
+                    ${canLoadHistory() ? '<button id="measure-load-history" class="btn btn-primary" type="button">Load all-time history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                     <div id="measure-history-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
                 </div></div>` : ''}
                 ${(() => {
@@ -6275,7 +6275,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (container) renderCoverageSearch(container, 'Verify: Entity Search', 'Find what Malaysian news the platform has stored about a person, company or topic. Every result links to its source.', preset, !!preset);
         }
 
-        /** Protect: Reputation Monitor. Every stored mention of the current client over three years, grouped. */
+        /** Protect: Reputation Monitor. Every stored mention of the current client, all time, grouped. */
         let repGroupBy: 'month' | 'sentiment' | 'source' | 'sector' = 'month';
         let repBackfillRunning = false, repBackfillCancel = false;
         const REP_GROUPS: { [k: string]: string } = { month: 'Month', sentiment: 'Sentiment', source: 'Outlet', sector: 'Sector' };
@@ -6315,7 +6315,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         function renderTimeline(out: HTMLElement, d: any) {
             const items: any[] = d.items;
             riskMinConf = d.minConf ?? riskMinConf;
-            if (!items.length) { out.innerHTML = `<div class="empty-state"><p>No stored coverage mentions ${escapeHtml(d.client.name)} yet. Load the 3-year history above, or pull the latest news.</p></div>`; return; }
+            if (!items.length) { out.innerHTML = `<div class="empty-state"><p>No stored coverage mentions ${escapeHtml(d.client.name)} yet. Load the all-time history above, or pull the latest news.</p></div>`; return; }
             const tagged = items.filter(i => i.sentiment).length;
             const pos = items.filter(i => i.sentiment === 'Positive').length, neg = items.filter(i => i.sentiment === 'Negative').length;
             const net = tagged ? Math.round(((pos - neg) / tagged) * 100) : null;
@@ -6333,7 +6333,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             }).join('');
             out.innerHTML = `
                 <div class="kpi-grid">
-                    <div class="card kpi"><div class="kpi__label">Articles, last ${d.years} years</div><div class="kpi__value">${d.total}${d.truncated ? '+' : ''}</div><div class="kpi__sub">${d.truncated ? 'showing the newest ' + items.length : 'headlines naming ' + escapeHtml(d.client.name)}</div></div>
+                    <div class="card kpi"><div class="kpi__label">${d.years >= 10 ? 'Articles, all time' : `Articles, last ${d.years} years`}</div><div class="kpi__value">${d.total}${d.truncated ? '+' : ''}</div><div class="kpi__sub">${d.truncated ? 'showing the newest ' + items.length : 'headlines naming ' + escapeHtml(d.client.name)}</div></div>
                     <div class="card kpi"><div class="kpi__label">Net sentiment</div><div class="kpi__value">${net === null ? '—' : (net > 0 ? '+' : '') + net}</div><div class="kpi__sub">${pos} positive · ${neg} negative · ${items.length - tagged} not yet tagged</div></div>
                     <div class="card kpi"><div class="kpi__label">Earliest article</div><div class="kpi__value" style="font-size:1.25rem;">${fullDate(d.oldest)}</div><div class="kpi__sub">latest ${fullDate(d.newest)}</div></div>
                 </div>
@@ -6352,7 +6352,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             }));
         }
 
-        /** Loads up to three years of history for the client, one quarter at a time, then tags it with AI. */
+        /** Loads the whole history for the client (back to 2015), one quarter at a time, then tags it with AI. */
         async function runHistoryBackfill(clientId: string, say: (msg: string, pct?: number) => void) {
             const res = await apiFetch(`/api/backfill?clientId=${encodeURIComponent(clientId)}`);
             const plan = await readApiJson(res);
@@ -6397,12 +6397,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
             container.innerHTML = `
                 <div class="view-header"><div>
                     <h2>Protect: Reputation Monitor</h2>
-                    <p class="text-secondary">Every stored news mention of ${escapeHtml(client.name)} from the last three years, grouped. Sentiment comes from the platform's AI tagging and your own corrections.</p>
+                    <p class="text-secondary">Every stored news mention of ${escapeHtml(client.name)}, all time, grouped. Sentiment comes from the platform's AI tagging and your own corrections.</p>
                 </div></div>
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body">
-                    <p><strong>Load the 3-year history.</strong> The live feeds only reach back a few weeks, so older coverage comes from the GDELT public news archive (Malaysian outlets only). It takes about five minutes (the archive is slow), you can keep using the app, and you can stop and resume. Only headlines that name ${escapeHtml(client.name)} are kept.</p>
+                    <p><strong>Load the all-time history.</strong> The live feeds only reach back a few weeks, so older coverage comes from the GDELT public news archive (Malaysian outlets only). It takes about five minutes (the archive is slow), you can keep using the app, and you can stop and resume. Only headlines that name ${escapeHtml(client.name)} are kept.</p>
                     <p class="text-secondary">Dates are when the archive first saw each article. The archive reads article text but we keep headlines, so a story that names the brand only in its body is not listed. This is not a full background check.</p>
-                    ${canLoadHistory() ? '<button id="rep-load-history" class="btn btn-primary">Load 3-year history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
+                    ${canLoadHistory() ? '<button id="rep-load-history" class="btn btn-primary">Load all-time history</button>' : '<p class="text-secondary">' + historyNote() + '</p>'}
                     ${canLoadHistory() ? '<button id="rep-cancel-history" class="btn btn-outline" hidden>Stop</button>' : ''}
                     <div id="rep-progress" aria-live="polite" style="margin-top:0.75rem;"></div>
                 </div></div>
@@ -6414,7 +6414,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             const load = async () => {
                 try {
-                    const d = await readApiJson(await apiFetch(`/api/reputation?clientId=${encodeURIComponent(client.id)}&years=3`));
+                    const d = await readApiJson(await apiFetch(`/api/reputation?clientId=${encodeURIComponent(client.id)}&years=15`));
                     if (d.error) throw new Error(d.error);
                     if (d.watchlist === null) {
                         out.innerHTML = `<div class="empty-state"><p>Set up ${escapeHtml(client.name)}'s brand names first so the monitor knows what to look for.</p><button id="rep-open-clients" class="btn btn-primary">Open Clients</button></div>`;

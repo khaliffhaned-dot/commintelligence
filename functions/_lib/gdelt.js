@@ -1,5 +1,5 @@
 // History backfill from GDELT (https://www.gdeltproject.org), a free public archive of news from around the world.
-// The RSS feeds only give the latest headlines, so this is how a client's coverage from the past three years is found.
+// The RSS feeds only give the latest headlines, so this is how a client's older coverage is found: all of it, back to the start of the archive.
 // GDELT asks for at most one request every 5 seconds; the browser paces the steps, and the server enforces a minimum gap.
 //
 // What it gives: headline, link, outlet domain and the date GDELT first saw the article (close to the publication date,
@@ -10,14 +10,16 @@ export const GDELT_URL = 'https://api.gdeltproject.org/api/v2/doc/doc';
 export const MIN_GAP_SECONDS = 8;
 export const RATE_LIMIT_BACKOFF_SECONDS = 15; // the archive sometimes refuses a request even when we have waited
 export const MAX_RECORDS = 250;
-export const HISTORY_YEARS = 3;
+export const HISTORY_YEARS = 3; // what "years" means when a caller asks for a fixed number of years
+// GDELT's article archive begins on 19 February 2015: "all time" starts there, so no window is asked for before it exists.
+export const HISTORY_START = Date.UTC(2015, 1, 19);
 
 const pad = (n) => String(n).padStart(2, '0');
 const stamp = (d, endOfDay = false) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${endOfDay ? '235959' : '000000'}`;
 
-/** Calendar quarters from the one containing (now - years) up to the current one, newest first. */
-export function quarterWindows(now = new Date(), years = HISTORY_YEARS) {
-    const start = new Date(Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), now.getUTCDate()));
+/** Calendar quarters from the one containing the start (all time by default, or now minus `years`) up to the current one, newest first. */
+export function quarterWindows(now = new Date(), years) {
+    const start = years === undefined ? new Date(HISTORY_START) : new Date(Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), now.getUTCDate()));
     let y = start.getUTCFullYear(), q = Math.floor(start.getUTCMonth() / 3);
     const out = [];
     for (;;) {

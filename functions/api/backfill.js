@@ -8,7 +8,7 @@ import { containsAny } from '../_lib/sqltext.js';
 import { compile, parseStored, withClientName } from '../_lib/watchlist.js';
 import { buildQuery, fetchGdelt, quarterWindows, MIN_GAP_SECONDS, RATE_LIMIT_BACKOFF_SECONDS, HISTORY_YEARS } from '../_lib/gdelt.js';
 
-const STEPS_PER_HOUR = 80;   // per organisation: a full three-year run is 13 windows plus tagging
+const STEPS_PER_HOUR = 200;  // per organisation: a full all-time run is about 48 windows plus tagging
 const TAG_BATCH = 12, TAG_BATCHES_PER_STEP = 3;
 
 const stateKey = (clientId) => `backfill:${clientId}`;
@@ -31,7 +31,7 @@ const untaggedFor = (watchlist) => {
     return { clause: `(classified = 0 OR audience IS NULL) AND ${t.clause}`, args: t.args };
 };
 
-// GET  /api/backfill?clientId=...   -> the plan (one window per quarter for three years) and which windows are done
+// GET  /api/backfill?clientId=...   -> the plan (one window per quarter since the archive began in 2015) and which windows are done
 // POST /api/backfill { clientId, action: 'fetch', window: n }  (owner only) -> fetches one window from the history source and stores matching headlines
 // POST /api/backfill { clientId, action: 'tag' }               -> tags a few of this client's untagged headlines with AI
 export async function onRequestGet({ request, env, data }) {
@@ -41,7 +41,7 @@ export async function onRequestGet({ request, env, data }) {
     const windows = quarterWindows(new Date()).map((w) => ({ index: w.index, label: w.label, done: !!st.windows[w.index], ...(st.windows[w.index] || {}) }));
     const u = untaggedFor(watchlist);
     const left = await env.DB.prepare(`SELECT COUNT(*) AS n FROM items WHERE ${u.clause}`).bind(...u.args).first();
-    return json({ client: { id: client.id, name: client.name }, years: HISTORY_YEARS, windows, untagged: left.n, query: buildQuery(watchlist.include) }, 200, { 'Cache-Control': 'no-store' });
+    return json({ client: { id: client.id, name: client.name }, years: Math.ceil(windows.length / 4), windows, untagged: left.n, query: buildQuery(watchlist.include) }, 200, { 'Cache-Control': 'no-store' });
 }
 
 export async function onRequestPost({ request, env, data }) {

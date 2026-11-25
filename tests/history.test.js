@@ -50,7 +50,7 @@ test('backfill: fetches one window, keeps only headlines naming the client, stor
     try {
         const plan = await api(env, 'backfill', 'GET', { cookie: u.cookie, qs: '?clientId=' + clientId });
         assert.equal(plan.status, 200);
-        assert.equal(plan.body.windows.length, 13);
+        assert.equal(plan.body.windows.length, (await load("functions/_lib/gdelt.js")).quarterWindows(new Date()).length, "all time: one window per quarter since 2015");
         assert.equal(plan.body.windows.every((w) => !w.done), true);
 
         const w = plan.body.windows.find((x) => x.label === 'Q1 2024').index;
@@ -138,7 +138,7 @@ test('backfill: validation, tenant isolation, rate limit and AI tagging of the c
     assert.equal(env.sql.prepare("SELECT classified FROM items WHERE id = 'o1'").get().classified, 0, 'other people\'s headlines are not tagged on this client\'s behalf');
     assert.equal(env.sql.prepare("SELECT sentiment FROM items WHERE id = 'm0'").get().sentiment, 'Negative');
 
-    for (let i = 0; i < 80; i++) await post(a.cookie, { clientId, action: 'tag' });
+    for (let i = 0; i < 200; i++) await post(a.cookie, { clientId, action: 'tag' });
     assert.equal((await post(a.cookie, { clientId, action: 'tag' })).status, 429, 'hourly step limit');
     assert.equal((await post(b.cookie, { clientId: (await setup(env, b.cookie, 'Other')), action: 'tag' })).status, 200, 'the limit is per organisation');
 });

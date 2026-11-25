@@ -18,7 +18,7 @@ export async function onRequestGet({ request, env, data }) {
     const watchlist = withClientName(parseStored(client.watchlist), client.name);
     if (!(await allowAttempt(env, `rep:${orgId}`, PER_ORG_PER_HOUR, 3600))) return json({ error: 'Too many requests. Try again shortly.' }, 429);
 
-    const years = Math.min(Math.max(parseInt(u.searchParams.get('years') || '3', 10) || 3, 1), 5);
+    const years = Math.min(Math.max(parseInt(u.searchParams.get('years') || '3', 10) || 3, 1), 15);
     const now = Math.floor(Date.now() / 1000);
     const rows = await fetchCandidates(env.DB, watchlist, now - years * 365 * 86400, orgId);
     const { mentions } = findMentions(rows, watchlist);
