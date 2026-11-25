@@ -5084,7 +5084,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
                         ${measureScopeSelect()}
                         <select id="measure-days" aria-label="Reporting period" class="select select-bordered w-full">
-                            ${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years']].map(([d, label]) => `<option value="${d}" ${d === report.days ? 'selected' : ''}>${label}</option>`).join('')}
+                            ${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years'], [1095, 'Last 3 years'], [36500, 'All time']].map(([d, label]) => `<option value="${d}" ${d === report.days ? 'selected' : ''}>${label}</option>`).join('')}
                         </select>
                         <button id="export-measure-pdf-button" class="btn btn-outline">Export as PDF</button>
                     </div>

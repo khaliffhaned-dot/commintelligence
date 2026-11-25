@@ -224,13 +224,13 @@ test('measure: reports and objectives can span three years', async () => {
     assert.equal(three.body.days, 1095);
     assert.equal(three.body.outputs.articles, 1, 'a story from over two years ago counts in a three-year report');
     assert.equal(three.body.outcomes.netSentiment, 100);
-    assert.equal((await report(99999)).body.days, 1095, 'capped at three years');
+    assert.equal((await report(99999)).body.days, 36500, 'capped at all time');
     // the organisation-wide report too
     assert.equal((await api(env, 'report', 'GET', { cookie: u.cookie, qs: '?days=1095' })).body.outputs.articles, 1);
 
     const obj = (days) => api(env, 'objectives', 'POST', { cookie: u.cookie, body: { name: 'Long view', metric: 'volume', comparator: 'atleast', target: 1, days, clientId } });
-    assert.equal((await obj(1095)).status, 200, 'a three-year objective window is allowed');
-    assert.equal((await obj(1096)).status, 400);
+    assert.equal((await obj(1095)).status, 200, 'a three-year objective window is allowed, and so is all time');
+    assert.equal((await obj(36501)).status, 400);
     assert.equal((await obj(0)).status, 400);
     const o = (await api(env, 'objectives', 'GET', { cookie: u.cookie, qs: '?clientId=' + clientId })).body;
     const made = (o.objectives || o).find((x) => x.days === 1095);

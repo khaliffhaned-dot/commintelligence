@@ -196,7 +196,7 @@ test('objectives: owners can edit; the same rules as creating apply; other organ
     assert.equal((await patch(member, { target: 5 })).status, 403, 'owner only');
     assert.equal((await patch(other, { target: 5 })).status, 404, 'not across organisations');
     assert.equal((await patch(owner, { target: 'lots' })).status, 400);
-    assert.equal((await patch(owner, { days: 5000 })).status, 400);
+    assert.equal((await patch(owner, { days: 36501 })).status, 400);
     assert.equal((await patch(owner, { comparator: 'around' })).status, 400);
     assert.equal((await patch(owner, { name: '   ' })).status, 400);
     assert.equal((await patch(owner, { name: 'Renamed goal', target: 25, days: 60 })).status, 200);

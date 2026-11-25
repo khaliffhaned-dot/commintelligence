@@ -1,5 +1,6 @@
 import { SECTORS, AUDIENCES, METRICS, json } from '../_lib/intel.js';
 import { computeObjective } from '../_lib/measure.js';
+import { ALL_TIME_DAYS } from '../_lib/watchlist.js';
 import { requireOwner } from '../_lib/roles.js';
 import { clientScope, loadClient, canAccessClientId } from '../_lib/clientaccess.js';
 
@@ -35,7 +36,7 @@ export async function onRequestPost({ request, env, data }) {
     if (!Object.keys(METRICS).includes(b.metric)) return json({ error: 'Unknown metric.' }, 400);
     if (!['atleast', 'atmost'].includes(b.comparator)) return json({ error: 'Comparator must be atleast or atmost.' }, 400);
     if (!Number.isFinite(target)) return json({ error: 'Target must be a number.' }, 400);
-    if (!(days >= 1 && days <= 1095)) return json({ error: 'Window must be 1-1095 days (up to three years).' }, 400);
+    if (!(days >= 1 && days <= ALL_TIME_DAYS)) return json({ error: `Window must be 1-${ALL_TIME_DAYS} days (up to all time).` }, 400);
     if (sector && !SECTORS.includes(sector)) return json({ error: 'Unknown sector.' }, 400);
     if (audience && !AUDIENCES.includes(audience)) return json({ error: 'Unknown audience.' }, 400);
 
@@ -95,7 +96,7 @@ export async function onRequestPatch({ request, env, data }) {
     if (!Object.keys(METRICS).includes(metric)) return json({ error: 'Unknown metric.' }, 400);
     if (!['atleast', 'atmost'].includes(comparator)) return json({ error: 'Comparator must be atleast or atmost.' }, 400);
     if (!Number.isFinite(target)) return json({ error: 'Target must be a number.' }, 400);
-    if (!(days >= 1 && days <= 1095)) return json({ error: 'Window must be 1-1095 days (up to three years).' }, 400);
+    if (!(days >= 1 && days <= ALL_TIME_DAYS)) return json({ error: `Window must be 1-${ALL_TIME_DAYS} days (up to all time).` }, 400);
     if (sector && !SECTORS.includes(sector)) return json({ error: 'Unknown sector.' }, 400);
     if (audience && !AUDIENCES.includes(audience)) return json({ error: 'Unknown audience.' }, 400);
 

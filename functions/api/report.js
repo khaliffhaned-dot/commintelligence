@@ -2,7 +2,7 @@ import { AUDIENCES, json } from '../_lib/intel.js';
 import { loadClient } from '../_lib/clientaccess.js';
 import { computeObjective } from '../_lib/measure.js';
 import { outreachSummary } from './pitches.js';
-import { analyze, fetchCandidates, parseStored } from '../_lib/watchlist.js';
+import { ALL_TIME_DAYS, analyze, fetchCandidates, parseStored } from '../_lib/watchlist.js';
 import { buildChain, loadIndicators } from '../_lib/indicators.js';
 import { reviewSummary } from '../_lib/tags.js';
 
@@ -38,7 +38,7 @@ export async function onRequestGet({ request, env, data }) {
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
     const orgId = data.auth.org.id;
     const u = new URL(request.url);
-    const days = Math.min(Math.max(parseInt(u.searchParams.get('days') || '30', 10) || 30, 1), 1095); // up to three years
+    const days = Math.min(Math.max(parseInt(u.searchParams.get('days') || '30', 10) || 30, 1), ALL_TIME_DAYS); // up to all time
     const now = Math.floor(Date.now() / 1000);
     const since = now - days * 86400;
     const clientId = u.searchParams.get('clientId') || null;
