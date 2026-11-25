@@ -92,7 +92,7 @@ test('askModels: reads OpenAI-style replies, replies with JSON in text, and repl
 test('the forensic checklist covers all seven areas and asks for located findings; it does not tell the model to assume the image is fake', () => {
     for (const area of ['HANDS AND FINGERS', 'FACES AND EYES', 'BACKGROUND', 'TEXT AND LOGOS', 'LIGHTING AND SHADOWS', 'OBJECTS AND GEOMETRY', 'TEXTURES']) assert.ok(CHECKLIST.includes(area), area);
     assert.ok(/hands/i.test(FORENSIC_USER) && /region/.test(FORENSIC_USER) && /at most 3 findings/.test(FORENSIC_USER), 'a short question that still asks for located findings');
-    assert.ok(FORENSIC_USER.length < 800, 'short: no long checklist to hold the models up');
+    assert.ok(FORENSIC_USER.length < 1600, 'short: no long checklist to hold the models up');
     assert.doesNotMatch(FORENSIC_USER, /skeptical by default|assume the image (is|may be) (synthetic|fake)/i);
 });
 
@@ -113,7 +113,7 @@ test('mergeForensic: a second look raises the verdict only with two solid findin
     const one = parseForensic({ verdict: 'AI-generated', confidence: 99, findings: [strong('hands')] });
     assert.equal(mergeForensic(first, one).verdict, 'Likely authentic', 'one finding is not enough');
     const softer = parseForensic({ verdict: 'Likely authentic', confidence: 99, findings: [] });
-    assert.equal(mergeForensic(parseForensic({ verdict: 'Likely AI-generated', confidence: 60, findings: [] }), softer).verdict, 'Likely AI-generated', 'a second look never lowers a verdict');
+    assert.equal(mergeForensic(parseForensic({ verdict: 'Likely AI-generated', confidence: 60, findings: [strong('hands')] }), softer).verdict, 'Likely AI-generated', 'a second look never lowers a verdict');
 });
 
 test('detectAIGenerated: agreement gives one verdict; wide disagreement gives Inconclusive; one model alone is low confidence', async () => {
@@ -281,10 +281,17 @@ test('/api/detect: any image type is checked (by its bytes, not its label), and 
     assert.deepEqual([h.body.review.models, h.body.review.modelsFailed], [['r1'], ['r2']]);
 
     // the models far apart: the average is used and the disagreement is reported
-    const split = makeEnv({ ai: fakeAI((m) => (m === QWEN ? forensic('AI-generated', [strong(), strong('text', 'sign')], 95) : forensic('Likely authentic', [], 60))) });
+    const split = makeEnv({ ai: fakeAI((m) => (m === QWEN ? forensic('AI-generated', 95, [strong(), strong('text', 'sign')]) : forensic('Likely authentic', [], 60))) });
     const u3 = await signUp(split);
     split.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u3.org.id);
     const fd2 = new FormData(); fd2.append('file', new File([jpeg], 'a.jpg', { type: 'image/jpeg' }));
     const s = await api(split, 'detect', 'POST', { cookie: u3.cookie, formData: fd2 });
     assert.deepEqual([s.body.review.aiLikelihood, s.body.review.modelsDisagree, s.body.verdict], [0.5, true, 'inconclusive']);
+});
+
+test('parseForensic: things that look fine are not findings, and a suspicious verdict with no defect behind it is shown as Inconclusive', () => {
+    const r = parseForensic({ verdict: 'Likely AI-generated', confidence: 80, findings: [{ category: 'hands', observation: 'The hands are positioned naturally and are not overly symmetrical.', region: 'bottom left', strength: 'strong' }, 'faces look consistent'], top_evidence: ['A watermark suggests a broadcast screenshot.', 'The image quality is high.'] });
+    assert.deepEqual([r.findings.length, r.evidence.length, r.verdict], [0, 0, 'Inconclusive']);
+    const real = parseForensic({ verdict: 'AI-generated', confidence: 90, findings: [{ category: 'hands', observation: 'Right hand has six fingers', region: 'right hand', strength: 'strong' }], top_evidence: ['Six fingers on the right hand'] });
+    assert.deepEqual([real.findings.length, real.evidence.length, real.verdict], [1, 1, 'AI-generated']);
 });

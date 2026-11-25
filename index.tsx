@@ -1418,6 +1418,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         const root = doc.getElementById(elementId) as HTMLElement | null;
                         flattenModernColors(doc, root);
                         if (!root) return;
+                        // Pills print as plain rounded labels: the page's tall line-height pushed their text to the bottom edge of the pill.
+                        root.querySelectorAll<HTMLElement>('.sentiment-tag').forEach((t) => { t.style.display = 'inline-block'; t.style.lineHeight = '1.3'; t.style.padding = '3px 10px'; t.style.margin = '0 4px 4px 0'; t.style.fontSize = '12px'; t.style.borderRadius = '999px'; });
                         // Nothing may scroll or hide inside a picture: a scrolling table shows in full, fitted to its card, and long words wrap.
                         const view = doc.defaultView!;
                         root.querySelectorAll<HTMLElement>('*').forEach((n) => { const o = view.getComputedStyle(n).overflowX; if (o === 'auto' || o === 'scroll') { n.style.overflow = 'visible'; n.style.maxWidth = '100%'; } });
@@ -1436,7 +1438,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // 2. Cut it into blocks (cards) and place them on pages.
                 const baseScale = contentW / rootWidth;
                 const blocks = measured.map((m) => {
-                    const ptPerPx = Math.min(contentW / Math.max(1, m.width), baseScale * 1.35); // never wider than the text area, never blown up
+                    const ptPerPx = Math.min(contentW / Math.max(1, m.width), baseScale * 1.08); // never wider than the text area, and every card at about the same size, so narrow cards no longer print with big type
                     return { x: m.left * scale, y: m.top * scale, w: m.width * scale, h: m.height * scale, ptPerPx, height: m.height * ptPerPx, title: m.title };
                 });
                 if (!blocks.length) { // the copy could not be measured: place the whole picture as one block rather than nothing
@@ -1777,7 +1779,7 @@ document.addEventListener('DOMContentLoaded', () => {
             data = { ...data, description, brandSafety };
 
             const tagsHtml = objects.length ? objects.map((tag: string) => `
-                <span class="sentiment-tag sentiment-tag--neutral" style="background-color: var(--info-bg); color: var(--info);">${tag}</span>
+                <span class="sentiment-tag sentiment-tag--neutral" style="background-color: var(--info-bg); color: var(--info);">${escapeHtml(String(tag))}</span>
             `).join(' ') : '<span class="text-secondary">No objects were identified.</span>';
 
             container.innerHTML = `
@@ -2309,11 +2311,17 @@ document.addEventListener('DOMContentLoaded', () => {
             fileInput.addEventListener('change', () => fileInput.files?.length && handleFile(fileInput.files[0]));
 
             analyzeButton?.addEventListener('click', handleDeepfakeDetection);
-            document.getElementById('export-deepfake-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
+            // The report names the exact file that was checked: its name, size and SHA-256, worked out in the browser.
+            const fileScope = async () => {
+                const f = appState.deepfakeFile;
+                if (!f) return '';
+                try { const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join(''); return `${f.name} (${Math.round(f.size / 1024)} KB), SHA-256 ${h.slice(0, 16)}...${h.slice(-8)}`; } catch { return f.name; }
+            };
+            document.getElementById('export-deepfake-pdf-button')?.addEventListener('click', async () => handleGenericPdfExport(
                 'deepfake-export-content',
                 'export-deepfake-pdf-button',
                 'Image Authenticity Report',
-                { subtitle: 'AI-generation review and file provenance', notes: ['Findings are limited to what the reviewers can locate. Absence of findings is not proof that an image is authentic.', 'Content Credentials (C2PA), where present and valid, are stronger evidence of provenance than any visual review.', 'When the reviewers disagree, or only one responds, treat the result as inconclusive.'] }
+                { subtitle: 'AI-generation review and file provenance', scope: await fileScope(), notes: ['Findings are limited to what the reviewers can locate. Absence of findings is not proof that an image is authentic.', 'Content Credentials (C2PA), where present and valid, are stronger evidence of provenance than any visual review.', 'When the reviewers disagree, or only one responds, treat the result as inconclusive.'] }
             ));
         }
 
@@ -2446,7 +2454,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="compliance-card-body pb-0"><span class="compliance-card__title">${escapeHtml(v.title)}</span></div>
                                 ${v.text ? `<p>${escapeHtml(v.text)}</p>` : ''}
                             </div>
-                            <p class="text-secondary" role="note"><strong>How to read this check.</strong> This panel runs the image through AI vision models that look for specific signs of generation or manipulation (hands and fingers, faces, background figures, text, lighting, geometry and texture) and reports only what they can actually locate. It is an opinion, not a measurement: a clean result does <strong>not</strong> prove the image is authentic, and a flagged result is a prompt to look closer, not a verdict. Where available, the Content Credentials (C2PA) check under File provenance is stronger evidence of provenance than any visual review. When the models disagree, or only one responds, treat the result as inconclusive.</p>
+                            <details class="how-to-read text-secondary"><summary><strong>How to read this check</strong></summary><p role="note">This panel runs the image through AI vision models that look for specific signs of generation or manipulation (hands and fingers, faces, background figures, text, lighting, geometry and texture) and reports only what they can actually locate. It is an opinion, not a measurement: a clean result does <strong>not</strong> prove the image is authentic, and a flagged result is a prompt to look closer, not a verdict. Where available, the Content Credentials (C2PA) check under File provenance is stronger evidence of provenance than any visual review. When the models disagree, or only one responds, treat the result as inconclusive.</p></details>
                             ${couldNotReview ? '<button type="button" class="btn btn-outline" id="deepfake-retry">Try the review again</button>' : ''}
                             ${r.reviewError && r.verdict !== 'not_checked' ? `<p class="error-message" role="alert">${escapeHtml(r.reviewError)}</p>` : ''}
                         </div>

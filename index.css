@@ -4283,3 +4283,16 @@ html[data-theme="dark"] body :is(.wm-v, .sidebar__title-v) { background: linear-
 html[data-theme] body .pdf-sheet :is(h1, h2, h3, h4, strong, b, th) { color: #0f172a !important; }
 html[data-theme] body .pdf-sheet :is(p, li, td, span, div) { color: #334155; }
 html[data-theme] body .pdf-sheet h2 { border-bottom-color: #e2e8f0; }
+
+/* PDF cover and About pages: lighter, smaller type and a quiet panel for the details. */
+html[data-theme] body .pdf-sheet { font-size: 11px; }
+html[data-theme] body .pdf-sheet h1 { font-size: 30px; letter-spacing: -0.025em; margin: 4px 0 6px; }
+html[data-theme] body .pdf-sheet h2 { font-size: 10.5px; letter-spacing: 0.08em; color: #b91c1c !important; border-bottom: 1px solid #e5e7eb; margin: 16px 0 6px; }
+html[data-theme] body .pdf-sheet p, html[data-theme] body .pdf-sheet li { font-size: 11px; line-height: 1.55; }
+html[data-theme] body .pdf-sheet .pdf-accent { width: 64px; height: 4px; background: linear-gradient(90deg, #b91c1c, #f59e0b); border-radius: 2px; }
+html[data-theme] body .pdf-sheet .pdf-brand { font-size: 15px; letter-spacing: 0.12em; color: #0f172a; }
+html[data-theme] body .pdf-sheet .pdf-brand::first-letter { color: #b91c1c; }
+html[data-theme] body .pdf-sheet .pdf-meta { background: #f8fafc; border-radius: 8px; padding: 6px 14px; margin: 14px 0 10px; font-size: 11px; border-collapse: separate; border-spacing: 0 2px; }
+html[data-theme] body .pdf-sheet .pdf-meta th { padding: 5px 16px 5px 12px; color: #64748b !important; font-weight: 500; }
+html[data-theme] body .pdf-sheet .pdf-meta td { padding: 5px 12px 5px 0; }
+html[data-theme] body .pdf-sheet .pdf-toc li { font-size: 11px; padding: 4px 0; }

@@ -21,8 +21,8 @@
   "vars": {
     "MAIL_RELAY_URL": "https://prvail-mailer.khaliffhaned.workers.dev",
     "EMAIL_FROM": "hello@peranti.app",
-    // The third image reviewer (the first two are built in). Llama 4 Scout reads images and is the tie-breaker when the other two disagree.
-    "AI_VISION_MODEL_C": "@cf/meta/llama-4-scout-17b-16e-instruct"
+    // The third image reviewer (the first two are built in). Mistral Small 3.1 reads images and is the tie-breaker when the other two disagree.
+    "AI_VISION_MODEL_C": "@cf/mistralai/mistral-small-3.1-24b-instruct"
   },
 
   "d1_databases": [

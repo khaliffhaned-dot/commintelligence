@@ -29,7 +29,13 @@ export const FORENSIC_USER = `Is this image AI-generated or manipulated? Take a 
 
 Reply with ONLY this JSON:
 {"verdict":"AI-generated"|"Likely AI-generated"|"Inconclusive"|"Likely authentic","confidence":0-100,"findings":[{"category":"hands","observation":"...","region":"...","strength":"strong"|"weak"|"none"}],"top_evidence":["..."]}
-Use an empty findings array if nothing stands out.`;
+Use an empty findings array if nothing stands out.
+
+Rules for the JSON:
+- A finding is a DEFECT: something that looks wrong and could only come from generation or editing (a sixth finger, melted text, a face that does not resolve). Never list things that look fine (natural hands, consistent lighting, sharp text), the picture's quality, a watermark or a broadcast overlay.
+- "strength" is how clearly that defect can be seen: strong = obvious and you can point to it, weak = doubtful. Use "strong" only for a defect you are sure about.
+- "top_evidence" holds defects only. Use an empty array when you found none.
+- With no defect found, the verdict is "Likely authentic" or "Inconclusive", never "AI-generated". Very high quality is not evidence.`;
 
 export const RECHECK_USER = `A first review of this image found no clear signs of AI generation. Look again, more carefully, at hands, faces, background figures, text, lighting, geometry and texture.
 List only specific artifacts you can point to, each with its region and strength. If there are fewer than three, say so: do NOT invent findings to reach a number. If you still find nothing, return an empty findings array and keep your verdict.
@@ -50,17 +56,24 @@ const BUCKETS = [['hands', /hand|finger|digit|thumb/i], ['faces', /face|facial|e
 /** Maps whatever a model called a category ("Hands & fingers", "eye detail") to one of the seven keys. */
 export const categoryOf = (label) => { const t = String(label || ''); const hit = BUCKETS.find(([, re]) => re.test(t)); return hit ? hit[0] : 'other'; };
 
+// Models often list what looks FINE as if it were a finding ("hands are natural"). That is not a defect and must not count for or against the image.
+const NOT_A_DEFECT = /\b(natural(ly)?|normal|consistent|coherent|correct(ly)?|realistic|plausible|well[- ]formed|well[- ]lit|sharp|clear|crisp|no (visible |obvious |clear |apparent )?(sign|artifact|artefact|defect|anomal|issue)\w*|not (overly |too |visibly )?(symmetric|unnatural|distorted|blurred|warped)\w*|looks? (real|fine|authentic|genuine)|appears? (to be )?(real|authentic|natural|genuine)|high[- ](image |resolution )?quality|quality (is|looks?|appears?)|watermark|broadcast|screenshot|overlay)\b/i;
+
 /** The reply as { verdict, confidence 0-100, findings, evidence } or null when it has no usable verdict. */
 export function parseForensic(json) {
     if (!json || typeof json !== 'object') return null;
     const verdict = Object.keys(SCORE).includes(norm(json.verdict)) ? String(json.verdict).trim() : null;
     if (!verdict) return null;
     const conf = Number(json.confidence);
-    const findings = (Array.isArray(json.findings) ? json.findings : []).map((f) => ({
+    const findings = (Array.isArray(json.findings) ? json.findings : []).map((f) => (typeof f === 'string' ? { observation: f, strength: 'weak' } : f)).map((f) => ({
         category: categoryOf(f && f.category), observation: clip(f && f.observation, 240), region: clip(f && f.region, 80),
         strength: ['strong', 'weak', 'none'].includes(norm(f && f.strength)) ? norm(f.strength) : 'weak',
-    })).filter((f) => f.observation).slice(0, 12);
-    return { verdict, confidence: Number.isFinite(conf) ? Math.min(100, Math.max(0, conf)) : 50, findings, evidence: (Array.isArray(json.top_evidence) ? json.top_evidence : []).map((e) => clip(e, 200)).filter(Boolean).slice(0, 5) };
+    })).filter((f) => f.observation && !NOT_A_DEFECT.test(f.observation)).slice(0, 12);
+    const evidence = (Array.isArray(json.top_evidence) ? json.top_evidence : []).map((e) => clip(e, 200)).filter((e) => e && !NOT_A_DEFECT.test(e)).slice(0, 5);
+    // A suspicious verdict with no defect behind it is a feeling, not a finding: it is shown as Inconclusive.
+    const said = verdictScore(verdict) ?? 0.5;
+    const kept = said > 0.5 && !findings.length && !evidence.length ? 'Inconclusive' : verdict;
+    return { verdict: kept, confidence: Number.isFinite(conf) ? Math.min(100, Math.max(0, conf)) : 50, findings, evidence };
 }
 
 /** Findings that can carry a verdict: strong, and tied to a place in the image. */

@@ -12,5 +12,5 @@ test('a reasoning model that leaves content empty: the answer is read from its r
 test('the review budget leaves room for thinking and for the answer', () => {
     assert.ok(REVIEW_MAX_TOKENS >= 3000);
     assert.ok(REVIEW_TIMEOUT_MS >= 55000 && REVIEW_TIMEOUT_MS < 90000);
-    assert.ok(FORENSIC_USER.length < 800);
+    assert.ok(FORENSIC_USER.length < 1600);
 });
