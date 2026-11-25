@@ -22,6 +22,7 @@ env.AI = {
             return { response: JSON.stringify({ verdict, confidence: 55, findings, top_evidence: findings.map((f) => f.observation) }) };
         }
         if (/bge|embedding/i.test(model)) return { data: [Array(1024).fill(0.1)] };
+        if (/riskScore/.test(asText)) return { response: JSON.stringify({ riskScore: 62, scoreJustification: 'Forwarded-message style with a health claim and no source.', overallAssessment: 'The message presents an unverified claim as urgent and asks people to forward it. That pattern spreads fitnah quickly.', recommendedAction: 'Prepare holding statement', complianceChecks: [{ checkName: 'Racial Sensitivity', severity: 'Low', details: 'No racial references.' }, { checkName: 'Religious Sensitivity', severity: 'Medium', details: 'Mentions a religious festival in a misleading way.' }, { checkName: 'Political Neutrality', severity: 'None', details: 'No political content.' }], propagation: { viralityScore: 55, reachEstimate: 120000, keyAmplifier: 'Family chat groups', timescale: '6-12 hours' } }) };
         if (/claim/i.test(asText) && /verdict/i.test(asText)) return { response: JSON.stringify({ verdict: 'Mixed', confidence: 'Medium', reasoning: 'Stored headlines point both ways: one outlet reports a launch, another reports queues on day one.', supporting: [0], contradicting: [1], risk: 'Medium', riskReason: 'Could mislead customers about service.' }) };
         return { response: JSON.stringify({ summary: 'Sample summary from the harness.', action: 'Check the source before acting.', result: {} }) };
     },

@@ -1653,62 +1653,59 @@ document.addEventListener('DOMContentLoaded', () => {
             const scoreColor = data.riskScore > 70 ? 'var(--danger)' : data.riskScore > 40 ? 'var(--warning)' : 'var(--info)';
 
             const complianceHtml = data.complianceChecks.map((check: any) => `
-                <div class="compliance-card compliance-card--${check.severity.toLowerCase()}">
+                <div class="compliance-card compliance-card--${String(check.severity).toLowerCase().replace(/[^a-z-]/g, '')}">
                     <div class="compliance-card-body pb-0">
-                        <span class="compliance-card__title">${check.checkName}</span>
-                        <span class="compliance-card__severity">${check.severity}</span>
+                        <span class="compliance-card__title">${escapeHtml(String(check.checkName))}</span>
+                        <span class="compliance-card__severity">${escapeHtml(String(check.severity))}</span>
                     </div>
-                    <p>${check.details}</p>
+                    <p>${escapeHtml(String(check.details))}</p>
                 </div>
             `).join('');
 
+            const esc = escapeHtml;
+            const band = data.riskScore > 70 ? 'High' : data.riskScore > 40 ? 'Medium' : 'Low';
+            const tone = data.riskScore > 70 ? 'high' : data.riskScore > 40 ? 'medium' : 'low';
+            const firstRun = (() => { try { return localStorage.getItem('narrativeSeen') !== '1'; } catch { return true; } })();
+            try { localStorage.setItem('narrativeSeen', '1'); } catch { /* ok */ }
             container.innerHTML = `
-                <div class="ai-report-header">
-                    <h3>Narrative Integrity Report</h3>
-                    <p class="text-secondary">${data.overallAssessment}</p>
-                </div>
-                <div class="veritas-results-grid">
-                    <div class="card">
-                        <div class="card-body pb-0">
-                            <h4>Overall Risk Score</h4>
+                <div class="card vf-result">
+                    <div class="card-body">
+                        ${aiDraftHeader('This risk reading')}
+                        <div class="vf-verdict compliance-card compliance-card--${tone}">
+                            <div class="compliance-card-body pb-0"><span class="compliance-card__title"><span class="num">${esc(String(data.riskScore))}</span> / 100 · ${band} risk</span></div>
+                            <p>${esc(String(data.overallAssessment || ''))}</p>
                         </div>
-                        <div class="card-body">
-                            <div class="score-dial-container">
-                                <svg viewBox="0 0 100 100">
-                                    <circle class="score-dial-track" cx="50" cy="50" r="45"></circle>
-                                    <circle class="score-dial-value" cx="50" cy="50" r="45"
-                                        stroke="${scoreColor}"
-                                        stroke-dasharray="${circumference}"
-                                        stroke-dashoffset="${offset}"
-                                    ></circle>
-                                </svg>
-                                <div class="score-text" style="color: ${scoreColor};">${data.riskScore}</div>
-                            </div>
-                            <p class="score-justification">${data.scoreJustification}</p>
+                        <p class="vf-guard" role="note">${unverifiedBadge('Suggestions, not findings')} Items the AI flags are for a person to check. Nothing is hidden or reported automatically.</p>
+                        <div class="vf-grid">
+                            <section class="vf-col" aria-label="Why this score and what to do">
+                                <h4>Why this score</h4>
+                                <p>${esc(String(data.scoreJustification || ''))}</p>
+                                <h4 style="margin-top:1rem;">Recommended action</h4>
+                                <p><strong>${esc(String(data.recommendedAction || ''))}</strong></p>
+                            </section>
+                            <section class="vf-col" aria-label="Compliance and sensitivity checks">
+                                <h4>Compliance &amp; sensitivity checks</h4>
+                                ${complianceHtml}
+                            </section>
                         </div>
-                    </div>
-                     <div class="card">
-                        <div class="card-body pb-0">
-                            <h4>Recommended Action</h4>
+                        <div class="vf-actions" data-no-pdf>
+                            <button type="button" class="btn btn-outline" id="nr-to-holding">Draft holding statement in Protect</button>
+                            <button type="button" class="btn btn-outline" id="nr-to-claim">Check as a claim</button>
                         </div>
-                         <div class="card-body">
-                            <div class="insight-card-container">
-                                <div class="insight-card">
-                                    <p><strong>${data.recommendedAction}</strong></p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card">
-                        <div class="card-body pb-0">
-                            <h4>Compliance & Sensitivity Checks</h4>
-                        </div>
-                         <div class="card-body">
-                            ${complianceHtml}
-                        </div>
+                        <details class="how-to-read text-secondary"${firstRun ? ' open' : ''}><summary><strong>How to read this check</strong></summary><p role="note">The AI reads the text you pasted for scam, impersonation, racial or religious hate, political bias and other harm, and gives a risk score. It does not look anything up and it can be wrong. Use it to decide what to check next, then confirm with the original sources before you respond.</p></details>
                     </div>
                 </div>
             `;
+            const pasted = (document.querySelector('#vetting-content-input, .veritas-grid textarea') as HTMLTextAreaElement | null)?.value || '';
+            document.getElementById('nr-to-holding')?.addEventListener('click', () => goToAndFill('aegis-scenario-view', () => {
+                const t = document.getElementById('scenario-title-input') as HTMLInputElement | null, d = document.getElementById('scenario-details-input') as HTMLTextAreaElement | null; if (!t || !d) return false;
+                t.value = 'Content circulating about ' + (appState.currentClient?.name || 'the organisation');
+                d.value = `Narrative Integrity read this as ${band.toLowerCase()} risk (${data.riskScore}/100). Recommended: ${data.recommendedAction}. Prepare a holding statement and next steps.`; d.focus(); return true;
+            }));
+            document.getElementById('nr-to-claim')?.addEventListener('click', () => goToAndFill('veritas-claim-view', () => {
+                const box = document.querySelector<HTMLTextAreaElement>('.claim-input'); if (!box) return false;
+                box.value = pasted.slice(0, 500); box.dispatchEvent(new Event('input', { bubbles: true })); box.focus(); return true;
+            }));
         }
         
         /**
@@ -1786,13 +1783,14 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="ai-report-header">
                     <h3>Visual Intelligence Report</h3>
+                    ${aiDraftHeader('The description and brand-safety rating')}
                 </div>
                 <div class="card" style="margin-bottom: 1.5rem;">
                     <img src="${data.imageUrl}" alt="Analyzed image" style="width: 100%; height: auto; border-bottom: 1px solid var(--border-color);" />
                     <div class="card-body">
                         <div class="ai-report-section">
-                            <h4>AI Summary</h4>
-                            <p>${data.description}</p>
+                            <h4>AI Summary ${estimateBadge()}</h4>
+                            <p>${escapeHtml(data.description)}</p>
                         </div>
                     </div>
                 </div>
@@ -1808,7 +1806,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             </div>
                         </div>
                         <div class="ai-report-section">
-                            <h4>Brand Safety Assessment</h4>
+                            <h4>Brand Safety Assessment ${estimateBadge()}</h4>
                              <div class="compliance-card compliance-card--${data.brandSafety.toLowerCase().replace(' ', '-')}">
                                 <div class="compliance-card-body pb-0">
                                     <span class="compliance-card__title">Risk Level</span>
@@ -2404,6 +2402,13 @@ document.addEventListener('DOMContentLoaded', () => {
             try { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join(''); } catch { return ''; }
         }
 
+        /** The strip every AI-written result opens with: the client, the time (MYT) and an honest line that a person must review it. */
+        function aiDraftHeader(what: string): string {
+            const client = appState.currentClient?.name || '';
+            return `<div class="vf-meta">${client ? `<span class="client-chip" title="The client this is filed under">Client: ${escapeHtml(client)}</span>` : ''}<span class="vf-meta__item">${escapeHtml(formatStamp(new Date()))}</span></div>
+                <p class="vf-guard" role="note">${estimateBadge('AI draft')} ${escapeHtml(what)} is written by AI. A person should review it before it is used or sent.</p>`;
+        }
+
         /** Opens another screen from the sidebar, then fills its form once it is on screen. Nothing is submitted for the person. */
         function goToAndFill(viewId: string, fill: () => boolean) {
             document.querySelector<HTMLElement>(`.sub-nav-item[data-view="${viewId}"]`)?.click();
@@ -2650,17 +2655,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card" id="scenario-plan-export-content">
                         <div class="card-body pb-0"><h3>Response Plan: ${escapeHtml(title)}</h3></div>
                         <div class="card-body">
+                            ${aiDraftHeader('This response plan')}
                             <div class="plan-stage-card">
                                 <h4>Immediate Actions (First 24 Hours)</h4>
-                                <ul>${result.immediate.map((s: string) => `<li>${s}</li>`).join('')}</ul>
+                                <ul>${result.immediate.map((s: string) => `<li>${escapeHtml(String(s))}</li>`).join('')}</ul>
                             </div>
                             <div class="plan-stage-card">
                                 <h4>Short-Term Strategy (Week 1)</h4>
-                                <ul>${result.shortTerm.map((s: string) => `<li>${s}</li>`).join('')}</ul>
+                                <ul>${result.shortTerm.map((s: string) => `<li>${escapeHtml(String(s))}</li>`).join('')}</ul>
                             </div>
                             <div class="plan-stage-card">
                                 <h4>Long-Term Recovery</h4>
-                                <ul>${result.longTerm.map((s: string) => `<li>${s}</li>`).join('')}</ul>
+                                <ul>${result.longTerm.map((s: string) => `<li>${escapeHtml(String(s))}</li>`).join('')}</ul>
                             </div>
                         </div>
                     </div>
@@ -2880,6 +2886,7 @@ Return a single valid JSON object with these keys:
                     <div class="card" id="campaign-plan-export-content">
                         <div class="card-body pb-0"><h3>Campaign Plan: ${escapeHtml(plan.campaignName)}</h3></div>
                         <div class="card-body">
+                            ${aiDraftHeader('This campaign plan')}
                             <div class="ai-report-section"><h4>Key Message</h4><p>${escapeHtml(plan.keyMessage)}</p></div>
                              <div class="ai-report-section">
                                 <h4>Campaign Timeline</h4>

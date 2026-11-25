@@ -47,3 +47,17 @@ test('Claim Check uses the same evidence-first layout: audit line with the claim
     assert.match(claim, /\$\{estimateBadge\(\)\}/, 'the assessment is marked as an AI estimate');
     assert.match(css, /\.claim-form \.claim-input \{ display: block; width: 100%/);
 });
+
+test('Narrative Integrity, Image Analysis, Scenario Planner and Campaign Builder open with the AI-draft strip, and AI text is escaped before it reaches the page', () => {
+    assert.match(tsx, /function aiDraftHeader\(what: string\)/);
+    for (const what of ['This risk reading', 'The description and brand-safety rating', 'This response plan', 'This campaign plan']) assert.ok(tsx.includes(`aiDraftHeader('${what}')`), what);
+    const a = tsx.indexOf('function renderVettingResults');
+    const narrative = tsx.slice(a, tsx.indexOf('async function handleImageAnalysis', a));
+    const order = ['vf-meta', 'aiDraftHeader', 'vf-verdict', 'vf-guard', 'vf-grid', 'vf-actions', 'how-to-read'].map((k) => narrative.indexOf(k)).filter((n) => n > 0);
+    assert.deepEqual([...order].sort((x, y) => x - y), order);
+    assert.match(narrative, /id="nr-to-holding">Draft holding statement in Protect/);
+    assert.doesNotMatch(narrative, /\$\{data\.(overallAssessment|scoreJustification|recommendedAction)\}|\$\{check\.(checkName|details)\}/, 'no raw AI text');
+    assert.doesNotMatch(tsx, /<p>\$\{data\.description\}<\/p>/);
+    const scenario = tsx.slice(tsx.indexOf('id="scenario-plan-export-content"'), tsx.indexOf('id="scenario-plan-export-content"') + 4200);
+    assert.doesNotMatch(scenario, /\(s: string\) => `<li>\$\{s\}<\/li>`/, 'plan steps are escaped');
+});
