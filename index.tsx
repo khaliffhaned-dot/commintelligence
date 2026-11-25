@@ -165,6 +165,25 @@ declare var ApexCharts: any;
 declare var html2canvas: any;
 declare var jspdf: any;
 
+/**
+ * html2canvas 1.4 cannot read the colour() form browsers return for color-mix() styles, and stops with "unsupported color function", so the
+ * PDF would not build. In the copy it draws, every such colour is rewritten as plain rgba() (the canvas converts it).
+ */
+function flattenModernColors(doc: Document, root: HTMLElement | null) {
+    if (!root) return;
+    const view = doc.defaultView!;
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    const fix = (v: string) => v.replace(/color((?:[^()]|([^()]*))*)/g, (m) => { try { ctx.fillStyle = '#000'; ctx.fillStyle = m; return String(ctx.fillStyle); } catch { return 'transparent'; } });
+    const props = ['backgroundColor', 'backgroundImage', 'color', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'boxShadow', 'textShadow', 'textDecorationColor', 'fill', 'stroke'] as const;
+    [root, ...Array.from(root.querySelectorAll<HTMLElement>('*'))].forEach((n) => {
+        const cs = view.getComputedStyle(n);
+        for (const k of props) {
+            const v = (cs as any)[k] as string;
+            if (v && v.includes('color(')) (n.style as any)[k] = fix(v);
+        }
+    });
+}
+
 interface Client {
     id: string;
     updatedAt?: number;
@@ -1397,6 +1416,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         doc.documentElement.classList.remove('dark'); doc.documentElement.setAttribute('data-theme', 'light'); (doc.documentElement.style as any).colorScheme = 'light';
                         doc.querySelectorAll('button, .btn, [data-no-pdf], .headline-menu, .header-actions').forEach((n) => ((n as HTMLElement).style.display = 'none'));
                         const root = doc.getElementById(elementId) as HTMLElement | null;
+                        flattenModernColors(doc, root);
                         if (!root) return;
                         // Nothing may scroll or hide inside a picture: a scrolling table shows in full, fitted to its card, and long words wrap.
                         const view = doc.defaultView!;
@@ -1484,7 +1504,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const pageCount = (html: string) => { const f = flow(html); f.div.remove(); return f.groups.length; };
                 const sheetPages = async (html: string): Promise<HTMLCanvasElement[]> => {
                     const { div, kids, groups } = flow(html);
-                    const full: HTMLCanvasElement = await html2canvas(div, { scale: 2, backgroundColor: '#ffffff', logging: false, windowWidth: 794 });
+                    const full: HTMLCanvasElement = await html2canvas(div, { scale: 2, backgroundColor: '#ffffff', logging: false, windowWidth: 794, onclone: (doc: Document) => flattenModernColors(doc, doc.body) });
                     const k = full.width / 794; // canvas pixels per css pixel
                     return groups.map((g) => {
                         const first = kids[g[0]], last = kids[g[g.length - 1]];
