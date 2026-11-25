@@ -4373,13 +4373,6 @@ html[data-theme] body #landing-page .audio-mock__legend { display: flex; flex-wr
 html[data-theme] body #landing-page .audio-mock__legend span::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: 0.3rem; }
 @media (max-width: 560px) { html[data-theme] body #landing-page .audio-mock__grid { grid-template-columns: 1fr; } }
 
-/* Glass hero: a soft colour field behind the headline, and the proof panel and figures as frosted glass over it. Text stays dark on a light glass (contrast kept), and a solid fallback is used where backdrop-filter is missing. */
-html[data-theme] body #landing-page .hero-light { position: relative; overflow: hidden; isolation: isolate; background: #f4f1ec !important; background-image: radial-gradient(42rem 26rem at 12% 8%, rgba(251, 191, 36, 0.55), transparent 60%), radial-gradient(38rem 26rem at 92% 14%, rgba(249, 115, 22, 0.38), transparent 62%), radial-gradient(40rem 28rem at 70% 96%, rgba(56, 189, 248, 0.32), transparent 62%), radial-gradient(34rem 24rem at 6% 90%, rgba(167, 139, 250, 0.28), transparent 62%) !important; }
-html[data-theme] body #landing-page :is(.hero-proof, .stats-strip .stat, .stats-strip .stat:first-child) { background: rgba(255, 255, 255, 0.92) !important; border: 1px solid rgba(255, 255, 255, 0.9) !important; box-shadow: 0 10px 40px -12px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important; }
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  html[data-theme] body #landing-page :is(.hero-proof, .stats-strip .stat, .stats-strip .stat:first-child) { background: rgba(255, 255, 255, 0.5) !important; -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
-}
-html[data-theme] body #landing-page .lang-toggle { background: rgba(255, 255, 255, 0.55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-color: rgba(255, 255, 255, 0.9); }
 
 /* Typography: a comfortable line height for English, Malay, Chinese and Tamil, and tabular IBM Plex Mono for figures that are compared or quoted. */
 body { line-height: 1.55; }
@@ -4573,3 +4566,18 @@ dialog.wizard .btn-primary { background: #fbbf24; color: #111; border: 0; font-w
 dialog.wizard .btn-primary:disabled { opacity: 0.6; cursor: progress; }
 dialog.wizard .btn-outline { background: transparent; color: var(--text-primary); border: 1px solid var(--ps-line); }
 dialog.wizard :is(input, select, textarea) { font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--ps-line); border-radius: 8px; background: var(--ps-canvas); color: var(--text-primary); }
+
+/* Hero: one plain light grey panel, dark text, white cards with a hairline. No gradient, no glow, no glass. */
+html[data-theme] body #landing-page .hero-light { background: #eceef0 !important; background-image: none !important; border: 0; color: #0f172a; }
+html[data-theme] body #landing-page .hero-light :is(.hero-proof, .stats-strip .stat, .stats-strip .stat:first-child) { background: #ffffff !important; border: 1px solid #dfe2e6 !important; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme] body #landing-page .hero-light .lang-toggle { background: #ffffff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Glass header: a floating frosted bar. The page shows through it as it scrolls; a near-solid fallback is used where backdrop-filter is missing. */
+html[data-theme] body #landing-page .landing-header {
+  position: sticky; top: 10px; z-index: 50; margin: 10px 16px 0 !important; border: 1px solid rgba(255, 255, 255, 0.75) !important; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94) !important; box-shadow: 0 8px 30px -12px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html[data-theme] body #landing-page .landing-header { background: rgba(255, 255, 255, 0.5) !important; -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
+}
+@media (max-width: 560px) { html[data-theme] body #landing-page .landing-header { margin: 6px 8px 0 !important; border-radius: 14px; } }
