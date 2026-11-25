@@ -1509,7 +1509,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return groups.map((g) => {
                         const first = kids[g[0]], last = kids[g[g.length - 1]];
                         const top = first ? first.offsetTop - (parseFloat(getComputedStyle(first).marginTop) || 0) : 0;
-                        const srcH = first && last ? Math.max(1, last.offsetTop + last.offsetHeight - top) : 1;
+                        const srcH = first && last ? Math.max(1, last.offsetTop + last.offsetHeight + 8 - top) : 1; // a few pixels of room: the last line of text was cut in half
                         const fit = Math.min(1, usablePx / srcH); // a block taller than a whole sheet is shrunk to fit, never cut
                         const page = document.createElement('canvas');
                         page.width = Math.round(794 * k); page.height = Math.round(SHEET_H * k);

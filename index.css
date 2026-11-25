@@ -4278,3 +4278,8 @@ html[data-theme] body #landing-page .hero-headline .ai-highlight { color: transp
 html[data-theme="dark"] body #landing-page .hero-headline .ai-highlight { background: linear-gradient(90deg, #fde047, #fb923c) !important; -webkit-background-clip: text !important; background-clip: text !important; }
 html[data-theme] body :is(.wm-v, .sidebar__title-v) { display: inline-block; color: transparent !important; -webkit-text-fill-color: transparent !important; background: linear-gradient(180deg, #fbbf24, #ea580c) !important; -webkit-background-clip: text !important; background-clip: text !important; }
 html[data-theme="dark"] body :is(.wm-v, .sidebar__title-v) { background: linear-gradient(180deg, #fde047, #f97316) !important; -webkit-background-clip: text !important; background-clip: text !important; }
+
+/* PDF sheets are always dark text on white, whatever the app theme: the theme's heading colours must never reach them (white headings vanished on the cover and the About page). */
+html[data-theme] body .pdf-sheet :is(h1, h2, h3, h4, strong, b, th) { color: #0f172a !important; }
+html[data-theme] body .pdf-sheet :is(p, li, td, span, div) { color: #334155; }
+html[data-theme] body .pdf-sheet h2 { border-bottom-color: #e2e8f0; }
