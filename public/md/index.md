@@ -54,6 +54,14 @@ The product
 
 Three screens your team uses every day. The numbers here are sample data, there to show the layout.
 
+### Listen once. Find every mention.
+
+Upload a broadcast or podcast clip. PRVAIL writes the transcript, finds where your client is named and rates the tone, so you can jump straight to the moment that matters.
+
+- **A transcript you can click.** Every line jumps to that point in the clip.
+- **Mentions on a timeline.** Coloured by tone, so a negative moment stands out.
+- **Summary and topics.** Written by AI from the transcript and labelled as such.
+
 Audio Coverage screen: a short video greeting with its transcript, an AI summary and topics, and a timeline of brand mentions
 
 Audio Coverage · sample clip. The transcript, summary and sentiment are AI estimates: listen before you rely on them.

@@ -32,11 +32,7 @@
                 <a class="landing-nav__link" href="#trust">Trust</a>
                 <a class="landing-nav__link" href="#plans">Plans</a>
                 <a class="landing-nav__link" href="#faq">FAQ</a>
-                <button type="button" id="theme-toggle" class="btn btn-ghost btn-sm" aria-label="Toggle dark mode" title="Toggle dark mode">
-                    <span class="theme-icon-light">☀</span>
-                    <span class="theme-icon-dark" hidden>☾</span>
-                </button>
-                <button type="button" class="btn btn-outline btn-sm" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>
+<button type="button" class="btn btn-outline btn-sm" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>
                 <button type="button" class="btn btn-primary nav-request" data-request-access>Request early access</button>
                 <button id="launch-button" class="btn btn-ghost nav-signin" data-launch>
                     Sign in
@@ -125,10 +121,21 @@
                 </div>
                 <div class="tour__frame">
                     <div role="tabpanel" id="tour-panel-1" aria-labelledby="tour-tab-1" tabindex="0">
-                      <figure class="audio-shot">
-                        <img src="/demo/audio-coverage.webp" alt="Audio Coverage screen: a short video greeting with its transcript, an AI summary and topics, and a timeline of brand mentions" width="967" height="1290" loading="lazy">
-                        <figcaption class="text-secondary">Audio Coverage · sample clip. The transcript, summary and sentiment are AI estimates: listen before you rely on them.</figcaption>
-                      </figure>
+                      <div class="audio-demo">
+                        <div class="audio-demo__copy">
+                          <h3>Listen once. Find every mention.</h3>
+                          <p>Upload a broadcast or podcast clip. PRVAIL writes the transcript, finds where your client is named and rates the tone, so you can jump straight to the moment that matters.</p>
+                          <ul>
+                            <li><strong>A transcript you can click.</strong> Every line jumps to that point in the clip.</li>
+                            <li><strong>Mentions on a timeline.</strong> Coloured by tone, so a negative moment stands out.</li>
+                            <li><strong>Summary and topics.</strong> Written by AI from the transcript and labelled as such.</li>
+                          </ul>
+                        </div>
+                        <figure class="audio-shot">
+                          <div class="audio-shot__window"><img src="/demo/audio-coverage.webp" alt="Audio Coverage screen: a short video greeting with its transcript, an AI summary and topics, and a timeline of brand mentions" width="967" height="1290" loading="lazy"></div>
+                          <figcaption class="text-secondary">Audio Coverage · sample clip. The transcript, summary and sentiment are AI estimates: listen before you rely on them.</figcaption>
+                        </figure>
+                      </div>
                     </div>
                     <div role="tabpanel" id="tour-panel-2" aria-labelledby="tour-tab-2" tabindex="0" hidden>
                         <div class="dash-top">
