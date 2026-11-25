@@ -3976,3 +3976,17 @@ html[data-theme] #landing-page .ticker__track, html[data-theme] #landing-page .t
 html[data-theme] #landing-page .ticker--reverse .ticker__track { animation-direction: reverse !important; }
 html[data-theme] #landing-page .built-on__infra { margin: 2rem 0 0; }
 @media (prefers-reduced-motion: reduce) { html[data-theme] #landing-page .ticker__track, html[data-theme] #landing-page .ticker__track[aria-hidden="true"] { animation-duration: calc(var(--ticker-time, 40s) * 1.5) !important; } }
+
+/* The sign-in dialog sits outside the app shell, so it takes the same amber buttons and links here. */
+#auth-overlay .btn-primary { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-text); }
+#auth-overlay :is(.link-button, a) { color: var(--app-ink, var(--primary)); }
+#auth-overlay .auth-or { margin: 0.75rem 0 0.5rem; text-align: center; }
+/* Sign-in dialog spacing: room between the heading, the intro, each label and its field, and the links. */
+#auth-overlay .auth-card .card-body { padding: 1.75rem 2rem; }
+#auth-overlay h2 { margin: 0 0 0.5rem; }
+#auth-overlay .card-body > p.text-secondary { margin: 0 0 1.25rem; }
+#auth-overlay .form-control { margin: 0 0 1.1rem; }
+#auth-overlay .form-control > label { display: block; margin: 0 0 0.45rem; font-weight: 600; }
+#auth-overlay .form-control > small { display: block; margin-top: 0.35rem; }
+#auth-overlay .error-message { margin: 0 0 0.75rem; }
+#auth-overlay .auth-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.25rem; margin-top: 1.25rem; }

@@ -6370,6 +6370,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <p id="auth-error" class="error-message" role="alert" style="min-height:1.2em;"></p>
                                 <button id="auth-submit" class="btn btn-primary" type="submit" style="width:100%;" ${invite && !inviteInfo ? 'disabled' : ''}>${submitLabel}</button>
                             </form>
+                            ${mode === 'login' ? '<div id="auth-google" hidden><p class="auth-or text-secondary" aria-hidden="true">or</p><div id="auth-google-btn" style="display:flex;justify-content:center;"></div><p class="text-secondary" style="font-size:0.8rem;text-align:center;margin-top:0.5rem;">For accounts that already exist. New accounts start from an invitation.</p></div>' : ''}
                             <p class="auth-links">
                                 ${mode === 'login' ? '<button type="button" class="link-button" data-mode="forgot">Forgot password?</button>' : ''}
                                 ${mode !== 'login' && !trialToken ? '<button type="button" class="link-button" data-mode="login">Sign in with email</button>' : ''}
@@ -6386,6 +6387,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     render();
                 }));
                 if (signup) loadTurnstile();
+                if (mode === 'login') loadGoogle();
                 (document.getElementById(mfa ? 'auth-mfa' : admin ? 'auth-passcode' : (signup || invite) ? 'auth-name' : reset ? 'auth-password' : 'auth-email') as HTMLInputElement | null)?.focus();
                 document.getElementById('auth-form')!.addEventListener('submit', async (e) => {
                     e.preventDefault();
@@ -6436,6 +6438,42 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         if (signup) resetTurnstile();
                     }
                 });
+            };
+            // Sign in with Google (only for accounts that already exist). The token Google hands over is checked by the server at /api/auth/google.
+            const googleDone = async (resp: any) => {
+                const say = (m: string) => { const el = document.getElementById('auth-error'); if (el) el.textContent = m; };
+                try {
+                    const res = await apiFetch('/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential: resp && resp.credential }) });
+                    const data = await res.json();
+                    if (!res.ok || data.error) { say(data.error || 'Google sign-in did not work. Try again.'); return; }
+                    if (data.mfaRequired) { mfaToken = data.mfaToken; mode = 'mfa'; notice = ''; render(); return; }
+                    authState.user = data.user; authState.org = data.org; authState.role = data.role;
+                    try { const me = await (await apiFetch('/api/auth/me')).json(); if (me.authenticated) authState.org = me.org; } catch { /* the sign-in response already has the basics */ }
+                    closeOverlay(false);
+                    onSuccess();
+                } catch { say('Could not reach the server. Check your connection and try again.'); }
+            };
+            const loadGoogle = async () => {
+                const box = document.getElementById('auth-google');
+                if (!box) return;
+                try {
+                    const cfg = await (await fetch('/api/auth/config')).json();
+                    if (!cfg.googleClientId) return;
+                    if (!(window as any).google?.accounts?.id) {
+                        await new Promise<void>((resolve, reject) => {
+                            const el = document.createElement('script');
+                            el.src = 'https://accounts.google.com/gsi/client';
+                            el.async = true; el.onload = () => resolve(); el.onerror = () => reject(new Error('google script'));
+                            document.head.appendChild(el);
+                        });
+                    }
+                    const g = (window as any).google.accounts.id;
+                    g.initialize({ client_id: cfg.googleClientId, callback: googleDone, auto_select: false, cancel_on_tap_outside: true });
+                    const slot = document.getElementById('auth-google-btn');
+                    if (!slot || mode !== 'login') return;
+                    g.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 300, logo_alignment: 'left' });
+                    box.hidden = false;
+                } catch (e) { console.error('Google sign-in could not load', e); }
             };
             render();
             if (invite_pending()) {

@@ -103,6 +103,7 @@ const REVIEWED_WITHOUT_ORG = [
     { file: 'functions/api/auth/login.js', startsWith: 'SELECT org_id FROM memberships WHERE user_id', why: OWN_MEMBERSHIPS },
     { file: 'functions/api/auth/login.js', startsWith: 'SELECT o.id, o.name, m.role FROM memberships', why: OWN_MEMBERSHIPS },
     { file: 'functions/api/auth/mfa.js', startsWith: 'SELECT o.id, o.name, m.role FROM memberships', why: OWN_MEMBERSHIPS },
+    { file: 'functions/api/auth/google.js', startsWith: 'SELECT o.id, o.name, m.role FROM memberships', why: OWN_MEMBERSHIPS + ' (the person was identified by a Google token the server verified)' },
     { file: 'functions/api/auth/reset.js', startsWith: 'SELECT u.email, m.org_id AS orgId FROM users u JOIN memberships', why: 'the person whose one-time reset token was just verified' },
     { file: 'functions/api/auth/logout.js', startsWith: 'DELETE FROM sessions WHERE token_hash', why: BY_SECRET },
     { file: 'functions/api/auth/logout.js', startsWith: 'SELECT s.user_id, s.org_id, u.email FROM sessions s', why: BY_SECRET },
