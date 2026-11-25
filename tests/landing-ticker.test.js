@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('../index.html');
 const css = read('../index.css');
-const section = html.slice(html.indexOf('<section class="built-on"'), html.indexOf('</section>', html.indexOf('<section class="built-on"')) + 10);
+const section = html.slice(html.indexOf('<section class="landing-section" id="trust"'), html.indexOf('</section>', html.indexOf('<section class="landing-section" id="trust"')) + 10);
 const tracks = [...section.matchAll(/<ul class="ticker__track"([^>]*)>([\s\S]*?)<\/ul>/g)];
 
 test('ticker: one looping row of the main brands, each with its real logo, and an identical hidden copy', () => {

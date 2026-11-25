@@ -64,7 +64,7 @@ test('stats: the three numbers count up from their final value in the markup; "0
 
 test('the product tour: a real tablist with three panels, the first shown, the others hidden, every id and control wired up', () => {
     const tabs = [...page.matchAll(/<button type="button" role="tab" id="(tour-tab-\d)" aria-controls="(tour-panel-\d)" aria-selected="(true|false)"( tabindex="-1")?>([^<]+)</g)];
-    assert.deepEqual(tabs.map((t) => [t[1], t[2], t[3], !!t[4], t[5]]), [['tour-tab-1', 'tour-panel-1', 'true', false, 'Audio coverage'], ['tour-tab-2', 'tour-panel-2', 'false', true, 'Dashboard'], ['tour-tab-3', 'tour-panel-3', 'false', true, 'Coverage feed']]);
+    assert.deepEqual(tabs.map((t) => [t[1], t[2], t[3], !!t[4], t[5]]), [['tour-tab-1', 'tour-panel-1', 'true', false, 'Dashboard'], ['tour-tab-2', 'tour-panel-2', 'false', true, 'Coverage feed'], ['tour-tab-3', 'tour-panel-3', 'false', true, 'Audio coverage']]);
     for (const n of [1, 2, 3]) assert.match(page, new RegExp(`<div role="tabpanel" id="tour-panel-${n}" aria-labelledby="tour-tab-${n}" tabindex="0"( hidden)?>`));
     assert.equal((page.match(/role="tabpanel"[^>]*hidden>/g) || []).length, 2);
     assert.match(page, /id="tour"/);

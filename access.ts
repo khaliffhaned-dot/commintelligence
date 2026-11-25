@@ -8,10 +8,31 @@ export function initAccess(page: ParentNode): void {
         const email = dlg.querySelector<HTMLInputElement>('#access-email')!, role = dlg.querySelector<HTMLSelectElement>('#access-role')!, consent = dlg.querySelector<HTMLInputElement>('#access-consent')!;
         const submit = dlg.querySelector<HTMLButtonElement>('#access-submit')!;
         page.querySelectorAll('[data-request-access]').forEach((b) => b.addEventListener('click', () => {
-            form.hidden = false; done.hidden = true; msg.textContent = '';
+            showTab('request');
             if (typeof dlg.showModal === 'function') { dlg.showModal(); email.focus(); }
             else (page.querySelector('[data-launch]') as HTMLElement | null)?.click(); // very old browsers: the sign-in dialog still explains the invite
         }));
+        // Two tabs: ask for an invite, or enter the code you were given. The code is passed to the sign-up form for this visit only.
+        const tabReq = dlg.querySelector<HTMLElement>('#access-tab-request')!, tabCode = dlg.querySelector<HTMLElement>('#access-tab-code')!;
+        const codeForm = dlg.querySelector<HTMLFormElement>('#access-code-panel')!, code = dlg.querySelector<HTMLInputElement>('#access-code')!, codeMsg = dlg.querySelector<HTMLElement>('#access-code-msg')!;
+        const showTab = (which: 'request' | 'code', focus = false) => {
+            const isReq = which === 'request';
+            tabReq.setAttribute('aria-selected', String(isReq)); tabReq.tabIndex = isReq ? 0 : -1;
+            tabCode.setAttribute('aria-selected', String(!isReq)); tabCode.tabIndex = isReq ? -1 : 0;
+            form.hidden = !isReq; codeForm.hidden = isReq; done.hidden = true; msg.textContent = ''; codeMsg.textContent = '';
+            if (focus) (isReq ? email : code).focus();
+        };
+        tabReq.addEventListener('click', () => showTab('request', true));
+        tabCode.addEventListener('click', () => showTab('code', true));
+        [tabReq, tabCode].forEach((t) => t.addEventListener('keydown', (e) => { const k = (e as KeyboardEvent).key; if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); showTab(t === tabReq ? 'code' : 'request', true); } }));
+        codeForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const v = code.value.trim().toUpperCase();
+            if (v.length < 4) { codeMsg.textContent = 'Enter the invite code you were given.'; code.focus(); return; }
+            try { sessionStorage.setItem('prvail-invite', v); localStorage.setItem('authMode', 'signup'); } catch { /* the sign-up form simply opens without it */ }
+            dlg.close();
+            (page.querySelector('[data-launch]') as HTMLElement | null)?.click();
+        });
         dlg.querySelectorAll('[data-access-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
         dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // a click on the dimmed area closes it
         form.addEventListener('submit', async (e) => {

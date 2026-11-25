@@ -145,6 +145,18 @@ export function initLanding(root: Document = document): void {
     });
     if (tabs.length) select(0);
 
+    // 3b. Sample dashboard figures: a click shows the stored articles behind the number (sample data, nothing is fetched).
+    const sourceBtns = Array.from(page.querySelectorAll<HTMLButtonElement>('[data-source]'));
+    const sourceLists = Array.from(page.querySelectorAll<HTMLElement>('.source-list'));
+    const sourceHint = page.querySelector<HTMLElement>('.source-hint');
+    const showSource = (id: string | null) => {
+        sourceLists.forEach((l) => { l.hidden = l.id !== id; });
+        sourceBtns.forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.source === id)));
+        if (sourceHint) sourceHint.hidden = id !== null;
+    };
+    sourceBtns.forEach((b) => b.addEventListener('click', () => showSource(b.getAttribute('aria-expanded') === 'true' ? null : b.dataset.source || null)));
+    page.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape') showSource(null); });
+
     // 3c. FAQ: topic chips show only the questions for that topic.
     const chips = Array.from(page.querySelectorAll<HTMLButtonElement>('[data-faq-filter]'));
     const faqItems = Array.from(page.querySelectorAll<HTMLElement>('[data-faq-topic]'));

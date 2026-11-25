@@ -38,33 +38,37 @@ AVEs used, by design
 
 Built for Malaysian communications teams, from corporate affairs to agencies. Measurement is structured around the AMEC Integrated Evaluation Framework.
 
-### Infrastructure
-
-- Cloudflare
-- Claude
-- Qwen
-- DeepSeek
-- Meta
-- Google
-- GitHub
-
 The product
 
 ## See the work, not just the claims
 
 Three screens your team uses every day. The numbers here are sample data, there to show the layout.
 
-### Listen once. Find every mention.
+Net sentiment, last 7 days
 
-Upload a broadcast or podcast clip. PRVAIL writes the transcript, finds where your client is named and rates the tone, so you can jump straight to the moment that matters.
+Positive minus negative, across 412 tagged articles
 
-- **A transcript you can click.** Every line jumps to that point in the clip.
-- **Mentions on a timeline.** Coloured by tone, so a negative moment stands out.
-- **Summary and topics.** Written by AI from the transcript and labelled as such.
+- Positive 46%
+- Neutral 32%
+- Negative 22%
 
-**Audio coverage**Sample clip · 0:09
+Articles in the last 24 hours
 
-Illustration with sample data. The transcript, summary and sentiment are AI estimates: listen before you rely on them.
+▲ 12% against the 24 hours before
+
+Sources in the last 7 days
+
+Outlets with coverage
+
+Select a figure to see the stored articles behind it. Sample data.
+
+### This week at a glance
+
+- 148 articles in the last 24 hours, 12% more than the 24 hours before.
+- Coverage leans positive over the last 7 days (net sentiment +24 across 412 tagged articles).
+- Most covered sector: Finance (84 tagged articles).
+
+Written from the numbers on the page by fixed rules. No AI model is involved and nothing is estimated.
 
 Illustration with sample data. Headlines, outlets and numbers are examples, not real coverage.
 
@@ -205,6 +209,18 @@ Then social posts are deleted. No author names stored.
 - Live broadcast capture
 
 * When connected. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation.
+
+### Infrastructure and AI models
+
+What PRVAIL runs on and with, so you know where your data is handled.
+
+- Cloudflare
+- Claude
+- Qwen
+- DeepSeek
+- Meta
+- Google
+- GitHub
 
 Plans
 
