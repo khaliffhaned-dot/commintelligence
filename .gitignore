@@ -32,3 +32,6 @@ dist-ssr
 tests/visual/results/
 tests/visual/snapshots/**/*.png
 !tests/visual/snapshots/**/*-linux.png
+
+# Audit working files from the War Room reviews
+.warroom/
