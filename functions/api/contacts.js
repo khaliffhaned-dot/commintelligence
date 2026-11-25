@@ -8,6 +8,18 @@ const IMPORTS_PER_HOUR = 20;
 
 const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const fields = (b) => ({ name: clip(b.name, 120), outlet: clip(b.outlet, 120), email: clip(b.email, 254).toLowerCase(), beat: clip(b.beat, 120), notes: String(b.notes ?? '').trim().slice(0, 1000) });
+// Where the contact came from, and the details a pitch needs. A source URL must be a web address.
+const provenance = (b, cur = {}) => {
+    const pick = (k, col, n) => (b[k] !== undefined ? clip(b[k], n) || null : cur[col] ?? null);
+    let sourceUrl = cur.source_url ?? null;
+    if (b.sourceUrl !== undefined) {
+        const s = clip(b.sourceUrl, 1000);
+        if (!s) sourceUrl = null;
+        else { try { const u = new URL(s); if (!/^https?:$/.test(u.protocol)) throw 0; sourceUrl = u.href; } catch { return { error: 'The source link must be a web address (https://...).' }; } }
+    }
+    return { v: { sourceNote: pick('sourceNote', 'source_note', 300), sourceUrl, languages: pick('languages', 'languages', 80), location: pick('location', 'location', 120),
+        doNotContact: b.doNotContact !== undefined ? (b.doNotContact ? 1 : 0) : cur.do_not_contact ?? 0 } };
+};
 const dupKey = (c) => (c.email ? `e:${c.email}` : `n:${c.name.toLowerCase()}|${(c.outlet || '').toLowerCase()}`);
 
 // GET    /api/contacts                 -> this organisation's media list
@@ -18,6 +30,8 @@ const dupKey = (c) => (c.email ? `e:${c.email}` : `n:${c.name.toLowerCase()}|${(
 export async function onRequestGet({ env, data }) {
     const { results } = await env.DB.prepare(
         `SELECT c.id, c.name, c.outlet, c.email, c.beat, c.notes, c.created_at AS createdAt,
+                c.source_note AS sourceNote, c.source_url AS sourceUrl, c.languages, c.location, c.do_not_contact AS doNotContact,
+                c.verified_at AS verifiedAt, (SELECT u.name FROM users u WHERE u.id = c.verified_by) AS verifiedByName,
                 (SELECT COUNT(*) FROM pitches p WHERE p.contact_id = c.id AND p.org_id = c.org_id) AS pitches,
                 (SELECT COUNT(*) FROM pitches p WHERE p.contact_id = c.id AND p.org_id = c.org_id AND p.status = 'Covered') AS covered
          FROM contacts c WHERE c.org_id = ? ORDER BY c.name COLLATE NOCASE LIMIT ?`,
@@ -83,9 +97,11 @@ export async function onRequestPost({ request, env, data }) {
         if (dup) return json({ error: 'A contact with this email is already in your list.' }, 409);
     }
 
-    const id = crypto.randomUUID();
-    await env.DB.prepare('INSERT INTO contacts (id, org_id, name, outlet, email, beat, notes, created_at) VALUES (?,?,?,?,?,?,?,?)')
-        .bind(id, orgId, name, outlet || null, email || null, beat || null, notes || null, Math.floor(Date.now() / 1000)).run();
+    const p = provenance(b); if (p.error) return json({ error: p.error }, 400);
+    const id = crypto.randomUUID(), now = Math.floor(Date.now() / 1000);
+    await env.DB.prepare('INSERT INTO contacts (id, org_id, name, outlet, email, beat, notes, created_at, source_note, source_url, languages, location, do_not_contact, verified_at, verified_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(id, orgId, name, outlet || null, email || null, beat || null, notes || null, now, p.v.sourceNote, p.v.sourceUrl, p.v.languages, p.v.location, p.v.doNotContact,
+            b.verified ? now : null, b.verified ? data.auth.user.id : null).run();
     return json({ ok: true, id });
 }
 
@@ -105,9 +121,14 @@ export async function onRequestPatch({ request, env, data }) {
         const dup = await env.DB.prepare('SELECT id FROM contacts WHERE org_id = ? AND email = ? AND id != ?').bind(orgId, f.email, id).first();
         if (dup) return json({ error: 'Another contact with this email is already in your list.' }, 409);
     }
-    await env.DB.prepare('UPDATE contacts SET name = ?, outlet = ?, email = ?, beat = ?, notes = ? WHERE id = ? AND org_id = ?')
-        .bind(f.name, f.outlet || null, f.email || null, f.beat || null, f.notes || null, id, orgId).run();
-    return json({ ok: true });
+    const p = provenance(b, cur); if (p.error) return json({ error: p.error }, 400);
+    // { verify: true } records that this person checked the details today.
+    const now = Math.floor(Date.now() / 1000);
+    const verifiedAt = b.verify === true ? now : cur.verified_at ?? null;
+    const verifiedBy = b.verify === true ? data.auth.user.id : cur.verified_by ?? null;
+    await env.DB.prepare('UPDATE contacts SET name = ?, outlet = ?, email = ?, beat = ?, notes = ?, source_note = ?, source_url = ?, languages = ?, location = ?, do_not_contact = ?, verified_at = ?, verified_by = ? WHERE id = ? AND org_id = ?')
+        .bind(f.name, f.outlet || null, f.email || null, f.beat || null, f.notes || null, p.v.sourceNote, p.v.sourceUrl, p.v.languages, p.v.location, p.v.doNotContact, verifiedAt, verifiedBy, id, orgId).run();
+    return json({ ok: true, verifiedAt });
 }
 
 export async function onRequestDelete({ request, env, data }) {

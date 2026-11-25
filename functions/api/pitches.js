@@ -65,8 +65,9 @@ export async function onRequestPost({ request, env, data }) {
     let contactId = null;
     if (b.contactId) {
         // The contact must belong to this organisation.
-        const c = await env.DB.prepare('SELECT id FROM contacts WHERE id = ? AND org_id = ?').bind(String(b.contactId), orgId).first();
+        const c = await env.DB.prepare('SELECT id, do_not_contact FROM contacts WHERE id = ? AND org_id = ?').bind(String(b.contactId), orgId).first();
         if (!c) return json({ error: 'Unknown contact.' }, 400);
+        if (c.do_not_contact) return json({ error: 'This contact asked not to be contacted. Clear "Do not contact" on the media list first.' }, 409);
         contactId = c.id;
     }
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM pitches WHERE org_id = ?').bind(orgId).first();
@@ -101,8 +102,9 @@ export async function onRequestPatch({ request, env, data }) {
     if (b.contactId !== undefined) {
         if (b.contactId === null || b.contactId === '') contact_id = null;
         else {
-            const c = await env.DB.prepare('SELECT id FROM contacts WHERE id = ? AND org_id = ?').bind(String(b.contactId), orgId).first();
+            const c = await env.DB.prepare('SELECT id, do_not_contact FROM contacts WHERE id = ? AND org_id = ?').bind(String(b.contactId), orgId).first();
             if (!c) return json({ error: 'Unknown contact.' }, 400);
+            if (c.do_not_contact && c.id !== pitch.contact_id) return json({ error: 'This contact asked not to be contacted. Clear "Do not contact" on the media list first.' }, 409);
             contact_id = c.id;
         }
     }

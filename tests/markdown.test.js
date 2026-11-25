@@ -119,5 +119,5 @@ test('the committed Markdown files are up to date with the HTML pages, and match
 test('_routes.json sends the pages, the API and the webhook to the function, and nothing else', () => {
     const r = JSON.parse(read('public/_routes.json'));
     assert.equal(r.version, 1);
-    assert.deepEqual([...r.include].sort(), ['/', '/api/*', '/n/*', '/privacy', '/privacy.html', '/terms', '/terms.html', '/webhooks/*']);
+    assert.deepEqual([...r.include].sort(), ['/', '/api/*', '/n/*', '/privacy', '/privacy.html', '/r/*', '/terms','/terms.html', '/webhooks/*']);
 });

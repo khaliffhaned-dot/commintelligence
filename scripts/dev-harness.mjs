@@ -41,7 +41,12 @@ rows.forEach(([title, source, sentiment, sector], i) => env.sql.prepare('INSERT 
 
 // a fake vector index that returns every stored headline as a close match, and a fake report store, so Claim Check can run
 env.VECTORIZE = { query: async () => ({ matches: env.sql.prepare('SELECT id FROM items').all().map((r, i) => ({ id: r.id, score: 0.9 - i * 0.05 })) }) };
-env.REPORTS = { store: new Map(), put: async function (k, v, o) { this.store.set(k, { v, o }); }, get: async function (k) { return this.store.get(k) ? { text: async () => this.store.get(k).v } : null; } };
+env.REPORTS = {
+    store: new Map(),
+    put: async function (k, v, o) { this.store.set(k, { v, o, at: new Date() }); },
+    get: async function (k) { const x = this.store.get(k); return x ? { body: x.v, text: async () => x.v } : null; },
+    list: async function ({ prefix }) { return { truncated: false, objects: [...this.store.entries()].filter(([k]) => k.startsWith(prefix)).map(([key, x]) => ({ key, uploaded: x.at, size: String(x.v).length, customMetadata: (x.o && x.o.customMetadata) || {} })) }; },
+};
 
 const mw = await load('functions/api/_middleware.js');
 const cache = {};
@@ -51,6 +56,13 @@ http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
         if (url.pathname === '/__login') { res.writeHead(302, { 'Set-Cookie': `${user.cookie}; Path=/; HttpOnly; SameSite=Lax`, Location: process.env.HARNESS_APP || 'http://localhost:5211/' }); return res.end(); }
+        // public pages: client report links (/r/<token>) and newsrooms (/n/...)
+        const pub = url.pathname.match(/^\/r\/([^/]+)$/) ? ['functions/r/[token].js', { token: url.pathname.slice(3) }]
+            : url.pathname.startsWith('/n/') ? ['functions/n/[[path]].js', { path: url.pathname.slice(3).split('/') }] : null;
+        if (pub) {
+            const out = await (await load(pub[0])).onRequestGet({ request: new Request(url.href), env, params: pub[1] });
+            res.writeHead(out.status, Object.fromEntries(out.headers)); return res.end(Buffer.from(await out.arrayBuffer()));
+        }
         if (!url.pathname.startsWith('/api/')) { res.writeHead(404); return res.end('not found'); }
         const route = url.pathname.slice('/api/'.length).replace(/\/$/, '');
         const mod = await handlerFor(route);

@@ -2868,6 +2868,130 @@ document.addEventListener('DOMContentLoaded', () => {
             })));
         }
 
+        /** Workspace > Campaigns & Tasks: campaign folders, tasks, notes and step-by-step approvals for the team. */
+        async function renderWorkflowView(focusCampaign = '') {
+            const container = document.getElementById('workspace-workflow-view');
+            if (!container) return;
+            container.innerHTML = `<div class="view-header"><div><h2>Workspace: Campaigns &amp; Tasks</h2><p class="text-secondary">Keep each piece of work in a campaign, give tasks to people, and send drafts for approval in order. Only the person whose turn it is can approve.</p></div></div><div id="wf-body">${loadingHtml('Loading campaigns and tasks…')}</div>`;
+            const body = container.querySelector<HTMLElement>('#wf-body')!;
+            const get = async (u: string) => { const o = await readApiJson(await apiFetch(u)); if (o.error) throw new Error(o.error); return o; };
+            const call = async (u: string, method: string, payload?: any) => { const o = await readApiJson(await apiFetch(u, { method, headers: { 'Content-Type': 'application/json' }, ...(payload ? { body: JSON.stringify(payload) } : {}) })); if (o.error) throw new Error(o.error); return o; };
+            let camps: any[] = [], tasks: any[] = [], apps: any[] = [], members: any[] = [];
+            try {
+                const [c, t, a, m] = await Promise.all([get('/api/campaigns'), get('/api/tasks'), get('/api/approvals'), get('/api/team')]);
+                camps = c.campaigns || []; tasks = t.tasks || []; apps = a.approvals || []; members = m.members || [];
+            } catch (e: any) { body.innerHTML = errorHtml(e.message); return; }
+            const me = (members.find((x: any) => x.isYou) || {}).id;
+            const who = (id: string | null) => { const x = members.find((m: any) => m.id === id); return x ? (x.name || x.email) : ''; };
+            const day = (s: string | null) => (s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '');
+            const today = new Date().toISOString().slice(0, 10);
+            const memberOpts = (sel = '') => `<option value="">Nobody yet</option>` + members.map((m: any) => `<option value="${escapeHtml(m.id)}"${m.id === sel ? ' selected' : ''}>${escapeHtml(m.name || m.email)}${m.isYou ? ' (you)' : ''}</option>`).join('');
+            const campOpts = (sel = '') => `<option value="">No campaign</option>` + camps.filter((c: any) => c.status !== 'closed' || c.id === sel).map((c: any) => `<option value="${escapeHtml(c.id)}"${c.id === sel ? ' selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+            const statusSel = (t: any) => `<select class="select" data-wf-status="${escapeHtml(t.id)}" aria-label="Status of ${escapeHtml(t.title)}">${[['todo', 'To do'], ['doing', 'In progress'], ['done', 'Done']].map(([v, l]) => `<option value="${v}"${t.status === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+            const taskRow = (t: any, showWho = true) => `<tr><td><strong>${escapeHtml(t.title)}</strong>${t.linkUrl ? `<div><a href="${escapeHtml(t.linkUrl)}" target="_blank" rel="noopener">Open link</a></div>` : ''}<div class="text-secondary">${escapeHtml(t.campaignName || '')}</div></td>
+                ${showWho ? `<td>${escapeHtml(t.assigneeName || '') || '<span class="text-secondary">Nobody</span>'}</td>` : ''}
+                <td${t.dueOn && t.dueOn < today && t.status !== 'done' ? ' class="text-danger"' : ''}>${day(t.dueOn) || '<span class="text-secondary">No date</span>'}</td><td>${statusSel(t)}</td>
+                <td><button class="btn btn-outline" data-wf-task-del="${escapeHtml(t.id)}">Delete</button></td></tr>`;
+            const stepLine = (a: any) => a.steps.map((s: any) => `<span class="ep-badge ${s.status === 'approved' ? 'ep-badge--verified' : s.status === 'pending' ? (s.approverId === a.awaitingUserId ? 'ep-badge--estimate' : 'ep-badge--unverified') : 'ep-badge--unverified'}" title="${escapeHtml(s.comment || '')}">${s.stepOrder}. ${escapeHtml(s.approverName || who(s.approverId))}: ${escapeHtml(s.status.replace('_', ' '))}</span>`).join(' ');
+            const appStatus: Record<string, string> = { pending: 'Waiting', approved: 'Approved', changes_requested: 'Changes requested', rejected: 'Rejected', cancelled: 'Cancelled' };
+            const waiting = apps.filter((a: any) => a.canDecide);
+            const mine = tasks.filter((t: any) => t.assigneeId === me && t.status !== 'done');
+            const open = apps.filter((a: any) => a.status === 'pending' && !a.canDecide);
+            const closed = apps.filter((a: any) => a.status !== 'pending').slice(0, 10);
+            const filter = focusCampaign;
+            const shown = tasks.filter((t: any) => !filter || t.campaignId === filter);
+
+            body.innerHTML = `
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Waiting on you</h3></div><div class="card-body">
+                    ${waiting.length ? waiting.map((a: any) => `<div class="wf-approval" style="border:1px solid var(--ps-border, #e2e8f0);border-radius:8px;padding:.8rem;margin-bottom:.75rem;">
+                        <strong>${escapeHtml(a.title)}</strong> <span class="text-secondary">from ${escapeHtml(a.requestedByName || '')}${a.campaignName ? ' · ' + escapeHtml(a.campaignName) : ''}</span>
+                        ${a.body ? `<p style="white-space:pre-wrap;margin:.5rem 0;">${escapeHtml(a.body)}</p>` : ''}<div style="margin:.4rem 0;">${stepLine(a)}</div>
+                        <div class="form-control"><label for="wf-c-${escapeHtml(a.id)}">Comment (needed if you ask for changes or reject)</label><textarea id="wf-c-${escapeHtml(a.id)}" class="textarea" maxlength="2000" style="min-height:3.5rem"></textarea></div>
+                        <button class="btn btn-primary" data-wf-decide="approved" data-id="${escapeHtml(a.id)}">Approve</button>
+                        <button class="btn btn-outline" data-wf-decide="changes_requested" data-id="${escapeHtml(a.id)}">Ask for changes</button>
+                        <button class="btn btn-outline" data-wf-decide="rejected" data-id="${escapeHtml(a.id)}">Reject</button></div>`).join('') : '<p class="text-secondary">Nothing needs your approval.</p>'}
+                    ${mine.length ? `<h4 style="margin-top:1rem;">Your open tasks</h4><div style="overflow-x:auto;"><table class="table"><thead><tr><th>Task</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${mine.map((t: any) => taskRow(t, false)).join('')}</tbody></table></div>` : '<p class="text-secondary">No open tasks are assigned to you.</p>'}
+                </div></div>
+
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Campaigns</h3></div><div class="card-body" style="overflow-x:auto;">
+                    <table class="table"><thead><tr><th>Campaign</th><th>Status</th><th>Dates</th><th>Open tasks</th><th>Approvals waiting</th><th></th></tr></thead><tbody>
+                    ${camps.map((c: any) => `<tr${c.id === filter ? ' style="background:var(--ps-surface-2, #f1f5f9)"' : ''}><td><strong>${escapeHtml(c.name)}</strong><div class="text-secondary">${escapeHtml(c.clientName || '')}</div></td>
+                        <td><select class="select" data-wf-camp-status="${escapeHtml(c.id)}" aria-label="Status of ${escapeHtml(c.name)}">${[['planning', 'Planning'], ['active', 'Active'], ['closed', 'Closed']].map(([v, l]) => `<option value="${v}"${c.status === v ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
+                        <td>${c.startsOn ? day(c.startsOn) : ''}${c.endsOn ? ' – ' + day(c.endsOn) : ''}</td><td>${c.openTasks}</td><td>${c.pendingApprovals}</td>
+                        <td class="nr-actions"><button class="btn btn-outline" data-wf-focus="${escapeHtml(c.id)}">${c.id === filter ? 'Show all tasks' : 'Show tasks'}</button> <button class="btn btn-outline" data-wf-notes="${escapeHtml(c.id)}">Notes</button> <button class="btn btn-outline" data-wf-camp-del="${escapeHtml(c.id)}">Delete</button></td></tr>
+                        <tr class="view-hidden" id="wf-notes-${escapeHtml(c.id)}"><td colspan="6"></td></tr>`).join('') || '<tr><td colspan="6" class="text-secondary">No campaigns yet. Start one below.</td></tr>'}
+                    </tbody></table>
+                </div></div>
+
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>${filter ? 'Tasks in ' + escapeHtml((camps.find((c: any) => c.id === filter) || {}).name || 'this campaign') : 'All tasks'}</h3></div><div class="card-body" style="overflow-x:auto;">
+                    <table class="table"><thead><tr><th>Task</th><th>Assigned to</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${shown.map((t: any) => taskRow(t)).join('') || '<tr><td colspan="5" class="text-secondary">No tasks yet. Add one below.</td></tr>'}</tbody></table>
+                </div></div>
+
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Approvals in progress</h3></div><div class="card-body">
+                    ${[...open, ...closed].map((a: any) => `<div style="padding:.55rem 0;border-bottom:1px solid var(--ps-border, #e2e8f0);"><strong>${escapeHtml(a.title)}</strong> <span class="text-secondary">${escapeHtml(appStatus[a.status] || a.status)}${a.campaignName ? ' · ' + escapeHtml(a.campaignName) : ''}</span>
+                        <div style="margin-top:.3rem;">${stepLine(a)}</div>${a.status === 'pending' && (a.requestedBy === me || authState.role === 'owner') ? `<button class="btn btn-outline" style="margin-top:.4rem;" data-wf-cancel="${escapeHtml(a.id)}">Cancel request</button>` : ''}</div>`).join('') || `<p class="text-secondary">${waiting.length ? 'No other approval requests.' : 'No approval requests yet. Use "Request approval" below.'}</p>`}
+                </div></div>
+
+                <div class="wf-forms" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1rem;">
+                    <div class="card"><div class="card-body pb-0"><h3>New task</h3></div><div class="card-body">
+                        <div class="form-control"><label for="wf-t-title">Task</label><input id="wf-t-title" class="input" maxlength="200" placeholder="Draft the holding statement"></div>
+                        <div class="form-control"><label for="wf-t-camp">Campaign</label><select id="wf-t-camp" class="select">${campOpts(filter)}</select></div>
+                        <div class="form-control"><label for="wf-t-who">Assign to</label><select id="wf-t-who" class="select">${memberOpts(me)}</select></div>
+                        <div class="form-control"><label for="wf-t-due">Due date (optional)</label><input id="wf-t-due" class="input" type="date"></div>
+                        <div class="form-control"><label for="wf-t-link">Link (optional)</label><input id="wf-t-link" class="input" type="url" placeholder="https://"></div>
+                        <button class="btn btn-primary" id="wf-t-add">Add task</button></div></div>
+                    <div class="card"><div class="card-body pb-0"><h3>Request approval</h3></div><div class="card-body">
+                        <div class="form-control"><label for="wf-a-title">What needs approving</label><input id="wf-a-title" class="input" maxlength="200" placeholder="Press release v2"></div>
+                        <div class="form-control"><label for="wf-a-body">Text or link to review (optional)</label><textarea id="wf-a-body" class="textarea" maxlength="4000" style="min-height:5rem"></textarea></div>
+                        <div class="form-control"><label for="wf-a-camp">Campaign</label><select id="wf-a-camp" class="select">${campOpts(filter)}</select></div>
+                        ${[1, 2, 3].map((i) => `<div class="form-control"><label for="wf-a-s${i}">Approver ${i}${i > 1 ? ' (optional)' : ''}</label><select id="wf-a-s${i}" class="select">${memberOpts()}</select></div>`).join('')}
+                        <button class="btn btn-primary" id="wf-a-add">Send for approval</button></div></div>
+                    <div class="card"><div class="card-body pb-0"><h3>New campaign</h3></div><div class="card-body">
+                        <div class="form-control"><label for="wf-c-name">Name</label><input id="wf-c-name" class="input" maxlength="120" placeholder="Hari Raya 2027"></div>
+                        <div class="form-control"><label for="wf-c-desc">What it is for (optional)</label><textarea id="wf-c-desc" class="textarea" maxlength="4000" style="min-height:4rem"></textarea></div>
+                        <div class="form-control"><label for="wf-c-start">Starts (optional)</label><input id="wf-c-start" class="input" type="date"></div>
+                        <div class="form-control"><label for="wf-c-end">Ends (optional)</label><input id="wf-c-end" class="input" type="date"></div>
+                        <button class="btn btn-primary" id="wf-c-add">Create campaign</button></div></div>
+                </div>`;
+
+            const v = (id: string) => (body.querySelector<HTMLInputElement>('#' + id)!).value;
+            const run = async (fn: () => Promise<any>, msg: string, keep = filter) => { try { await fn(); showToast(msg); renderWorkflowView(keep); } catch (e: any) { showToast(e.message, 'error'); } };
+            body.querySelector('#wf-c-add')?.addEventListener('click', () => run(() => call('/api/campaigns', 'POST', { name: v('wf-c-name'), description: v('wf-c-desc'), startsOn: v('wf-c-start') || null, endsOn: v('wf-c-end') || null, clientId: appState.currentClientId || null }), 'Campaign created.'));
+            body.querySelector('#wf-t-add')?.addEventListener('click', () => run(() => call('/api/tasks', 'POST', { title: v('wf-t-title'), campaignId: v('wf-t-camp') || null, assigneeId: v('wf-t-who') || null, dueOn: v('wf-t-due') || null, linkUrl: v('wf-t-link') || undefined }), 'Task added.'));
+            body.querySelector('#wf-a-add')?.addEventListener('click', () => {
+                const approverIds = [1, 2, 3].map((i) => v('wf-a-s' + i)).filter(Boolean);
+                run(() => call('/api/approvals', 'POST', { title: v('wf-a-title'), body: v('wf-a-body'), campaignId: v('wf-a-camp') || null, approverIds }), 'Sent for approval.');
+            });
+            body.querySelectorAll<HTMLSelectElement>('[data-wf-status]').forEach((s) => s.addEventListener('change', () => run(() => call('/api/tasks?id=' + encodeURIComponent(s.dataset.wfStatus!), 'PATCH', { status: s.value }), 'Task updated.')));
+            body.querySelectorAll<HTMLSelectElement>('[data-wf-camp-status]').forEach((s) => s.addEventListener('change', () => run(() => call('/api/campaigns?id=' + encodeURIComponent(s.dataset.wfCampStatus!), 'PATCH', { status: s.value }), 'Campaign updated.')));
+            body.querySelectorAll<HTMLElement>('[data-wf-focus]').forEach((b) => b.addEventListener('click', () => renderWorkflowView(b.dataset.wfFocus === filter ? '' : b.dataset.wfFocus!)));
+            body.querySelectorAll<HTMLElement>('[data-wf-task-del]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Delete this task?', () => run(() => call('/api/tasks?id=' + encodeURIComponent(b.dataset.wfTaskDel!), 'DELETE'), 'Task deleted.'))));
+            body.querySelectorAll<HTMLElement>('[data-wf-camp-del]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Delete this campaign with its tasks, notes and approvals? This cannot be undone.', () => run(() => call('/api/campaigns?id=' + encodeURIComponent(b.dataset.wfCampDel!), 'DELETE'), 'Campaign deleted.', ''))));
+            body.querySelectorAll<HTMLElement>('[data-wf-cancel]').forEach((b) => b.addEventListener('click', () => run(() => call('/api/approvals?id=' + encodeURIComponent(b.dataset.wfCancel!), 'PATCH', { cancel: true }), 'Request cancelled.')));
+            body.querySelectorAll<HTMLElement>('[data-wf-decide]').forEach((b) => b.addEventListener('click', () => {
+                const id = b.dataset.id!, decision = b.dataset.wfDecide!;
+                const comment = (body.querySelector<HTMLTextAreaElement>('#wf-c-' + CSS.escape(id))!).value;
+                const said: Record<string, string> = { approved: 'Approved.', changes_requested: 'Changes requested.', rejected: 'Rejected.' };
+                run(() => call('/api/approvals?id=' + encodeURIComponent(id), 'PATCH', { decision, comment }), said[decision]);
+            }));
+            body.querySelectorAll<HTMLElement>('[data-wf-notes]').forEach((b) => b.addEventListener('click', async () => {
+                const id = b.dataset.wfNotes!, row = body.querySelector<HTMLElement>('#wf-notes-' + CSS.escape(id))!, cell = row.querySelector('td')!;
+                if (!row.classList.contains('view-hidden')) { row.classList.add('view-hidden'); return; }
+                row.classList.remove('view-hidden'); cell.innerHTML = loadingHtml('Loading notes…');
+                const draw = async () => {
+                    try {
+                        const d = await get(`/api/notes?type=campaign&id=${encodeURIComponent(id)}`);
+                        cell.innerHTML = `${(d.notes || []).map((n: any) => `<div style="padding:.35rem 0;border-bottom:1px solid var(--ps-border, #e2e8f0);"><span style="white-space:pre-wrap;">${escapeHtml(n.body)}</span> <span class="text-secondary">· ${escapeHtml(n.authorName || '')}, ${new Date(n.createdAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></div>`).join('') || '<p class="text-secondary">No notes yet.</p>'}
+                            <div class="form-control" style="margin-top:.5rem;"><label for="wf-n-${escapeHtml(id)}">Add a note</label><textarea id="wf-n-${escapeHtml(id)}" class="textarea" maxlength="2000" style="min-height:3rem"></textarea></div><button class="btn btn-outline" data-wf-note-add>Add note</button>`;
+                        cell.querySelector('[data-wf-note-add]')?.addEventListener('click', async () => {
+                            try { await call('/api/notes', 'POST', { type: 'campaign', id, body: (cell.querySelector<HTMLTextAreaElement>('textarea')!).value }); showToast('Note added.'); draw(); } catch (e: any) { showToast(e.message, 'error'); }
+                        });
+                    } catch (e: any) { cell.innerHTML = errorHtml(e.message); }
+                };
+                draw();
+            }));
+        }
+
         function renderEngagePrepView() {
             const container = document.getElementById('engage-prep-view');
             if (!container) return;
@@ -3498,15 +3622,52 @@ Return a single valid JSON object with these keys:
             container.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:1.5rem;"><div class="card-body pb-0"><h3>Saved snapshots</h3></div><div class="card-body">
                 <p class="text-secondary">Keep a dated record of this report to show how results changed over time (Barcelona Principle 7, transparency).</p>
                 <button id="snapshot-save" class="btn btn-primary" type="button">Save snapshot</button> <span id="snapshot-msg" class="text-secondary"></span>
-                <ul id="snapshot-list" class="dash-list" style="margin-top:1rem;"></ul></div></div>`);
+                <ul id="snapshot-list" class="dash-list" style="margin-top:1rem;"></ul>
+                ${authState.role === 'owner' ? `<div id="share-new" style="margin-top:.75rem;"></div><h4 style="margin-top:1.25rem;">Client report links</h4>
+                <p class="text-secondary">A link shows the client a read-only copy of one approved snapshot. It never shows live data, and it stops working when it expires or you revoke it.</p>
+                <ul id="share-list" class="dash-list"></ul>` : ''}</div></div>`);
             const list = document.getElementById('snapshot-list')!;
             const msg = document.getElementById('snapshot-msg')!;
+            const shareList = document.getElementById('share-list');
+            const loadShares = async () => {
+                if (!shareList) return;
+                try {
+                    const r = await readApiJson(await apiFetch('/api/report-shares'));
+                    if (r.error) throw new Error(r.error);
+                    const now = Date.now() / 1000;
+                    shareList.innerHTML = (r.shares || []).map((s: any) => {
+                        const state = s.revokedAt ? 'Revoked' : s.expiresAt <= now ? 'Expired' : `Live until ${fmtDay(s.expiresAt)}`;
+                        return `<li><strong>${escapeHtml(s.title)}</strong> <span class="text-secondary">· ${escapeHtml(state)} · opened ${s.views} time${s.views === 1 ? '' : 's'}${s.lastViewedAt ? ', last ' + fmtDay(s.lastViewedAt) : ''}</span>${!s.revokedAt && s.expiresAt > now ? ` <button type="button" class="link-button" data-share-revoke="${escapeHtml(s.id)}">Revoke</button>` : ''}</li>`;
+                    }).join('') || '<li class="text-secondary">No links yet. Approve a snapshot, then choose "Share with client".</li>';
+                    shareList.querySelectorAll<HTMLElement>('[data-share-revoke]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Revoke this link? Anyone who has it will no longer be able to open the report.', async () => {
+                        try { const o = await readApiJson(await apiFetch('/api/report-shares?id=' + encodeURIComponent(b.dataset.shareRevoke!), { method: 'DELETE' })); if (o.error) throw new Error(o.error); showToast('Link revoked.'); loadShares(); } catch (e: any) { showToast(e.message, 'error'); }
+                    })));
+                } catch (e: any) { shareList.innerHTML = `<li class="error-message">${escapeHtml(e.message)}</li>`; }
+            };
+            const openShareForm = (key: string) => {
+                const box = document.getElementById('share-new'); if (!box) return;
+                box.innerHTML = `<div class="card"><div class="card-body">
+                    <div class="form-control"><label for="share-title">Title the client sees</label><input id="share-title" class="input" maxlength="120" value="${escapeHtml((authState.org?.name || 'Communications') + ' report')}"></div>
+                    <div class="form-control"><label for="share-days">Link works for</label><select id="share-days" class="select"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
+                    <button type="button" class="btn btn-primary" id="share-make">Create link</button> <button type="button" class="btn btn-outline" id="share-cancel">Cancel</button><div id="share-out" style="margin-top:.6rem;"></div></div></div>`;
+                box.querySelector('#share-cancel')?.addEventListener('click', () => { box.innerHTML = ''; });
+                box.querySelector('#share-make')?.addEventListener('click', async () => {
+                    try {
+                        const o = await readApiJson(await apiFetch('/api/report-shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, title: (box.querySelector<HTMLInputElement>('#share-title')!).value, days: Number((box.querySelector<HTMLSelectElement>('#share-days')!).value) }) }));
+                        if (o.error) throw new Error(o.error);
+                        (box.querySelector('#share-out') as HTMLElement).innerHTML = `<label for="share-url">Copy this link now. It is shown only once.</label><input id="share-url" class="input" readonly value="${escapeHtml(o.url)}"> <button type="button" class="btn btn-outline" id="share-copy">Copy link</button>`;
+                        box.querySelector('#share-copy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(o.url); showToast('Link copied.'); } catch { (box.querySelector<HTMLInputElement>('#share-url')!).select(); } });
+                        loadShares();
+                    } catch (e: any) { showToast(e.message, 'error'); }
+                });
+                box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            };
             const load = async () => {
                 try {
                     const r = await (await apiFetch('/api/snapshots')).json();
                     if (r.error) throw new Error(r.error);
                     list.innerHTML = (r.snapshots || []).map((s: any) => `<li><a href="/api/snapshots?key=${encodeURIComponent(s.key)}" target="_blank" rel="noopener noreferrer">${new Date(s.savedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</a> <span class="text-secondary">· ${s.articles} articles · ${s.objectivesMet}/${s.objectivesTotal} objectives met</span>${s.approval
-                        ? ` <span class="au-chip au-chip--pos" title="Fingerprint (SHA-256) of the saved file when it was approved: ${escapeHtml(s.approval.fingerprint)}">✓ Approved by ${escapeHtml(s.approval.by)} · ${fmtDay(s.approval.at)} · ${escapeHtml(shortFingerprint(s.approval.fingerprint))}</span>`
+                        ? ` <span class="au-chip au-chip--pos" title="Fingerprint (SHA-256) of the saved file when it was approved: ${escapeHtml(s.approval.fingerprint)}">✓ Approved by ${escapeHtml(s.approval.by)} · ${fmtDay(s.approval.at)} · ${escapeHtml(shortFingerprint(s.approval.fingerprint))}</span>${authState.role === 'owner' ? ` <button type="button" class="link-button" data-share="${escapeHtml(s.key)}">Share with client</button>` : ''}`
                         : authState.role === 'owner' ? ` <button type="button" class="link-button" data-approve="${escapeHtml(s.key)}">Approve</button>` : ' <span class="text-secondary">· Not yet approved</span>'}</li>`).join('') || '<li class="text-secondary">No snapshots yet.</li>';
                     document.getElementById('ms-step-snapshot')?.classList.toggle('is-done', (r.snapshots || []).length > 0);
                     list.querySelectorAll<HTMLElement>('[data-approve]').forEach((b) => b.addEventListener('click', async () => {
@@ -3514,6 +3675,7 @@ Return a single valid JSON object with these keys:
                         try { const out = await (await apiFetch(`/api/snapshots?key=${encodeURIComponent(b.dataset.approve!)}`, { method: 'PATCH' })).json(); if (out.error) throw new Error(out.error); showToast('Snapshot approved.'); load(); }
                         catch (e: any) { showToast(e.message || 'Could not approve.', 'error'); b.removeAttribute('disabled'); }
                     }));
+                    list.querySelectorAll<HTMLElement>('[data-share]').forEach((b) => b.addEventListener('click', () => openShareForm(b.dataset.share!)));
                 } catch (e: any) { list.innerHTML = `<li class="error-message">${escapeHtml(e.message)}</li>`; }
             };
             document.getElementById('snapshot-save')?.addEventListener('click', async () => {
@@ -3525,6 +3687,7 @@ Return a single valid JSON object with these keys:
                 load();
             });
             load();
+            loadShares();
         }
 
         // --- OUTREACH: media list and pitch tracker (per organisation), linked to stored coverage ---
@@ -3555,6 +3718,19 @@ Return a single valid JSON object with these keys:
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
+        /** A contact's provenance: where it came from, when someone last checked it, and whether they asked not to be contacted. */
+        function contactSourceHtml(c: any) {
+            const parts: string[] = [];
+            if (c.doNotContact) parts.push('<span class="ep-badge ep-badge--unverified">Do not contact</span>');
+            const ageDays = c.verifiedAt ? (Date.now() / 1000 - c.verifiedAt) / 86400 : null;
+            if (ageDays === null) parts.push('<span class="ep-badge ep-badge--unverified">Not checked</span>');
+            else parts.push(`<span class="ep-badge ${ageDays <= 180 ? 'ep-badge--verified' : 'ep-badge--estimate'}" title="${escapeHtml(c.verifiedByName ? 'Checked by ' + c.verifiedByName : '')}">${ageDays <= 180 ? 'Checked' : 'Checked over 6 months ago'} ${fmtDay(c.verifiedAt)}</span>`);
+            if (c.sourceNote || c.sourceUrl) parts.push(`<div class="text-secondary">${c.sourceUrl ? `<a href="${escapeHtml(c.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.sourceNote || 'Source')}</a>` : escapeHtml(c.sourceNote)}</div>`);
+            const where = [c.languages, c.location].filter(Boolean).join(' · ');
+            if (where) parts.push(`<div class="text-secondary">${escapeHtml(where)}</div>`);
+            return parts.join(' ');
+        }
+
         async function renderOutreachContactsView() {
             const container = document.getElementById('outreach-contacts-view');
             if (!container) return;
@@ -3578,6 +3754,9 @@ Return a single valid JSON object with these keys:
                             <div style="margin-top:0.25rem;">${f('notes', 'Notes', c.notes, 'maxlength="1000" placeholder="Notes"')}</div></td>
                         <td>${f('beat', 'Beat', c.beat, 'maxlength="120"')}</td>
                         <td>${f('email', 'Email', c.email, 'type="email" maxlength="254"')}</td>
+                        <td>${f('sourceNote', 'Where this came from', c.sourceNote, 'maxlength="300" placeholder="Where this came from"')}<div style="margin-top:0.25rem;">${f('sourceUrl', 'Source link', c.sourceUrl, 'type="url" maxlength="1000" placeholder="https://"')}</div>
+                            <div style="margin-top:0.25rem;">${f('languages', 'Languages', c.languages, 'maxlength="80" placeholder="Languages, e.g. BM, EN"')}</div><div style="margin-top:0.25rem;">${f('location', 'Location', c.location, 'maxlength="120" placeholder="Location"')}</div>
+                            <label style="display:flex;gap:0.4rem;align-items:center;margin-top:0.35rem;"><input type="checkbox" data-edit-dnc ${c.doNotContact ? 'checked' : ''} /> Do not contact</label></td>
                         <td>${c.pitches}</td>
                         <td><button class="btn btn-primary" data-save-contact="${escapeHtml(c.id)}">Save</button>
                             <button class="btn btn-outline" data-cancel-edit>Cancel</button>
@@ -3588,11 +3767,13 @@ Return a single valid JSON object with these keys:
                     <td><strong>${escapeHtml(c.name)}</strong><div class="text-secondary">${escapeHtml(c.outlet || '')}</div>${c.notes ? `<div class="text-secondary">${escapeHtml(c.notes)}</div>` : ''}</td>
                     <td>${escapeHtml(c.beat || '—')}</td>
                     <td>${c.email ? `<a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>` : '—'}</td>
+                    <td>${contactSourceHtml(c)}</td>
                     <td>${c.pitches} <span class="text-secondary">(${c.covered} covered)</span></td>
-                    <td><button class="btn btn-outline" data-edit-contact="${escapeHtml(c.id)}" aria-label="Edit ${escapeHtml(c.name)}">Edit</button>
+                    <td><button class="btn btn-outline" data-verify-contact="${escapeHtml(c.id)}" aria-label="Mark ${escapeHtml(c.name)} as checked today">Mark checked</button>
+                        <button class="btn btn-outline" data-edit-contact="${escapeHtml(c.id)}" aria-label="Edit ${escapeHtml(c.name)}">Edit</button>
                         <button class="btn btn-outline" data-delete-contact="${escapeHtml(c.id)}" aria-label="Delete ${escapeHtml(c.name)}">Delete</button></td>
                 </tr>`;
-            }).join('') || `<tr><td colspan="5" class="text-secondary">No contacts yet. Add the journalists and editors you work with, or import a spreadsheet.</td></tr>`;
+            }).join('') || `<tr><td colspan="6" class="text-secondary">No contacts yet. Add the journalists and editors you work with, or import a spreadsheet.</td></tr>`;
             container.innerHTML = `
                 <div class="view-header"><div>
                     <h2>Engage: Media List</h2>
@@ -3608,6 +3789,13 @@ Return a single valid JSON object with these keys:
                             <div class="form-control"><label for="ct-email">Email (optional)</label><input id="ct-email" type="email" class="input input-bordered w-full" maxlength="254" /></div>
                         </div>
                         <div class="form-control"><label for="ct-notes">Notes (optional)</label><input id="ct-notes" class="input input-bordered w-full" maxlength="1000" placeholder="Preferred format, best time to call" /></div>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:0.75rem;">
+                            <div class="form-control"><label for="ct-source">Where this came from (optional)</label><input id="ct-source" class="input input-bordered w-full" maxlength="300" placeholder="e.g. Byline on The Edge, 12 Nov" /></div>
+                            <div class="form-control"><label for="ct-source-url">Source link (optional)</label><input id="ct-source-url" type="url" class="input input-bordered w-full" maxlength="1000" placeholder="https://" /></div>
+                            <div class="form-control"><label for="ct-langs">Languages (optional)</label><input id="ct-langs" class="input input-bordered w-full" maxlength="80" placeholder="e.g. BM, EN" /></div>
+                            <div class="form-control"><label for="ct-loc">Location (optional)</label><input id="ct-loc" class="input input-bordered w-full" maxlength="120" placeholder="e.g. Kuala Lumpur" /></div>
+                        </div>
+                        <label style="display:flex;gap:0.5rem;align-items:center;margin:0.25rem 0 0.75rem;"><input id="ct-checked" type="checkbox" /> I checked these details today</label>
                         <button id="ct-add" class="btn btn-primary">Add contact</button> <span id="ct-msg" class="error-message" role="alert"></span>
                     </div>
                 </div>
@@ -3636,7 +3824,7 @@ Return a single valid JSON object with these keys:
                     </div>
                 </div>
                 <div class="card"><div class="card-body pb-0"><h3>Contacts (${contacts.length} of ${max})</h3></div>
-                    <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Contact</th><th>Beat</th><th>Email</th><th>Pitches</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+                    <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Contact</th><th>Beat</th><th>Email</th><th>Source</th><th>Pitches</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
                 </div>`;
             {
                 const known = new Set<string>(contacts.flatMap((c: any) => [String(c.outlet || '').toLowerCase(), String(c.name || '').toLowerCase()]));
@@ -3678,7 +3866,8 @@ Return a single valid JSON object with these keys:
             document.getElementById('ct-add')?.addEventListener('click', async () => {
                 const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
                 const res = await apiFetch('/api/contacts', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name: v('ct-name'), outlet: v('ct-outlet'), beat: v('ct-beat'), email: v('ct-email'), notes: v('ct-notes') }) });
+                    body: JSON.stringify({ name: v('ct-name'), outlet: v('ct-outlet'), beat: v('ct-beat'), email: v('ct-email'), notes: v('ct-notes'),
+                        sourceNote: v('ct-source'), sourceUrl: v('ct-source-url'), languages: v('ct-langs'), location: v('ct-loc'), verified: (document.getElementById('ct-checked') as HTMLInputElement).checked }) });
                 const body = await readApiJson(res);
                 if (body.error) { document.getElementById('ct-msg')!.textContent = body.error; return; }
                 renderOutreachContactsView();
@@ -3688,6 +3877,12 @@ Return a single valid JSON object with these keys:
                     await apiFetch(`/api/contacts?id=${encodeURIComponent((btn as HTMLElement).dataset.deleteContact || '')}`, { method: 'DELETE' });
                     renderOutreachContactsView();
                 });
+            }));
+            container.querySelectorAll('[data-verify-contact]').forEach(btn => btn.addEventListener('click', async () => {
+                const out = await readApiJson(await apiFetch(`/api/contacts?id=${encodeURIComponent((btn as HTMLElement).dataset.verifyContact || '')}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ verify: true }) }));
+                if (out.error) { showToast(out.error, 'error'); return; }
+                showToast('Marked as checked today.');
+                renderOutreachContactsView();
             }));
             container.querySelectorAll('[data-edit-contact]').forEach(btn => btn.addEventListener('click', () => {
                 editingContactId = (btn as HTMLElement).dataset.editContact || null;
@@ -3701,7 +3896,8 @@ Return a single valid JSON object with these keys:
                 const row = (btn as HTMLElement).closest('tr')!;
                 const val = (k: string) => row.querySelector<HTMLInputElement>(`[data-edit="${k}"]`)!.value;
                 const res = await apiFetch(`/api/contacts?id=${encodeURIComponent((btn as HTMLElement).dataset.saveContact || '')}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name: val('name'), outlet: val('outlet'), beat: val('beat'), email: val('email'), notes: val('notes') }) });
+                    body: JSON.stringify({ name: val('name'), outlet: val('outlet'), beat: val('beat'), email: val('email'), notes: val('notes'),
+                        sourceNote: val('sourceNote'), sourceUrl: val('sourceUrl'), languages: val('languages'), location: val('location'), doNotContact: row.querySelector<HTMLInputElement>('[data-edit-dnc]')!.checked }) });
                 const out = await readApiJson(res);
                 if (out.error) { row.querySelector('[data-edit-msg]')!.textContent = out.error; return; }
                 editingContactId = null;
@@ -4066,7 +4262,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'login.success': 'Signed in', 'login.failed': 'Failed sign-in attempt', 'account.created': 'Account created', 'password.reset': 'Password reset',
             'session.revoked': 'Signed out', 'team.invite': 'Invited', 'team.invite_cancelled': 'Cancelled an invitation', 'team.joined': 'Joined the team',
             'team.remove': 'Removed from the team', 'team.reset_link': 'Created a password reset link for', 'client.delete': 'Deleted client', 'client.update': 'Changed settings for client',
-            'contacts.import': 'Imported contacts', 'history.load': 'Loaded history for', 'news.pull': 'Pulled the latest news', 'admin.login': 'Admin sign-in', 'trial.created': 'Created trial links', 'newsroom.publish': 'Published a newsroom release', 'newsroom.unpublish': 'Unpublished a newsroom release', 'newsroom.delete': 'Deleted a newsroom release', 'newsroom.settings': 'Changed the newsroom settings', 'trial.started': 'Trial started', 'trial.extended': 'Extended a trial', 'trial.activated': 'Made a trial permanent', 'trial.link_cancelled': 'Cancelled a trial link', 'wa.connect': 'Connected WhatsApp for', 'wa.activate': 'WhatsApp number confirmed', 'wa.ingest': 'WhatsApp messages stored', 'wa.coverage': 'Changed WhatsApp coverage', 'wa.disconnect': 'Disconnected WhatsApp', 'wa.rate_limited': 'WhatsApp messages dropped (rate limit)', 'risk.threshold': 'Changed the risk flag threshold',
+            'contacts.import': 'Imported contacts', 'history.load': 'Loaded history for', 'news.pull': 'Pulled the latest news', 'admin.login': 'Admin sign-in', 'trial.created': 'Created trial links', 'newsroom.publish': 'Published a newsroom release', 'newsroom.unpublish': 'Unpublished a newsroom release', 'newsroom.delete': 'Deleted a newsroom release', 'campaign.delete': 'Deleted a campaign', 'approval.requested': 'Asked for approval', 'approval.approved': 'Approved a step', 'approval.changes_requested': 'Asked for changes', 'approval.rejected': 'Rejected an approval request', 'approval.cancelled': 'Cancelled an approval request', 'report.shared': 'Shared a report with a client', 'report.share_revoked': 'Revoked a client report link', 'newsroom.settings': 'Changed the newsroom settings', 'trial.started': 'Trial started', 'trial.extended': 'Extended a trial', 'trial.activated': 'Made a trial permanent', 'trial.link_cancelled': 'Cancelled a trial link', 'wa.connect': 'Connected WhatsApp for', 'wa.activate': 'WhatsApp number confirmed', 'wa.ingest': 'WhatsApp messages stored', 'wa.coverage': 'Changed WhatsApp coverage', 'wa.disconnect': 'Disconnected WhatsApp', 'wa.rate_limited': 'WhatsApp messages dropped (rate limit)', 'risk.threshold': 'Changed the risk flag threshold',
         };
 
         /** Site admin only: people who asked for early access from the landing page, oldest unanswered first. They can be marked as contacted or removed. */
@@ -7000,6 +7196,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'amplify-campaign-view': renderAmplifyCampaignView,
             'engage-prep-view': renderEngagePrepView,
             'engage-newsroom-view': renderNewsroomView,
+            'workspace-workflow-view': () => renderWorkflowView(),
             'amplify-composer-view': renderAmplifyComposerView,
             'client-coverage-view': renderClientCoverageView,
             'client-portfolio-view': () => renderPortfolioView(),
@@ -7268,6 +7465,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                             <ul class="sub-nav-list">
+                                <li><a class="sub-nav-item" data-view="workspace-workflow-view">Campaigns &amp; Tasks</a></li>
                                 <li><a class="sub-nav-item" data-view="team-members-view">Members &amp; Invites</a></li>
                                 <li><a class="sub-nav-item" data-view="workspace-feeds-view">News Sources</a></li>
                             </ul>
@@ -7316,6 +7514,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="client-coverage-view" class="view view-hidden"></div>
                         <div id="client-portfolio-view" class="view view-hidden"></div>
                         <div id="team-members-view" class="view view-hidden"></div>
+                        <div id="workspace-workflow-view" class="view view-hidden"></div>
                         <div id="workspace-feeds-view" class="view view-hidden"></div>
                         <div id="outreach-contacts-view" class="view view-hidden"></div>
                         <div id="outreach-pitches-view" class="view view-hidden"></div>
