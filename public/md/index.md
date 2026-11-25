@@ -142,7 +142,7 @@ Reputation history, holding statements and crisis response drafts.
 
 Campaign plans, pitch drafts and talking points grounded in recent coverage, faster.
 
-In the app, these sit under seven areas: Dashboard, Monitor, Verify, Protect, Engage, Measure and Workspace. Insights is Client Coverage under Dashboard, plus Regional Map and Sector Analysis under Monitor. Due diligence is Entity Search under Verify.
+In the app, these sit under seven areas: Dashboard, Monitor, Verify, Protect, Engage, Measure and Workspace. Insights is Client Coverage under Dashboard, plus Regional Map and Sector Analysis under Monitor. Due diligence is the name search in Protect, Reputation Monitor.
 
 Built for Malaysia
 

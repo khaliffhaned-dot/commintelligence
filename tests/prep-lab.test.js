@@ -6,10 +6,9 @@ const start = tsx.indexOf('function renderEngagePrepView');
 const body = tsx.slice(start, tsx.indexOf('Renders Communicate: Campaign Builder View', start));
 
 test('Prep Lab is one sidebar item under Engage, with a view container and a renderer', () => {
-    assert.match(tsx, /data-view="engage-prep-view">Prep Lab<\/a>/);
+    assert.doesNotMatch(tsx, /data-view="engage-prep-view">Prep Lab<\/a>/, 'hidden from the menu (Nov 2026); the screen itself is kept');
     assert.match(tsx, /<div id="engage-prep-view" class="view view-hidden"><\/div>/);
     assert.match(tsx, /'engage-prep-view': renderEngagePrepView,/);
-    assert.equal((tsx.match(/data-view="engage-prep-view"/g) || []).length, 1, 'one entry, not one per tool');
 });
 
 test('Prep Lab runs on the shared Workers AI endpoint and keeps to the product rules', () => {

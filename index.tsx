@@ -5566,7 +5566,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         function initShortcuts() {
             if ((window as any).__prvailKeys) return;
             (window as any).__prvailKeys = true;
-            const GO: { [k: string]: [string, string] } = { d: ['dashboard-overview-view', 'Dashboard'], c: ['client-coverage-view', 'Client Coverage'], f: ['signal-feed-view', 'Real-Time Feed'], m: ['outreach-contacts-view', 'Media List'], p: ['engage-prep-view', 'Prep Lab'], o: ['measure-objectives-view', 'Objectives & Report'] };
+            const GO: { [k: string]: [string, string] } = { d: ['dashboard-overview-view', 'Dashboard'], c: ['client-coverage-view', 'Client Coverage'], f: ['signal-feed-view', 'Real-Time Feed'], m: ['outreach-contacts-view', 'Media List'], p: ['outreach-pitches-view', 'Pitch Board'], o: ['measure-objectives-view', 'Objectives & Report'] };
             const typing = (t: EventTarget | null) => { const el = t as HTMLElement | null; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); };
             let lastFocus: HTMLElement | null = null;
             const open = () => {
@@ -7128,7 +7128,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="signal-feed-view">Real-Time Feed</a></li>
                                 <li><a class="sub-nav-item" data-view="signal-audio-view">Audio Coverage</a></li>
-                                <li><a class="sub-nav-item" data-view="signal-image-analysis-view">Image Analysis</a></li>
                                 <li><a class="sub-nav-item" data-view="nusapulse-map-view">Regional Map</a></li>
                                 <li><a class="sub-nav-item" data-view="nusapulse-insights-view">Sector Analysis</a></li>
                             </ul>
@@ -7142,10 +7141,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                              <ul class="sub-nav-list">
-                                <li><a class="sub-nav-item" data-view="veritas-integrity-view">Narrative Integrity</a></li>
                                 <li><a class="sub-nav-item" data-view="veritas-claim-view">Claim Check</a></li>
                                 <li><a class="sub-nav-item" data-view="veritas-deepfake-view">Deepfake Detection</a></li>
-                                <li><a class="sub-nav-item" data-view="duediligence-vetting-view">Entity Search</a></li>
                             </ul>
                         </div>
                          <div class="nav-pillar">
@@ -7170,9 +7167,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                              <ul class="sub-nav-list">
-                                <li><a class="sub-nav-item" data-view="amplify-comms-view">Comms Suite</a></li>
                                 <li><a class="sub-nav-item" data-view="amplify-campaign-view">Campaign Builder</a></li>
-                                <li><a class="sub-nav-item" data-view="engage-prep-view">Prep Lab</a></li>
                                 <li><a class="sub-nav-item" data-view="amplify-composer-view">Composer</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-pitches-view">Pitch Board</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-contacts-view">Media List</a></li>
