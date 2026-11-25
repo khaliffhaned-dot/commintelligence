@@ -4520,3 +4520,15 @@ html[data-theme] #app-container .w-full { width: 100%; }
 html[data-theme] #app-container .form-control:not([style*="flex"]) { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; }
 html[data-theme] #app-container .form-control > label { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
 html[data-theme] #app-container .form-control:not([style*="flex"]) :is(input.input, select.select, textarea) { width: 100%; max-width: 100%; }
+
+/* The per-headline "Actions" toggle and the actions inside it are green, so they are noticed: this is where a headline turns into a claim check, a search, a pitch or a response plan. */
+html[data-theme] #app-container .headline-menu > summary { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.8rem; font-weight: 650; cursor: pointer; color: #15803d; background: #dcfce7; border: 1px solid rgba(21, 128, 61, 0.35); list-style: none; }
+html[data-theme] #app-container .headline-menu > summary::-webkit-details-marker { display: none; }
+html[data-theme] #app-container .headline-menu > summary:hover { background: #bbf7d0; }
+html[data-theme] #app-container .headline-menu > summary:focus-visible { outline: 3px solid rgba(21, 128, 61, 0.55); outline-offset: 2px; }
+html[data-theme] #app-container .headline-menu .link-button { color: #15803d; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+html[data-theme] #app-container .headline-menu .link-button:hover { color: #166534; }
+html[data-theme="dark"] #app-container .headline-menu > summary { color: #4ade80; background: rgba(74, 222, 128, 0.12); border-color: rgba(74, 222, 128, 0.4); }
+html[data-theme="dark"] #app-container .headline-menu > summary:hover { background: rgba(74, 222, 128, 0.2); }
+html[data-theme="dark"] #app-container .headline-menu .link-button { color: #4ade80; }
+html[data-theme="dark"] #app-container .headline-menu .link-button:hover { color: #86efac; }
