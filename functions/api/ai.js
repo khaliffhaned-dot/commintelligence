@@ -4,14 +4,15 @@
 import { json, extractJson } from '../_lib/intel.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { consume, limitResponse } from '../_lib/plans.js';
-import { runAI } from '../_lib/airun.js';
+import { route } from '../_lib/ai-router.js';
 import { semanticSearch, semanticAvailable } from '../_lib/semantic.js';
 import { track } from '../_lib/metrics.js';
 import { containsAny } from '../_lib/sqltext.js';
 import { askVisionJson } from '../_lib/vision-models.js';
 import { sniffImageMime, MODEL_READABLE } from '../_lib/imagetype.js';
 
-const DEFAULT_TEXT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+// Text answers go through the router's "text.draft" task: SEA-LION v4 first, then DeepSeek V4.1 Flash, then Llama 3.3 70B if one fails.
+// AI_TEXT_MODEL, when set, pins one model instead.
 const MAX_PROMPT_CHARS = 20000;
 const MAX_IMAGE_BASE64_CHARS = 6000000; // about 4.5 MB
 const RATE_PER_ORG_PER_HOUR = 120;
@@ -99,7 +100,8 @@ export async function onRequestPost(context) {
     const callModel = async (extraUser) => {
         const text = prompt + (extraUser || '');
         const messages = [{ role: 'system', content: system }, { role: 'user', content: text }];
-        return runAI(env, env.AI_TEXT_MODEL || DEFAULT_TEXT_MODEL, { messages, max_tokens: 2048 });
+        const r = await route(env, 'text.draft', { messages, max_tokens: 2048 }, { orgId, ...(env.AI_TEXT_MODEL ? { models: [env.AI_TEXT_MODEL] } : {}) });
+        return r.result;
     };
 
     track(env, 'ai_request', [isVision ? 'vision' : 'text'], [grounding.length, prompt.length], orgId);

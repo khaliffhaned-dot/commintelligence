@@ -91,11 +91,16 @@ test('image analysis screen: the format is judged by the bytes: HEIC and non-ima
     assert.equal(r.status, 200);
 });
 
-test('text requests through the same route are unchanged and still use the text model', async () => {
+test('text requests go to the drafting model first (SEA-LION v4), and AI_TEXT_MODEL can pin one', async () => {
     const { calls, ai } = setup(() => reply({ ok: true }));
     const env = makeEnv({ ai });
     const u = await signUp(env);
     const r = await api(env, 'ai', 'POST', { cookie: u.cookie, body: { prompt: 'Return JSON {"ok":true}' } });
     assert.equal(r.status, 200);
+    assert.deepEqual(calls.map((c) => c.model), ['@cf/aisingapore/gemma-sea-lion-v4-27b-it']);
+    calls.length = 0;
+    const pinned = makeEnv({ ai, extra: { AI_TEXT_MODEL: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' } });
+    const p = await signUp(pinned);
+    assert.equal((await api(pinned, 'ai', 'POST', { cookie: p.cookie, body: { prompt: 'Return JSON {"ok":true}' } })).status, 200);
     assert.deepEqual(calls.map((c) => c.model), ['@cf/meta/llama-3.3-70b-instruct-fp8-fast']);
 });

@@ -4581,3 +4581,7 @@ html[data-theme] body #landing-page .landing-header {
   html[data-theme] body #landing-page .landing-header { background: rgba(255, 255, 255, 0.5) !important; -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
 }
 @media (max-width: 560px) { html[data-theme] body #landing-page .landing-header { margin: 6px 8px 0 !important; border-radius: 14px; } }
+
+/* The CTA band button is yellow, like the main buttons elsewhere. */
+html[data-theme] body #landing-page .cta-band .btn-primary { background: #fbbf24 !important; color: #111 !important; border: 0 !important; }
+html[data-theme] body #landing-page .cta-band .btn-primary:hover { background: #f59e0b !important; }

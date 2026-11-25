@@ -4,7 +4,7 @@ import { route, MODEL_MAP, FALLBACKS, AIRouteError } from '../functions/_lib/ai-
 import { estimateCostUsd } from '../functions/_lib/ai-prices.js';
 
 const LLAMA_70B = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-const LLAMA_8B = '@cf/meta/llama-3.1-8b-instruct-fp8';
+const LLAMA_8B = '@cf/aisingapore/gemma-sea-lion-v4-27b-it';
 
 /** A fake environment: `script(model, input)` decides each answer; every call and every metric is recorded. */
 const makeEnv = (script, extra = {}) => {
@@ -21,13 +21,14 @@ const chat = (text, usage) => ({ response: text, ...(usage ? { usage } : {}) });
 test('the model map is the one specified, task by task', () => {
     assert.deepEqual(MODEL_MAP, {
         'text.tagging': LLAMA_70B,
+        'text.draft': '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
         'text.sentiment': '@cf/huggingface/distilbert-sst-2-int8',
         'text.summarize': LLAMA_70B,
         'text.embeddings': '@cf/baai/bge-m3',
         'vision.caption': '@cf/moondream/moondream3.1-9B-A2B',
-        'vision.query': '@cf/moonshotai/kimi-k2.6',
-        'vision.deep': '@cf/moonshotai/kimi-k2.6',
-        'vision.ai_detect': '@cf/moonshotai/kimi-k2.6',
+        'vision.query': '@cf/qwen/qwen3.8-27b',
+        'vision.deep': '@cf/qwen/qwen3.8-27b',
+        'vision.ai_detect': '@cf/qwen/qwen3.8-27b',
         'translation': '@cf/meta/m2m100-1.2b',
         'code.extract': '@cf/qwen/qwen2.5-coder-32b-instruct',
     });
@@ -137,4 +138,15 @@ test('route: an unknown task is a programming error, and a missing binding says 
     const r = await route({ AI: undefined }, 'text.tagging', {}).catch((e) => e);
     assert.equal(r.name, 'AIRouteError');
     assert.match(r.attempts[0].error, /binding/);
+});
+
+test('text.draft: SEA-LION first, then DeepSeek (asked to reason briefly), then Llama 3.3 70B; text is read from any reply shape', async () => {
+    assert.deepEqual(FALLBACKS['text.draft'], ['@cf/deepseek-ai/deepseek-v4.1-flash-1017', '@cf/meta/llama-3.3-70b-instruct-fp8-fast']);
+    const seen = [];
+    const env = { AI: { run: async (model, input) => { seen.push({ model, input }); if (model.includes('sea-lion')) throw new Error('busy'); return { choices: [{ message: { content: null, reasoning: '{"ok":true}' } }] }; } } };
+    const r = await route(env, 'text.draft', { messages: [{ role: 'user', content: 'x' }] });
+    assert.equal(r.model, '@cf/deepseek-ai/deepseek-v4.1-flash-1017');
+    assert.equal(r.result, '{"ok":true}', 'a reasoning model that left content empty is read from its reasoning');
+    assert.equal(seen[1].input.reasoning_effort, 'low');
+    assert.ok(!Object.values(MODEL_MAP).some((m) => /kimi-k2\.6|llama-3\.1-8b/.test(m)), 'no model Cloudflare no longer lists');
 });

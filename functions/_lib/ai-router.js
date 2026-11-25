@@ -6,34 +6,38 @@
 // Every call goes through runAI, so AI Gateway, its fallback and the Analytics Engine metric ("ai.call") all apply.
 import { runAIDetailed } from './airun.js';
 
-// The preferred model for each task.
+// The preferred model for each task. Chosen by testing on Malaysian headlines and drafts in English, Malay, Chinese and Tamil (Nov 2026):
+// Llama 3.3 70B tags as accurately as the bigger models and is the fastest; SEA-LION v4 (AI Singapore, tuned for Southeast Asian languages)
+// writes the most natural Bahasa Malaysia and keeps to [placeholders] instead of inventing facts, so it drafts; Qwen 3.8 reads images.
 export const MODEL_MAP = {
     'text.tagging': '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    'text.draft': '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
     'text.sentiment': '@cf/huggingface/distilbert-sst-2-int8',
     'text.summarize': '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
     'text.embeddings': '@cf/baai/bge-m3',
     'vision.caption': '@cf/moondream/moondream3.1-9B-A2B',
-    'vision.query': '@cf/moonshotai/kimi-k2.6',
-    'vision.deep': '@cf/moonshotai/kimi-k2.6',
-    'vision.ai_detect': '@cf/moonshotai/kimi-k2.6',
+    'vision.query': '@cf/qwen/qwen3.8-27b',
+    'vision.deep': '@cf/qwen/qwen3.8-27b',
+    'vision.ai_detect': '@cf/qwen/qwen3.8-27b',
     'translation': '@cf/meta/m2m100-1.2b',
     'code.extract': '@cf/qwen/qwen2.5-coder-32b-instruct',
 };
 
 const LLAMA_70B = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-const LLAMA_8B = '@cf/meta/llama-3.1-8b-instruct-fp8';
+const SEA_LION = '@cf/aisingapore/gemma-sea-lion-v4-27b-it'; // replaces Llama 3.1 8B, which Cloudflare no longer lists
+const DEEPSEEK = '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
 const LLAMA_VISION = '@cf/meta/llama-3.2-11b-vision-instruct';
 const MOONDREAM = '@cf/moondream/moondream3.1-9B-A2B';
-const KIMI_VISION = '@cf/moonshotai/kimi-k2.6';
 const LLAMA4_SCOUT = '@cf/meta/llama-4-scout-17b-16e-instruct';
 
 // Tried in order after the preferred model fails. A model only appears here if its answer can be put in the same shape, so the caller
 // never has to know which one ran. Embeddings have NO fallback on purpose: another embedding model writes vectors of a different size,
 // which would corrupt the search index that already holds the first model's vectors.
 export const FALLBACKS = {
-    'text.tagging': [LLAMA_8B],
+    'text.tagging': [SEA_LION],
+    'text.draft': [DEEPSEEK, LLAMA_70B],
     'text.sentiment': [LLAMA_70B], // asked to classify in words, then read back as { label, score }
-    'text.summarize': [LLAMA_8B],
+    'text.summarize': [SEA_LION],
     'text.embeddings': [],
     'vision.caption': [LLAMA_VISION],
     'vision.query': [LLAMA4_SCOUT, LLAMA_VISION],
@@ -47,14 +51,15 @@ export const FALLBACKS = {
 export const PRESETS = {
     'text.tagging': { temperature: 0.1, max_tokens: 2560 },
     'text.summarize': { temperature: 0.3, max_tokens: 600 },
+    'text.draft': { temperature: 0.3, max_tokens: 2048 },
     'code.extract': { temperature: 0.1, max_tokens: 1500 },
     'vision.query': { temperature: 0.2 },
     'vision.deep': { temperature: 0.3, max_tokens: 2048 },
     'vision.ai_detect': { temperature: 0.1, max_tokens: 1024 },
 };
 
-const TIMEOUT_MS = { default: 30000, vision: 45000 };
-const isChat = (task) => /^(text\.(tagging|summarize)|code\.extract)$/.test(task);
+const TIMEOUT_MS = { default: 30000, vision: 45000, draft: 45000 };
+const isChat = (task) => /^(text\.(tagging|summarize|draft)|code\.extract)$/.test(task);
 
 export class AIRouteError extends Error {
     constructor(task, attempts) {
@@ -68,6 +73,8 @@ export class AIRouteError extends Error {
 /** The input a given model expects, from the input given for the task. Returns null when this model cannot be used for the input. */
 function adapt(task, model, input) {
     const preset = PRESETS[task] || {};
+    // DeepSeek reasons at high effort by default, which is slow for a draft.
+    if (model === DEEPSEEK) return { ...preset, ...input, reasoning_effort: 'low' };
     if (model === MODEL_MAP[task]) return { ...preset, ...input };
     // Fallbacks
     if (isChat(task)) return { ...preset, ...input };
@@ -99,6 +106,12 @@ function shape(task, model, result) {
         if (/^negative/.test(word)) return { label: 'negative', score: null };
         return null;
     }
+    if (task === 'text.draft') { // text, whichever reply shape the model used (a reasoning model may leave content empty and answer in its reasoning)
+        if (typeof result === 'string') return result.trim() ? result : null;
+        const msg = result && result.choices && result.choices[0] && result.choices[0].message;
+        if (msg) { const t = typeof msg.content === 'string' && msg.content.trim() ? msg.content : msg.reasoning || msg.reasoning_content || ''; return t.trim() ? t : null; }
+        return result && typeof result === 'object' ? result : null; // a model that already returned the parsed JSON object
+    }
     if (task === 'text.embeddings') return result && Array.isArray(result.data) ? result.data : null; // number[][]
     if (task === 'vision.caption') return { caption: typeof result === 'string' ? result : (result && result.caption) || '' };
     if (task === 'vision.query') return typeof result === 'string' ? { answer: result } : { answer: result && result.answer, reasoning: (result && result.reasoning) || null };
@@ -120,7 +133,7 @@ const withTimeout = (p, ms) => {
 export async function route(env, task, input = {}, options = {}) {
     if (!MODEL_MAP[task]) throw new Error(`Unknown AI task "${task}".`);
     const chain = options.models || [MODEL_MAP[task], ...FALLBACKS[task]];
-    const timeoutMs = options.timeoutMs || (task.startsWith('vision.') ? TIMEOUT_MS.vision : TIMEOUT_MS.default);
+    const timeoutMs = options.timeoutMs || (task.startsWith('vision.') ? TIMEOUT_MS.vision : task === 'text.draft' ? TIMEOUT_MS.draft : TIMEOUT_MS.default);
     const attempts = [];
     const t0 = Date.now();
     for (const model of chain) {
