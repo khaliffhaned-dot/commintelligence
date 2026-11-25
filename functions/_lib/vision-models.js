@@ -135,7 +135,7 @@ export async function askModels(env, { system, prompt, image, task, orgId, maxTo
             const text = textOf(s.value.result).trim();
             const json = expectJson ? jsonOf(s.value.result) : null;
             if (text || json) answers.push({ model: models[i], text, json });
-            else failed.push({ model: models[i], error: 'empty answer' });
+            else { const m0 = s.value.result && s.value.result.choices && s.value.result.choices[0] && s.value.result.choices[0].message; failed.push({ model: models[i], error: 'empty answer', code: m0 && m0.refusal ? 'declined' : 'empty' }); }
         } else {
             console.error('vision model failed', models[i], String((s.reason && s.reason.message) || s.reason).slice(0, 200));
             if (isGone(s.reason)) retired.add(models[i]);
