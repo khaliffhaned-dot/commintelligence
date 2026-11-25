@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
 
-test('a trial, invite, reset or verify link opens its screen straight away, once, without a click on Sign in', () => {
+test('a trial, invite, reset, verify or sign-in link opens its screen straight away, once, without a click on Sign in', () => {
     const app = read('../index.tsx');
-    assert.match(app, /!emailLinkOpened && \/\[\?&\]\(trial\|invite\|reset\|verify\)=\/\.test\(location\.search\)/);
+    assert.match(app, /!emailLinkOpened && \/\[\?&\]\(trial\|invite\|reset\|verify\|magic\)=\/\.test\(location\.search\)/);
     assert.match(app, /emailLinkOpened = true;/);
     assert.match(app, /querySelector<HTMLElement>\('\[data-launch\]'\)\?\.click\(\)/);
 });

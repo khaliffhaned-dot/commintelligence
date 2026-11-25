@@ -8,6 +8,13 @@
     "binding": "AI"
   },
 
+  // Plain (non-secret) settings. Pages takes these from this file on every deploy, so a plain setting added only in the dashboard is dropped.
+  // Secrets (MAIL_RELAY_SECRET and the others) stay in the dashboard. The mailer Worker sends from its own fixed address; EMAIL_FROM only has to be set.
+  "vars": {
+    "MAIL_RELAY_URL": "https://prvail-mailer.khaliffhaned.workers.dev",
+    "EMAIL_FROM": "hello@peranti.app"
+  },
+
   "d1_databases": [
     {
       "binding": "DB",

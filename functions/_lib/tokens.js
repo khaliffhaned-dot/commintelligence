@@ -1,8 +1,8 @@
-// One-time tokens (password reset, email verification). Only a hash is stored; a token works once and expires.
+// One-time tokens (password reset, email verification, emailed sign-in links). Only a hash is stored; a token works once and expires.
 import { newToken } from './auth.js';
 import { sha256 } from './intel.js';
 
-export const TOKEN_TTL = { reset: 3600, verify: 3 * 86400, mfa: 300 };
+export const TOKEN_TTL = { reset: 3600, verify: 3 * 86400, mfa: 300, magic: 900 };
 
 /** Creates a token for a user and returns the raw value (to put in a link). Older unused tokens of the same kind are cancelled. */
 export async function createToken(env, userId, purpose) {

@@ -6289,12 +6289,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         // --- ACCOUNTS: sign-in screen, session check, user menu ---
         let closeActiveAuth: (() => void) | null = null;
-        function showAuthOverlay(onSuccess: () => void, initial?: { mode: 'reset' | 'invite' | 'trial'; token: string }) {
+        function showAuthOverlay(onSuccess: () => void, initial?: { mode: 'reset' | 'invite' | 'trial' | 'magic'; token: string }) {
             closeActiveAuth?.();
             document.getElementById('auth-overlay')?.remove();
             // The last mode used is remembered, so the site owner lands on the passcode box every time.
             const saved = (() => { try { return localStorage.getItem('authMode'); } catch { return null; } })();
-            let mode: 'login' | 'signup' | 'admin' | 'forgot' | 'reset' | 'invite' | 'mfa' = initial ? (initial.mode === 'trial' ? 'signup' : initial.mode) : saved === 'admin' || saved === 'signup' ? saved : 'login';
+            let mode: 'login' | 'signup' | 'admin' | 'forgot' | 'reset' | 'invite' | 'mfa' | 'magic' | 'magicwait' = initial ? (initial.mode === 'trial' ? 'signup' : initial.mode === 'magic' ? 'magicwait' : initial.mode) : saved === 'admin' || saved === 'signup' ? saved : 'login';
             const overlay = document.createElement('div');
             overlay.id = 'auth-overlay';
             document.body.appendChild(overlay);
@@ -6322,9 +6322,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
             document.addEventListener('keydown', onKey, true);
             closeActiveAuth = () => closeOverlay(false);
 
-            const titles: { [k: string]: string } = { login: 'Sign in to PRVAIL', signup: 'Create your account', admin: 'Admin access', forgot: 'Reset your password', reset: 'Choose a new password', invite: 'Join your team', mfa: 'Enter your code' };
+            const titles: { [k: string]: string } = { magic: 'Sign in with an email link', login: 'Sign in to PRVAIL', signup: 'Create your account', admin: 'Admin access', forgot: 'Reset your password', reset: 'Choose a new password', invite: 'Join your team', mfa: 'Enter your code' };
             const blurbs: { [k: string]: string } = {
                 login: 'Welcome back.',
+                magic: 'Enter your email address and we will send you a link that signs you in. No password needed.',
                 signup: 'Your organisation gets its own private workspace.',
                 admin: 'Enter the admin passcode. This device will be remembered for 30 days.',
                 forgot: 'Enter your email address and we will send you a link to choose a new password.',
@@ -6343,9 +6344,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 `<div class="form-control"><label for="${id}">${label}</label><input id="${id}" class="input input-bordered w-full" ${attrs}>${hint ? `<small class="text-secondary">${hint}</small>` : ''}</div>`;
 
             const render = () => {
-                const signup = mode === 'signup', admin = mode === 'admin', forgot = mode === 'forgot', reset = mode === 'reset', invite = mode === 'invite', mfa = mode === 'mfa';
+                const signup = mode === 'signup', admin = mode === 'admin', forgot = mode === 'forgot', reset = mode === 'reset', invite = mode === 'invite', mfa = mode === 'mfa', magic = mode === 'magic';
+                if (mode === 'magicwait') {
+                    overlay.innerHTML = '<div class="auth-card card" role="dialog" aria-modal="true" aria-labelledby="auth-title"><div class="card-body"><h2 id="auth-title">Signing you in…</h2><p class="text-secondary" role="status">Checking your sign-in link.</p></div></div>';
+                    return;
+                }
                 const fields =
                     mfa ? field('auth-mfa', 'Code', 'autocomplete="one-time-code" inputmode="numeric" maxlength="11" required')
+                    : magic ? field('auth-email', 'Email', 'type="email" autocomplete="email" required')
                     : admin ? field('auth-passcode', 'Passcode', 'type="password" autocomplete="off" inputmode="numeric" required')
                     : forgot ? field('auth-email', 'Email', 'type="email" autocomplete="email" required')
                     : reset ? field('auth-password', 'New password', 'type="password" autocomplete="new-password" required', 'At least 10 characters.') + field('auth-password2', 'Confirm new password', 'type="password" autocomplete="new-password" required')
@@ -6358,7 +6364,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             + (signup ? '<div id="auth-turnstile" class="form-control" hidden></div>' : '')
                     + (signup ? '<div class="form-control"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label></div>' : '');
                 const blurb = invite ? (inviteInfo ? `You were invited to join <strong>${escapeHtml(inviteInfo.orgName)}</strong> as ${escapeHtml(inviteInfo.email)}.` : 'Checking your invitation…') : escapeHtml(blurbs[mode] || '');
-                const submitLabel = mfa ? 'Verify' : admin ? 'Enter' : signup ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Save new password' : invite ? 'Join and sign in' : 'Sign in';
+                const submitLabel = mfa ? 'Verify' : magic ? 'Email me the link' : admin ? 'Enter' : signup ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Save new password' : invite ? 'Join and sign in' : 'Sign in';
                 overlay.innerHTML = `
                     <div class="auth-card card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
                         <div class="card-body">
@@ -6373,6 +6379,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             ${mode === 'login' ? '<div id="auth-google" hidden><p class="auth-or text-secondary" aria-hidden="true">or</p><div id="auth-google-btn" style="display:flex;justify-content:center;"></div><p class="text-secondary" style="font-size:0.8rem;text-align:center;margin-top:0.5rem;">For accounts that already exist. New accounts start from an invitation.</p></div>' : ''}
                             <p class="auth-links">
                                 ${mode === 'login' ? '<button type="button" class="link-button" data-mode="forgot">Forgot password?</button>' : ''}
+                                ${mode === 'login' ? '<button type="button" class="link-button" data-mode="magic">Email me a sign-in link</button>' : ''}
                                 ${mode !== 'login' && !trialToken ? '<button type="button" class="link-button" data-mode="login">Sign in with email</button>' : ''}
                                 ${mode !== 'signup' && !invite && !reset ? '<button type="button" class="link-button" data-mode="signup">Create an account</button>' : ''}
                                 ${mode !== 'admin' && !invite && !reset && !forgot && !trialToken ? '<button type="button" class="link-button" data-mode="admin">Admin passcode</button>' : ''}
@@ -6403,9 +6410,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     if (reset && val('auth-password') !== val('auth-password2')) { say('The two passwords do not match.'); return; }
                     btn.disabled = true;
                     try {
-                        const url = mfa ? '/api/auth/mfa' : admin ? '/api/auth/admin' : signup ? '/api/auth/signup' : forgot ? '/api/auth/forgot' : reset ? '/api/auth/reset' : invite ? '/api/auth/accept-invite' : '/api/auth/login';
+                        const url = mfa ? '/api/auth/mfa' : magic ? '/api/auth/magic' : admin ? '/api/auth/admin' : signup ? '/api/auth/signup' : forgot ? '/api/auth/forgot' : reset ? '/api/auth/reset' : invite ? '/api/auth/accept-invite' : '/api/auth/login';
                         const payload = mfa
                             ? { mfaToken, code: val('auth-mfa') }
+                            : magic
+                            ? { email: val('auth-email') }
                             : admin
                             ? { passcode: val('auth-passcode') }
                             : signup
@@ -6421,6 +6430,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             say(data.error || 'Something went wrong. Try again.'); btn.disabled = false; if (signup) resetTurnstile(); return;
                         }
                         if (data.mfaRequired) { mfaToken = data.mfaToken; mode = 'mfa'; notice = ''; render(); return; }
+                        if (magic) { notice = data.message || 'If an account exists for that email, a sign-in link is on its way.'; btn.disabled = false; render(); return; }
                         if (forgot) {
                             notice = data.message + (data.emailEnabled === false ? ' Email is not set up for this app yet, so ask your organisation owner to create a reset link for you.' : '');
                             btn.disabled = false; render(); return;
@@ -6440,6 +6450,18 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 });
             };
             // Sign in with Google (only for accounts that already exist). The token Google hands over is checked by the server at /api/auth/google.
+            const redeemMagic = async () => {
+                try {
+                    const res = await apiFetch('/api/auth/magic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: initial?.token || '' }) });
+                    const data = await res.json();
+                    if (!res.ok || data.error) { mode = 'login'; notice = data.error || 'That sign-in link did not work. Request a new one.'; render(); return; }
+                    if (data.mfaRequired) { mfaToken = data.mfaToken; mode = 'mfa'; notice = ''; render(); return; }
+                    authState.user = data.user; authState.org = data.org; authState.role = data.role;
+                    try { const me = await (await apiFetch('/api/auth/me')).json(); if (me.authenticated) authState.org = me.org; } catch { /* the sign-in response already has the basics */ }
+                    closeOverlay(false);
+                    onSuccess();
+                } catch { mode = 'login'; notice = 'Could not reach the server. Check your connection and request the link again.'; render(); }
+            };
             const googleDone = async (resp: any) => {
                 const say = (m: string) => { const el = document.getElementById('auth-error'); if (el) el.textContent = m; };
                 try {
@@ -6476,6 +6498,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 } catch (e) { console.error('Google sign-in could not load', e); }
             };
             render();
+            if (initial?.mode === 'magic') redeemMagic();
             if (invite_pending()) {
                 (async () => {
                     try {
@@ -6494,11 +6517,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
         }
 
         /** Reads one-time links from the address (?reset=, ?invite=, ?verify=), then removes them so tokens do not linger in history. */
-        function takeEmailLinks(): { reset?: string; invite?: string; verify?: string; trial?: string } {
+        function takeEmailLinks(): { reset?: string; invite?: string; verify?: string; trial?: string; magic?: string } {
             const params = new URLSearchParams(location.search);
-            const out: { reset?: string; invite?: string; verify?: string; trial?: string } = {};
-            for (const k of ['reset', 'invite', 'verify', 'trial'] as const) { const v = params.get(k); if (v) { out[k] = v; params.delete(k); } }
-            if (out.reset || out.invite || out.verify || out.trial) {
+            const out: { reset?: string; invite?: string; verify?: string; trial?: string; magic?: string } = {};
+            for (const k of ['reset', 'invite', 'verify', 'trial', 'magic'] as const) { const v = params.get(k); if (v) { out[k] = v; params.delete(k); } }
+            if (out.reset || out.invite || out.verify || out.trial || out.magic) {
                 const qs = params.toString();
                 try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch { /* ignore */ }
             }
@@ -6517,7 +6540,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     showToast(r.ok && !d.error ? 'Email confirmed. Thank you.' : (d.error || 'That confirmation link is not valid.'), r.ok && !d.error ? 'success' : 'error');
                 } catch { showToast('Could not confirm your email. Try the link again.', 'error'); }
             }
-            const initial = links.reset ? { mode: 'reset' as const, token: links.reset } : links.invite ? { mode: 'invite' as const, token: links.invite } : links.trial ? { mode: 'trial' as const, token: links.trial } : undefined;
+            const initial = links.magic ? { mode: 'magic' as const, token: links.magic } : links.reset ? { mode: 'reset' as const, token: links.reset } : links.invite ? { mode: 'invite' as const, token: links.invite } : links.trial ? { mode: 'trial' as const, token: links.trial } : undefined;
             if (!initial) {
                 try {
                     const me = await (await apiFetch('/api/auth/me')).json();
@@ -7008,8 +7031,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 setupEventListeners(); // Re-attach listeners to the newly rendered DOM
                 initializeApp();
             }));
-            // A link from an email or invitation (trial, invite, reset password, verify) goes straight to its screen, once, without a click on Sign in.
-            if (!emailLinkOpened && /[?&](trial|invite|reset|verify)=/.test(location.search)) {
+            // A link from an email or invitation (trial, invite, reset password, verify, sign-in link) goes straight to its screen, once, without a click on Sign in.
+            if (!emailLinkOpened && /[?&](trial|invite|reset|verify|magic)=/.test(location.search)) {
                 emailLinkOpened = true;
                 setTimeout(() => document.querySelector<HTMLElement>('[data-launch]')?.click(), 0);
             }
