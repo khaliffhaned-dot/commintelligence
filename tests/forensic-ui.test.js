@@ -122,7 +122,8 @@ test('the rest of the app does not say which AI model does what either (methodol
 
 test('the third reviewer is set in the config, and the result says how three reviewers split', () => {
     const wr = fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
-    assert.match(wr, /"AI_VISION_MODEL_C": "@cf\/mistralai\/mistral-small-3.1-24b-instruct"/);
+    assert.match(wr, /"AI_VISION_MODEL_B": "@cf\/mistralai\/mistral-small-3.1-24b-instruct"/);
+    assert.match(wr, /"AI_VISION_MODEL_C": "@cf\/thinkingmachines\/inkling-2-small"/);
     const tsx = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
     assert.match(tsx, /lean \$\{ai > real \? 'AI-generated' : 'authentic'\}/);
     assert.match(tsx, /reviewers responded; confidence reduced/);

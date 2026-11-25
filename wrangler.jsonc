@@ -21,8 +21,9 @@
   "vars": {
     "MAIL_RELAY_URL": "https://prvail-mailer.khaliffhaned.workers.dev",
     "EMAIL_FROM": "hello@peranti.app",
-    // The third image reviewer (the first two are built in). Mistral Small 3.1 reads images and is the tie-breaker when the other two disagree.
-    "AI_VISION_MODEL_C": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    // Image reviewers (chosen by a Nov 2026 test on an AI-made frame): A is Qwen 3.8 (code default), B Mistral Small 3.1, C Inkling 2 Small.
+    "AI_VISION_MODEL_B": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+    "AI_VISION_MODEL_C": "@cf/thinkingmachines/inkling-2-small"
   },
 
   "d1_databases": [
