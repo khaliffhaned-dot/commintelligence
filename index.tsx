@@ -2347,10 +2347,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const reviewer = reviewerLabeller(fx);
             const chip = (cls: string, text: string, title = '') => `<span class="fx-chip fx-chip--${cls}"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(text)}</span>`;
             const perModel = Object.entries(fx.perModel || {}) as [string, any][];
-            const failed: { model: string; error: string }[] = fx.failed || [];
+            const failed: { model: string; error: string; code?: string }[] = fx.failed || [];
             const chips = [
                 ...perModel.map(([m, pm]) => chip(forensicTone(pm.verdict), `${reviewer(m)} · ${pm.verdict}`, `${pm.confidence}% confident`)),
-                ...failed.map((x) => chip('muted', `${reviewer(x.model)} · unavailable`, 'This reviewer did not answer.')),
+                ...failed.map((x) => chip('muted', `${reviewer(x.model)} · unavailable`, `This reviewer did not answer${x.code ? ` (reason ${x.code})` : ''}.`)),
             ].join('');
 
             // The three states: agreement, disagreement, and one model missing.

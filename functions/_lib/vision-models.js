@@ -18,7 +18,7 @@ export const visionModels = (env) => [env.AI_VISION_MODEL_A || VISION_MODEL_A, e
 const MODEL_PARAMS = { [VISION_MODEL_B]: { reasoning_effort: 'low' } };
 
 const retired = new Set(); // models Cloudflare has said are gone, for the life of this isolate
-const isGone = (e) => /(410|5028)|gone|deprecat|retired/i.test(String((e && e.message) || e));
+const isGone = (e) => /\b(410|5028)\b|\bgone\b|deprecat|retired/i.test(String((e && e.message) || e));
 export const resetRetiredModels = () => retired.clear();
 
 export const MAX_LOAD_BYTES = 25 * 1024 * 1024;
@@ -139,7 +139,7 @@ export async function askModels(env, { system, prompt, image, task, orgId, maxTo
         } else {
             console.error('vision model failed', models[i], String((s.reason && s.reason.message) || s.reason).slice(0, 200));
             if (isGone(s.reason)) retired.add(models[i]);
-            failed.push({ model: models[i], error: isGone(s.reason) ? 'retired' : 'unavailable' });
+            failed.push({ model: models[i], error: isGone(s.reason) ? 'retired' : 'unavailable', code: ((String((s.reason && s.reason.message) || '').match(new RegExp(String.fromCharCode(92)+"b"+String.fromCharCode(92)+"d{4}"+String.fromCharCode(92)+"b")) || [])[0]) || (/timeout/i.test(String((s.reason && s.reason.message) || '')) ? 'timeout' : undefined) });
         }
     });
     if (!answers.length) throw new Error('No vision model could analyse the image.');

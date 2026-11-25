@@ -134,7 +134,7 @@ export function publicForensic(f) {
         evidence: f.evidence, disagreement: f.disagreement,
         verdicts: Object.fromEntries(Object.entries(f.verdicts || {}).map(([m, v]) => [alias(m), v])),
         perModel: Object.fromEntries(Object.entries(f.perModel || {}).map(([m, v]) => [alias(m), v])),
-        failed: (f.failed || []).map((x) => ({ model: alias(x.model), error: 'unavailable' })),
+        failed: (f.failed || []).map((x) => ({ model: alias(x.model), error: 'unavailable', code: x.code })),
         rechecked: (f.rechecked || []).map(alias),
         models: (f.models || []).map(alias),
     };
