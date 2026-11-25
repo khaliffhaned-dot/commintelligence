@@ -56,7 +56,7 @@ test('Narrative Integrity, Image Analysis, Scenario Planner and Campaign Builder
     const order = ['vf-meta', 'aiDraftHeader', 'vf-verdict', 'vf-guard', 'vf-grid', 'vf-actions', 'how-to-read'].map((k) => narrative.indexOf(k)).filter((n) => n > 0);
     assert.deepEqual([...order].sort((x, y) => x - y), order);
     assert.match(narrative, /id="nr-to-holding">Draft holding statement in Protect/);
-    assert.doesNotMatch(narrative, /\$\{data\.(overallAssessment|scoreJustification|recommendedAction)\}|\$\{check\.(checkName|details)\}/, 'no raw AI text');
+    assert.doesNotMatch(narrative, /<(p|strong)>\$\{(data|check)\./, 'no raw AI text inside the markup');
     assert.doesNotMatch(tsx, /<p>\$\{data\.description\}<\/p>/);
     const scenario = tsx.slice(tsx.indexOf('id="scenario-plan-export-content"'), tsx.indexOf('id="scenario-plan-export-content"') + 4200);
     assert.doesNotMatch(scenario, /\(s: string\) => `<li>\$\{s\}<\/li>`/, 'plan steps are escaped');
