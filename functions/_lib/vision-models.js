@@ -119,13 +119,13 @@ export function jsonOf(result) {
  * Returns { answers: [{ model, text, json }], failed: [{ model, error }] }. Throws only when no model answered. A retired model is skipped.
  * `image` is a data URI from loadImage. Provider error text is kept out of the result (it can carry request details).
  */
-export async function askModels(env, { system, prompt, image, task, orgId, maxTokens = 2000, expectJson = false, only = null, timeoutMs = 0 }) {
+export async function askModels(env, { system, prompt, image, task, orgId, maxTokens = 2000, expectJson = false, only = null, timeoutMs = 0, list = null }) {
     if (!env.AI) throw new Error('Workers AI binding (AI) is missing');
     const messages = [
         ...(system ? [{ role: 'system', content: system }] : []),
         { role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: image } }] },
     ];
-    const all = [...new Set(visionModels(env))].filter((m) => !only || only.includes(m));
+    const all = [...new Set(list || visionModels(env))].filter((m) => !only || only.includes(m)); // `list` asks these models instead of the reviewers
     const models = all.filter((m) => !retired.has(m));
     const withLimit = (p) => (timeoutMs > 0 ? Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), timeoutMs))]) : p);
     const settled = await Promise.allSettled(models.map((model) => withLimit(runAIDetailed(env, model, { messages, max_tokens: maxTokens, temperature: 0.2, ...(MODEL_PARAMS[model] || {}) }, 600, { task, orgId }))));

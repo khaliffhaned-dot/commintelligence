@@ -173,14 +173,27 @@ declare var jspdf: any;
 function flattenModernColors(doc: Document, root: HTMLElement | null) {
     if (!root) return;
     const view = doc.defaultView!;
-    const ctx = document.createElement('canvas').getContext('2d')!;
-    const fix = (v: string) => v.replace(/color((?:[^()]|([^()]*))*)/g, (m) => { try { ctx.fillStyle = '#000'; ctx.fillStyle = m; return String(ctx.fillStyle); } catch { return 'transparent'; } });
-    const props = ['backgroundColor', 'backgroundImage', 'color', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'boxShadow', 'textShadow', 'textDecorationColor', 'fill', 'stroke'] as const;
+    const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1;
+    const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+    // Every color(...) / oklch(...) / lab(...) in a value becomes the rgba() the canvas resolves it to. (An earlier version had lost the
+    // backslashes in this pattern, so it never matched and the PDF still failed.)
+    const MODERN = /(?:color|oklch|oklab|lch|lab|hwb)\((?:[^()]|\([^()]*\))*\)/g;
+    // Newer browsers keep color(...) as it is when it is put into a canvas fillStyle, so the colour is read back from one painted pixel instead.
+    const fix = (v: string) => v.replace(MODERN, (m) => {
+        try {
+            ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = m; ctx.fillRect(0, 0, 1, 1);
+            const d = ctx.getImageData(0, 0, 1, 1).data;
+            return `rgba(${d[0]}, ${d[1]}, ${d[2]}, ${Math.round((d[3] / 255) * 1000) / 1000})`;
+        } catch { return 'transparent'; }
+    });
+    const props = ['background-color', 'background-image', 'color', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color', 'box-shadow', 'text-shadow', 'text-decoration-color', 'column-rule-color', 'caret-color', 'fill', 'stroke'];
+    const needsFix = (v: string) => /(?:color|oklch|oklab|lch|lab|hwb)\(/.test(v);
     [root, ...Array.from(root.querySelectorAll<HTMLElement>('*'))].forEach((n) => {
         const cs = view.getComputedStyle(n);
         for (const k of props) {
-            const v = (cs as any)[k] as string;
-            if (v && v.includes('color(')) (n.style as any)[k] = fix(v);
+            const v = cs.getPropertyValue(k);
+            // "important" so the fix also beats stylesheet rules marked !important, which an ordinary inline style would not.
+            if (v && needsFix(v)) n.style.setProperty(k, fix(v), 'important');
         }
     });
 }

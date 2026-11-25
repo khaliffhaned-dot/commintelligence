@@ -96,10 +96,25 @@ export function mergeForensic(first, second) {
  * { verdict, confidence ('high'|'medium'|'low'), confidenceScore 0-100, findings (each tagged with its model), evidence, disagreement,
  *   verdicts {model: verdict}, rechecked [models], model, models, failedModels }.
  */
+// Asked in place of a reviewer that failed or gave no usable verdict, so a check normally ends with three opinions.
+export const BACKUP_REVIEWERS = ['@cf/meta/llama-3.2-11b-vision-instruct', '@cf/deepseek-ai/deepseek-v4.1-flash-1017', '@cf/google/gemma-4-26b-a4b-it'];
+
 export async function forensicReview(env, image, ctx = {}) {
     const p1 = await askModels(env, { system: FORENSIC_SYSTEM, prompt: FORENSIC_USER, image, task: 'vision.ai_detect', orgId: ctx.orgId, maxTokens: REVIEW_MAX_TOKENS, expectJson: true, timeoutMs: REVIEW_TIMEOUT_MS });
     const per = {};
-    for (const a of p1.answers) { const r = parseForensic(a.json); if (r) per[a.model] = r; }
+    // A reply with no usable verdict counts as a failure too (it used to vanish from the result without a word).
+    const unreadable = [];
+    for (const a of p1.answers) { const r = parseForensic(a.json); if (r) per[a.model] = r; else unreadable.push({ model: a.model, error: 'unavailable', code: 'unreadable' }); }
+    let failed = [...p1.failed, ...unreadable];
+    // Fill each missing opinion from the backup list, so one slow or confused model does not leave the check with fewer reviewers.
+    const asked = new Set([...p1.answers.map((a) => a.model), ...p1.failed.map((f) => f.model)]);
+    const backups = BACKUP_REVIEWERS.filter((m) => !asked.has(m)).slice(0, failed.length);
+    if (backups.length) {
+        try {
+            const p2 = await askModels(env, { system: FORENSIC_SYSTEM, prompt: FORENSIC_USER, image, task: 'vision.ai_detect', orgId: ctx.orgId, maxTokens: REVIEW_MAX_TOKENS, expectJson: true, timeoutMs: REVIEW_TIMEOUT_MS, list: backups });
+            for (const a of p2.answers) { const r = parseForensic(a.json); if (r) { per[a.model] = r; failed = failed.slice(1); } }
+        } catch { /* the backups could not help either; the failures stand */ }
+    }
     if (!Object.keys(per).length) {
         // The start of each reply goes to the server log (never to the browser) so an unusable answer can be diagnosed.
         console.error('forensic review: no usable verdict', JSON.stringify(p1.answers.map((a) => ({ json: !!a.json, start: String(a.text || '').slice(0, 300) }))), JSON.stringify(p1.failed));
@@ -120,17 +135,22 @@ export async function forensicReview(env, image, ctx = {}) {
     const scores = models.map((m) => verdictScore(per[m].verdict));
     const spread = Math.max(...scores) - Math.min(...scores);
     const disagreement = spread > 0.3;
-    const verdict = disagreement ? 'Inconclusive' : scoreToVerdict(scores.reduce((x, y) => x + y, 0) / scores.length);
+    let verdict = disagreement ? 'Inconclusive' : scoreToVerdict(scores.reduce((x, y) => x + y, 0) / scores.length);
+    // An image is never called "Likely authentic" on a split or thin review: every reviewer must say authentic, at least two must have
+    // answered, and none may have pointed to a defect. A missed fake is the costly mistake here, so anything less is Inconclusive.
+    const anyFinding = models.some((m) => per[m].findings.length > 0);
+    const allAuthentic = scores.every((x) => x <= 0.25);
+    if (verdict === 'Likely authentic' && (models.length < 2 || !allAuthentic || anyFinding)) verdict = 'Inconclusive';
     const confidenceScore = Math.round(models.reduce((s, m) => s + per[m].confidence, 0) / models.length);
-    const confidence = disagreement || models.length < p1.answers.length + p1.failed.length ? 'low' : confidenceScore >= 75 ? 'high' : confidenceScore >= 45 ? 'medium' : 'low';
+    const confidence = disagreement || failed.length || models.length < 2 ? 'low' : confidenceScore >= 75 ? 'high' : confidenceScore >= 45 ? 'medium' : 'low';
     return {
         verdict, confidence, confidenceScore,
         findings: models.flatMap((m) => per[m].findings.map((f) => ({ ...f, model: m }))).slice(0, 16),
         evidence: models.flatMap((m) => per[m].evidence).filter((e, i, all) => all.indexOf(e) === i).slice(0, 5).join('\n') || 'No structured findings returned.',
         disagreement, verdicts: Object.fromEntries(models.map((m) => [m, per[m].verdict])), rechecked,
         perModel: Object.fromEntries(models.map((m) => [m, { verdict: per[m].verdict, confidence: per[m].confidence }])),
-        failed: p1.failed, // [{ model, error: 'retired' | 'unavailable' | 'empty answer' }]
-        model: models[0], models, failedModels: p1.failed.map((f) => f.model),
+        failed, // [{ model, error: 'retired' | 'unavailable' | 'empty answer', code? }], after backups filled what they could
+        model: models[0], models, failedModels: failed.map((f) => f.model),
     };
 }
 
