@@ -62,9 +62,9 @@ Upload a broadcast or podcast clip. PRVAIL writes the transcript, finds where yo
 - **Mentions on a timeline.** Coloured by tone, so a negative moment stands out.
 - **Summary and topics.** Written by AI from the transcript and labelled as such.
 
-Audio Coverage screen: a short video greeting with its transcript, an AI summary and topics, and a timeline of brand mentions
+**Audio coverage**Sample clip · 0:09
 
-Audio Coverage · sample clip. The transcript, summary and sentiment are AI estimates: listen before you rely on them.
+Illustration with sample data. The transcript, summary and sentiment are AI estimates: listen before you rely on them.
 
 Illustration with sample data. Headlines, outlets and numbers are examples, not real coverage.
 

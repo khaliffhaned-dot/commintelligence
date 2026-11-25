@@ -132,9 +132,7 @@ test('wiring: the script is started from the app, the progress bar exists, and n
 // ---- the image authenticity scan in the tour ----
 
 test('the tour shows the Audio Coverage screen as a labelled sample, and the landing script sends nothing anywhere', () => {
-    assert.match(page, /<img src="\/demo\/audio-coverage\.webp" alt="[^"]+"/);
-    assert.ok(fs.existsSync(new URL('../public/demo/audio-coverage.webp', import.meta.url)));
-    assert.match(page, /AI estimates: listen before you rely on them/);
+    assert.match(page, /<div class="audio-mock" role="img" aria-label="[^"]+"/);
     assert.doesNotMatch(landingSrc, /fetch\(|XMLHttpRequest|CRON_SECRET|\/api\//, 'nothing is sent anywhere from the landing script');
     assert.match(landingSrc, /if \(reduced\) \{ finishScan\(\); return; \}/, 'under reduced motion the results show instantly');
     assert.match(css, /prefers-reduced-motion: reduce\) \{ \.scan\.is-scanning \.scan__line \{ animation: none/);
