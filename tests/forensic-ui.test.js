@@ -119,3 +119,11 @@ test('the rest of the app does not say which AI model does what either (methodol
     assert.doesNotMatch(ui, /Llama 3\.3|Llama 3\.2|Workers AI model|\(Llama/);
     assert.match(ui, /an AI model assigns sector, sentiment and audience/);
 });
+
+test('the third reviewer is set in the config, and the result says how three reviewers split', () => {
+    const wr = fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+    assert.match(wr, /"AI_VISION_MODEL_C": "@cf\/meta\/llama-4-scout-17b-16e-instruct"/);
+    const tsx = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    assert.match(tsx, /lean \$\{ai > real \? 'AI-generated' : 'authentic'\}/);
+    assert.match(tsx, /reviewers responded; confidence reduced/);
+});

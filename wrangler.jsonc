@@ -20,7 +20,9 @@
   // Secrets (MAIL_RELAY_SECRET and the others) stay in the dashboard. The mailer Worker sends from its own fixed address; EMAIL_FROM only has to be set.
   "vars": {
     "MAIL_RELAY_URL": "https://prvail-mailer.khaliffhaned.workers.dev",
-    "EMAIL_FROM": "hello@peranti.app"
+    "EMAIL_FROM": "hello@peranti.app",
+    // The third image reviewer (the first two are built in). Llama 4 Scout reads images and is the tie-breaker when the other two disagree.
+    "AI_VISION_MODEL_C": "@cf/meta/llama-4-scout-17b-16e-instruct"
   },
 
   "d1_databases": [

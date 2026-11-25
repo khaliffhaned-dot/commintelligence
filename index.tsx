@@ -2335,8 +2335,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // The three states: agreement, disagreement, and one model missing.
             const notes: string[] = [];
-            if (fx.disagreement) notes.push('The reviewers disagreed, so treat this as inconclusive. Each reviewer’s findings are below so you can judge.');
-            if (failed.length) notes.push('Only one model responded; confidence reduced.');
+            if (fx.disagreement) {
+                const said = Object.values(fx.verdicts || {}).map((v: any) => String(v).toLowerCase());
+                const ai = said.filter((v) => /ai-generated|ai generated/.test(v)).length, real = said.filter((v) => /authentic/.test(v)).length;
+                const split = said.length >= 3 && ai !== real ? ` ${Math.max(ai, real)} of ${said.length} lean ${ai > real ? 'AI-generated' : 'authentic'}.` : '';
+                notes.push('The reviewers disagreed, so treat this as inconclusive.' + split + ' Each reviewer’s findings are below so you can judge.');
+            }
+            if (failed.length) notes.push((fx.models || []).length === 1 ? 'Only one model responded; confidence reduced.' : `${(fx.models || []).length} of ${(fx.models || []).length + failed.length} reviewers responded; confidence reduced.`);
 
             const findings: any[] = fx.findings || [];
             const byArea = new Map<string, any[]>();
