@@ -181,7 +181,7 @@ test('the landing page says what is covered now: social buzz and clips are in, l
     assert.match(cov, /a small local brand may show little or nothing/);
     assert.match(cov, /PRVAIL does not record live broadcasts/);
     assert.doesNotMatch(cov, /<li>TikTok<\/li>|<li>X<\/li>/, 'TikTok and X are no longer listed as not covered');
-    assert.match(html, /plus worldwide social buzz and audio or video clips\./);
+    assert.match(html, /Worldwide social buzz and audio or video clips are added on demand./);
 });
 
 test('trial social buzz limit is per person: the 5 a day is counted for each user, not shared by the organisation', () => {
