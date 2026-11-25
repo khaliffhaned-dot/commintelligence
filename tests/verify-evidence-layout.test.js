@@ -32,3 +32,18 @@ test('the trial notice can be closed for the visit and the two-column layout col
     assert.match(css, /\.vf-result \.vf-grid \{ display: grid; grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/);
     assert.match(css, /@media \(max-width: 1100px\) \{ \.vf-result \.vf-grid \{ grid-template-columns: 1fr/);
 });
+
+test('Claim Check uses the same evidence-first layout: audit line with the claim hash, verdict and guardrail, evidence beside spread, actions, explanation last', () => {
+    const a = tsx.indexOf('function renderClaimCheckView()');
+    const claim = tsx.slice(a, tsx.indexOf('async function runCoverageSearch', a));
+    const order = ['vf-meta', 'vf-claim', 'vf-verdict', 'vf-guard', 'vf-grid', 'vf-actions', 'how-to-read'].map((k) => claim.indexOf(k));
+    assert.ok(order.every((n) => n > 0), 'every part is there');
+    assert.deepEqual([...order].sort((x, y) => x - y), order, 'in that order');
+    assert.match(claim, /Claim SHA-256/);
+    assert.match(claim, /localStorage\.getItem\('claimSeen'\) !== '1'/);
+    assert.match(claim, /id="claim-to-holding">Draft holding statement in Protect/);
+    assert.match(claim, /id="claim-to-image">Check an image in Verify/);
+    assert.match(claim, /Evidence \$\{verifiedBadge\(\)\}/, 'evidence is marked source-linked');
+    assert.match(claim, /\$\{estimateBadge\(\)\}/, 'the assessment is marked as an AI estimate');
+    assert.match(css, /\.claim-form \.claim-input \{ display: block; width: 100%/);
+});

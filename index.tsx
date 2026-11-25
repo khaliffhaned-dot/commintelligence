@@ -6136,26 +6136,63 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const day = (t: number | null) => t ? new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'n/a';
                 const tone: Record<string, string> = { Supported: 'positive', Contradicted: 'negative', Mixed: 'neutral', Unverified: 'neutral' };
                 const item = (i: number) => { const ev = d.evidence[i]; return `<li class="dash-headline"><a href="${escapeHtml(ev.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ev.title)}</a><div class="text-secondary">${escapeHtml(ev.source)} · ${timeAgo(ev.publishedAt)} · similarity ${Math.round(ev.score * 100)}%</div></li>`; };
-                const group = (title: string, idx: number[]) => idx.length ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>${title}</h3></div><div class="card-body"><ul class="dash-list">${idx.map(item).join('')}</ul></div></div>` : '';
+                const group = (title: string, idx: number[]) => idx.length ? `<div class="vf-sub"><h5>${title}</h5><ul class="dash-list">${idx.map(item).join('')}</ul></div>` : '';
                 const cited = new Set<number>([...(d.supporting || []), ...(d.contradicting || [])]);
                 const related = d.evidence.map((_: any, i: number) => i).filter((i: number) => !cited.has(i));
                 const maxDay = Math.max(1, ...d.spread.timeline.map((t: any) => t.n));
 
+                const claimSha = await (async () => { try { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(d.claim)))).map((x) => x.toString(16).padStart(2, '0')).join(''); } catch { return ''; } })();
+                const clientName = appState.currentClient?.name || '';
+                const firstClaim = (() => { try { return localStorage.getItem('claimSeen') !== '1'; } catch { return true; } })();
+                try { localStorage.setItem('claimSeen', '1'); } catch { /* ok */ }
                 out.innerHTML = `
-                    <div class="kpi-grid">
-                        <div class="card kpi"><div class="kpi__label">Verdict</div><div class="kpi__value">${d.verdict ? `<span class="sentiment-tag sentiment-tag--${tone[d.verdict]}">${escapeHtml(d.verdict)}</span>` : '—'}</div><div class="kpi__sub">${d.verdict ? 'Confidence: ' + escapeHtml(d.confidence) : 'Not produced'}</div></div>
-                        <div class="card kpi"><div class="kpi__label">Harm if false and shared</div><div class="kpi__value">${escapeHtml(d.risk || '—')}</div><div class="kpi__sub">${escapeHtml(d.riskReason || '')}</div></div>
-                        <div class="card kpi"><div class="kpi__label">Related coverage</div><div class="kpi__value">${d.spread.matches}</div><div class="kpi__sub">${d.spread.sources.length} outlet${d.spread.sources.length === 1 ? '' : 's'} · first seen ${day(d.spread.firstSeen)}</div></div>
-                    </div>
-                    <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Claim</h3></div><div class="card-body"><p>${escapeHtml(d.claim)}</p>${d.reasoning ? `<p style="margin-top:0.75rem;"><strong>Assessment:</strong> ${escapeHtml(d.reasoning)}</p>` : ''}${d.error ? `<p class="error-message">${escapeHtml(d.error)}</p>` : ''}</div></div>
-                    ${group('Evidence that supports it', d.supporting || [])}
-                    ${group('Evidence that contradicts it', d.contradicting || [])}
-                    ${group(cited.size ? 'Other related coverage' : 'Related coverage', related)}
-                    ${d.spread.matches ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Spread in stored coverage</h3></div><div class="card-body">
+                    <div class="card vf-result">
+                        <div class="card-body">
+                            <div class="vf-meta">
+                                ${clientName ? `<span class="client-chip" title="The client this check is filed under">Client: ${escapeHtml(clientName)}</span>` : ''}
+                                <span class="vf-meta__item">${escapeHtml(formatStamp(new Date()))}</span>
+                                ${claimSha ? `<span class="vf-meta__item" title="SHA-256 of the claim text exactly as checked: ${claimSha}">Claim SHA-256 <span class="ep-hash">${claimSha.slice(0, 12)}…${claimSha.slice(-6)}</span></span>` : ''}
+                            </div>
+                            <blockquote class="vf-claim">${escapeHtml(d.claim)}</blockquote>
+                            <div class="vf-verdict compliance-card compliance-card--neutral">
+                                <div class="compliance-card-body pb-0"><span class="compliance-card__title">${d.verdict ? `<span class="sentiment-tag sentiment-tag--${tone[d.verdict]}">${escapeHtml(d.verdict)}</span> Confidence: ${escapeHtml(d.confidence)}` : 'No verdict was produced'}</span></div>
+                                ${d.reasoning ? `<p><strong>Assessment:</strong> ${escapeHtml(d.reasoning)} ${estimateBadge()}</p>` : ''}
+                                ${d.error ? `<p class="error-message">${escapeHtml(d.error)}</p>` : ''}
+                            </div>
+                            <p class="vf-guard" role="note">${unverifiedBadge('Stored headlines only')} Based on ${d.corpus.articles} stored headlines, not the open web. “Unverified” means no evidence was found, not that the claim is false.</p>
+                            <div class="vf-grid">
+                                <section class="vf-col" aria-label="Evidence">
+                                    <h4>Evidence ${verifiedBadge()}</h4>
+                                    ${group('Supports the claim', d.supporting || [])}
+                                    ${group('Contradicts the claim', d.contradicting || [])}
+                                    ${group(cited.size ? 'Other related coverage' : 'Related coverage', related)}
+                                    ${!d.evidence.length ? '<p class="text-secondary">No stored headline matches this claim.</p>' : ''}
+                                </section>
+                                <section class="vf-col" aria-label="Spread and harm">
+                                    <h4>Spread and harm</h4>
+                                    <div class="vf-facts">
+                                        <div><span class="vf-facts__label">Harm if false and shared</span><strong>${escapeHtml(d.risk || '—')}</strong><span class="text-secondary">${escapeHtml(d.riskReason || '')}</span></div>
+                                        <div><span class="vf-facts__label">Related coverage</span><strong class="num">${d.spread.matches}</strong><span class="text-secondary">${d.spread.sources.length} outlet${d.spread.sources.length === 1 ? '' : 's'} · first seen ${day(d.spread.firstSeen)}</span></div>
+                                    </div>
+                    ${d.spread.matches ? `<div class="vf-sub"><h5>Spread in stored coverage</h5><div>
                         <table class="table table-sm"><thead><tr><th>Date</th><th>Related articles</th><th></th></tr></thead><tbody>${d.spread.timeline.map((t: any) => `<tr><td>${escapeHtml(t.day)}</td><td>${t.n}</td><td><span style="display:inline-block;height:0.6rem;width:${Math.round((t.n / maxDay) * 100)}%;min-width:0.4rem;background:currentColor;opacity:0.5;border-radius:3px;" aria-hidden="true"></span></td></tr>`).join('')}</tbody></table>
                         <p class="text-secondary" style="margin-top:0.75rem;">Outlets: ${d.spread.sources.map((s: any) => `${escapeHtml(s.source)} (${s.n})`).join(', ')}</p>
                     </div></div>` : ''}
-                    <p class="text-secondary"><strong>Read this first:</strong> the verdict is based on headlines the platform has stored (${d.corpus.articles} articles, going back to ${day(d.corpus.oldest)}), not full articles and not the open web. “Unverified” means the platform has no evidence either way, not that the claim is true or false. Confirm with the original sources before publishing or responding.</p>`;
+                                </section>
+                            </div>
+                            <div class="vf-actions" data-no-pdf>
+                                <button type="button" class="btn btn-outline" id="claim-to-holding">Draft holding statement in Protect</button>
+                                <button type="button" class="btn btn-outline" id="claim-to-image">Check an image in Verify</button>
+                            </div>
+                            <details class="how-to-read text-secondary"${firstClaim ? ' open' : ''}><summary><strong>How to read this check</strong></summary><p class="text-secondary"><strong>Read this first:</strong> the verdict is based on headlines the platform has stored (${d.corpus.articles} articles, going back to ${day(d.corpus.oldest)}), not full articles and not the open web. “Unverified” means the platform has no evidence either way, not that the claim is true or false. Confirm with the original sources before publishing or responding.</p></details>
+                        </div>
+                    </div>`;
+                document.getElementById('claim-to-holding')?.addEventListener('click', () => goToAndFill('aegis-scenario-view', () => {
+                    const t = document.getElementById('scenario-title-input') as HTMLInputElement | null, dd = document.getElementById('scenario-details-input') as HTMLTextAreaElement | null; if (!t || !dd) return false;
+                    t.value = 'A claim circulating about ' + (clientName || 'the organisation');
+                    dd.value = `Claim: "${d.claim}". Claim Check result: ${d.verdict || 'no verdict'}${d.confidence ? ' (confidence ' + d.confidence + ')' : ''}. Based on stored headlines only. Prepare a holding statement and next steps.`; dd.focus(); return true;
+                }));
+                document.getElementById('claim-to-image')?.addEventListener('click', () => document.querySelector<HTMLElement>('.sub-nav-item[data-view="veritas-deepfake-view"]')?.click());
                 if (d.verdict) pdfBtn.style.display = '';
             });
 

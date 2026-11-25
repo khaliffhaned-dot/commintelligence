@@ -4459,3 +4459,15 @@ html[data-theme] body #landing-page .footer-copyright { text-align: center; font
 
 /* FAQ topic chips sit centred under the centred heading, not at the far left. */
 html[data-theme] body #landing-page .faq__filters { justify-content: center; }
+
+/* Claim Check result, same evidence-first layout as Verify. */
+.vf-result .vf-claim { margin: 0 0 0.9rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--ps-amber, #d97706); background: var(--surface-light); border-radius: 0 8px 8px 0; font-size: 0.95rem; }
+.vf-result .vf-sub { margin: 0 0 1rem; }
+.vf-result .vf-sub > h5 { margin: 0 0 0.4rem; font-size: 0.82rem; color: var(--text-secondary); }
+.vf-result .vf-facts { display: grid; gap: 0.75rem; margin-bottom: 1rem; }
+.vf-result .vf-facts > div { display: grid; gap: 0.1rem; }
+.vf-result .vf-facts__label { font-size: 0.78rem; color: var(--text-secondary); }
+.vf-result .vf-facts strong { font-size: 1.15rem; }
+
+/* The claim box takes the full width of its card and has room to read what was typed. */
+.claim-form .claim-input { display: block; width: 100%; min-height: 5.5rem; resize: vertical; margin-bottom: 0.75rem; }

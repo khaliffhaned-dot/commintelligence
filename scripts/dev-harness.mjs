@@ -21,6 +21,8 @@ env.AI = {
             const findings = verdict === 'Likely AI-generated' ? [{ category: 'text', observation: 'Lettering on the lower ticker looks smeared', region: 'bottom strip', strength: 'weak' }] : [];
             return { response: JSON.stringify({ verdict, confidence: 55, findings, top_evidence: findings.map((f) => f.observation) }) };
         }
+        if (/bge|embedding/i.test(model)) return { data: [Array(1024).fill(0.1)] };
+        if (/claim/i.test(asText) && /verdict/i.test(asText)) return { response: JSON.stringify({ verdict: 'Mixed', confidence: 'Medium', reasoning: 'Stored headlines point both ways: one outlet reports a launch, another reports queues on day one.', supporting: [0], contradicting: [1], risk: 'Medium', riskReason: 'Could mislead customers about service.' }) };
         return { response: JSON.stringify({ summary: 'Sample summary from the harness.', action: 'Check the source before acting.', result: {} }) };
     },
 };
@@ -35,6 +37,10 @@ const rows = [
     ['Plantation group reports quarterly results', 'NST', 'Neutral', 'Plantation'], ['Flood relief questioned in the east coast', 'Free Malaysia Today', 'Negative', 'Public Services'],
 ];
 rows.forEach(([title, source, sentiment, sector], i) => env.sql.prepare('INSERT INTO items (id,title,url,source,published_at,fetched_at,query,classified,sentiment,sector,audience) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run('h' + i, title, 'https://example.com/' + i, source, now - i * 3600, now, 'harness', 1, sentiment, sector, 'General public'));
+
+// a fake vector index that returns every stored headline as a close match, and a fake report store, so Claim Check can run
+env.VECTORIZE = { query: async () => ({ matches: env.sql.prepare('SELECT id FROM items').all().map((r, i) => ({ id: r.id, score: 0.9 - i * 0.05 })) }) };
+env.REPORTS = { store: new Map(), put: async function (k, v, o) { this.store.set(k, { v, o }); }, get: async function (k) { return this.store.get(k) ? { text: async () => this.store.get(k).v } : null; } };
 
 const mw = await load('functions/api/_middleware.js');
 const cache = {};
