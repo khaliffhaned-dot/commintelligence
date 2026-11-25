@@ -3,9 +3,10 @@ import { hashPassword, createSession, sessionCookie, SESSION_DAYS, allowAttempt,
 import { createToken } from '../../_lib/tokens.js';
 import { sha256 } from '../../_lib/intel.js';
 import { verifyTurnstile } from '../../_lib/turnstile.js';
+import { consentInserts, consentStatements } from '../../_lib/consent.js';
 import { appOrigin, emailConfigured, linkEmail, sendEmail } from '../../_lib/email.js';
 
-// POST /api/auth/signup { email, password, name, orgName, code? }
+// POST /api/auth/signup { email, password, name, orgName, acceptTerms: true, marketing?: boolean, code? }
 // Creates a user, a new organisation they own, and signs them in.
 export async function onRequestPost({ request, env }) {
     let b;
@@ -23,6 +24,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (!(await verifyTurnstile(env, b.turnstile, clientIp(request), new URL(request.url).hostname))) return json({ error: 'The bot check did not pass. Reload the page and try again.' }, 400);
+    if (b.acceptTerms !== true) return json({ error: 'Please accept the Terms of Service and Privacy Policy to continue.' }, 400);
     const email = String(b.email || '').trim().toLowerCase();
     const password = String(b.password || '');
     const name = String(b.name || '').trim().slice(0, 80);
@@ -52,6 +54,7 @@ export async function onRequestPost({ request, env }) {
         env.DB.prepare('INSERT INTO users (id, email, name, password_hash, salt, created_at, email_verified_at, hash_version) VALUES (?,?,?,?,?,?,?,?)').bind(userId, email, name, hash, salt, now, mustVerify ? null : now, version),
         env.DB.prepare('INSERT INTO orgs (id, name, created_at, trial_ends_at) VALUES (?,?,?,?)').bind(orgId, orgName, now, trialEndsAt),
         env.DB.prepare("INSERT INTO memberships (user_id, org_id, role) VALUES (?,?,'owner')").bind(userId, orgId),
+        ...consentInserts(env, consentStatements(userId, orgId, { marketing: b.marketing }, now)),
     ]);
 
     if (mustVerify) {

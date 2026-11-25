@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { api, makeEnv } from './helpers.js';
 
-const body = (over = {}) => ({ email: `u${Math.random().toString(36).slice(2, 8)}@example.com`, password: 'a-long-password-1', name: 'Tia', orgName: 'Bot Agency', ...over });
+const body = (over = {}) => ({ email: `u${Math.random().toString(36).slice(2, 8)}@example.com`, password: 'a-long-password-1', name: 'Tia', orgName: 'Bot Agency', acceptTerms: true, ...over });
 const withFetch = async (reply, fn) => {
     const real = globalThis.fetch; const calls = [];
     globalThis.fetch = async (url, init) => { calls.push({ url: String(url), body: String(init && init.body) }); return new Response(JSON.stringify(reply), { headers: { 'Content-Type': 'application/json' } }); };

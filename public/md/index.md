@@ -2,11 +2,21 @@ PRAi
 
 The communications intelligence platform for Malaysia
 
-# Know what Malaysia is saying, and prove what your work achieved
+# Know what Malaysia is saying, and validate what your work achieved
 
-The communications intelligence platform built for Malaysian organisations that require source-traceable measurement, AMEC-aligned reporting, and full auditability.
+Monitor Malaysian news in English, Bahasa Melayu, 中文 and தமிழ், check claims against the coverage behind them, and report AMEC outcomes without black-box metrics or inflated reach multipliers.
 
-Invitation-only early access. Every metric links to its source. AI estimates are always labelled.
+Free for up to 3 clients, by invitation. Every metric links to its source. AI estimates are always labelled.
+
+Net sentiment, last 7 days
+
++0.18 from 412 articles
+
+- PositiveState investment agency reports record approvalsBusiness desk · 2 h ago
+- NeutralMinistry publishes new fuel subsidy guidelinesNational desk · 5 h ago
+- NegativeResidents raise concerns over delayed highway repairsMetro desk · 9 h ago
+
+Every figure opens the articles behind it. Sample data, to show the layout.
 
 15
 
@@ -166,30 +176,6 @@ Malaysian PR is shaped by sectors, languages and audiences that generic tools we
 - **Four languages.** Collects headlines in English, Malay, Chinese and Tamil, and searches across them by meaning. Tagging is most accurate in English and Malay, so every tag sits next to its source.
 - **Stakeholder audiences.** Government, business, investors, consumers, civil society and workforce, as the first principle of good measurement asks.
 
-Plans
-
-## Start free, scale as your client list grows
-
-Every plan is a private, secure workspace: invite your team with owner, member and viewer roles, restrict sensitive clients to the right people, and keep each organisation's data separate behind sign-in.
-
-### Free
-
-Up to 3 clients. Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end.
-
-### Pro
-
-Up to 25 clients. For in-house teams scaling their coverage, with the full module set and reporting across every account.
-
-### Business
-
-Up to 100 clients. For agencies running many accounts at once, with room to grow the team and the client roster.
-
-### Enterprise
-
-Custom. Unlimited clients, SSO, contractual SLA, API access, dedicated support, and custom data retention. Pricing confirmed after a scoping call.
-
-PRVAIL is in early access, by invitation. Have an invite code? Get started on the free plan — talk to us when you're ready to move up.
-
 Measurement you can defend
 
 ## Aligned to the Barcelona Principles 4.0
@@ -248,6 +234,30 @@ Then social posts are deleted. No author names stored.
 
 * When connected. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation.
 
+Plans
+
+## Start free, scale as your client list grows
+
+Every plan is a private, secure workspace: invite your team with owner, member and viewer roles, restrict sensitive clients to the right people, and keep each organisation's data separate behind sign-in.
+
+### Free
+
+Up to 3 clients. Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end.
+
+### Pro
+
+Up to 25 clients. For in-house teams scaling their coverage, with the full module set and reporting across every account.
+
+### Business
+
+Up to 100 clients. For agencies running many accounts at once, with room to grow the team and the client roster.
+
+### Enterprise
+
+Custom. Unlimited clients, SSO, contractual SLA, API access, dedicated support, and custom data retention. Pricing confirmed after a scoping call.
+
+PRVAIL is in early access, by invitation. Have an invite code? Get started on the free plan — talk to us when you're ready to move up.
+
 Questions
 
 ## Questions for evaluation and procurement
@@ -262,7 +272,7 @@ Trials are by invitation. You get a private link that opens a short trial worksp
 
 Can I install it as an app?
 
-Yes. Use the Install app button in the header. On Chrome, Edge and Android it installs in one click. On iPhone, tap Share in Safari, then Add to Home Screen.
+Yes. When your browser supports it, an Install app button appears in the header and installs in one click (Chrome, Edge and Android). If you do not see it, open the browser menu and choose Install or Add to Home Screen. On iPhone, tap Share in Safari, then Add to Home Screen.
 
 Can I speak instead of typing?
 
@@ -302,10 +312,6 @@ Nothing is deleted. A plan only caps how many clients you can add and how much h
 
 Still unsure? Write to hello@peranti.app or read the [Responsible AI and Legal Notice](https://peranti.app/responsible-ai.html).
 
-## Ready to know what Malaysia is saying?
-
-Have an invite code? Create your workspace and run your first client on the free plan.
-
 ## Security and data practices
 
 ### PDPA
@@ -331,6 +337,10 @@ Hosted on established cloud providers with standard encryption in transit and at
 ### Early access
 
 Formal certifications (e.g. SOC 2) are on the roadmap. Current controls are available for review under NDA.
+
+## Ready to know what Malaysia is saying?
+
+Access is by invitation. Ask for early access, or sign in if you already have an invite code.
 
 **Trial version.** Registration and approvals with the relevant Malaysian authorities are in progress and not yet complete. AI results can be wrong and are not legal, financial or forensic advice. Built with the Personal Data Protection Act 2010, the Communications and Multimedia Act 1998 and the Cyber Security Act 2024 in mind. Product names and logos shown belong to their owners and appear only to say what PRVAIL is built on or with; no endorsement or partnership is implied. [Read the full notice](https://peranti.app/responsible-ai.html).
 

@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { api, makeEnv, signUp } from './helpers.js';
+
+const PASS = 'correct-horse-battery';
+const adminCookie = async (env) => (await api(env, 'auth/admin', 'POST', { body: { passcode: PASS } })).cookie;
+
+const ask = (env, over = {}) => api(env, 'auth/waitlist', 'POST', { body: { email: 'pr@agency.com.my', role: 'PR agency', acceptTerms: true, ...over } });
+
+test('waitlist: a visitor asks for early access without an account, and the answer never reveals who is already on the list', async () => {
+    const env = makeEnv();
+    const first = await ask(env), again = await ask(env);
+    assert.equal(first.status, 200);
+    assert.deepEqual(again.body, first.body);
+    const rows = env.sql.prepare('SELECT email, role, consent_version FROM waitlist').all();
+    assert.equal(rows.length, 1, 'one row per address');
+    assert.deepEqual([rows[0].email, rows[0].role], ['pr@agency.com.my', 'PR agency']);
+    assert.ok(rows[0].consent_version, 'the wording version is kept');
+    assert.equal(env.sql.prepare('SELECT COUNT(*) AS n FROM users').get().n, 0, 'no account is made');
+});
+
+test('waitlist: needs a real address, one of the listed roles and the privacy agreement', async () => {
+    const env = makeEnv();
+    assert.equal((await ask(env, { email: 'nope' })).status, 400);
+    assert.equal((await ask(env, { email: 'x@prvail.local' })).status, 400);
+    assert.equal((await ask(env, { role: 'Astronaut' })).status, 400);
+    assert.equal((await ask(env, { acceptTerms: false })).status, 400);
+    assert.equal((await ask(env, { acceptTerms: 'true' })).status, 400);
+    assert.equal(env.sql.prepare('SELECT COUNT(*) AS n FROM waitlist').get().n, 0);
+});
+
+test('waitlist: one network cannot flood it', async () => {
+    const env = makeEnv();
+    let last;
+    for (let i = 0; i < 10; i++) last = await api(env, 'auth/waitlist', 'POST', { headers: { 'CF-Connecting-IP': '203.0.113.9' }, body: { email: `p${i}@agency.com.my`, role: 'Consultant', acceptTerms: true } });
+    assert.equal(last.status, 429);
+    assert.ok(env.sql.prepare('SELECT COUNT(*) AS n FROM waitlist').get().n <= 8);
+});
+
+test('waitlist: only the site admin reads, marks or removes requests', async () => {
+    const env = makeEnv({ extra: { ADMIN_PASSCODE: PASS } });
+    await ask(env);
+    const member = await signUp(env);
+    assert.equal((await api(env, 'waitlist', 'GET')).status, 401);
+    assert.notEqual((await api(env, 'waitlist', 'GET', { cookie: member.cookie })).status, 200, 'an organisation owner cannot see it');
+    const admin = await adminCookie(env);
+    const list = await api(env, 'waitlist', 'GET', { cookie: admin });
+    assert.equal(list.status, 200);
+    assert.equal(list.body.requests[0].email, 'pr@agency.com.my');
+    const id = list.body.requests[0].id;
+    assert.equal((await api(env, 'waitlist', 'PATCH', { cookie: admin, qs: '?id=' + id })).status, 200);
+    assert.ok((await api(env, 'waitlist', 'GET', { cookie: admin })).body.requests[0].contactedAt);
+    assert.equal((await api(env, 'waitlist', 'DELETE', { cookie: admin, qs: '?id=' + id })).status, 200);
+    assert.equal((await api(env, 'waitlist', 'DELETE', { cookie: admin, qs: '?id=' + id })).status, 404);
+});

@@ -6,7 +6,7 @@ import { transformSync } from 'esbuild';
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('../index.html'), css = read('../index.css'), tsx = read('../index.tsx'), landingSrc = read('../landing.ts'), svg = read('../public/hero-map.svg');
 const landing = await import('data:text/javascript;base64,' + Buffer.from(transformSync(landingSrc, { loader: 'ts', format: 'esm' }).code).toString('base64'));
-const { HEADLINES, countAt, easeOutCubic, scrollRatio, tabAfterKey } = landing;
+const { HEADLINES, HERO_COPY, countAt, easeOutCubic, scrollRatio, tabAfterKey } = landing;
 const page = html.slice(html.indexOf('<div id="landing-page">'), html.indexOf('<div id="app-container"'));
 
 // ---- pure behaviour ----
@@ -39,7 +39,7 @@ test.skip('the headline: four languages, each with the highlighted word inside i
         assert.ok(h.parts[1].length > 1 && h.parts.join("").length > 12, k); // Chinese is far shorter than the other three
         assert.match(h.lang, /^(en|ms|zh-Hans|ta)$/);
     }
-    assert.equal(HEADLINES.ms.parts.join(''), 'Ketahui apa yang Malaysia perkatakan, dan buktikan apa yang dicapai oleh kerja anda');
+    assert.equal(HEADLINES.ms.parts.join(''), 'Fahami Suara Malaysia. Buktikan Impak Anda.');
     assert.match(HEADLINES.zh.parts.join(''), /马来西亚/, 'Chinese names Malaysia');
     assert.match(HEADLINES.ta.parts.join(''), /மலேசியா/, 'Tamil names Malaysia');
     const h1 = (html.match(/<h1 class="hero-headline">([\s\S]*?)<\/h1>/) || [])[1].replace(/<[^>]+>/g, '');
@@ -183,4 +183,14 @@ test('legal: the footer says this is a trial with approvals in progress, names t
 test('app: a trial-version banner sits above the header of the signed-in app, says approvals are in progress, warns about AI results and links the notice', () => {
     assert.match(tsx, /<div class="main-wrapper">\s*<div class="trial-banner" role="note"><strong>Trial version\.<\/strong> Registration and approvals with the relevant Malaysian authorities are in progress\. AI results can be wrong: check the source before you act\. <a href="\/responsible-ai\.html" target="_blank" rel="noopener">Responsible AI and Legal Notice<\/a><\/div>\s*<header class="header">/);
     assert.match(css, /\.trial-banner \{ flex-shrink: 0;[^}]*background: var\(--warning-bg\); color: var\(--warning-text\);/);
+});
+
+test('the opening paragraph and the line above the headline change with the language toggle, and English is exactly what the page says', () => {
+    assert.deepEqual(Object.keys(HERO_COPY), ['en', 'ms', 'zh', 'ta']);
+    for (const [k, c] of Object.entries(HERO_COPY)) assert.ok(c.kicker.length > 5 && c.sub.length > 20, k);
+    assert.equal(HERO_COPY.ms.sub, 'Pantau sentimen pasaran secara masa nyata dan terjemahkan data kepada laporan prestasi yang meyakinkan.');
+    const clean = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    assert.equal(clean((html.match(/<p class="hero-subheadline[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.sub);
+    assert.equal(clean((html.match(/<p class="section-kicker[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.kicker);
+    assert.match(landingSrc, /HERO_COPY\[key\]/, 'the toggle applies it');
 });

@@ -14,7 +14,7 @@ async function setup(extra = {}) {
 }
 const trialToken = (link) => new URL(link).searchParams.get('trial');
 const trialSignup = (env, link, over = {}) => api(env, 'auth/signup', 'POST', {
-    body: { email: `t${Math.random().toString(36).slice(2, 8)}@example.com`, password: 'a-long-password-1', name: 'Tia', orgName: 'Trial Agency', trial: trialToken(link), ...over } });
+    body: { email: `t${Math.random().toString(36).slice(2, 8)}@example.com`, password: 'a-long-password-1', name: 'Tia', orgName: 'Trial Agency', acceptTerms: true, trial: trialToken(link), ...over } });
 const create = async (env, admin, body = {}) => (await api(env, 'trials', 'POST', { cookie: admin, body })).body;
 
 test('trials: only the site admin manages them', async () => {

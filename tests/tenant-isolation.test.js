@@ -20,6 +20,7 @@ const NOT_TENANT = {
     orgs: 'the tenant itself (keyed by id)',
     users: 'a person is global; which organisation(s) they belong to is in memberships',
     auth_attempts: 'rate-limit counters keyed by address or account',
+    waitlist: 'early-access requests from visitors who have no account or organisation yet; read only by the site admin',
     auth_tokens: 'one-time tokens keyed by user',
     mfa_recovery: 'recovery codes keyed by user',
     meta: 'platform key/value state',

@@ -4030,3 +4030,251 @@ html[data-theme] #app-container .client-card__actions .btn svg { display: block;
 html[data-theme] #app-container .client-card__actions .btn:hover, html[data-theme] #app-container .client-card__actions .btn:focus-visible { background: var(--surface-light); color: var(--text-primary); }
 html[data-theme] #app-container .client-card__actions .client-card__delete-btn:hover { color: var(--app-bad); }
 html[data-theme] #app-container #clients-tools .card-body > .btn { display: inline-flex; width: auto; flex: none; margin: 0 0.5rem 0 0; }
+
+/* Coverage feed cards: the text sat against the card edge (the card had no padding of its own). */
+html[data-theme] #app-container .signal-mention-card { padding: 1rem 1.25rem; }
+html[data-theme] #app-container .signal-mention-card .mention-card-body { padding: 0; margin-bottom: 0.4rem; }
+html[data-theme] #app-container .signal-mention-card .mention-card__content { margin-bottom: 0.75rem; overflow-wrap: anywhere; }
+
+/* ======================================================================================================================================
+   Landing page, enterprise look: flat panels with hairline edges (no glass, blur or glow), one accent (amber, buttons only), left-aligned
+   headings on a 1200px grid, quiet type, and consistent section spacing. Content is unchanged. Both themes use the same tokens.
+   ====================================================================================================================================== */
+html[data-theme] #landing-page {
+    --e-bg: #0a101c; --e-surface: #101827; --e-line: #1f2b40; --e-text: #e8edf5; --e-muted: #9aa7bc; --e-max: 1200px;
+    background: var(--e-bg); color: var(--e-text);
+}
+html[data-theme="light"] #landing-page { --e-bg: #ffffff; --e-surface: #f6f8fb; --e-line: #dde3ec; --e-text: #0f172a; --e-muted: #516074; }
+
+/* Header: solid, one hairline, aligned to the grid. */
+html[data-theme] #landing-page .landing-header { background: var(--e-bg) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-bottom: 1px solid var(--e-line); box-shadow: none; padding: 0.8rem max(1.5rem, calc((100% - var(--e-max)) / 2)); }
+html[data-theme] #landing-page .landing-nav__link { font-size: 0.9rem; font-weight: 500; color: var(--e-muted); }
+html[data-theme] #landing-page .landing-nav__link:hover { color: var(--e-text); }
+
+/* Flat backdrop: the decorative gradients and glass go. */
+html[data-theme] #landing-page .hero-light, html[data-theme] #landing-page .dot-grid, html[data-theme] #landing-page .hero-dark { background: transparent !important; background-image: none !important; }
+html[data-theme] #landing-page :is(.landing-section, .landing-features, .tour, .built-on, .trust-compliance) { background: transparent !important; background-image: none !important; }
+
+/* Hero: left-aligned copy on the grid, the map fading in from the right. */
+html[data-theme] #landing-page .landing-hero { position: relative; max-width: var(--e-max); margin: 0 auto; padding: 5.5rem 1.5rem 4.5rem; text-align: left; overflow: hidden; }
+html[data-theme] #landing-page .landing-hero > :not(.hero-map) { position: relative; z-index: 1; max-width: 40rem; margin-left: 0 !important; margin-right: auto !important; text-align: left; }
+html[data-theme] #landing-page .landing-hero .section-kicker { text-align: left; text-transform: none; letter-spacing: 0; font-size: 0.95rem; font-weight: 600; color: var(--e-muted); border-left: 3px solid #f59e0b; padding-left: 0.75rem; margin-bottom: 1.5rem; }
+html[data-theme] #landing-page .hero-headline { text-align: left; font-size: clamp(2.2rem, 1.4rem + 2.6vw, 3.25rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.12; color: var(--e-text); max-width: 40rem; min-height: 3.4em; margin: 0 0 1.25rem; }
+html[data-theme] #landing-page .hero-headline .ai-highlight { color: inherit; background: none; -webkit-text-fill-color: currentColor; }
+html[data-theme] #landing-page .lang-toggle { display: inline-flex; margin: 0 0 1.25rem !important; }
+html[data-theme] #landing-page .hero-subheadline { font-size: 1.125rem; line-height: 1.6; color: var(--e-muted); margin-top: 0 !important; margin-bottom: 2rem; }
+html[data-theme] #landing-page .hero-cta { justify-content: flex-start; }
+html[data-theme] #landing-page .hero-note { text-align: left; color: var(--e-muted); font-size: 0.85rem; }
+html[data-theme] #landing-page .landing-hero .hero-map { position: absolute; right: 0; bottom: 0; width: min(780px, 62%); max-width: none; margin: 0; opacity: 0.55; pointer-events: none; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 40%); mask-image: linear-gradient(to right, transparent 0, #000 40%); }
+@media (max-width: 1023px) {
+    html[data-theme] #landing-page .landing-hero { padding: 3.5rem 1.25rem 3rem; }
+    html[data-theme] #landing-page .landing-hero .hero-map { position: static; width: 100%; margin-top: 2rem; opacity: 0.6; -webkit-mask-image: none; mask-image: none; }
+}
+
+/* Figures: one ruled band, no individual boxes. */
+html[data-theme] #landing-page .stats-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; max-width: var(--e-max); margin: 0 auto; padding: 0 1.5rem; border-top: 1px solid var(--e-line); border-bottom: 1px solid var(--e-line); }
+html[data-theme] #landing-page .stats-strip .stat { background: none !important; border: 0 !important; border-right: 1px solid var(--e-line) !important; border-radius: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-align: left !important; padding: 1.75rem 1.5rem !important; }
+html[data-theme] #landing-page .stats-strip .stat:first-child { padding-left: 0 !important; }
+html[data-theme] #landing-page .stats-strip .stat:last-child { border-right: 0 !important; }
+html[data-theme] #landing-page .stat__value { color: var(--e-text); font-size: 2.25rem; font-weight: 600; letter-spacing: -0.02em; }
+html[data-theme] #landing-page .stat__label { color: var(--e-muted); }
+@media (max-width: 760px) {
+    html[data-theme] #landing-page .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    html[data-theme] #landing-page .stats-strip .stat:nth-child(2) { border-right: 0 !important; }
+    html[data-theme] #landing-page .stats-strip .stat:nth-child(-n+2) { border-bottom: 1px solid var(--e-line) !important; }
+    html[data-theme] #landing-page .stats-strip .stat { padding: 1.25rem 1rem !important; }
+    html[data-theme] #landing-page .stats-strip .stat:nth-child(odd) { padding-left: 0 !important; }
+}
+
+/* Sections: one rhythm, left-aligned headings, a hairline between. */
+html[data-theme] #landing-page :is(.landing-section, .landing-features, .tour, .built-on, .trust-compliance, .faq) { padding-top: 5rem; padding-bottom: 5rem; border-top: 1px solid var(--e-line); }
+html[data-theme] #landing-page :is(.features-headline, .built-on__title) { text-align: left !important; color: var(--e-text); font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; max-width: var(--e-max); margin: 0 auto 0.6rem !important; }
+html[data-theme] #landing-page :is(.features-subheadline, .built-on__sub) { text-align: left !important; color: var(--e-muted); max-width: var(--e-max); margin: 0 auto 2.5rem !important; font-size: 1.0625rem; line-height: 1.6; }
+html[data-theme] #landing-page .built-on__inner { max-width: var(--e-max); text-align: left; }
+html[data-theme] #landing-page .built-on__infra { text-align: left; }
+
+/* Panels: flat, hairline edge, small radius, no shadow or blur. */
+html[data-theme] #landing-page :is(.trust-card, .faq__item, .tour__frame, .scan-card, .plan-card, .flow__step, .landing-features .feature-card) {
+    background: var(--e-surface) !important; background-image: none !important; border: 1px solid var(--e-line) !important; border-radius: 6px !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html[data-theme] #landing-page .cta-band { background: var(--e-surface) !important; background-image: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-top: 1px solid var(--e-line); border-bottom: 1px solid var(--e-line); text-align: left; padding: 4rem max(1.5rem, calc((100% - var(--e-max)) / 2)); }
+html[data-theme] #landing-page .cta-band h2 { color: var(--e-text); font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem); font-weight: 700; letter-spacing: -0.02em; }
+html[data-theme] #landing-page .cta-band p { color: var(--e-muted); }
+html[data-theme] #landing-page .landing-footer { background: var(--e-bg) !important; border-top: 1px solid var(--e-line); }
+html[data-theme] #landing-page .landing-header { padding-left: calc(max(0px, (100% - var(--e-max)) / 2) + 1.5rem); padding-right: calc(max(0px, (100% - var(--e-max)) / 2) + 1.5rem); }
+html[data-theme] #landing-page .stats-strip { max-width: var(--e-max) !important; margin: 0 auto !important; }
+html[data-theme] #landing-page .landing-hero .hero-map { opacity: 0.8; }
+html[data-theme] #landing-page .stats-strip { width: 100% !important; box-sizing: border-box; }
+/* Everything on the page shares one left edge: sections centre a 1200px column inside a 1.5rem gutter, so the hero, figures and header do the same. */
+html[data-theme] #landing-page .landing-header { padding-left: max(1.5rem, calc((100% - var(--e-max)) / 2)); padding-right: max(1.5rem, calc((100% - var(--e-max)) / 2)); }
+html[data-theme] #landing-page .landing-hero, html[data-theme] #landing-page .stats-strip { max-width: calc(var(--e-max) + 3rem) !important; }
+html[data-theme] #landing-page .built-on__inner { max-width: var(--e-max); padding: 0; }
+/* Module list: ruled rows instead of a wall of boxes. */
+html[data-theme] #landing-page .landing-features .feature-card { background: none !important; border: 0 !important; border-top: 1px solid var(--e-line) !important; border-radius: 0 !important; padding: 1.5rem 0.5rem 1.75rem 0 !important; }
+html[data-theme] #landing-page .landing-features :is(.features-grid, .feature-grid, .modules-grid) { gap: 0 3rem !important; }
+html[data-theme] #landing-page .faq__filters { justify-content: flex-start; }
+html[data-theme] #landing-page #plans > .features-inner-container > p:last-child { text-align: left; }
+html[data-theme] #landing-page .built-on__inner { width: 100% !important; max-width: var(--e-max) !important; margin: 0 auto !important; }
+html[data-theme] #landing-page .landing-hero .hero-map { width: min(720px, 56%); -webkit-mask-image: linear-gradient(to right, transparent 0, #000 55%); mask-image: linear-gradient(to right, transparent 0, #000 55%); }
+
+/* Hero: the product's core promise shown as a figure with the headlines behind it. Sample data, labelled as such. */
+html[data-theme] #landing-page .landing-hero > .hero-proof { display: block; max-width: none; margin: 2.5rem 0 0 !important; }
+@media (min-width: 1024px) {
+    html[data-theme] #landing-page .landing-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); column-gap: 4rem; align-items: center; }
+    html[data-theme] #landing-page .landing-hero > :not(.hero-map):not(.hero-proof) { grid-column: 1; }
+    html[data-theme] #landing-page .landing-hero > .hero-proof { display: block; grid-column: 2; grid-row: 1 / span 6; position: relative; z-index: 1; max-width: none; margin: 0 !important; text-align: left; }
+    html[data-theme] #landing-page .landing-hero .hero-map { width: min(640px, 50%); opacity: 0.35; }
+}
+html[data-theme] #landing-page .hero-proof { background: var(--e-surface); border: 1px solid var(--e-line); border-radius: 8px; padding: 1.5rem 1.5rem 1.25rem; }
+html[data-theme] #landing-page .hero-proof__label { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--e-muted); }
+html[data-theme] #landing-page .hero-proof__figure { margin: 0.35rem 0 1.25rem; font-size: 2.75rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; color: var(--e-text); font-variant-numeric: tabular-nums; }
+html[data-theme] #landing-page .hero-proof__figure span { font-size: 0.95rem; font-weight: 500; letter-spacing: 0; color: var(--e-muted); margin-left: 0.4rem; }
+html[data-theme] #landing-page .hero-proof__rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--e-line); }
+html[data-theme] #landing-page .hero-proof__rows li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: 0.9rem; row-gap: 0.15rem; padding: 0.85rem 0; border-bottom: 1px solid var(--e-line); }
+html[data-theme] #landing-page .hero-proof__tone { grid-row: 1 / span 2; align-self: start; font-size: 0.75rem; font-weight: 600; padding: 0.15rem 0.5rem; border-radius: 4px; text-align: center; background: rgba(148, 163, 184, 0.16); color: var(--e-muted); }
+html[data-theme] #landing-page .hero-proof__tone--pos { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+html[data-theme] #landing-page .hero-proof__tone--neg { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+html[data-theme="light"] #landing-page .hero-proof__tone--pos { color: #15803d; }
+html[data-theme="light"] #landing-page .hero-proof__tone--neg { color: #be123c; }
+html[data-theme] #landing-page .hero-proof__title { font-size: 0.95rem; font-weight: 500; line-height: 1.4; color: var(--e-text); }
+html[data-theme] #landing-page .hero-proof__src { font-size: 0.8rem; color: var(--e-muted); }
+html[data-theme] #landing-page .hero-proof__note { margin: 1rem 0 0; font-size: 0.8rem; color: var(--e-muted); }
+
+/* Request early access: a plain modal on the same tokens as the page. */
+html[data-theme] #landing-page .landing-hero { padding-top: 4.5rem; padding-bottom: 3.75rem; }
+html[data-theme] #landing-page dialog.access { width: min(30rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; margin: auto; padding: 1.75rem; border: 1px solid var(--e-line); border-radius: 8px; background: var(--e-surface); color: var(--e-text); }
+html[data-theme] #landing-page dialog.access::backdrop { background: rgba(2, 6, 23, 0.6); }
+html[data-theme] #landing-page dialog.access h2 { margin: 0 0 0.5rem; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; color: var(--e-text); }
+html[data-theme] #landing-page .access__lead { margin: 0 0 1.25rem; color: var(--e-muted); line-height: 1.55; }
+html[data-theme] #landing-page .access__field { margin-bottom: 1rem; }
+html[data-theme] #landing-page .access__field label { display: block; margin-bottom: 0.35rem; font-size: 0.9rem; font-weight: 600; }
+html[data-theme] #landing-page .access__field :is(input, select) { width: 100%; box-sizing: border-box; padding: 0.6rem 0.75rem; font: inherit; color: var(--e-text); background: var(--e-bg); border: 1px solid var(--e-line); border-radius: 6px; }
+html[data-theme] #landing-page .access__field :is(input, select):focus-visible, html[data-theme] #landing-page .access__consent input:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
+html[data-theme] #landing-page .access__consent { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.25rem 0 1rem; font-size: 0.875rem; line-height: 1.5; }
+html[data-theme] #landing-page .access__consent input { margin-top: 0.2rem; flex: none; }
+html[data-theme] #landing-page .access__ms { display: block; margin-top: 0.25rem; color: var(--e-muted); font-size: 0.82rem; }
+html[data-theme] #landing-page .access__msg { min-height: 1.25rem; margin: 0 0 0.75rem; font-size: 0.9rem; color: #fda4af; }
+html[data-theme="light"] #landing-page .access__msg { color: #be123c; }
+html[data-theme] #landing-page .access__actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+html[data-theme] #landing-page .access__invite { margin: 1.25rem 0 0; font-size: 0.9rem; color: var(--e-muted); }
+html[data-theme] #landing-page .access__invite .link-button { font: inherit; text-decoration: underline; color: var(--e-text); background: none; border: 0; padding: 0; cursor: pointer; }
+html[data-theme] #landing-page .tour__frame { max-width: none; width: 100%; box-sizing: border-box; }
+
+/* ======================================================================================================================================
+   Landing page, in the manner of a modern media-intelligence product site: white page, large rounded light panels, big centred bold headlines,
+   black pill buttons with a teal second button, and a grid of white metric cards under the headline. Own wording, own colours, no third-party
+   images or logos. This layer comes last and replaces the earlier flat/left-aligned layer.
+   ====================================================================================================================================== */
+html[data-theme] #landing-page {
+    --e-bg: #ffffff; --e-panel: #f2f4f3; --e-surface: #ffffff; --e-line: #e3e7e5; --e-text: #1b1f1e; --e-muted: #5b6360; --e-accent: #fbbf24; --e-accent-text: #111111;
+    --e-btn: #111111; --e-btn-text: #ffffff; --e-max: 1200px; --e-wide: 1320px;
+    background: var(--e-bg); color: var(--e-text);
+}
+html[data-theme="dark"] #landing-page {
+    --e-bg: #0b0f0e; --e-panel: #141a19; --e-surface: #1c2423; --e-line: #2a3432; --e-text: #f2f5f4; --e-muted: #a6b1ae; --e-accent: #fbbf24; --e-accent-text: #111111;
+    --e-btn: #ffffff; --e-btn-text: #111111;
+}
+
+/* Buttons: pills. */
+html[data-theme] #landing-page .btn { border-radius: 999px; font-weight: 700; }
+html[data-theme] #landing-page .btn-primary { background: var(--e-btn) !important; border-color: var(--e-btn) !important; color: var(--e-btn-text) !important; box-shadow: none; }
+html[data-theme] #landing-page .btn-primary:hover { filter: none; opacity: 0.88; }
+html[data-theme] #landing-page .btn-lg { padding: 0.9rem 1.75rem; font-size: 1rem; }
+html[data-theme] #landing-page .hero-cta .btn-outline, html[data-theme] #landing-page .cta-band .btn-outline { background: var(--e-accent) !important; border-color: var(--e-accent) !important; color: var(--e-accent-text) !important; }
+html[data-theme] #landing-page .btn-outline { background: transparent; color: var(--e-text); border: 1px solid var(--e-line); }
+
+/* Header: white, quiet, one black pill. */
+html[data-theme] #landing-page .landing-header { background: var(--e-bg) !important; border-bottom: 1px solid var(--e-line); padding-top: 0.7rem; padding-bottom: 0.7rem; }
+html[data-theme] #landing-page .landing-logo { color: var(--e-text); }
+html[data-theme] #landing-page .landing-nav { gap: 0.25rem 1.5rem; }
+html[data-theme] #landing-page .landing-nav__link { color: var(--e-text); font-weight: 500; font-size: 0.95rem; }
+html[data-theme] #landing-page .nav-signin { background: transparent !important; border: 0 !important; color: var(--e-text) !important; font-weight: 600; }
+html[data-theme] #landing-page .nav-signin svg { display: none; }
+html[data-theme] #landing-page .nav-request { padding: 0.6rem 1.2rem; font-size: 0.9rem; }
+@media (max-width: 800px) { html[data-theme] #landing-page .nav-request { padding: 0.5rem 0.9rem; font-size: 0.85rem; } html[data-theme] #landing-page #theme-toggle { display: none; } }
+
+/* Hero: one big rounded panel, everything centred. */
+html[data-theme] #landing-page .hero-light { max-width: var(--e-wide); margin: 1rem auto 0; padding: 4.5rem 2rem 2.5rem; background: var(--e-panel) !important; border-radius: 28px; box-sizing: border-box; }
+html[data-theme] #landing-page .landing-hero { display: block; max-width: 56rem; margin: 0 auto; padding: 0; text-align: center; overflow: visible; }
+html[data-theme] #landing-page .landing-hero > * { max-width: none; margin-left: auto !important; margin-right: auto !important; text-align: center; }
+html[data-theme] #landing-page .landing-hero .section-kicker { display: block !important; border: 0; padding: 0; margin: 0 0 1.25rem; text-align: center; text-transform: none; letter-spacing: 0; font-size: 1rem; font-weight: 700; color: var(--e-text); }
+html[data-theme] #landing-page .hero-headline { text-align: center; max-width: 52rem; margin: 0 auto 1.25rem !important; min-height: 3.3em; font-size: clamp(2.4rem, 1.2rem + 4vw, 4.4rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; color: var(--e-text); }
+html[data-theme] #landing-page .lang-toggle { margin: 0 auto 1.25rem !important; }
+html[data-theme] #landing-page .hero-subheadline { max-width: 42rem; margin: 0 auto 1.75rem !important; font-size: 1.15rem; line-height: 1.6; color: var(--e-muted); }
+html[data-theme] #landing-page .hero-cta { justify-content: center; margin-bottom: 1rem; }
+html[data-theme] #landing-page .hero-note { text-align: center; color: var(--e-muted); font-size: 0.85rem; max-width: 36rem; margin: 0 auto !important; }
+html[data-theme] #landing-page .landing-hero .hero-map { display: none; }
+
+/* The cards under the headline: the sample figure on the left, the four facts as metric cards on the right. */
+html[data-theme] #landing-page .hero-bento { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); gap: 1rem; max-width: var(--e-max); margin: 3rem auto 0; }
+html[data-theme] #landing-page .hero-bento .stats-strip { display: contents; }
+html[data-theme] #landing-page .hero-bento .hero-proof { grid-column: 1; grid-row: 1 / span 2; margin: 0 !important; }
+html[data-theme] #landing-page :is(.hero-proof, .stats-strip .stat) { background: var(--e-surface) !important; border: 0 !important; border-radius: 20px !important; box-shadow: none !important; }
+html[data-theme] #landing-page .hero-proof { padding: 1.5rem; text-align: left; }
+html[data-theme] #landing-page .stats-strip .stat { display: flex !important; flex-direction: column-reverse; justify-content: space-between; gap: 0.75rem; min-height: 9.5rem; padding: 1.25rem 1.5rem !important; text-align: left !important; max-width: none !important; }
+html[data-theme] #landing-page .stats-strip .stat__label { font-size: 0.85rem; font-weight: 700; color: var(--e-muted); margin: 0 !important; }
+html[data-theme] #landing-page .stats-strip .stat__value { font-size: clamp(2.2rem, 1.4rem + 2vw, 3.1rem); font-weight: 800; letter-spacing: -0.03em; color: var(--e-text); line-height: 1; }
+html[data-theme] #landing-page .hero-proof__figure { font-weight: 800; }
+@media (max-width: 1000px) {
+    html[data-theme] #landing-page .hero-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    html[data-theme] #landing-page .hero-bento .hero-proof { grid-column: 1 / -1; grid-row: auto; }
+}
+@media (max-width: 560px) { html[data-theme] #landing-page .hero-light { padding: 3rem 1rem 1.5rem; border-radius: 20px; margin: 0.5rem 0.5rem 0; } html[data-theme] #landing-page .stats-strip .stat { min-height: 7.5rem; padding: 1rem !important; } }
+
+/* Logo row. */
+html[data-theme] #landing-page .built-on { text-align: center; border: 0 !important; padding: 4.5rem 1.5rem 2rem; }
+html[data-theme] #landing-page .built-on__inner { max-width: var(--e-max); text-align: center; }
+html[data-theme] #landing-page :is(.built-on__title, .built-on__sub, .built-on__infra) { text-align: center !important; margin-left: auto !important; margin-right: auto !important; }
+html[data-theme] #landing-page .built-on__title { font-size: 1.05rem !important; font-weight: 800; letter-spacing: 0; }
+html[data-theme] #landing-page .built-on__sub { font-size: 0.95rem !important; margin-bottom: 1.5rem !important; }
+
+/* Sections: alternate plain white and large rounded panels; centred bold headings. */
+html[data-theme] #landing-page :is(.landing-section, .landing-features, .tour, .trust-compliance, .faq) { border: 0 !important; padding: 5rem 1.5rem; }
+html[data-theme] #landing-page :is(#tour, #modules, #measurement, #plans) { max-width: var(--e-wide); margin: 1rem auto; background: var(--e-panel) !important; border-radius: 28px; box-sizing: border-box; padding: 5rem 2rem; }
+html[data-theme] #landing-page :is(.features-headline) { text-align: center !important; max-width: 52rem; margin: 0 auto 0.75rem !important; font-size: clamp(2rem, 1.2rem + 2.6vw, 3.3rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; color: var(--e-text); }
+html[data-theme] #landing-page :is(.features-subheadline) { text-align: center !important; max-width: 42rem; margin: 0 auto 2.75rem !important; font-size: 1.1rem; color: var(--e-muted); }
+html[data-theme] #landing-page #malaysia .features-headline, html[data-theme] #landing-page #malaysia .features-subheadline { text-align: left !important; margin-left: 0 !important; }
+
+/* Cards on the panels: flat white, rounded, no outline. */
+html[data-theme] #landing-page :is(.trust-card, .faq__item, .tour__frame, .scan-card, .plan-card, .flow__step, .landing-features .feature-card, .trust-item) {
+    background: var(--e-surface) !important; border: 0 !important; border-radius: 20px !important; box-shadow: none !important;
+}
+html[data-theme] #landing-page .landing-features .feature-card { padding: 1.5rem !important; }
+html[data-theme] #landing-page #modules .features-grid { gap: 1rem !important; }
+html[data-theme] #landing-page .faq__item { border-radius: 16px !important; }
+html[data-theme] #landing-page .tour__frame { padding: 1.25rem; }
+html[data-theme] #landing-page .tour__tabs button[aria-selected="true"], html[data-theme] #landing-page .tour__tab[aria-selected="true"] { background: var(--e-btn); color: var(--e-btn-text); }
+html[data-theme] #landing-page .faq__chip[aria-pressed="true"] { background: var(--e-btn); color: var(--e-btn-text); border-color: var(--e-btn); }
+
+/* Closing call to action: a dark rounded panel. */
+html[data-theme] #landing-page .cta-band { max-width: var(--e-wide); margin: 1rem auto; background: #111 !important; color: #fff; text-align: center; border: 0 !important; border-radius: 28px; padding: 5rem 2rem; box-sizing: border-box; }
+html[data-theme="dark"] #landing-page .cta-band { background: #1c2423 !important; }
+html[data-theme] #landing-page .cta-band h2 { color: #fff; font-size: clamp(2rem, 1.2rem + 2.6vw, 3.3rem); font-weight: 800; letter-spacing: -0.03em; }
+html[data-theme] #landing-page .cta-band p { color: #c9d2cf; margin-left: auto; margin-right: auto; }
+html[data-theme] #landing-page .cta-band .btn-primary { background: #fff !important; border-color: #fff !important; color: #111 !important; }
+html[data-theme] #landing-page .landing-footer { background: var(--e-bg) !important; }
+html[data-theme] #landing-page .landing-hero > :not(.hero-map) { max-width: 42rem; margin-left: auto !important; margin-right: auto !important; text-align: center; }
+html[data-theme] #landing-page .landing-hero > .hero-headline { max-width: 52rem; text-align: center; }
+html[data-theme] #landing-page .landing-hero > .lang-toggle { display: flex; justify-content: center; width: max-content; }
+html[data-theme] body #landing-page { background: var(--e-bg) !important; }
+html[data-theme] body #landing-page :is(.landing-section, .landing-features, .tour, .trust-compliance, .faq):not(#tour):not(#modules):not(#measurement):not(#plans) { background: transparent !important; }
+html[data-theme] body #landing-page :is(#tour, #modules, #measurement, #plans) { background: var(--e-panel) !important; }
+html[data-theme] body #landing-page .tour__tab[aria-selected="true"], html[data-theme] body #landing-page .tour__tabs [aria-selected="true"] { background: var(--e-btn) !important; color: var(--e-btn-text) !important; }
+html[data-theme] body #landing-page .stats-strip .stat, html[data-theme] body #landing-page .stats-strip .stat:first-child, html[data-theme] body #landing-page .stats-strip .stat:nth-child(odd) { padding: 1.25rem 1.5rem !important; }
+html[data-theme] body #landing-page .cta-band h2 { color: #fff !important; }
+html[data-theme] body #landing-page .cta-band p { color: #c9d2cf !important; }
+/* The highlighted headline word is teal, as in the logo's V. Plan and trust cards get their own padding (the text touched the card edge). */
+html[data-theme] body #landing-page .hero-headline .ai-highlight { color: var(--brand-teal) !important; -webkit-text-fill-color: var(--brand-teal) !important; background: none !important; }
+html[data-theme] body #landing-page .trust-card { padding: 1.5rem !important; }
+html[data-theme] body #landing-page .trust-item { padding: 1.25rem 1.5rem !important; }
+/* The highlighted headline word is handwritten, in a high-contrast teal: deep teal on the light panel, light teal on the dark one. System handwriting fonts only (the page's font policy allows no outside fonts). */
+html[data-theme] body #landing-page .hero-headline .ai-highlight { display: inline-block; font-family: "Segoe Script", "Bradley Hand", "Snell Roundhand", "Lucida Handwriting", "Comic Sans MS", cursive; font-weight: 700; font-style: normal; letter-spacing: 0; transform: rotate(-2deg); padding: 0 0.08em; color: #0f766e !important; -webkit-text-fill-color: #0f766e !important; text-decoration: underline wavy currentColor 0.05em; text-underline-offset: 0.12em; }
+html[data-theme="dark"] body #landing-page .hero-headline .ai-highlight { color: #5eead4 !important; -webkit-text-fill-color: #5eead4 !important; }
+/* The highlighted headline word: an elegant serif italic (system fonts only), in the same teal. */
+html[data-theme] body #landing-page .hero-headline .ai-highlight { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif; font-style: italic; font-weight: 500; letter-spacing: -0.01em; transform: none; text-decoration: none; padding: 0 0.04em; }
+/* Brand accent: yellow into orange, on the highlighted headline word and the logo's V. Deeper tones on the light theme keep the large word readable. */
+html[data-theme] body #landing-page .hero-headline .ai-highlight { color: transparent !important; -webkit-text-fill-color: transparent !important; background: linear-gradient(90deg, #d97706, #ea580c) !important; -webkit-background-clip: text !important; background-clip: text !important; padding: 0 0.08em; }
+html[data-theme="dark"] body #landing-page .hero-headline .ai-highlight { background: linear-gradient(90deg, #fde047, #fb923c) !important; -webkit-background-clip: text !important; background-clip: text !important; }
+html[data-theme] body :is(.wm-v, .sidebar__title-v) { display: inline-block; color: transparent !important; -webkit-text-fill-color: transparent !important; background: linear-gradient(180deg, #fbbf24, #ea580c) !important; -webkit-background-clip: text !important; background-clip: text !important; }
+html[data-theme="dark"] body :is(.wm-v, .sidebar__title-v) { background: linear-gradient(180deg, #fde047, #f97316) !important; -webkit-background-clip: text !important; background-clip: text !important; }

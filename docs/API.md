@@ -28,6 +28,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/auth/reset` | POST | anyone (rate-limited) | - | own entries | yes | - |
 | `/api/auth/signup` | POST | anyone (rate-limited) | - | own entries | yes | - |
 | `/api/auth/verify` | POST | anyone (rate-limited) | - | n/a (auth flow) | yes | - |
+| `/api/auth/waitlist` | POST | anyone (rate-limited) | - | n/a (auth flow) | yes | - |
 | `/api/backfill` | GET, POST | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/brand-voice` | GET, PUT | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/claim-history` | GET, PATCH | signed in | blocked | specific entries | - | - |
@@ -78,6 +79,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/topics` | GET | signed in | - | - | - | - |
 | `/api/trials` | GET, POST, PATCH, DELETE | platform admin | blocked | specific entries | - | - |
 | `/api/vision/analyze` | POST, GET | cron secret | - | n/a (system) | - | - |
+| `/api/waitlist` | GET, PATCH, DELETE | platform admin | blocked | automatic | - | - |
 | `/api/webhooks` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/whatsapp` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/webhooks/whatsapp` | GET, POST | signed by Meta | - | n/a (system) | - | - |

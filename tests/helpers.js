@@ -63,7 +63,7 @@ let userCounter = 0;
 /** Signs up a new organisation owner and returns their session cookie. */
 export async function signUp(env, { email, orgName = 'Org', password = 'a-long-password-1' } = {}) {
     email ??= `user${++userCounter}@example.com`;
-    const r = await api(env, 'auth/signup', 'POST', { body: { email, password, name: 'Test User', orgName } });
+    const r = await api(env, 'auth/signup', 'POST', { body: { email, password, name: 'Test User', orgName, acceptTerms: true } });
     if (r.status !== 200) throw new Error('signup failed: ' + JSON.stringify(r.body));
     return { email, password, cookie: r.cookie, org: r.body.org, res: r };
 }

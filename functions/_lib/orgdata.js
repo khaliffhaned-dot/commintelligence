@@ -15,6 +15,7 @@ export const ORG_TABLES = [
     { table: 'wa_connections', redact: ['pairing_code'] },
     { table: 'wa_messages' },
     { table: 'invites', redact: ['token_hash'] },
+    { table: 'consents' },
     { table: 'audit_log' },
     { table: 'usage' },
     { table: 'webhooks', redact: ['secret_enc'] },

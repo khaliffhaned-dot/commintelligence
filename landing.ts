@@ -7,10 +7,18 @@ export type HeadlineParts = [string, string, string]; // before, the highlighted
 
 /** The headline in each language the platform collects in. Parts, so the highlighted word keeps its style in every language. */
 export const HEADLINES: Record<string, { lang: string; label: string; name: string; parts: HeadlineParts }> = {
-    en: { lang: 'en', label: 'EN', name: 'English', parts: ['Know what Malaysia is saying, and ', 'prove', ' what your work achieved'] },
-    ms: { lang: 'ms', label: 'BM', name: 'Bahasa Melayu', parts: ['Ketahui apa yang Malaysia perkatakan, dan ', 'buktikan', ' apa yang dicapai oleh kerja anda'] },
+    en: { lang: 'en', label: 'EN', name: 'English', parts: ['Know what Malaysia is saying, and ', 'validate', ' what your work achieved'] },
+    ms: { lang: 'ms', label: 'BM', name: 'Bahasa Melayu', parts: ['Fahami Suara Malaysia. ', 'Buktikan', ' Impak Anda.'] },
     zh: { lang: 'zh-Hans', label: '中文', name: '中文', parts: ['了解马来西亚在说什么，并', '证明', '您的工作成果'] },
         ta: { lang: 'ta', label: 'தமிழ்', name: 'தமிழ்', parts: ['மலேசியா என்ன பேசுகிறது என்பதை அறியுங்கள், உங்கள் பணி சாதித்ததை ', 'நிரூபியுங்கள்', ''] },
+};
+
+/** The line above the headline and the paragraph under it, in each language, so the whole opening changes with the toggle. The Chinese and Tamil wording should be read by a native speaker. */
+export const HERO_COPY: Record<string, { kicker: string; sub: string }> = {
+    en: { kicker: 'The communications intelligence platform for Malaysia', sub: 'Monitor Malaysian news in English, Bahasa Melayu, 中文 and தமிழ், check claims against the coverage behind them, and report AMEC outcomes without black-box metrics or inflated reach multipliers.' },
+    ms: { kicker: 'Platform analitik komunikasi untuk Malaysia', sub: 'Pantau sentimen pasaran secara masa nyata dan terjemahkan data kepada laporan prestasi yang meyakinkan.' },
+    zh: { kicker: '马来西亚传播情报平台', sub: '追踪马来语、英语、中文和泰米尔语的马来西亚新闻，对照背后的报道核实说法，并在没有黑箱指标或夸大触及倍数的情况下汇报 AMEC 成果。' },
+    ta: { kicker: 'மலேசியாவுக்கான தகவல்தொடர்பு நுண்ணறிவு தளம்', sub: 'மலேசிய செய்திகளை ஆங்கிலம், மலாய், சீனம், தமிழ் மொழிகளில் கண்காணித்து, கூற்றுகளை அவற்றுக்குப் பின்னுள்ள செய்திகளுடன் சரிபார்த்து, கருப்புப்பெட்டி அளவீடுகளோ உயர்த்தப்பட்ட சென்றடைவு பெருக்கிகளோ இன்றி AMEC முடிவுகளை அறிக்கையிடுங்கள்.' },
 };
 
 /** The seven checks of the image review, in the order the sample scan walks through them, and what each one found in the sample. */
@@ -79,6 +87,10 @@ export function initLanding(root: Document = document): void {
         const hi = root.createElement('span'); hi.className = 'ai-highlight'; hi.textContent = word; h1.appendChild(hi);
         if (after) h1.appendChild(root.createTextNode(after));
         h1.lang = h.lang;
+        const c = HERO_COPY[key];
+        const kicker = page.querySelector<HTMLElement>('.landing-hero .section-kicker'), sub = page.querySelector<HTMLElement>('.hero-subheadline');
+        if (c && kicker) { kicker.textContent = c.kicker; kicker.lang = h.lang; }
+        if (c && sub) { sub.textContent = c.sub; sub.lang = h.lang; }
         buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.langBtn === key)));
     };
     buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.langBtn || 'en')));

@@ -5,6 +5,7 @@
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages } from './report-layout';
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
+import { initAccess } from './access';
 import { initInstall } from './install-app';
 import { initVoice } from './voice-input';
 import { initTableSort } from './table-sort';
@@ -6384,7 +6385,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         + (signup && trialToken ? '<p class="success-message">You have been invited to a free trial. Your account will work for a few days.</p>' : '')
                             + (signup && !trialToken ? field('auth-code', 'Invite code <span class="text-secondary">(if you were given one)</span>', 'autocomplete="off"') : '')
                             + (signup ? '<div id="auth-turnstile" class="form-control" hidden></div>' : '')
-                    + (signup ? '<div class="form-control"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label></div>' : '');
+                    + (signup ? '<div class="form-control"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. PRVAIL will process my personal data under Malaysia’s Personal Data Protection Act 2010 to run my account and provide the service.<span class="text-secondary" lang="ms" style="display:block; font-size:0.85rem; margin-top:0.25rem;">Saya bersetuju dengan Terma Perkhidmatan dan Dasar Privasi. PRVAIL akan memproses data peribadi saya di bawah Akta Perlindungan Data Peribadi 2010 untuk mengurus akaun saya dan menyediakan perkhidmatan.</span></span></label></div><div class="form-control"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-marketing" type="checkbox" style="margin-top:0.3rem;"><span>Send me product updates by email. I can unsubscribe at any time. <span class="text-secondary">(Optional)</span><span class="text-secondary" lang="ms" style="display:block; font-size:0.85rem; margin-top:0.25rem;">Hantar kemas kini produk kepada saya melalui e-mel. Saya boleh berhenti melanggan pada bila-bila masa. (Pilihan)</span></span></label></div>' : '');
                 const blurb = invite ? (inviteInfo ? `You were invited to join <strong>${escapeHtml(inviteInfo.orgName)}</strong> as ${escapeHtml(inviteInfo.email)}.` : 'Checking your invitation…') : escapeHtml(blurbs[mode] || '');
                 const submitLabel = mfa ? 'Verify' : magic ? 'Email me the link' : admin ? 'Enter' : signup ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Save new password' : invite ? 'Join and sign in' : 'Sign in';
                 overlay.innerHTML = `
@@ -6440,7 +6441,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             : admin
                             ? { passcode: val('auth-passcode') }
                             : signup
-                                ? { name: val('auth-name'), orgName: val('auth-org'), email: val('auth-email'), password: val('auth-password'), code: val('auth-code'), trial: trialToken || undefined, turnstile: tsToken || undefined }
+                                ? { name: val('auth-name'), orgName: val('auth-org'), email: val('auth-email'), password: val('auth-password'), code: val('auth-code'), acceptTerms: true, marketing: !!(document.getElementById('auth-marketing') as HTMLInputElement | null)?.checked, trial: trialToken || undefined, turnstile: tsToken || undefined }
                                 : forgot ? { email: val('auth-email') }
                                 : reset ? { token: resetToken, password: val('auth-password') }
                                 : invite ? { token: inviteToken, name: val('auth-name'), password: val('auth-password') }
@@ -7176,6 +7177,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         initLanding();
         setupEventListeners();
         initInstall((m) => showToast(m));
+        initAccess(document.getElementById('landing-page') || document);
         initTableSort(); // click-to-sort on every analysis table
         // Particle background disabled for enterprise aesthetic
         initVoice(async (clip, language) => { // voice typing: PRVAiL's own transcription; the recording is not kept
