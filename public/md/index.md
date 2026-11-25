@@ -100,47 +100,49 @@ Modules
 
 Modules marked AI-assisted give drafts for you to review.
 
-Listen
+1 · Collect & listen
 
 ### Monitor
 
 Live Malaysian news, tagged and linked to the original. Worldwide social buzz and audio or video clips are added on demand.
 
-Understand
+2 · Tag & understand
 
 ### Insights
 
 Coverage by state, sector and stakeholder audience, counted from stored articles. Not polls.
 
-Measure
-
-### Measure
-
-Objectives against real coverage, in AMEC-aligned reports you can export. No ad value equivalents.
-
-Understand AI-assisted
+2 · Understand & verify AI-assisted
 
 ### Verify
 
 Claims and images. Leads, not verdicts. A flagged item can open a holding-statement draft in Protect.
 
-Prepare AI-assisted
+2 · Understand & research
+
+### Due diligence
+
+Search stored coverage for a name before you partner. Not a background check.
+
+3 · Measure
+
+### Measure
+
+Objectives against real coverage, in AMEC-aligned reports you can export. No ad value equivalents.
+
+4 · Act & protect AI-assisted
 
 ### Protect
 
 Reputation history, holding statements and crisis response drafts.
 
-Act AI-assisted
+4 · Act & engage AI-assisted
 
 ### Engage
 
 Campaign plans, pitch drafts and talking points grounded in recent coverage, faster.
 
-Research
-
-### Due diligence
-
-Search stored coverage for a name before you partner. Not a background check.
+In the app, these sit under seven areas: Dashboard, Monitor, Verify, Protect, Engage, Measure and Workspace. Insights is Client Coverage under Dashboard, plus Regional Map and Sector Analysis under Monitor. Due diligence is Entity Search under Verify.
 
 Built for Malaysia
 

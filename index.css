@@ -4537,3 +4537,6 @@ html[data-theme="dark"] #app-container .headline-menu .link-button:hover { color
 html[data-theme] #app-container :is(.veritas-grid, .aegis-grid, .amplify-grid):has(> .input-panel):has(> .output-panel) { align-items: stretch; }
 html[data-theme] #app-container .output-panel { display: flex; flex-direction: column; }
 html[data-theme] #app-container .output-panel > * { flex: 1 1 auto; }
+
+/* The note under the module grid: where each module lives in the signed-in app. */
+html[data-theme] body #landing-page .modules__note { max-width: 44rem; margin: 1.75rem auto 0; text-align: center; font-size: 0.88rem; line-height: 1.55; }
