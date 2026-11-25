@@ -4019,3 +4019,14 @@ html[data-theme] #app-container .topic:focus-visible { outline: 2px solid var(--
   html[data-theme] #app-container .dash-brief .dash-map > .card-body:nth-child(2) { flex: 1; display: flex; }
   html[data-theme] #app-container .dash-brief .dash-map #dash-region-map { flex: 1; min-height: 420px; height: auto !important; }
 }
+
+/* Client Management: the logo sits beside the name (it was stacked on top and touching it), the edit and archive buttons are always visible with icons you can see, and the Import and export buttons keep their own width. */
+html[data-theme] #app-container .client-card { padding: 1.25rem 1.4rem; }
+html[data-theme] #app-container .client-card .client-card-body { display: flex; align-items: center; gap: 1rem; padding: 0; }
+html[data-theme] #app-container .client-card .client-card-body > div:last-child { min-width: 0; padding-right: 4.75rem; overflow-wrap: anywhere; }
+html[data-theme] #app-container .client-card__actions { opacity: 1; top: 10px; right: 10px; gap: 2px; }
+html[data-theme] #app-container .client-card__actions .btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--text-secondary); }
+html[data-theme] #app-container .client-card__actions .btn svg { display: block; flex: none; width: 18px; height: 18px; stroke: currentColor; }
+html[data-theme] #app-container .client-card__actions .btn:hover, html[data-theme] #app-container .client-card__actions .btn:focus-visible { background: var(--surface-light); color: var(--text-primary); }
+html[data-theme] #app-container .client-card__actions .client-card__delete-btn:hover { color: var(--app-bad); }
+html[data-theme] #app-container #clients-tools .card-body > .btn { display: inline-flex; width: auto; flex: none; margin: 0 0.5rem 0 0; }

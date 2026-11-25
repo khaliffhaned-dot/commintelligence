@@ -627,7 +627,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="card" style="margin-top:1.5rem;"><div class="card-body pb-0"><h3>Import and export</h3></div><div class="card-body">
                     <p class="text-secondary">Move clients in and out with a spreadsheet. Columns: <code>name, website, industry, home_state, include_terms, exclude_terms</code>. You see a preview before anything is saved.</p>
                     <button id="clients-export" class="btn btn-outline" type="button">Download CSV</button>
-                    ${readOnly ? '' : '<label class="btn btn-outline" style="margin-left:0.5rem;cursor:pointer;">Import CSV<input id="clients-import-file" type="file" accept=".csv,text/csv" hidden></label>'}
+                    ${readOnly ? '' : '<label class="btn btn-outline" style="cursor:pointer;">Import CSV<input id="clients-import-file" type="file" accept=".csv,text/csv" hidden></label>'}
                     <span id="clients-io-msg" class="error-message" role="alert"></span>
                     <div id="clients-import-preview"></div>
                 </div></div>
