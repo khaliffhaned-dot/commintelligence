@@ -56,7 +56,7 @@ test('askModels: a failing model leaves the other answering and is reported; all
     const one = fakeAI((m) => (m === DEEPSEEK ? new Error('rate limited: 3040') : { response: 'fine' }));
     const r = await askModels({ AI: one }, { prompt: 'x', image: dataUri(PNG) });
     assert.deepEqual([r.answers.length, r.failed.map((f) => f.model)], [1, [DEEPSEEK]]);
-    assert.ok(!JSON.stringify(r).includes('3040'), 'provider error text is not passed on');
+    assert.ok(!JSON.stringify(r).includes('rate limited'), 'provider error text is not passed on; only a short code is kept');
     await assert.rejects(askModels({ AI: fakeAI(() => new Error('down')) }, { prompt: 'x', image: dataUri(PNG) }), /No vision model/);
 });
 
