@@ -4,6 +4,14 @@
   "compatibility_date": "2026-10-01",
   "pages_build_output_dir": "./dist",
 
+  // Readable stack traces in logs.
+  "upload_source_maps": true,
+
+  // Run close to D1: the dashboard makes several queries in a row. Smart Placement needs steady traffic and up to 15 minutes to settle.
+  "placement": {
+    "mode": "smart"
+  },
+
   "ai": {
     "binding": "AI"
   },
