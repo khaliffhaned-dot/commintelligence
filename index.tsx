@@ -2316,7 +2316,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const fileScope = async () => {
                 const f = appState.deepfakeFile;
                 if (!f) return '';
-                try { const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join(''); return `${f.name} (${Math.round(f.size / 1024)} KB), SHA-256 ${h.slice(0, 16)}...${h.slice(-8)}`; } catch { return f.name; }
+                const h = await fileSha256(f);
+                return h ? `${f.name} (${Math.round(f.size / 1024)} KB), SHA-256 ${h.slice(0, 16)}...${h.slice(-8)}` : f.name;
             };
             document.getElementById('export-deepfake-pdf-button')?.addEventListener('click', async () => handleGenericPdfExport(
                 'deepfake-export-content',
@@ -2398,6 +2399,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 <p class="text-secondary fx-models">Reviewed independently by ${reviewers} AI model${reviewers === 1 ? '' : 's'}.${(fx.rechecked || []).length ? ' A second look was taken where the first found nothing.' : ''}</p>`;
         }
 
+        /** SHA-256 of a file as lower-case hex, worked out in the browser. Empty when the browser cannot do it. */
+        async function fileSha256(f: File): Promise<string> {
+            try { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join(''); } catch { return ''; }
+        }
+
+        /** Opens another screen from the sidebar, then fills its form once it is on screen. Nothing is submitted for the person. */
+        function goToAndFill(viewId: string, fill: () => boolean) {
+            document.querySelector<HTMLElement>(`.sub-nav-item[data-view="${viewId}"]`)?.click();
+            let tries = 0;
+            const t = window.setInterval(() => { if (fill() || ++tries > 20) window.clearInterval(t); }, 100);
+        }
+
         async function handleDeepfakeDetection() {
             const button = document.getElementById('analyze-deepfake-button') as HTMLButtonElement;
             const resultsContainer = document.getElementById('deepfake-results-container');
@@ -2447,39 +2460,61 @@ document.addEventListener('DOMContentLoaded', () => {
                 const forensicCard = fx ? forensicViewHtml(fx) : `<p class="text-secondary">${escapeHtml(r.reviewError || 'The visual review did not run.')}</p>`;
                 const couldNotReview = !fx && r.verdict === 'not_checked';
 
+                const sha = await fileSha256(file);
+                const stamp = formatStamp(new Date());
+                const clientName = appState.currentClient?.name || '';
+                const firstCheck = (() => { try { return localStorage.getItem('verifySeen') !== '1'; } catch { return true; } })();
+                try { localStorage.setItem('verifySeen', '1'); } catch { /* ok */ }
                 resultsContainer.innerHTML = `
-                    <div class="card">
-                        <div class="card-body pb-0"><h4>Result</h4></div>
+                    <div class="card vf-result">
                         <div class="card-body">
-                            <div class="compliance-card compliance-card--${v.tone}">
+                            <div class="vf-meta">
+                                ${clientName ? `<span class="client-chip" title="The client this check is filed under">Client: ${escapeHtml(clientName)}</span>` : ''}
+                                <span class="vf-meta__item">${escapeHtml(stamp)}</span>
+                                ${sha ? `<span class="vf-meta__item" title="SHA-256 of the file you checked: ${sha}">SHA-256 <span class="ep-hash">${sha.slice(0, 12)}…${sha.slice(-6)}</span></span>` : ''}
+                            </div>
+                            <div class="vf-verdict compliance-card compliance-card--${v.tone}">
                                 <div class="compliance-card-body pb-0"><span class="compliance-card__title">${escapeHtml(v.title)}</span></div>
                                 ${v.text ? `<p>${escapeHtml(v.text)}</p>` : ''}
                             </div>
-                            <details class="how-to-read text-secondary"><summary><strong>How to read this check</strong></summary><p role="note">This panel runs the image through AI vision models that look for specific signs of generation or manipulation (hands and fingers, faces, background figures, text, lighting, geometry and texture) and reports only what they can actually locate. It is an opinion, not a measurement: a clean result does <strong>not</strong> prove the image is authentic, and a flagged result is a prompt to look closer, not a verdict. Where available, the Content Credentials (C2PA) check under File provenance is stronger evidence of provenance than any visual review. When the models disagree, or only one responds, treat the result as inconclusive.</p></details>
-                            ${couldNotReview ? '<button type="button" class="btn btn-outline" id="deepfake-retry">Try the review again</button>' : ''}
+                            <p class="vf-guard" role="note">${unverifiedBadge('Cannot prove authenticity')} Trace the image back to its original source before you act on it.</p>
                             ${r.reviewError && r.verdict !== 'not_checked' ? `<p class="error-message" role="alert">${escapeHtml(r.reviewError)}</p>` : ''}
-                        </div>
-                    </div>
-                    <div class="card">
-                        <div class="card-body pb-0"><h4>AI visual review</h4></div>
-                        <div class="card-body">
-                            ${forensicCard}
-                        </div>
-                    </div>
-                    <div class="card">
-                        <div class="card-body pb-0"><h4>File provenance</h4></div>
-                        <div class="card-body">
-                            <ul class="dash-list">
-                                <li><strong>Content Credentials signature check:</strong> ${escapeHtml(credRow)}<div class="text-secondary">Done in your browser; the image is not uploaded for this step. A valid signature shows who signed the file and that it is unchanged, not that the picture is true or the signer trusted. No credential proves nothing: screenshots and re-shares strip it.</div></li>
+                            <div class="vf-grid">
+                                <section class="vf-col" aria-label="AI visual review">
+                                    <h4>AI visual review ${estimateBadge()}</h4>
+                                    ${forensicCard}
+                                    ${couldNotReview ? '<button type="button" class="btn btn-outline" id="deepfake-retry">Try the review again</button>' : ''}
+                                </section>
+                                <section class="vf-col" aria-label="File provenance">
+                                    <h4>File provenance</h4>
+                                    <ul class="dash-list">
+                                        <li><strong>Content Credentials signature check:</strong> <span class="ep-badge ep-badge--verified" title="This step runs in your browser; the image is not uploaded for it.">Checked in your browser</span> ${escapeHtml(credRow)}<div class="text-secondary">Done in your browser; the image is not uploaded for this step. A valid signature shows who signed the file and that it is unchanged, not that the picture is true or the signer trusted. No credential proves nothing: screenshots and re-shares strip it.</div></li>
                                 ${signal('Content Credentials (C2PA) marker', pv.c2pa, 'A provenance record some cameras and AI tools embed. Found here means present, not verified. Its absence proves nothing, since it is easily stripped.')}
                                 ${signal('AI-generated marker', pv.aiDeclared, 'An IPTC "algorithmic media" tag that declares generative AI.')}
                                 ${signal('Generator named in metadata', pv.generator || false, 'A known image generator written into the file.')}
                                 ${signal('Camera metadata (EXIF)', pv.camera || pv.exif, 'Real photos usually carry it. Social platforms and screenshots strip it, so its absence means little.')}
-                            </ul>
+                                    </ul>
+                                </section>
+                            </div>
+                            <div class="vf-actions" data-no-pdf>
+                                <button type="button" class="btn btn-outline" id="vf-to-claim">Log in Claim Check</button>
+                                <button type="button" class="btn btn-outline" id="vf-to-holding">Draft holding statement in Protect</button>
+                            </div>
+                            <details class="how-to-read text-secondary"${firstCheck ? ' open' : ''}><summary><strong>How to read this check</strong></summary><p role="note">This panel runs the image through AI vision models that look for specific signs of generation or manipulation (hands and fingers, faces, background figures, text, lighting, geometry and texture) and reports only what they can actually locate. It is an opinion, not a measurement: a clean result does <strong>not</strong> prove the image is authentic, and a flagged result is a prompt to look closer, not a verdict. Where available, the Content Credentials (C2PA) check under File provenance is stronger evidence of provenance than any visual review. When the models disagree, or only one responds, treat the result as inconclusive.</p></details>
+                            <p class="text-secondary" style="margin-top:0.75rem;">${escapeHtml(r.limitations || '')}</p>
                         </div>
                     </div>
-                    <p class="text-secondary" style="margin-top:0.5rem;">${escapeHtml(r.limitations || '')}</p>
                 `;
+                const imageName = file.name || 'the image';
+                document.getElementById('vf-to-claim')?.addEventListener('click', () => goToAndFill('veritas-claim-view', () => {
+                    const box = document.querySelector<HTMLTextAreaElement>('.claim-input'); if (!box) return false;
+                    box.value = `The image "${imageName}" is authentic and unaltered.`; box.dispatchEvent(new Event('input', { bubbles: true })); box.focus(); return true;
+                }));
+                document.getElementById('vf-to-holding')?.addEventListener('click', () => goToAndFill('aegis-scenario-view', () => {
+                    const t = document.getElementById('scenario-title-input') as HTMLInputElement | null, d = document.getElementById('scenario-details-input') as HTMLTextAreaElement | null; if (!t || !d) return false;
+                    t.value = 'Questions about the authenticity of an image';
+                    d.value = `An image${clientName ? ' linked to ' + clientName : ''} is being questioned. Verify result: ${v.title}. The original source is not yet confirmed. Prepare a holding statement and the next steps.`; d.focus(); return true;
+                }));
                 if (exportBtn) exportBtn.style.display = 'inline-flex';
                 document.getElementById('deepfake-retry')?.addEventListener('click', () => handleDeepfakeDetection());
             } catch (e: any) {
@@ -7078,6 +7113,18 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         function setupEventListeners() {
             initMobileNav(); // the menu drawer on a phone (wired once, however many times the shell is set up)
+            // The trial notice stays on the product, but it can be closed for this visit.
+            const trialBanner = document.querySelector<HTMLElement>('.trial-banner');
+            if (trialBanner && !trialBanner.querySelector('.trial-banner__close')) {
+                let closed = false; try { closed = sessionStorage.getItem('trialBannerClosed') === '1'; } catch { /* shown */ }
+                if (closed) trialBanner.remove();
+                else {
+                    const x = document.createElement('button');
+                    x.type = 'button'; x.className = 'trial-banner__close'; x.setAttribute('aria-label', 'Hide this notice for this visit'); x.textContent = '\u00d7';
+                    x.addEventListener('click', () => { try { sessionStorage.setItem('trialBannerClosed', '1'); } catch { /* ok */ } trialBanner.remove(); });
+                    trialBanner.appendChild(x);
+                }
+            }
             // Sidebar Navigation
             document.querySelectorAll('.nav-item').forEach(item => {
                 item.addEventListener('click', () => {

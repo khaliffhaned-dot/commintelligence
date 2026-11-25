@@ -1,0 +1,63 @@
+// A local stand-in for the Cloudflare backend, for looking at the signed-in screens. NOT part of the product or its build (it lives in scripts/).
+//   node scripts/dev-harness.mjs            serves /api on http://127.0.0.1:8788 with an in-memory database, seeded with one organisation,
+//                                           one client and some stored headlines, and a fake AI that answers with canned JSON.
+//   Open  http://127.0.0.1:8788/__login     to get the session cookie, then run Vite with a proxy of /api to this port.
+// It uses the same in-memory D1 stand-in and the same middleware and route handlers as the tests, so a screen sees real API shapes.
+import http from 'node:http';
+import { makeEnv, signUp, api, load, site } from '../tests/helpers.js';
+
+const PORT = Number(process.env.HARNESS_PORT || 8788);
+const env = makeEnv({ extra: { ADMIN_PASSCODE: 'harness-passcode-1' } });
+
+// ---- a fake AI: vision gets a reviewer-style JSON answer, text gets a plain JSON object ----
+let aiCalls = 0;
+env.AI = {
+    run: async (model, input) => {
+        aiCalls++;
+        const asText = JSON.stringify(input);
+        if (/AI-generated or manipulated/.test(asText)) {
+            const lean = aiCalls % 3;
+            const verdict = lean === 0 ? 'Likely authentic' : lean === 1 ? 'Inconclusive' : 'Likely AI-generated';
+            const findings = verdict === 'Likely AI-generated' ? [{ category: 'text', observation: 'Lettering on the lower ticker looks smeared', region: 'bottom strip', strength: 'weak' }] : [];
+            return { response: JSON.stringify({ verdict, confidence: 55, findings, top_evidence: findings.map((f) => f.observation) }) };
+        }
+        return { response: JSON.stringify({ summary: 'Sample summary from the harness.', action: 'Check the source before acting.', result: {} }) };
+    },
+};
+
+const user = await signUp(env, { email: 'demo@example.com', orgName: 'Admin Workspace' });
+env.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(user.org.id);
+await api(env, 'clients', 'POST', { cookie: user.cookie, body: site('www.maybank.com') });
+const now = Math.floor(Date.now() / 1000);
+const rows = [
+    ['State investment agency reports record approvals', 'The Star', 'Positive', 'Economy'], ['Ministry publishes new fuel subsidy guidelines', 'Bernama', 'Neutral', 'Energy'],
+    ['Residents raise concerns over delayed highway repairs', 'Malaysiakini', 'Negative', 'Infrastructure'], ['A bank launches a savings product for first-time earners', 'The Edge', 'Positive', 'Banking & Finance'],
+    ['Plantation group reports quarterly results', 'NST', 'Neutral', 'Plantation'], ['Flood relief questioned in the east coast', 'Free Malaysia Today', 'Negative', 'Public Services'],
+];
+rows.forEach(([title, source, sentiment, sector], i) => env.sql.prepare('INSERT INTO items (id,title,url,source,published_at,fetched_at,query,classified,sentiment,sector,audience) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run('h' + i, title, 'https://example.com/' + i, source, now - i * 3600, now, 'harness', 1, sentiment, sector, 'General public'));
+
+const mw = await load('functions/api/_middleware.js');
+const cache = {};
+const handlerFor = async (route) => (cache[route] ??= await load(`functions/api/${route}.js`).catch(() => null));
+
+http.createServer(async (req, res) => {
+    try {
+        const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+        if (url.pathname === '/__login') { res.writeHead(302, { 'Set-Cookie': `${user.cookie}; Path=/; HttpOnly; SameSite=Lax`, Location: process.env.HARNESS_APP || 'http://localhost:5211/' }); return res.end(); }
+        if (!url.pathname.startsWith('/api/')) { res.writeHead(404); return res.end('not found'); }
+        const route = url.pathname.slice('/api/'.length).replace(/\/$/, '');
+        const mod = await handlerFor(route);
+        const body = ['GET', 'HEAD'].includes(req.method) ? undefined : await new Promise((ok) => { const c = []; req.on('data', (d) => c.push(d)); req.on('end', () => ok(Buffer.concat(c))); });
+        const headers = new Headers(); for (const [k, v] of Object.entries(req.headers)) if (v) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+        headers.set('CF-Connecting-IP', '127.0.0.1'); headers.set('X-Requested-With', 'fetch');
+        const request = new Request(url.href, { method: req.method, headers, body });
+        const h = mod && mod['onRequest' + req.method[0] + req.method.slice(1).toLowerCase()];
+        if (!h) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'harness: no handler for ' + route })); }
+        const data = {};
+        const out = await mw.onRequest({ request, env, data, next: () => h({ request, env, data }) });
+        const outHeaders = {}; out.headers.forEach((v, k) => { if (k !== 'set-cookie') outHeaders[k] = v; });
+        const cookies = out.headers.getSetCookie ? out.headers.getSetCookie() : [];
+        if (cookies.length) outHeaders['set-cookie'] = cookies;
+        res.writeHead(out.status, outHeaders); res.end(Buffer.from(await out.arrayBuffer()));
+    } catch (e) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'harness: ' + (e && e.message) })); }
+}).listen(PORT, '127.0.0.1', () => console.log(`harness API on http://127.0.0.1:${PORT}  (login: /__login)`));
