@@ -18,6 +18,7 @@ import { OBJECTIVE_TEMPLATES, measureSteps, nextStep as measureNext, progress as
 import { extractWav, extractFrames, isVideoFile, MAX_UPLOAD_BYTES } from './media-extract';
 import { SENTIMENT_MARK as AUDIO_MARK, fmtTime as fmtAudioTime, clampTime as clampAudioTime, seekBy as audioSeekBy, filterMentions as filterAudioMentions, ticks as audioTicks, ribbon as audioRibbon, activeSegment as activeAudioSegment, splitSegment as splitAudioSegment, mentionLabel as audioMentionLabel, type Mention as AudioMention, type Segment as AudioSegment } from './audio-view';
 import { COMPOSER_LANGUAGES, COMPOSER_FORMATS, COMPOSER_QUALITIES, langAttr, variantText, tagsFromText, pitchSubject, bannedFromText, examplesFromText, examplesToText } from './composer';
+import { estimateBadge, verifiedBadge, unverifiedBadge } from './badges';
 import { changePct, sectorTotal, sortSectors, type SectorRow, type SectorSort } from './sector-table';
 import { coverageInsights, deltaText, pointsText, portfolioFlags, portfolioSummary, sortPortfolio, sparkPath, type PortfolioSort } from './coverage-insights';
 
@@ -2687,7 +2688,7 @@ document.addEventListener('DOMContentLoaded', () => {
             tabM.addEventListener('click', () => showTab('message'));
 
             const list = (items: any) => (Array.isArray(items) ? items : []).map((x: any) => `<li>${x}</li>`).join('');
-            const note = '<p class="text-secondary" style="margin-top:0.75rem;"><span class="badge badge-ghost">AI estimate</span> Written by AI from what you entered and recent coverage. It can be wrong: check every fact, and rehearse with a person.</p>';
+            const note = '<p class="text-secondary" style="margin-top:0.75rem;">' + estimateBadge('AI estimate') + ' Written by AI from what you entered and recent coverage. It can be wrong: check every fact, and rehearse with a person.</p>';
             const qa = (q: any) => `<li><strong>${q.question || ''}</strong><br><span class="text-secondary">Why they may ask: ${q.why || ''}</span><br>Suggested answer: ${q.answer || ''}</li>`;
 
             document.getElementById('prep-interview-go')?.addEventListener('click', async () => {
@@ -3171,7 +3172,7 @@ Return a single valid JSON object with these keys:
                             ${t.kind === 'video' ? `<p class="text-secondary" style="margin-top:0;">A video clip, analysed through what is said, plus on-screen text and logos in six frames. ${t.hasVideo ? 'The video plays below.' : 'Only its sound was kept, so playback is of the sound.'}</p>` : ''}
                             ${t.summary ? `<p>${escapeHtml(t.summary)}</p>` : ''}
                             ${(t.topics || []).length ? `<ul class="pf-flags">${(t.topics as string[]).map((x) => `<li class="pf-flag">${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
-                            <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">The summary and topics are written by AI from the transcript. Check them before you use them.</p></div></div>` : ''}
+                            <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">${estimateBadge()} The summary and topics are written by AI from the transcript. Check them before you use them.</p></div></div>` : ''}
                         <div class="card"><div class="card-body">
                             ${t.hasStream && !t.hasVideo ? '<div id="au-stream" class="au-stream" role="region" aria-label="Video player" aria-live="polite"><p class="text-secondary">Loading the video…</p></div>' : ''}${t.hasVideo ? `<video id="au-el" class="au-video" controls playsinline preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}&video=1"></video>` : t.hasAudio ? `<audio id="au-el" preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}"></audio>` : '<p class="vcard__warn" role="note">The audio file is not available for this clip. The transcript is shown without playback.</p>'}
                             <div class="au-track"><div class="au-ribbon" aria-hidden="true">${ribbonHtml}</div><div class="au-ticks">${tickHtml}</div>
@@ -5147,7 +5148,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     const prompt = `You are a PR measurement adviser following AMEC Barcelona Principles. Based on these current objectives and coverage summary, suggest 2-3 new SMART objectives. Return JSON: { "suggestions": [ { "name": "...", "metric": "volume|positive_share|negative_share|net_sentiment|share_of_voice", "comparator": "atleast|atmost", "target": number, "why": "..." } ] }. Current: ${summary}. Do not invent impact or outcomes.`;
                     const res = await generateJson(prompt);
                     const items = (res.suggestions || []).map((s: any) => `<li><strong>${escapeHtml(s.name)}</strong> — ${escapeHtml(s.metric)} ${s.comparator === 'atmost' ? '≤' : '≥'} ${s.target}<div class="text-secondary">${escapeHtml(s.why || '')}</div></li>`).join('');
-                    aiOut.innerHTML = items ? `<ul class="dash-list">${items}</ul><p class="text-secondary" style="margin-top:0.5rem;">AI estimate. Copy any suggestion into the form below.</p>` : '<p>No suggestions returned.</p>';
+                    aiOut.innerHTML = items ? `<ul class="dash-list">${items}</ul><p class="text-secondary" style="margin-top:0.5rem;">${estimateBadge()} Copy any suggestion into the form below.</p>` : '<p>No suggestions returned.</p>';
                 } catch (e: any) { aiOut.innerHTML = `<p class="error-message">${escapeHtml(e.message)}</p>`; }
             });
             document.getElementById('ai-draft-narrative')?.addEventListener('click', async () => {
@@ -5157,7 +5158,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     const chainSummary = (report.chain || []).map((st: any) => `${st.title}: ${st.items?.length || 0} items`).join('; ');
                     const prompt = `Draft a 3-4 sentence plain-language narrative for a PR measurement report following AMEC. Use only these facts: ${chainSummary}. Label any inference as an estimate. Return JSON: { "narrative": "..." }. Do not claim impact without evidence.`;
                     const res = await generateJson(prompt);
-                    aiOut.innerHTML = res.narrative ? `<p>${escapeHtml(res.narrative)}</p><p class="text-secondary" style="margin-top:0.5rem;">AI estimate. Edit before use.</p>` : '<p>No narrative returned.</p>';
+                    aiOut.innerHTML = res.narrative ? `<p>${escapeHtml(res.narrative)}</p><p class="text-secondary" style="margin-top:0.5rem;">${estimateBadge()} Edit before use.</p>` : '<p>No narrative returned.</p>';
                 } catch (e: any) { aiOut.innerHTML = `<p class="error-message">${escapeHtml(e.message)}</p>`; }
             });
             document.getElementById('measure-load-history')?.addEventListener('click', async (e) => {
@@ -5572,7 +5573,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="card-body dash-map__legend text-secondary">Each circle is a region: bigger means more articles in the last 7 days; green leans positive, red leans negative. Click a circle for its numbers.</div>
                     </div>
                     <div class="card dash-attention"><div class="card-body pb-0"><h3>Needs attention</h3></div><div class="card-body"><ul class="dash-list">${watchHtml}</ul></div></div>
-                    <div class="card dash-topics" data-no-pdf><div class="card-body pb-0"><h3>Topics of the day</h3></div><div class="card-body"><div id="dash-topics-body" class="dash-topics__cloud" aria-live="polite"><p class="text-secondary">Reading today's headlines…</p></div><p class="text-secondary dash-topics__note">Counted from the last 24 hours of headlines, not written by AI. Bigger means more headlines; green leans positive, red leans negative.</p></div></div>
+                    <div class="card dash-topics" data-no-pdf><div class="card-body pb-0"><h3>Topics of the day ${verifiedBadge()}</h3></div><div class="card-body"><div id="dash-topics-body" class="dash-topics__cloud" aria-live="polite"><p class="text-secondary">Reading today's headlines…</p></div><p class="text-secondary dash-topics__note">Counted from the last 24 hours of headlines, not written by AI. Bigger means more headlines; green leans positive, red leans negative.</p></div></div>
                     <div class="card dash-social"><div class="card-body pb-0"><h3>Social buzz <span class="badge badge-ghost">LunarCrush</span></h3></div><div class="card-body" id="dash-social-body">
                         ${socialClient ? `<p class="text-secondary">Worldwide posts that mention “${escapeHtml(socialClient.name)}” on X, TikTok, YouTube, Reddit and news. Each check uses a credit, so it runs when you ask.</p><button id="dash-social-go" class="btn btn-outline" type="button" data-no-pdf>Check social buzz</button>` : '<p class="text-secondary">Choose a client in the header to see its social buzz.</p>'}
                     </div></div>
@@ -5584,7 +5585,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card dash-chart-wide"><div class="card-body pb-0"><h3>Coverage and net sentiment by day</h3></div><div class="card-body"><div id="dash-trend-chart"></div></div></div>
                     <div class="card dash-chart-side"><div class="card-body pb-0"><h3>Most covered sectors</h3></div><div class="card-body"><div id="dash-sector-chart"></div></div></div>
                     <div class="card dash-ai-summary dash-full" style="margin-bottom:1rem;">
-                        <div class="card-body pb-0"><h3>This week at a glance <span class="badge badge-ghost">AI estimate</span></h3></div>
+                        <div class="card-body pb-0"><h3>This week at a glance ${estimateBadge()}</h3></div>
                         <div class="card-body" id="dash-ai-summary"><p class="text-secondary">Loading…</p></div>
                     </div>
                     <div class="card dash-rag dash-full" data-no-pdf style="margin-bottom:1rem;">

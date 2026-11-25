@@ -6,11 +6,35 @@
 /* ==========================================================================
    1. IMPORTS & ROOT VARIABLES
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;500;600;700;800&display=swap');
+/* Fonts are self-hosted from /fonts (IBM Plex and Noto Sans Tamil, SIL Open Font License): nothing is requested from Google. Chinese uses the
+   device's own Noto Sans SC, PingFang SC or Microsoft YaHei: a full Chinese web font is several megabytes. */
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/ibm-plex-sans-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/ibm-plex-sans-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/ibm-plex-sans-latin-ext-400-normal.woff2') format('woff2'); unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/ibm-plex-sans-latin-ext-600-normal.woff2') format('woff2'); unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Noto Sans Tamil'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/noto-sans-tamil-tamil-400-normal.woff2') format('woff2'); unicode-range: U+0951-0952, U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC; }
+@font-face { font-family: 'Noto Sans Tamil'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/noto-sans-tamil-tamil-600-normal.woff2') format('woff2'); unicode-range: U+0951-0952, U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC; }
 
 :root {
-    --font-family: 'Inter', sans-serif;
-    --font-family-brand: 'Caveat', cursive;
+    --font-sans: 'IBM Plex Sans', 'Noto Sans Tamil', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --font-family: var(--font-sans);
+    --font-family-brand: var(--font-sans);
+
+    /* --- PRVAIL design tokens (Editorial Institutional) --- */
+    --ps-canvas: #f8fafc;
+    --ps-card: #ffffff;
+    --ps-line: #e2e8f0;
+    --ps-navy: #0f172a;
+    --ps-amber: #d97706;
+    /* Epistemic status: verified fact, AI estimate, unverified. Always paired with a mark, never colour alone. */
+    --ep-verified-fg: #15803d;   --ep-verified-bg: #dcfce7;
+    --ep-estimate-fg: #b45309;   --ep-estimate-bg: #fef3c7;
+    --ep-unverified-fg: #475569; --ep-unverified-bg: #e2e8f0;
 
     /* --- Light Theme (synced with Tailwind) --- */
     --background: #f8fafc;
@@ -56,6 +80,15 @@
 }
 
 body.dark {
+    /* --- Dark Theme (Situation Room tokens) --- */
+    --ps-canvas: #070c18;
+    --ps-card: #0d1526;
+    --ps-line: #1e293b;
+    --ps-navy: #f1f5f9;
+    --ps-amber: #f59e0b;
+    --ep-verified-fg: #4ade80;   --ep-verified-bg: rgba(74, 222, 128, 0.12);
+    --ep-estimate-fg: #fbbf24;   --ep-estimate-bg: rgba(251, 191, 36, 0.14);
+    --ep-unverified-fg: #94a3b8; --ep-unverified-bg: rgba(148, 163, 184, 0.12);
     /* --- Dark Theme (enterprise) --- */
     --background: #0f1115;
     --surface: #1a1d23;
@@ -1731,7 +1764,7 @@ body.dark { --brand-teal: #2DD4BF; }
     --background: #f8fafc; --surface: #ffffff; --surface-light: #f1f5f9; --border-color: #e2e8f0;
     --primary: #b91c1c; --text-primary: #0f172a; --text-secondary: #334155; --brand-teal: #0f766e;
     background: var(--background); color: var(--text-primary); position: relative;
-    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
 }
 .landing-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
@@ -2173,7 +2206,7 @@ body.dark #landing-page h3 {
 
 /* ===== Enterprise app refinements ===== */
 #app-container {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 .sidebar {
@@ -3393,7 +3426,7 @@ body .sidebar .sidebar__title-v, body .sidebar__title-v, body .landing-logo .wm-
 #landing-page {
     --lp-bg: #ffffff; --lp-bg-alt: #f5f5f7; --lp-card: #ffffff; --lp-card-2: #f5f5f7; --lp-line: rgba(0, 0, 0, 0.12);
     --lp-text: #1d1d1f; --lp-text-2: #515154; --lp-accent: #b4232a; --lp-accent-text: #ffffff; --lp-teal: #0f766e; --lp-radius: 20px;
-    --lp-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, "Helvetica Neue", system-ui, sans-serif;
+    --lp-font: var(--font-sans);
 }
 html[data-theme="dark"] #landing-page {
     --lp-bg: #000000; --lp-bg-alt: #0a0a0c; --lp-card: #1c1c1e; --lp-card-2: #2c2c2e; --lp-line: rgba(255, 255, 255, 0.16);
@@ -3471,7 +3504,7 @@ html[data-theme="dark"] body {
     --text-primary: #f5f5f7; --text-secondary: #c7c7cc; --app-accent: #ff453a; --app-accent-text: #000000; --app-ok: #30d158; --app-bad: #ff8a84; --app-warn: #ffd60a;
     --app-ok-bg: rgba(48, 209, 88, 0.16); --app-bad-bg: rgba(255, 105, 97, 0.16); --app-warn-bg: rgba(255, 214, 10, 0.16);
 }
-html[data-theme] #app-container { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+html[data-theme] #app-container { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 html[data-theme] #app-container :is(h1, h2, h3, h4, h5, strong, b, th, .kpi__value, .card-body strong) { color: var(--text-primary); }
 html[data-theme] #app-container :is(.text-secondary, small, .kpi__label, .kpi__sub, [class*="text-slate-"], [class*="text-gray-"]) { color: var(--text-secondary); }
 html[data-theme] #app-container :is(.table, .table td, .table th, table, td) { color: var(--text-primary); }
@@ -4347,3 +4380,26 @@ html[data-theme] body #landing-page :is(.hero-proof, .stats-strip .stat, .stats-
   html[data-theme] body #landing-page :is(.hero-proof, .stats-strip .stat, .stats-strip .stat:first-child) { background: rgba(255, 255, 255, 0.5) !important; -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
 }
 html[data-theme] body #landing-page .lang-toggle { background: rgba(255, 255, 255, 0.55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-color: rgba(255, 255, 255, 0.9); }
+
+/* Typography: a comfortable line height for English, Malay, Chinese and Tamil, and tabular IBM Plex Mono for figures that are compared or quoted. */
+body { line-height: 1.55; }
+.kpi__value, .stat__value, .au-time, code, kbd, samp, .mono, .num { font-variant-numeric: tabular-nums; }
+code, kbd, samp, .mono, .ep-hash { font-family: var(--font-mono); }
+.ep-hash { font-size: 0.85em; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+:lang(ta) { line-height: 1.7; }
+:lang(zh-Hans), :lang(zh) { line-height: 1.65; }
+
+/* Epistemic status badges: Source-linked (verified), AI estimate, Unverified. Each has a mark so it is not told apart by colour alone. */
+.ep-badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.12rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; line-height: 1.4; letter-spacing: 0.01em; white-space: nowrap; vertical-align: middle; border: 1px solid transparent; }
+.ep-badge::before { font-size: 0.8em; line-height: 1; }
+.ep-badge--verified { color: var(--ep-verified-fg); background: var(--ep-verified-bg); border-color: color-mix(in srgb, var(--ep-verified-fg) 28%, transparent); }
+.ep-badge--verified::before { content: "\2713"; }
+.ep-badge--estimate { color: var(--ep-estimate-fg); background: var(--ep-estimate-bg); border-color: color-mix(in srgb, var(--ep-estimate-fg) 28%, transparent); }
+.ep-badge--estimate::before { content: "\2248"; }
+.ep-badge--unverified { color: var(--ep-unverified-fg); background: var(--ep-unverified-bg); border-color: color-mix(in srgb, var(--ep-unverified-fg) 28%, transparent); }
+.ep-badge--unverified::before { content: "?"; font-weight: 700; }
+
+/* IBM Plex runs a little wider than the old font: the wordmark and the nav links never wrap, and the nav tightens on mid-width screens. */
+html[data-theme] body #landing-page :is(.landing-logo, .landing-nav__link, .nav-request, .nav-signin) { white-space: nowrap; }
+@media (max-width: 1000px) { html[data-theme] body #landing-page .landing-nav__link { font-size: 0.82rem; padding-inline: 0.35rem; } }
+@media (max-width: 900px) { html[data-theme] body #landing-page .landing-nav__link:is([href="#modules"], [href="#measurement"], [href="#trust"]) { display: none; } }

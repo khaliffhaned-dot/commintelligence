@@ -1,0 +1,3 @@
+IBM Plex Sans, IBM Plex Mono: Copyright IBM Corp., SIL Open Font License 1.1 (https://openfontlicense.org).
+Noto Sans Tamil: Copyright Google LLC, SIL Open Font License 1.1.
+Files are the Latin and Tamil subsets as packaged by Fontsource (https://fontsource.org).

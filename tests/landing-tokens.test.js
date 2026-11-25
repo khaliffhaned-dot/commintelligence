@@ -31,5 +31,5 @@ test('landing tokens: the accent reads on both backgrounds and the button text r
 });
 
 test('the final landing layer styles cards, chips, buttons and the FAQ from the tokens, with pill buttons and a system font stack', () => {
-    for (const must of ['.faq__chip', '.trust-item', '.pr, .tt, .cov', 'border-radius: 980px', '-apple-system', 'var(--lp-card)', 'var(--lp-text-2)']) assert.ok(layer.includes(must), must);
+    for (const must of ['.faq__chip', '.trust-item', '.pr, .tt, .cov', 'border-radius: 980px', 'var(--font-sans)', 'var(--lp-card)', 'var(--lp-text-2)']) assert.ok(layer.includes(must), must);
 });
