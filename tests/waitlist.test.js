@@ -78,3 +78,12 @@ test('waitlist: with the bot check on, a request needs a token Cloudflare accept
     const tsx = (await import('node:fs')).readFileSync(new URL('../access.ts', import.meta.url), 'utf8');
     assert.match(tsx, /turnstile: botToken\(/, 'the page sends the token');
 });
+
+test('waitlist admin: each open request has a Create trial link button that makes a labelled link and offers copy, email and mark as contacted', async () => {
+    const tsx = (await import('node:fs')).readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    assert.match(tsx, /data-access-trial="\$\{escapeHtml\(r\.id\)\}" data-email=/);
+    assert.match(tsx, /apiFetch\('\/api\/trials', \{ method: 'POST'.*label: email\.slice\(0, 70\)/);
+    assert.match(tsx, /data-access-copy/);
+    assert.match(tsx, /href="mailto:/);
+    assert.match(tsx, /Shown once\. Only a hash of the link is kept\./);
+});

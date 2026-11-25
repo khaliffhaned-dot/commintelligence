@@ -4540,3 +4540,7 @@ html[data-theme] #app-container .output-panel > * { flex: 1 1 auto; }
 
 /* The note under the module grid: where each module lives in the signed-in app. */
 html[data-theme] body #landing-page .modules__note { max-width: 44rem; margin: 1.75rem auto 0; text-align: center; font-size: 0.88rem; line-height: 1.55; }
+
+.access-actions { white-space: normal; }
+.access-link { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.access-link input { flex: 1 1 14rem; min-width: 0; font-family: var(--font-mono); font-size: 0.78rem; }

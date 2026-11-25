@@ -3891,11 +3891,31 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <td><strong>${escapeHtml(r.email)}</strong><div class="text-secondary">${escapeHtml(r.role)}</div></td>
                 <td>${when(r.createdAt)}</td>
                 <td>${r.contactedAt ? `<span class="badge badge-success">Contacted ${when(r.contactedAt)}</span>` : '<span class="badge badge-ghost">Waiting</span>'}</td>
-                <td>${r.contactedAt ? '' : `<button class="btn btn-outline" data-access-contacted="${escapeHtml(r.id)}">Mark as contacted</button> `}<button class="btn btn-outline" data-access-remove="${escapeHtml(r.id)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No requests yet. They appear here when someone uses Request early access on the landing page.</td></tr>';
+                <td class="access-actions">${r.contactedAt ? '' : `<button class="btn btn-primary" data-access-trial="${escapeHtml(r.id)}" data-email="${escapeHtml(r.email)}">Create trial link</button> <button class="btn btn-outline" data-access-contacted="${escapeHtml(r.id)}">Mark as contacted</button> `}<button class="btn btn-outline" data-access-remove="${escapeHtml(r.id)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No requests yet. They appear here when someone uses Request early access on the landing page.</td></tr>';
             el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Early-access requests (${waiting} waiting)</h3></div><div class="card-body" style="overflow-x:auto;">
                 <p class="text-secondary">People who asked for an invite. Send each a trial link from the list below, then mark the request as contacted. Remove a request when the person asks for their data to be deleted.</p>
                 <table class="table table-sm"><thead><tr><th>Person</th><th>Asked</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>
             </div></div>`;
+            // One click makes a trial link for this person (3 days, labelled with their address) and offers to copy it or open an email with it.
+            el.querySelectorAll<HTMLElement>('[data-access-trial]').forEach((b) => b.addEventListener('click', async () => {
+                const email = b.dataset.email || '';
+                (b as HTMLButtonElement).disabled = true;
+                try {
+                    const out = await readApiJson(await apiFetch('/api/trials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ count: 1, days: 3, label: email.slice(0, 70) }) }));
+                    if (out.error) throw new Error(out.error);
+                    const link: string = out.links[0].link;
+                    const subject = encodeURIComponent('Your PRVAIL early-access trial');
+                    const mail = encodeURIComponent(`Hello,\n\nThank you for asking for early access to PRVAIL. Your trial link (valid for ${out.linkValidDays} days, then a ${out.days}-day trial starts when you open it):\n\n${link}\n\nAI results can be wrong; check the source before you act.\n`);
+                    const cell = b.closest('td') as HTMLElement;
+                    cell.innerHTML = `<div class="access-link"><input class="input" readonly value="${escapeHtml(link)}" aria-label="Trial link for ${escapeHtml(email)}"> <button class="btn btn-outline" data-access-copy>Copy</button> <a class="btn btn-outline" href="mailto:${encodeURIComponent(email)}?subject=${subject}&body=${mail}">Email it</a> <button class="btn btn-outline" data-access-contacted="${escapeHtml(b.dataset.accessTrial!)}">Mark as contacted</button></div><div class="text-secondary" style="font-size:0.78rem;">Shown once. Only a hash of the link is kept.</div>`;
+                    cell.querySelector('[data-access-copy]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); showToast('Trial link copied.'); } catch { (cell.querySelector('input') as HTMLInputElement).select(); } });
+                    cell.querySelector('[data-access-contacted]')?.addEventListener('click', async (ev) => {
+                        const o2 = await readApiJson(await apiFetch(`/api/waitlist?id=${encodeURIComponent((ev.currentTarget as HTMLElement).dataset.accessContacted!)}`, { method: 'PATCH' }));
+                        if (o2.error) { showToast(o2.error, 'error'); return; }
+                        showToast('Marked as contacted.'); renderAccessRequestsCard(el);
+                    });
+                } catch (e: any) { showToast(e.message || 'Could not create the link.', 'error'); (b as HTMLButtonElement).disabled = false; }
+            }));
             el.querySelectorAll<HTMLElement>('[data-access-contacted]').forEach((b) => b.addEventListener('click', async () => {
                 const out = await readApiJson(await apiFetch(`/api/waitlist?id=${encodeURIComponent(b.dataset.accessContacted!)}`, { method: 'PATCH' }));
                 if (out.error) { showToast(out.error, 'error'); return; }
