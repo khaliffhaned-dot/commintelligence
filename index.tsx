@@ -5502,6 +5502,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="card-body dash-map__legend text-secondary">Each circle is a region: bigger means more articles in the last 7 days; green leans positive, red leans negative. Click a circle for its numbers.</div>
                     </div>
                     <div class="card dash-attention"><div class="card-body pb-0"><h3>Needs attention</h3></div><div class="card-body"><ul class="dash-list">${watchHtml}</ul></div></div>
+                    <div class="card dash-topics" data-no-pdf><div class="card-body pb-0"><h3>Topics of the day</h3></div><div class="card-body"><div id="dash-topics-body" class="dash-topics__cloud" aria-live="polite"><p class="text-secondary">Reading today's headlines…</p></div><p class="text-secondary dash-topics__note">Counted from the last 24 hours of headlines, not written by AI. Bigger means more headlines; green leans positive, red leans negative.</p></div></div>
                     <div class="card dash-social"><div class="card-body pb-0"><h3>Social buzz <span class="badge badge-ghost">LunarCrush</span></h3></div><div class="card-body" id="dash-social-body">
                         ${socialClient ? `<p class="text-secondary">Worldwide posts that mention “${escapeHtml(socialClient.name)}” on X, TikTok, YouTube, Reddit and news. Each check uses a credit, so it runs when you ask.</p><button id="dash-social-go" class="btn btn-outline" type="button" data-no-pdf>Check social buzz</button>` : '<p class="text-secondary">Choose a client in the header to see its social buzz.</p>'}
                     </div></div>
@@ -5547,6 +5548,27 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 await pullLatestNews();
                 renderDashboardView();
             });
+            // Topics of the day: recurring words and phrases counted from the last 24 hours of headlines (/api/topics). Choosing one searches the stored coverage for it.
+            (async () => {
+                const body = document.getElementById('dash-topics-body');
+                if (!body) return;
+                try {
+                    const t = await readApiJson(await apiFetch('/api/topics?hours=24'));
+                    if (t.error) throw new Error(t.error);
+                    const topics: any[] = Array.isArray(t.topics) ? t.topics.slice(0, 18) : [];
+                    if (topics.length < 3) { body.innerHTML = '<p class="text-secondary">Not enough headlines in the last 24 hours to pick out topics yet.</p>'; return; }
+                    const counts = topics.map((x) => x.n), lo = Math.min(...counts), hi = Math.max(...counts);
+                    const bySize = [...topics].sort((a, b) => b.n - a.n), order: any[] = [];
+                    while (bySize.length) { order.push(bySize.shift()); if (bySize.length) order.push(bySize.pop()); } // big and small alternate, so the cloud reads as scattered
+                    body.innerHTML = order.map((x, i) => {
+                        const size = 0.85 + 0.95 * ((x.n - lo) / Math.max(1, hi - lo));
+                        const tone = x.net === null ? '' : x.net >= 0.2 ? ' topic--pos' : x.net <= -0.2 ? ' topic--neg' : '';
+                        const tip = `${x.n} headline${x.n === 1 ? '' : 's'}${x.net === null ? '' : ', average tone ' + (x.net > 0 ? '+' : '') + Math.round(x.net * 100)}`;
+                        return `<button type="button" class="topic${tone}" style="font-size:${size.toFixed(2)}rem;--t:${(5 + (i % 5) * 1.3).toFixed(1)}s;--d:-${((i * 1.7) % 6).toFixed(1)}s" data-term="${escapeHtml(x.term)}" title="${escapeHtml(tip)}">${escapeHtml(x.term)}<span class="sr-only">, ${escapeHtml(tip)}</span></button>`;
+                    }).join('');
+                    body.querySelectorAll<HTMLElement>('.topic').forEach((b) => b.addEventListener('click', () => { entitySearchPrefill = b.dataset.term || ''; switchView('duediligence-vetting-view'); }));
+                } catch (e: any) { body.innerHTML = `<p class="text-secondary">Topics could not be loaded: ${escapeHtml(e.message || 'try again')}</p>`; }
+            })();
             document.getElementById('dash-alert-go')?.addEventListener('click', (e) => { e.preventDefault(); container.querySelector('.dash-attention')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
             document.getElementById('dash-alert-dismiss')?.addEventListener('click', () => { try { localStorage.setItem('prvail.dash.alert', alertToday); } catch { /* the choice just is not remembered */ } container.querySelector('.dash-alert')?.remove(); });
             container.querySelectorAll<HTMLElement>('[data-start-go]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.startGo!)));

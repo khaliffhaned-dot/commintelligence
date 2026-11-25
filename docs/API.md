@@ -75,6 +75,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/stream` | GET, PATCH, POST | signed in | blocked | automatic | yes | yes |
 | `/api/tag-reviews` | GET, POST, DELETE | signed in | blocked | automatic | yes | - |
 | `/api/team` | GET, POST, DELETE, PATCH | signed in; owner for some actions | blocked | specific entries | yes | - |
+| `/api/topics` | GET | signed in | - | - | - | - |
 | `/api/trials` | GET, POST, PATCH, DELETE | platform admin | blocked | specific entries | - | - |
 | `/api/vision/analyze` | POST, GET | cron secret | - | n/a (system) | - | - |
 | `/api/webhooks` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |

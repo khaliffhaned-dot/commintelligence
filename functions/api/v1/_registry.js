@@ -67,10 +67,11 @@ import * as r63 from '../stats.js';
 import * as r64 from '../stream.js';
 import * as r65 from '../tag-reviews.js';
 import * as r66 from '../team.js';
-import * as r67 from '../trials.js';
-import * as r68 from '../vision/analyze.js';
-import * as r69 from '../webhooks.js';
-import * as r70 from '../whatsapp.js';
+import * as r67 from '../topics.js';
+import * as r68 from '../trials.js';
+import * as r69 from '../vision/analyze.js';
+import * as r70 from '../webhooks.js';
+import * as r71 from '../whatsapp.js';
 
 export const ROUTES = {
     '/api/admin/erase-tenant': r0,
@@ -140,8 +141,9 @@ export const ROUTES = {
     '/api/stream': r64,
     '/api/tag-reviews': r65,
     '/api/team': r66,
-    '/api/trials': r67,
-    '/api/vision/analyze': r68,
-    '/api/webhooks': r69,
-    '/api/whatsapp': r70,
+    '/api/topics': r67,
+    '/api/trials': r68,
+    '/api/vision/analyze': r69,
+    '/api/webhooks': r70,
+    '/api/whatsapp': r71,
 };

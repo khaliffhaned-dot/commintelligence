@@ -2738,8 +2738,9 @@ button:disabled {
   }
   .dash-voices {
     grid-column: 3;
-    grid-row: 1 / 3;
+    grid-row: 1;
   }
+  .dash-below-map { align-items: stretch; }
   .dash-chart-wide { grid-column: 1; }
   .dash-chart-side { grid-column: 2; }
 }
@@ -3990,3 +3991,31 @@ html[data-theme] #landing-page .built-on__infra { margin: 2rem 0 0; }
 #auth-overlay .form-control > small { display: block; margin-top: 0.35rem; }
 #auth-overlay .error-message { margin: 0 0 0.75rem; }
 #auth-overlay .auth-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.25rem; margin-top: 1.25rem; }
+
+/* Topics of the day fills the column beside the map: the map spans three rows (attention, topics, social buzz) and the topics card takes the space left over. */
+@media (min-width: 1001px) {
+  html[data-theme] #app-container .dash-brief { grid-template-rows: auto 1fr auto; }
+  html[data-theme] #app-container .dash-brief .dash-map { grid-row: 1 / span 3; }
+  html[data-theme] #app-container .dash-brief .dash-attention { grid-row: 1; }
+  html[data-theme] #app-container .dash-brief .dash-topics { grid-column: 2; grid-row: 2; }
+  html[data-theme] #app-container .dash-brief .dash-social { grid-row: 3; }
+}
+html[data-theme] #app-container .dash-topics { display: flex; flex-direction: column; }
+html[data-theme] #app-container .dash-topics > .card-body:last-child { flex: 1; display: flex; flex-direction: column; }
+html[data-theme] #app-container .dash-topics__cloud { flex: 1; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0.3rem 0.9rem; min-height: 8rem; padding: 0.5rem 0; }
+html[data-theme] #app-container .dash-topics__note { margin: 0.5rem 0 0; font-size: 0.72rem; }
+html[data-theme] #app-container .topic { padding: 0.1rem 0.15rem; border: 0; background: none; color: var(--text-primary); font-weight: 700; line-height: 1.15; cursor: pointer; animation: dash-float var(--t, 6s) ease-in-out var(--d, 0s) infinite alternate; }
+html[data-theme] #app-container .topic--pos { color: #15803d; }
+html[data-theme] #app-container .topic--neg { color: #be123c; }
+html[data-theme="dark"] #app-container .topic--pos { color: #4ade80; }
+html[data-theme="dark"] #app-container .topic--neg { color: #fda4af; }
+html[data-theme] #app-container .topic:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+html[data-theme] #app-container .topic:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; border-radius: 4px; }
+@keyframes dash-float { from { translate: 0 -3px; } to { translate: 0 3px; } }
+@media (prefers-reduced-motion: reduce) { html[data-theme] #app-container .topic { animation: none; } }
+/* The map card matches the height of the column beside it, and the map takes the spare height, so both columns end on the same line. */
+@media (min-width: 1001px) {
+  html[data-theme] #app-container .dash-brief .dash-map { display: flex; flex-direction: column; align-self: stretch; }
+  html[data-theme] #app-container .dash-brief .dash-map > .card-body:nth-child(2) { flex: 1; display: flex; }
+  html[data-theme] #app-container .dash-brief .dash-map #dash-region-map { flex: 1; min-height: 420px; height: auto !important; }
+}
