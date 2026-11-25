@@ -4471,3 +4471,52 @@ html[data-theme] body #landing-page .faq__filters { justify-content: center; }
 
 /* The claim box takes the full width of its card and has room to read what was typed. */
 .claim-form .claim-input { display: block; width: 100%; min-height: 5.5rem; resize: vertical; margin-bottom: 0.75rem; }
+
+/* ==========================================================================
+   Editorial Institutional app layer (last, so it wins): flat canvas, white or navy cards with a hairline border instead of glass, quieter
+   labels, one heading scale, full-width text boxes and readable tables. Colours come from the --ps-* tokens, so light and dark both follow.
+   ========================================================================== */
+html[data-theme] #app-container #main-content { background: var(--ps-canvas) !important; background-image: none !important; }
+html[data-theme] #app-container .main-wrapper { background: var(--ps-canvas) !important; background-image: none !important; }
+html[data-theme] #app-container .card:not(.dash-hero) { background: var(--ps-card) !important; background-image: none !important; border: 1px solid var(--ps-line) !important; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-theme="dark"] #app-container .card:not(.dash-hero) { box-shadow: none !important; }
+html[data-theme] #app-container .card.kpi:hover, html[data-theme] #app-container .card.kpi--link:hover { border-color: color-mix(in srgb, var(--ps-amber) 55%, var(--ps-line)) !important; }
+
+/* Headings: one scale. */
+html[data-theme] #app-container .view-header h2 { font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.85rem); line-height: 1.2; font-weight: 650; letter-spacing: -0.015em; margin: 0 0 0.35rem; }
+html[data-theme] #app-container .view-header > div > p { max-width: 48rem; font-size: 0.95rem; line-height: 1.55; }
+html[data-theme] #app-container .card h3 { font-size: 1.05rem; font-weight: 650; letter-spacing: -0.005em; }
+html[data-theme] #app-container .card h4 { font-size: 0.95rem; font-weight: 650; }
+
+/* Figures: quiet labels that wrap like sentences, tabular numbers. */
+html[data-theme] #app-container .kpi__label { text-transform: none; letter-spacing: 0; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); line-height: 1.35; min-height: 0; }
+html[data-theme] #app-container .kpi__value { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+html[data-theme] #app-container .kpi__sub { font-size: 0.8rem; line-height: 1.4; }
+
+/* Text boxes fill their card. */
+html[data-theme] #app-container .card textarea, html[data-theme] #app-container .card .textarea { display: block; width: 100%; min-height: 5.5rem; resize: vertical; }
+html[data-theme] #app-container .card :is(input.input, select.select, .input-bordered):not([type="checkbox"]):not([type="radio"]):not([type="file"]) { background: var(--ps-canvas); border: 1px solid var(--ps-line); border-radius: 8px; }
+html[data-theme] #app-container :is(.input, .select, textarea, .textarea):focus-visible { outline: 3px solid color-mix(in srgb, var(--ps-amber) 55%, transparent); outline-offset: 1px; }
+
+/* Tables: hairline rows, small quiet headers, numbers aligned. */
+html[data-theme] #app-container .table { border-collapse: collapse; width: 100%; }
+html[data-theme] #app-container .table th { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.02em; color: var(--text-secondary); text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--ps-line); background: transparent; }
+html[data-theme] #app-container .table td { padding: 0.7rem 0.75rem; border-bottom: 1px solid var(--ps-line); font-variant-numeric: tabular-nums; vertical-align: middle; }
+html[data-theme] #app-container .table tbody tr:last-child td { border-bottom: 0; }
+html[data-theme] #app-container .table tbody tr:hover td { background: color-mix(in srgb, var(--ps-amber) 6%, transparent); }
+
+/* Secondary buttons: hairline, not filled. */
+html[data-theme] #app-container .btn-outline { background: transparent; border: 1px solid var(--ps-line); color: var(--text-primary); }
+html[data-theme] #app-container .btn-outline:hover { border-color: var(--ps-amber); background: color-mix(in srgb, var(--ps-amber) 8%, transparent); }
+
+/* Stamps, hashes and confidence read in the mono face. */
+html[data-theme] #app-container :is(.vf-meta__item, .dash-hero__stamp, .au-time, .au-ts, time) { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0; }
+
+/* Figure values wrap instead of being cut off ("Banking & Fi..."), and scale with the width so five tiles fit in a row. */
+html[data-theme] #app-container .kpi__value { white-space: normal !important; text-overflow: clip !important; overflow: visible !important; font-size: clamp(1.4rem, 1rem + 0.9vw, 2rem); line-height: 1.15; }
+
+/* The forms use a "w-full" class that no stylesheet defined, so inputs stayed at the browser's default width. Forms stack: label above, field full width. */
+html[data-theme] #app-container .w-full { width: 100%; }
+html[data-theme] #app-container .form-control:not([style*="flex"]) { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; }
+html[data-theme] #app-container .form-control > label { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+html[data-theme] #app-container .form-control:not([style*="flex"]) :is(input.input, select.select, textarea) { width: 100%; max-width: 100%; }

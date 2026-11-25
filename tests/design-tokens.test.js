@@ -33,3 +33,13 @@ test('the badge helpers make one span per kind, with the default wording and esc
     assert.match(badgesSrc, /class="ep-badge ep-badge--\$\{kind\}"/);
     assert.match(badgesSrc, /esc\(label \|\| EPISTEMIC_LABEL\[kind\]\)/, 'custom wording is escaped');
 });
+
+test('the app layer: flat canvas, hairline cards instead of glass, one heading scale, forms that fill their cards, and figures that wrap', () => {
+    const layer = css.slice(css.indexOf('Editorial Institutional app layer'));
+    assert.match(layer, /#main-content \{ background: var\(--ps-canvas\) !important/);
+    assert.match(layer, /\.card:not\(\.dash-hero\) \{[^}]*border: 1px solid var\(--ps-line\)[^}]*backdrop-filter: none/);
+    assert.match(layer, /\.view-header h2 \{ font-size: clamp\(/);
+    assert.match(layer, /\.w-full \{ width: 100%; \}/, 'the "w-full" class the forms use is defined');
+    assert.match(layer, /\.kpi__value \{ white-space: normal !important/);
+    assert.match(layer, /\.form-control:not\(\[style\*="flex"\]\)/, 'forms that set their own row layout are left alone');
+});
