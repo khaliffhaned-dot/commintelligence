@@ -4403,3 +4403,6 @@ code, kbd, samp, .mono, .ep-hash { font-family: var(--font-mono); }
 html[data-theme] body #landing-page :is(.landing-logo, .landing-nav__link, .nav-request, .nav-signin) { white-space: nowrap; }
 @media (max-width: 1000px) { html[data-theme] body #landing-page .landing-nav__link { font-size: 0.82rem; padding-inline: 0.35rem; } }
 @media (max-width: 900px) { html[data-theme] body #landing-page .landing-nav__link:is([href="#modules"], [href="#measurement"], [href="#trust"]) { display: none; } }
+
+/* How-data-moves list on narrow screens: the step keeps its side padding, so the icon circle sits beside the text instead of under it. */
+@media (max-width: 900px) { html[data-theme] body #landing-page .flow__step { padding: 0.8rem 1rem !important; } }
