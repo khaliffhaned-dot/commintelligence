@@ -3805,6 +3805,39 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'contacts.import': 'Imported contacts', 'history.load': 'Loaded history for', 'news.pull': 'Pulled the latest news', 'admin.login': 'Admin sign-in', 'trial.created': 'Created trial links', 'trial.started': 'Trial started', 'trial.extended': 'Extended a trial', 'trial.activated': 'Made a trial permanent', 'trial.link_cancelled': 'Cancelled a trial link', 'wa.connect': 'Connected WhatsApp for', 'wa.activate': 'WhatsApp number confirmed', 'wa.ingest': 'WhatsApp messages stored', 'wa.coverage': 'Changed WhatsApp coverage', 'wa.disconnect': 'Disconnected WhatsApp', 'wa.rate_limited': 'WhatsApp messages dropped (rate limit)', 'risk.threshold': 'Changed the risk flag threshold',
         };
 
+        /** Site admin only: people who asked for early access from the landing page, oldest unanswered first. They can be marked as contacted or removed. */
+        async function renderAccessRequestsCard(el: HTMLElement) {
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Early-access requests</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
+            let list: any[];
+            try {
+                const out = await readApiJson(await apiFetch('/api/waitlist'));
+                if (out.error) throw new Error(out.error);
+                list = out.requests;
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load requests: ${escapeHtml(e.message)}</p></div></div>`; return; }
+            const when = (ts: number) => new Date(ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+            const sorted = [...list].sort((a, b) => (a.contactedAt ? 1 : 0) - (b.contactedAt ? 1 : 0) || a.createdAt - b.createdAt);
+            const waiting = list.filter((r) => !r.contactedAt).length;
+            const rows = sorted.map((r: any) => `<tr>
+                <td><strong>${escapeHtml(r.email)}</strong><div class="text-secondary">${escapeHtml(r.role)}</div></td>
+                <td>${when(r.createdAt)}</td>
+                <td>${r.contactedAt ? `<span class="badge badge-success">Contacted ${when(r.contactedAt)}</span>` : '<span class="badge badge-ghost">Waiting</span>'}</td>
+                <td>${r.contactedAt ? '' : `<button class="btn btn-outline" data-access-contacted="${escapeHtml(r.id)}">Mark as contacted</button> `}<button class="btn btn-outline" data-access-remove="${escapeHtml(r.id)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No requests yet. They appear here when someone uses Request early access on the landing page.</td></tr>';
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Early-access requests (${waiting} waiting)</h3></div><div class="card-body" style="overflow-x:auto;">
+                <p class="text-secondary">People who asked for an invite. Send each a trial link from the list below, then mark the request as contacted. Remove a request when the person asks for their data to be deleted.</p>
+                <table class="table table-sm"><thead><tr><th>Person</th><th>Asked</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+            </div></div>`;
+            el.querySelectorAll<HTMLElement>('[data-access-contacted]').forEach((b) => b.addEventListener('click', async () => {
+                const out = await readApiJson(await apiFetch(`/api/waitlist?id=${encodeURIComponent(b.dataset.accessContacted!)}`, { method: 'PATCH' }));
+                if (out.error) { showToast(out.error, 'error'); return; }
+                showToast('Marked as contacted.'); renderAccessRequestsCard(el);
+            }));
+            el.querySelectorAll<HTMLElement>('[data-access-remove]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Remove this request? Their email address is deleted and cannot be recovered.', async () => {
+                const out = await readApiJson(await apiFetch(`/api/waitlist?id=${encodeURIComponent(b.dataset.accessRemove!)}`, { method: 'DELETE' }));
+                if (out.error) { showToast(out.error, 'error'); return; }
+                showToast('Request removed.'); renderAccessRequestsCard(el);
+            })));
+        }
+
         /** Site admin only: create trial links and manage the trials they started. */
         async function renderTrialsCard(el: HTMLElement, fresh?: any) {
             el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Trial access</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
@@ -4125,7 +4158,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
                 ${owner ? `<div class="card"><div class="card-body pb-0"><h3>Pending invitations (${body.invites.length})</h3></div>
                     <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
-                ${authState.user?.email === 'admin@prvail.local' || authState.user?.platformAdmin ? '<div id="team-trials" style="margin-top:1.5rem;"></div>' : ''}
+                ${authState.user?.email === 'admin@prvail.local' || authState.user?.platformAdmin ? '<div id="team-access" style="margin-top:1.5rem;"></div><div id="team-trials" style="margin-top:1.5rem;"></div>' : ''}
                 ${owner ? '<div id="team-org" style="margin-top:1.5rem;"></div>' : ''}
                 <div id="team-plan" style="margin-top:1.5rem;"></div>
                 <div id="team-mfa" style="margin-top:1.5rem;"></div>
@@ -4135,6 +4168,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             teamLinkBox = null;
             const trialsEl = container.querySelector('#team-trials') as HTMLElement | null;
             if (trialsEl) renderTrialsCard(trialsEl);
+            const accessEl = container.querySelector('#team-access') as HTMLElement | null;
+            if (accessEl) renderAccessRequestsCard(accessEl);
             renderOrgCard(container.querySelector('#team-org') as HTMLElement | null);
             renderPlanCard(container.querySelector('#team-plan') as HTMLElement);
             renderMfaCard(container.querySelector('#team-mfa') as HTMLElement);

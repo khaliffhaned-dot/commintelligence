@@ -53,3 +53,13 @@ test('waitlist: only the site admin reads, marks or removes requests', async () 
     assert.equal((await api(env, 'waitlist', 'DELETE', { cookie: admin, qs: '?id=' + id })).status, 200);
     assert.equal((await api(env, 'waitlist', 'DELETE', { cookie: admin, qs: '?id=' + id })).status, 404);
 });
+
+test('waitlist: the site admin sees the requests in the Team view, with contacted and remove actions', async () => {
+    const fs = await import('node:fs');
+    const tsx = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    assert.match(tsx, /async function renderAccessRequestsCard/);
+    assert.match(tsx, /id="team-access"[^>]*><\/div><div id="team-trials"/, 'shown above the trial links, to the site admin only');
+    assert.match(tsx, /fetch\('\/api\/waitlist'\)|apiFetch\('\/api\/waitlist'\)/);
+    assert.match(tsx, /data-access-contacted/);
+    assert.match(tsx, /data-access-remove/);
+});
