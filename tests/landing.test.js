@@ -39,7 +39,7 @@ test.skip('the headline: four languages, each with the highlighted word inside i
         assert.ok(h.parts[1].length > 1 && h.parts.join("").length > 12, k); // Chinese is far shorter than the other three
         assert.match(h.lang, /^(en|ms|zh-Hans|ta)$/);
     }
-    assert.equal(HEADLINES.ms.parts.join(''), 'Lihat perbualan Malaysia dengan jelas, dan buktikan impak anda');
+    assert.equal(HEADLINES.ms.parts.join(''), 'Ketahui apa yang Malaysia perkatakan, dan buktikan apa yang dicapai oleh kerja anda');
     assert.match(HEADLINES.zh.parts.join(''), /马来西亚/, 'Chinese names Malaysia');
     assert.match(HEADLINES.ta.parts.join(''), /மலேசியா/, 'Tamil names Malaysia');
     const h1 = (html.match(/<h1 class="hero-headline">([\s\S]*?)<\/h1>/) || [])[1].replace(/<[^>]+>/g, '');
@@ -58,13 +58,13 @@ test('the language toggle: a labelled group of four pressable buttons, English p
 
 test('stats: the three numbers count up from their final value in the markup; "0 AVEs" is a struck-through mark with the number for screen readers', () => {
     assert.deepEqual([...page.matchAll(/data-count="(\d+)">(\d+)</g)].map((m) => [m[1], m[2]]), [['15', '15'], ['7', '7'], ['7', '7']], 'the markup already shows the final numbers');
-    assert.match(page, /<span class="sr-only">0<\/span><span class="ave-mark" aria-hidden="true">AVE<\/span>/);
+    assert.match(page, /<div class="stat stat--ave"><div class="stat__value[^"]*">0<\/div>/, 'the stat shows a plain zero');
     assert.match(css, /\.ave-mark::after \{[^}]*rotate\(-10deg\)/);
 });
 
 test('the product tour: a real tablist with three panels, the first shown, the others hidden, every id and control wired up', () => {
     const tabs = [...page.matchAll(/<button type="button" role="tab" id="(tour-tab-\d)" aria-controls="(tour-panel-\d)" aria-selected="(true|false)"( tabindex="-1")?>([^<]+)</g)];
-    assert.deepEqual(tabs.map((t) => [t[1], t[2], t[3], !!t[4], t[5]]), [['tour-tab-1', 'tour-panel-1', 'true', false, 'Dashboard'], ['tour-tab-2', 'tour-panel-2', 'false', true, 'Coverage feed'], ['tour-tab-3', 'tour-panel-3', 'false', true, 'Image authenticity']]);
+    assert.deepEqual(tabs.map((t) => [t[1], t[2], t[3], !!t[4], t[5]]), [['tour-tab-1', 'tour-panel-1', 'true', false, 'Image authenticity'], ['tour-tab-2', 'tour-panel-2', 'false', true, 'Dashboard'], ['tour-tab-3', 'tour-panel-3', 'false', true, 'Coverage feed']]);
     for (const n of [1, 2, 3]) assert.match(page, new RegExp(`<div role="tabpanel" id="tour-panel-${n}" aria-labelledby="tour-tab-${n}" tabindex="0"( hidden)?>`));
     assert.equal((page.match(/role="tabpanel"[^>]*hidden>/g) || []).length, 2);
     assert.match(page, /id="tour"/);

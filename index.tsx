@@ -12,6 +12,7 @@ import { initLandingBackground } from './landing-bg';
 import { initCommandPalette, type Command } from './command-palette';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { initMobileNav } from './mobile-nav';
+import { MEDIA_DIRECTORY, OUTLET_TYPES, OUTLET_LANGUAGES, filterDirectory, directoryCsv } from './media-directory';
 import { OBJECTIVE_TEMPLATES, measureSteps, nextStep as measureNext, progress as measureProgress, shortFingerprint } from './measure-guide';
 import { extractWav, extractFrames, isVideoFile, MAX_UPLOAD_BYTES } from './media-extract';
 import { SENTIMENT_MARK as AUDIO_MARK, fmtTime as fmtAudioTime, clampTime as clampAudioTime, seekBy as audioSeekBy, filterMentions as filterAudioMentions, ticks as audioTicks, ribbon as audioRibbon, activeSegment as activeAudioSegment, splitSegment as splitAudioSegment, mentionLabel as audioMentionLabel, type Mention as AudioMention, type Segment as AudioSegment } from './audio-view';
@@ -139,6 +140,12 @@ async function generateJson(prompt: string, imageParts?: { mimeType: string, dat
     }
     aiNotice.handler?.(typeof body.grounded === 'number' ? body.grounded : 0);
     return escapeAiStrings(body.result);
+}
+
+/** A failed AI step, said plainly: what could not be done, the reason the service gave (a limit, a connection problem), and what to do next. */
+function aiFailure(what: string, e: any): string {
+    const reason = e && e.message ? String(e.message).replace(/\s+/g, ' ').slice(0, 240) : '';
+    return `<p class="error-message" role="alert">Could not ${what}.${reason ? ' ' + escapeAiStrings(reason) : ''} Your input is still here: check your connection and try again.</p>`;
 }
 
 /**
@@ -272,16 +279,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // This ensures that any unexpected error in the application
     // is caught and a user-friendly message is displayed.
     function renderErrorBoundary(error: Error) {
-        const mainContent = document.getElementById('main-content');
-        if (mainContent) {
-            mainContent.innerHTML = `
-                <div class="error-boundary-fallback">
+        // Show the problem on the screen that is open and leave every other screen alone: replacing the whole main area used to remove the
+        // other screens' containers, so one error anywhere broke navigation until the page was reloaded.
+        const active = document.querySelector('#main-content .view:not(.view-hidden)') as HTMLElement | null;
+        const target = active || document.getElementById('main-content');
+        if (target) {
+            const msg = String((error && error.message) || 'Unknown error').slice(0, 300).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+            target.innerHTML = `
+                <div class="error-boundary-fallback" role="alert">
                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                    <h3>Oops! Something went wrong.</h3>
-                    <p>We've encountered an unexpected error. Please try refreshing the page or contact support if the problem persists.</p>
-                    <p class="error-message"><code>${error.message}</code></p>
+                    <h3>Something went wrong on this screen.</h3>
+                    <p>The other screens still work: choose one from the menu. If this keeps happening, reload the page or contact support.</p>
+                    <p class="error-message"><code>${msg}</code></p>
+                    <button type="button" class="btn btn-outline" data-boundary-reload>Reload the page</button>
                 </div>
             `;
+            target.querySelector('[data-boundary-reload]')?.addEventListener('click', () => location.reload());
         }
         console.error("Caught unhandled error:", error);
     }
@@ -459,7 +472,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <p class="text-secondary">Submit content for real-time AI risk assessment.</p>
                             </div>
                             <div class="card-body">
-                                <textarea id="content-verification-input" class="textarea textarea-bordered w-full" placeholder="Enter content here..."></textarea>
+                                <textarea id="content-verification-input" class="textarea textarea-bordered w-full" placeholder="Enter content here..."></textarea>${exampleChips('integrity')}
                                 <button id="verify-content-button" class="btn btn-primary">Analyze Content</button>
                             </div>
                         </div>
@@ -1332,7 +1345,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 `;
             } catch (e) {
-                container.innerHTML = `<p class="error-message">Could not generate content ideas.</p>`;
+                container.innerHTML = aiFailure('generate content ideas', e);
             }
         }
 
@@ -1512,7 +1525,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ctx.drawImage(canvas, b.x, srcY, b.w, srcH, 0, 0, slice.width, slice.height);
                     pdf.setPage(pl.page + coverSheets.length);
                     const w = Math.min(contentW, (b.w / scale) * b.ptPerPx), h = Math.min(pl.sliceHeight, PAGE_H - BOTTOM - pl.y);
-                    pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', MARGIN, pl.y, w, h);
+                    pdf.addImage(slice.toDataURL('image/jpeg', 0.95), 'JPEG', MARGIN, pl.y, w, h);
                 }
                 aboutSheets.forEach((c, i) => { pdf.setPage(coverSheets.length + bodyPages + i + 1); fullPage(c); });
 
@@ -1520,10 +1533,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 for (let p = coverSheets.length + 1; p <= total; p++) {
                     pdf.setPage(p);
                     pdf.setFontSize(8); pdf.setTextColor(185, 28, 28); pdf.setFont('helvetica', 'bold'); pdf.text('PRVAIL', MARGIN, 28);
-                    pdf.setTextColor(100, 116, 139); pdf.setFont('helvetica', 'normal'); pdf.text(reportName, PAGE_W - MARGIN, 28, { align: 'right' });
+                    pdf.setTextColor(100, 116, 139); pdf.setFont('helvetica', 'normal'); pdf.text(client ? `${reportName}  |  ${client}` : reportName, PAGE_W - MARGIN, 28, { align: 'right', maxWidth: PAGE_W - 2 * MARGIN - 60 });
                     pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(0.4); pdf.line(MARGIN, 36, PAGE_W - MARGIN, 36); pdf.line(MARGIN, PAGE_H - 32, PAGE_W - MARGIN, PAGE_H - 32);
-                    pdf.setFontSize(7.5); pdf.setTextColor(100, 116, 139); pdf.text(`Ref ${ref}`, MARGIN, PAGE_H - 20); pdf.text(`${p} / ${total}`, PAGE_W - MARGIN, PAGE_H - 20, { align: 'right' });
+                    pdf.setFontSize(7.5); pdf.setTextColor(100, 116, 139); pdf.text(`Ref ${ref}`, MARGIN, PAGE_H - 20); pdf.text(org ? `Confidential  |  ${org}` : 'Confidential', PAGE_W / 2, PAGE_H - 20, { align: 'center', maxWidth: PAGE_W - 2 * MARGIN - 200 }); pdf.text(`Page ${p} of ${total}`, PAGE_W - MARGIN, PAGE_H - 20, { align: 'right' });
                 }
+                try { const outline = (pdf as any).outline; if (outline) { outline.add(null, reportName, { pageNumber: 1 }); toc.filter((t) => t.page > 0 && t.title !== reportName).forEach((t) => outline.add(null, t.title, { pageNumber: Math.min(total, t.page) })); } } catch { /* bookmarks are a convenience */ }
                 pdf.save(reportFileName(reportName, client, now));
                 void apiFetch('/api/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'report_export', label: String(reportName).slice(0, 40) }) }).catch(() => { /* counting must never get in the way of a report */ });
             } catch (error) {
@@ -1593,7 +1607,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 resultsContainer.innerHTML = `<div class="empty-state">
                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
                     <h3>Analysis Failed</h3>
-                    <p class="error-message">Could not process the content. Please try again later.</p>
+                    ${aiFailure('process the content', error)}
                 </div>`;
             } finally {
                 button.disabled = false;
@@ -2563,7 +2577,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 outputContainer.innerHTML = `
                     <div class="card" id="scenario-plan-export-content">
-                        <div class="card-body pb-0"><h3>Response Plan: ${title}</h3></div>
+                        <div class="card-body pb-0"><h3>Response Plan: ${escapeHtml(title)}</h3></div>
                         <div class="card-body">
                             <div class="plan-stage-card">
                                 <h4>Immediate Actions (First 24 Hours)</h4>
@@ -2582,11 +2596,136 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
                 if (exportBtn) exportBtn.style.display = 'inline-flex';
             } catch(e) {
-                 outputContainer.innerHTML = `<div class="empty-state"><p class="error-message">Could not generate plan.</p></div>`;
+                 outputContainer.innerHTML = `<div class="empty-state">${aiFailure('generate the plan', e)}</div>`;
             } finally {
                 button.disabled = false;
                 button.innerHTML = 'Generate Response Plan';
             }
+        }
+
+        /** Renders Engage: Prep Lab (interview preparation and message testing, both written by Cloudflare Workers AI and labelled as estimates). */
+        function renderEngagePrepView() {
+            const container = document.getElementById('engage-prep-view');
+            if (!container) return;
+            container.innerHTML = `
+                <div class="view-header">
+                    <div>
+                        <h2>Engage: Prep Lab</h2>
+                        <p class="text-secondary">Prepare for a media interview, or test how a message may land before you send it.</p>
+                    </div>
+                </div>
+                <div class="seg" role="tablist" aria-label="Prep Lab" style="display:inline-flex;gap:0.25rem;margin-bottom:1rem;">
+                    <button type="button" role="tab" id="prep-tab-interview" class="btn btn-primary" aria-selected="true">Interview prep</button>
+                    <button type="button" role="tab" id="prep-tab-message" class="btn btn-outline" aria-selected="false">Message test</button>
+                </div>
+                <div id="prep-interview">
+                    <div class="card"><div class="card-body pb-0"><h3>Interview details</h3></div><div class="card-body">
+                        <div class="form-control"><label for="prep-topic">Topic or issue</label><input id="prep-topic" class="input input-bordered w-full" maxlength="200" placeholder="e.g., Our response to the data-handling complaint"></div>
+                        <div class="form-control"><label for="prep-outlet">Outlet and interviewer (optional)</label><input id="prep-outlet" class="input input-bordered w-full" maxlength="160" placeholder="e.g., Business radio, live, 10 minutes"></div>
+                        <div class="form-control"><label for="prep-style">Interviewer style</label><select id="prep-style" class="select select-bordered w-full"><option value="neutral">Neutral</option><option value="probing">Probing</option><option value="hostile">Hostile</option></select></div>
+                        <div class="form-control"><label for="prep-points">Points you want to make (optional)</label><textarea id="prep-points" class="textarea textarea-bordered w-full" maxlength="1200" placeholder="One point per line"></textarea></div>
+                        <button id="prep-interview-go" class="btn btn-primary" type="button">Prepare me</button>
+                    </div></div>
+                    <div id="prep-interview-out" style="margin-top:1rem;"></div>
+                </div>
+                <div id="prep-message" hidden>
+                    <div class="card"><div class="card-body pb-0"><h3>Message to test</h3></div><div class="card-body">
+                        <div class="form-control"><label for="prep-msg">Message</label><textarea id="prep-msg" class="textarea textarea-bordered w-full" maxlength="2000" placeholder="Paste the statement, post or headline you plan to use"></textarea></div>
+                        <div class="form-control"><label for="prep-aud">Audience</label><input id="prep-aud" class="input input-bordered w-full" maxlength="160" placeholder="e.g., Customers in Klang Valley, regulators, staff"></div>
+                        <div class="form-control"><label for="prep-ctx">Situation</label><textarea id="prep-ctx" class="textarea textarea-bordered w-full" maxlength="1200" placeholder="What is happening, and why are you saying this now?"></textarea></div>
+                        <button id="prep-message-go" class="btn btn-primary" type="button">Test the message</button>
+                    </div></div>
+                    <div id="prep-message-out" style="margin-top:1rem;"></div>
+                </div>`;
+
+            const tabI = document.getElementById('prep-tab-interview') as HTMLButtonElement;
+            const tabM = document.getElementById('prep-tab-message') as HTMLButtonElement;
+            const showTab = (which: 'interview' | 'message') => {
+                (document.getElementById('prep-interview') as HTMLElement).hidden = which !== 'interview';
+                (document.getElementById('prep-message') as HTMLElement).hidden = which !== 'message';
+                tabI.className = 'btn ' + (which === 'interview' ? 'btn-primary' : 'btn-outline');
+                tabM.className = 'btn ' + (which === 'message' ? 'btn-primary' : 'btn-outline');
+                tabI.setAttribute('aria-selected', String(which === 'interview'));
+                tabM.setAttribute('aria-selected', String(which === 'message'));
+            };
+            tabI.addEventListener('click', () => showTab('interview'));
+            tabM.addEventListener('click', () => showTab('message'));
+
+            const list = (items: any) => (Array.isArray(items) ? items : []).map((x: any) => `<li>${x}</li>`).join('');
+            const note = '<p class="text-secondary" style="margin-top:0.75rem;"><span class="badge badge-ghost">AI estimate</span> Written by AI from what you entered and recent coverage. It can be wrong: check every fact, and rehearse with a person.</p>';
+            const qa = (q: any) => `<li><strong>${q.question || ''}</strong><br><span class="text-secondary">Why they may ask: ${q.why || ''}</span><br>Suggested answer: ${q.answer || ''}</li>`;
+
+            document.getElementById('prep-interview-go')?.addEventListener('click', async () => {
+                const topic = (document.getElementById('prep-topic') as HTMLInputElement).value.trim();
+                const outlet = (document.getElementById('prep-outlet') as HTMLInputElement).value.trim();
+                const style = (document.getElementById('prep-style') as HTMLSelectElement).value;
+                const points = (document.getElementById('prep-points') as HTMLTextAreaElement).value.trim();
+                const out = document.getElementById('prep-interview-out')!;
+                const btn = document.getElementById('prep-interview-go') as HTMLButtonElement;
+                if (!topic) { out.innerHTML = '<p class="error-message">Enter the topic or issue first.</p>'; return; }
+                btn.disabled = true; btn.textContent = 'Preparing...';
+                out.innerHTML = '<div class="empty-state"><div class="spinner"></div><p>Preparing your briefing...</p></div>';
+                try {
+                    const prompt = `You are a media-training coach for communications teams in Malaysia. Prepare a briefing for a spokesperson.
+Topic: "${topic}"
+Outlet and interviewer: "${outlet || 'not given'}"
+Interviewer style: ${style}
+Points the spokesperson wants to make: "${points || 'none given'}"
+Rules: do not invent facts, figures, dates or quotes. Where an answer needs a fact, write [add confirmed fact] instead.
+Return a single valid JSON object with these keys:
+"likelyQuestions": array of 4 objects, each {"question": string, "why": string, "answer": string}.
+"hardQuestions": array of 3 objects of the same shape, the toughest questions this interviewer could ask.
+"keyMessages": array of 3 short strings.
+"bridges": array of 3 short phrases for returning to a key message.
+"avoid": array of 3 strings: things not to say.
+"checklist": array of 4 strings to do before the interview.`;
+                    const r = await generateJson(prompt);
+                    out.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Briefing: ${escapeHtml(topic)}</h3></div><div class="card-body">
+                        <h4>Key messages</h4><ul>${list(r.keyMessages)}</ul>
+                        <h4>Likely questions</h4><ol>${(r.likelyQuestions || []).map(qa).join('')}</ol>
+                        <h4>Hard questions</h4><ol>${(r.hardQuestions || []).map(qa).join('')}</ol>
+                        <h4>Bridging phrases</h4><ul>${list(r.bridges)}</ul>
+                        <h4>Avoid</h4><ul>${list(r.avoid)}</ul>
+                        <h4>Before the interview</h4><ul>${list(r.checklist)}</ul>${note}</div></div>`;
+                } catch (e: any) {
+                    out.innerHTML = aiFailure('prepare the briefing', e);
+                } finally { btn.disabled = false; btn.textContent = 'Prepare me'; }
+            });
+
+            document.getElementById('prep-message-go')?.addEventListener('click', async () => {
+                const msg = (document.getElementById('prep-msg') as HTMLTextAreaElement).value.trim();
+                const aud = (document.getElementById('prep-aud') as HTMLInputElement).value.trim();
+                const ctx = (document.getElementById('prep-ctx') as HTMLTextAreaElement).value.trim();
+                const out = document.getElementById('prep-message-out')!;
+                const btn = document.getElementById('prep-message-go') as HTMLButtonElement;
+                if (!msg || !aud) { out.innerHTML = '<p class="error-message">Enter the message and the audience first.</p>'; return; }
+                btn.disabled = true; btn.textContent = 'Testing...';
+                out.innerHTML = '<div class="empty-state"><div class="spinner"></div><p>Reading the message as your audience might...</p></div>';
+                try {
+                    const prompt = `You are a communications adviser for Malaysia, aware of its languages, cultures, religions and media. Read this message as the audience would.
+Message: "${msg}"
+Audience: "${aud}"
+Situation: "${ctx || 'not given'}"
+Rules: do not give a numeric score or a prediction of outcomes. Do not invent facts about the audience.
+Return a single valid JSON object with these keys:
+"summary": one sentence on how the message is likely to be read.
+"readings": array of 3 objects {"group": string, "reading": string, "tone": one of "Positive","Neutral","Negative","Mixed"}.
+"strengths": array of 2-3 strings.
+"risks": array of 2-4 strings: ways it could be misread or offend, including language, cultural or religious sensitivities where relevant.
+"rewrite": a safer, clearer version of the message.
+"askRealPeople": one question to put to a few people from the audience before sending.`;
+                    const r = await generateJson(prompt);
+                    out.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>How it may land</h3></div><div class="card-body">
+                        <p>${r.summary || ''}</p>
+                        <h4>Likely readings</h4><ul>${(r.readings || []).map((x: any) => `<li><strong>${x.group || ''}</strong> <span class="badge badge-ghost">${x.tone || ''}</span><br>${x.reading || ''}</li>`).join('')}</ul>
+                        <h4>Strengths</h4><ul>${list(r.strengths)}</ul>
+                        <h4>Risks</h4><ul>${list(r.risks)}</ul>
+                        <h4>Suggested rewrite</h4><p>${r.rewrite || ''}</p>
+                        <h4>Ask real people</h4><p>${r.askRealPeople || ''}</p>${note}</div></div>`;
+                } catch (e: any) {
+                    out.innerHTML = aiFailure('test the message', e);
+                } finally { btn.disabled = false; btn.textContent = 'Test the message'; }
+            });
         }
 
         /** Renders Communicate: Campaign Builder View */
@@ -2685,7 +2824,7 @@ document.addEventListener('DOMContentLoaded', () => {
                  if (exportBtn) exportBtn.style.display = 'inline-flex';
                  renderCampaignPitchLink(plan);
             } catch(e) {
-                outputContainer.innerHTML = `<div class="empty-state"><p class="error-message">Could not build campaign.</p></div>`;
+                outputContainer.innerHTML = `<div class="empty-state">${aiFailure('build the campaign', e)}</div>`;
             } finally {
                 button.disabled = false;
                 button.innerHTML = 'Build Campaign';
@@ -3160,7 +3299,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const res = await apiFetch('/api/contacts');
                 const body = await readApiJson(res);
                 if (body.error) throw new Error(body.error);
-                contacts = body.contacts;
+                contacts = body.contacts || [];
                 max = body.max || max;
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the media list: ${escapeHtml(e.message)}</p></div>`;
@@ -3208,6 +3347,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
                 <div class="card" style="margin-bottom:1.5rem;">
+                    <div class="card-body pb-0"><h3>Media directory <span class="badge badge-ghost">${MEDIA_DIRECTORY.length} outlets</span></h3></div>
+                    <div class="card-body">
+                        <p class="text-secondary">A reference list of Malaysian newspapers, news sites, television and radio, in English, Malay, Chinese and Tamil. It lists outlets only: no journalists and no email addresses. It is compiled from public information and can go out of date, so check details before you rely on them. Adding an outlet creates a "newsroom" contact for you to complete with a named journalist and a checked email.</p>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:0.75rem;">
+                            <div class="form-control"><label for="md-q">Search</label><input id="md-q" class="input input-bordered w-full" placeholder="Outlet name" /></div>
+                            <div class="form-control"><label for="md-type">Type</label><select id="md-type" class="select select-bordered w-full"><option value="">Any type</option>${OUTLET_TYPES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select></div>
+                            <div class="form-control"><label for="md-lang">Language</label><select id="md-lang" class="select select-bordered w-full"><option value="">Any language</option>${OUTLET_LANGUAGES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select></div>
+                        </div>
+                        <div id="md-list" style="max-height:22rem;overflow:auto;margin:0.75rem 0;" role="group" aria-label="Outlets"></div>
+                        <button id="md-select" class="btn btn-outline" type="button">Select all shown</button>
+                        <button id="md-add" class="btn btn-primary" type="button">Add selected to my list</button>
+                        <span id="md-msg" class="text-secondary" role="status" aria-live="polite" style="margin-left:0.5rem;"></span>
+                    </div>
+                </div>
+                <div class="card" style="margin-bottom:1.5rem;">
                     <div class="card-body pb-0"><h3>Import or export</h3></div>
                     <div class="card-body">
                         <p class="text-secondary">Import a CSV file saved from Excel or Google Sheets. The first row must name the columns: <strong>name</strong> (required), outlet, email, beat, notes. You will see a preview before anything is added. People already in your list are skipped.</p>
@@ -3219,6 +3373,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="card"><div class="card-body pb-0"><h3>Contacts (${contacts.length} of ${max})</h3></div>
                     <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Contact</th><th>Beat</th><th>Email</th><th>Pitches</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
                 </div>`;
+            {
+                const known = new Set<string>(contacts.flatMap((c: any) => [String(c.outlet || '').toLowerCase(), String(c.name || '').toLowerCase()]));
+                const inList = (name: string) => known.has(name.toLowerCase()) || known.has((name + ' newsroom').toLowerCase());
+                const picked = new Set<number>();
+                const listEl = document.getElementById('md-list')!, msgEl = document.getElementById('md-msg')!;
+                const shown = () => filterDirectory(MEDIA_DIRECTORY, (document.getElementById('md-q') as HTMLInputElement).value, (document.getElementById('md-type') as HTMLSelectElement).value, (document.getElementById('md-lang') as HTMLSelectElement).value);
+                const draw = () => {
+                    const rowsHtml = shown().map((x) => {
+                        const i = MEDIA_DIRECTORY.indexOf(x), have = inList(x.name);
+                        return `<li><label style="display:flex;gap:0.6rem;align-items:flex-start;padding:0.3rem 0;"><input type="checkbox" data-md="${i}" ${have ? 'disabled' : ''} ${picked.has(i) ? 'checked' : ''} /><span><strong>${escapeHtml(x.name)}</strong>${have ? ' <span class="badge badge-ghost">In your list</span>' : ''}<br><span class="text-secondary">${escapeHtml(x.type)}, ${escapeHtml(x.language)}${x.site ? ', ' + escapeHtml(x.site) : ''}</span></span></label></li>`;
+                    }).join('');
+                    listEl.innerHTML = rowsHtml ? `<ul style="list-style:none;margin:0;padding:0;">${rowsHtml}</ul>` : '<p class="text-secondary">No outlet matches those filters.</p>';
+                    msgEl.textContent = picked.size ? `${picked.size} selected` : '';
+                };
+                ['md-q', 'md-type', 'md-lang'].forEach((id) => document.getElementById(id)?.addEventListener('input', draw));
+                listEl.addEventListener('change', (e) => {
+                    const t = e.target as HTMLInputElement;
+                    if (t.dataset.md === undefined) return;
+                    const i = Number(t.dataset.md);
+                    if (t.checked) picked.add(i); else picked.delete(i);
+                    msgEl.textContent = picked.size ? `${picked.size} selected` : '';
+                });
+                document.getElementById('md-select')?.addEventListener('click', () => { shown().forEach((x) => { if (!inList(x.name)) picked.add(MEDIA_DIRECTORY.indexOf(x)); }); draw(); });
+                document.getElementById('md-add')?.addEventListener('click', async (e) => {
+                    const btn = e.currentTarget as HTMLButtonElement;
+                    if (!picked.size) { msgEl.textContent = 'Select at least one outlet.'; return; }
+                    btn.disabled = true;
+                    try {
+                        const csv = directoryCsv([...picked].sort((a, b) => a - b).map((i) => MEDIA_DIRECTORY[i]));
+                        const r = await readApiJson(await apiFetch('/api/contacts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv, dryRun: false }) }));
+                        if (r.error) throw new Error(r.error);
+                        showToast(`Added ${r.added} outlet${r.added === 1 ? '' : 's'} to your media list.`);
+                        renderOutreachContactsView();
+                    } catch (err: any) { msgEl.textContent = err.message || 'Could not add the outlets.'; btn.disabled = false; }
+                });
+                draw();
+            }
             document.getElementById('ct-add')?.addEventListener('click', async () => {
                 const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
                 const res = await apiFetch('/api/contacts', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -3318,6 +3509,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const [pr, cr] = await Promise.all([apiFetch('/api/pitches'), apiFetch('/api/contacts')]);
                 body = await readApiJson(pr);
                 if (body.error) throw new Error(body.error);
+                if (!Array.isArray(body.pitches)) throw new Error('The pitch list came back incomplete. Try again in a moment.');
                 contacts = (await readApiJson(cr)).contacts || [];
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load pitches: ${escapeHtml(e.message)}</p></div>`;
@@ -3325,6 +3517,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const scroller = document.getElementById('main-content');
             const keep = quiet && scroller ? scroller.scrollTop : null;
+            body.pitches = Array.isArray(body.pitches) ? body.pitches : [];
             paintPitches(container, body, contacts);
             if (keep !== null && scroller) scroller.scrollTop = keep;
         }
@@ -3880,10 +4073,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const res = await apiFetch('/api/team');
                 body = await readApiJson(res);
                 if (body.error) throw new Error(body.error);
+                if (!Array.isArray(body.members) || !Array.isArray(body.invites)) throw new Error('The team list came back incomplete. Try again in a moment.');
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the team: ${escapeHtml(e.message)}</p></div>`;
                 return;
             }
+            body.members = body.members || []; body.invites = body.invites || [];
             const owner = body.canManage;
             const memberRows = body.members.map((m: any) => `
                 <tr>
@@ -4648,6 +4843,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const res = await apiFetch(`/api/indicators${measureClientId ? `?clientId=${encodeURIComponent(measureClientId)}` : ''}`);
                 body = await readApiJson(res);
                 if (body.error) throw new Error(body.error);
+                if (!Array.isArray(body.indicators)) throw new Error('The indicator list came back incomplete. Try again in a moment.');
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load indicators: ${escapeHtml(e.message)}</p></div>`;
                 return;
@@ -4676,7 +4872,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${body.canDelete ? `<div style="margin-top:0.5rem;"><button class="btn btn-outline" type="button" data-del-indicator="${escapeHtml(i.id)}">Delete this indicator</button></div>` : ''}
                 </div>`;
             const stages = body.stages.map((st: any) => {
-                const list = body.indicators.filter((i: any) => i.stage === st.key);
+                const list = (body.indicators || []).filter((i: any) => i.stage === st.key);
                 return `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>${escapeHtml(st.label)}</h3></div><div class="card-body"><p class="text-secondary">${escapeHtml(STAGE_HELP[st.key] || '')}</p>${list.map(card).join('') || '<p class="text-secondary">Nothing here yet.</p>'}</div></div>`;
             }).join('');
 
@@ -4744,6 +4940,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const res = await apiFetch(`/api/report?days=${measureDays}${measureClientId ? '&clientId=' + encodeURIComponent(measureClientId) : ''}`);
                 report = await readApiJson(res);
                 if (report.error) throw new Error(report.error);
+                if (!report.scope || !report.impact) throw new Error('The report came back incomplete. Try again in a moment.');
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the report: ${escapeHtml(e.message)}</p></div>`;
                 return;
@@ -5098,6 +5295,67 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="card"><div class="card-body">${'<div class="skeleton skeleton--row"></div>'.repeat(3)}</div></div>
             </div></div>`;
 
+        /** The headlines for one region on the dashboard map, shown under the map when its circle is chosen. Only what the regions service returned: up to 4 stored headlines. */
+        function showRegionSpot(r: any, net: number | null) {
+            const spot = document.getElementById('dash-map-spot');
+            if (!spot) return;
+            const items: any[] = Array.isArray(r.latest) ? r.latest : [];
+            spot.innerHTML = `<strong>${escapeHtml(r.name)}</strong> <span class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'} in the last 7 days${net !== null ? `, net sentiment ${net > 0 ? '+' : ''}${net}` : ''}</span>
+                <ul class="dash-list">${items.map((i) => `<li>${httpUrl(i.url) !== '#' ? `<a href="${escapeHtml(httpUrl(i.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>` : escapeHtml(i.title)}<div class="text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No stored headlines for this region.</li>'}</ul>`;
+        }
+
+        /** Made-up sample text for screens that open on an empty box. Clearly labelled as an example, and about no real person or event. */
+        const EXAMPLES: { [k: string]: string[] } = {
+            claim: ['A message says a bank will freeze all accounts tomorrow unless customers click a link', 'A post says a popular cooking oil has been recalled nationwide', 'Someone is sharing that a new tax will be charged on every online purchase from next month'],
+            integrity: ['Forward this to everyone: the water supply in Klang Valley will be cut for a week starting tonight.', 'BREAKING: a large company is about to collapse and staff have not been paid. Share before it is deleted.'],
+            entity: ['Petronas', 'Bank Negara Malaysia', 'Grab Malaysia'],
+        };
+        const exampleChips = (key: string) => `<div class="examples" data-key="${key}"><span class="text-secondary">Try an example (made-up text):</span> ${(EXAMPLES[key] || []).map((t, i) => `<button type="button" class="link-button" data-ex="${i}">${escapeHtml(t.length > 48 ? t.slice(0, 46) + '…' : t)}</button>`).join(' ')}</div>`;
+
+        /** Keyboard shortcuts, the shortcut help dialog (press ?) and the example chips' click. Set up once. */
+        function initShortcuts() {
+            if ((window as any).__prvailKeys) return;
+            (window as any).__prvailKeys = true;
+            const GO: { [k: string]: [string, string] } = { d: ['dashboard-overview-view', 'Dashboard'], c: ['client-coverage-view', 'Client Coverage'], f: ['signal-feed-view', 'Real-Time Feed'], m: ['outreach-contacts-view', 'Media List'], p: ['engage-prep-view', 'Prep Lab'], o: ['measure-objectives-view', 'Objectives & Report'] };
+            const typing = (t: EventTarget | null) => { const el = t as HTMLElement | null; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); };
+            let lastFocus: HTMLElement | null = null;
+            const open = () => {
+                let ov = document.getElementById('shortcuts-overlay');
+                if (!ov) {
+                    const rows: [string, string][] = [['<kbd>Ctrl</kbd> + <kbd>K</kbd>', 'Search and jump to any screen'], ['<kbd>?</kbd>', 'Show this list'], ['<kbd>[</kbd>', 'Collapse or expand the menu'], ...Object.entries(GO).map(([k, v]) => [`<kbd>g</kbd> then <kbd>${k}</kbd>`, 'Go to ' + v[1]] as [string, string]), ['<kbd>Esc</kbd>', 'Close a dialog']];
+                    ov = document.createElement('div');
+                    ov.id = 'shortcuts-overlay'; ov.className = 'modal-overlay';
+                    ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title"><h3 id="shortcuts-title">Keyboard shortcuts</h3><table class="table"><tbody>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${escapeHtml(b)}</td></tr>`).join('')}</tbody></table><p class="text-secondary">Shortcuts work when you are not typing in a box.</p><button type="button" class="btn btn-primary" id="shortcuts-close">Close</button></div>`;
+                    document.body.appendChild(ov);
+                    const close = () => { ov!.classList.remove('visible'); lastFocus?.focus(); };
+                    ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+                    ov.querySelector('#shortcuts-close')!.addEventListener('click', close);
+                    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov!.classList.contains('visible')) close(); });
+                }
+                lastFocus = document.activeElement as HTMLElement | null;
+                ov.classList.add('visible');
+                (ov.querySelector('#shortcuts-close') as HTMLElement).focus();
+            };
+            let armed = 0;
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || !authState.user) return;
+                if (e.key === '?') { e.preventDefault(); open(); return; }
+                if (e.key === '[') { document.getElementById('nav-toggle')?.click(); return; }
+                const k = e.key.toLowerCase();
+                if (armed && Date.now() - armed < 1500 && GO[k]) { e.preventDefault(); armed = 0; document.querySelector<HTMLElement>(`.sub-nav-item[data-view="${GO[k][0]}"]`)?.click(); return; }
+                armed = k === 'g' ? Date.now() : 0;
+            });
+            document.addEventListener('click', (e) => {
+                const t = e.target as HTMLElement;
+                if (t.closest('#open-shortcuts')) { open(); return; }
+                const b = t.closest('.examples [data-ex]') as HTMLElement | null;
+                if (!b) return;
+                const text = (EXAMPLES[b.closest('.examples')?.getAttribute('data-key') || ''] || [])[Number(b.dataset.ex)];
+                const field = b.closest('.card')?.querySelector('textarea, input.coverage-input') as HTMLInputElement | HTMLTextAreaElement | null;
+                if (text && field) { field.value = text; field.focus(); }
+            });
+        }
+
         async function renderDashboardView() {
             const container = document.getElementById('dashboard-overview-view');
             if (!container) return;
@@ -5107,6 +5365,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const res = await apiFetch('/api/overview');
                 d = await res.json();
                 if (d.error) throw new Error(d.error);
+                if (!d.sentimentMix || !d.quality || !d.objectives || !Array.isArray(d.latest)) throw new Error('The dashboard data came back incomplete. Try again in a moment.');
             } catch (e: any) {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the dashboard: ${escapeHtml(e.message)}</p></div>`;
                 return;
@@ -5158,22 +5417,75 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${headlineActions(i.title)}</div>
                 </li>`).join('');
 
+            // The status line is rules over the numbers on this page, not an AI opinion: favourable, stable or needs attention.
+            const negShare = tagged ? mix.Negative / tagged : 0;
+            const status = net === null
+                ? { k: 'collecting', label: 'Collecting data' }
+                : (net <= -15 || negShare >= 0.4) ? { k: 'watch', label: 'Needs attention' }
+                : (net >= 15 && negShare < 0.25) ? { k: 'good', label: 'Favourable' } : { k: 'stable', label: 'Stable' };
+            const heroLine = net === null
+                ? 'There are not enough tagged articles yet to judge the tone of coverage. Pull the latest news to start.'
+                : `Coverage ${net > 5 ? 'leans positive' : net < -5 ? 'leans negative' : 'is balanced'} (net sentiment ${net > 0 ? '+' : ''}${net} across ${tagged} tagged articles in the last 7 days). ${d.articles24h} article${d.articles24h === 1 ? '' : 's'} in the last 24 hours${delta === null || delta === 0 ? '' : `, ${Math.abs(delta)}% ${delta > 0 ? 'more' : 'fewer'} than the 24 hours before`}.${d.objectives.total ? ` ${d.objectives.met} of ${d.objectives.total} objectives met.` : ''}`;
+            const watch = d.latest.filter((i: any) => i.sentiment === 'Negative').slice(0, 4);
+            const watchHtml = watch.length ? watch.map((i: any) => `
+                <li class="dash-headline">
+                    <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
+                    <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}</div>
+                    ${headlineActions(i.title)}</li>`).join('') : '<li class="text-secondary">No negative headlines among the latest articles.</li>';
+            // An alert when today's coverage turns negative: a rule over today's tagged articles, compared with the days before. It is shown on this
+            // page only (the webhook event "sentiment.alert" is the way to send it out of the app). Hidden for the rest of the day once dismissed.
+            const alertToday = dayKeys[dayKeys.length - 1];
+            const alertRow: any = rowsByDay.get(alertToday);
+            const alertPrior = dayKeys.slice(0, -1).map((k) => rowsByDay.get(k)).filter((r: any) => r && r.n);
+            const alertPriorN = alertPrior.reduce((a: number, r: any) => a + r.n, 0), alertPriorNeg = alertPrior.reduce((a: number, r: any) => a + r.neg, 0);
+            const alertPriorShare = alertPriorN >= 20 ? alertPriorNeg / alertPriorN : null;
+            const alertShare = alertRow && alertRow.n >= 10 ? alertRow.neg / alertRow.n : null;
+            let alertMsg = '';
+            if (alertShare !== null) {
+                if (alertShare >= 0.5) alertMsg = `Negative coverage is high today: ${alertRow.neg} of ${alertRow.n} tagged articles are negative.`;
+                else if (alertPriorShare !== null && alertShare - alertPriorShare >= 0.15) alertMsg = `Negative coverage is up today: ${Math.round(alertShare * 100)}% of tagged articles, against ${Math.round(alertPriorShare * 100)}% over the days before.`;
+            }
+            const alertDismissed = (() => { try { return localStorage.getItem('prvail.dash.alert') === alertToday; } catch { return false; } })();
+            const alertHtml = alertMsg && !alertDismissed
+                ? `<div class="dash-alert" role="alert" data-no-pdf><span><strong>${escapeHtml(alertMsg)}</strong> <a href="#" id="dash-alert-go">See the stories</a><br><span class="text-secondary">A rule over AI-tagged articles, which can be wrong. Day counted in UTC.</span></span><button type="button" class="link-button" id="dash-alert-dismiss">Dismiss for today</button></div>`
+                : '';
+            const socialClient = appState.currentClient;
+            const startSteps = [
+                { done: (appState.clients || []).length > 0, text: 'Add your first client', hint: 'The people or brands you monitor.', go: 'clients-view', cta: 'Add a client' },
+                { done: d.quality.total > 0, text: 'Pull the latest news', hint: 'Collects Malaysian coverage so the numbers below fill in.', go: '', cta: 'Pull latest' },
+                { done: d.objectives.total > 0, text: 'Set a measurable objective', hint: 'So the briefing can say whether you are on track.', go: 'measure-objectives-view', cta: 'Set an objective' },
+            ];
+            const startDone = startSteps.filter((x) => x.done).length;
+            const startHidden = (() => { try { return localStorage.getItem('prvail.dash.start.dismissed') === '1'; } catch { return false; } })();
+            const startHtml = startDone === startSteps.length || startHidden ? '' : `<div class="card dash-start" data-no-pdf><div class="card-body">
+                <div class="dash-start__head"><h3>Get started <span class="badge badge-ghost">${startDone} of ${startSteps.length}</span></h3><button type="button" class="link-button" id="dash-start-dismiss">Hide</button></div>
+                <ol class="dash-start__steps">${startSteps.map((x) => `<li class="${x.done ? 'is-done' : ''}"><span class="dash-start__tick" aria-hidden="true">${x.done ? '✓' : ''}</span><span><strong>${x.text}</strong><br><span class="text-secondary">${x.hint}</span></span>${x.done ? '<span class="sr-only">Done</span>' : `<button type="button" class="btn btn-outline" ${x.go ? `data-start-go="${x.go}"` : 'data-start-pull'}>${x.cta}</button>`}</li>`).join('')}</ol>
+            </div></div>`;
             const headlines = headlineHtml(hideOther);
-            container.innerHTML = `
+            container.innerHTML = `<div id="dash-export-content">
                 <div class="view-header">
                     <div>
-                        <h2>Malaysia Intelligence Dashboard</h2>
+                        <h2>Executive Briefing</h2>
                         <p class="text-secondary">${authState.org ? escapeHtml(authState.org.name) + '. ' : ''}News coverage from the last 7 days${d.lastPull ? `, updated ${timeAgo(d.lastPull)}` : ''}.</p>
                     </div>
                     <div class="header-actions">
                         ${autoToggleHtml()}
+                        <button id="dash-export-pdf" class="btn btn-outline">Export PDF</button>
                         <button id="dash-pull-button" class="btn btn-outline">Pull latest</button>
                     </div>
                 </div>
 
                 ${stale && d.quality.total ? `<div class="dash-stale" role="status">The newest articles are more than an hour old.${autoPullOn() ? '' : ' Select Pull latest to fetch more.'}</div>` : ''}
-                ${d.quality.total ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body"><strong>No coverage collected yet.</strong> Click <em>Pull latest</em> to fetch Malaysian news.</div></div>`}
+                ${d.quality.total ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body"><p style="margin:0;"><strong>No coverage collected yet.</strong> Click <em>Pull latest</em> to fetch Malaysian news.</p></div></div>`}
 
+                ${alertHtml}
+                <div class="card dash-hero dash-hero--${status.k}" role="status">
+                    <div class="dash-hero__status"><span class="dash-hero__pill">${status.label}</span><span class="dash-hero__time">${new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT</span></div>
+                    <p class="dash-hero__line">${escapeHtml(heroLine)}</p>
+                    <p class="dash-hero__note">Rule-based reading of stored coverage. Tags are AI-made and can be wrong.</p>
+                </div>
+
+                ${startHtml}
                 <div class="dash-top">
                     ${leadCard}
                     ${kpi('Articles in the last 24 hours', String(d.articles24h), delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% against the 24 hours before`, '', '', sparkArticles)}
@@ -5182,16 +5494,19 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${kpi('Negative share', tagged ? Math.round((mix.Negative / tagged) * 100) + '%' : '—', 'of tagged articles', mix.Negative > mix.Positive ? 'kpi__value--bad' : '', '', '', 'Share of tagged articles marked Negative. Click for the breakdown.')}
                 </div>
 
-                <div class="dash-time" style="text-align:right;font-size:0.85rem;color:var(--text-secondary);margin:0.5rem 0 1rem;">
-                  ${new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT
+                <div class="dash-brief">
+                    <div class="card dash-map" data-no-pdf>
+                        <div class="card-body pb-0"><h3>Where the coverage is</h3></div>
+                        <div class="card-body" style="padding:0;"><div id="dash-region-map" style="height:420px;width:100%;"></div></div>
+                        <div class="card-body dash-map__spot" id="dash-map-spot" aria-live="polite"><span class="text-secondary">Choose a circle to see that region's latest headlines.</span></div>
+                        <div class="card-body dash-map__legend text-secondary">Each circle is a region: bigger means more articles in the last 7 days; green leans positive, red leans negative. Click a circle for its numbers.</div>
+                    </div>
+                    <div class="card dash-attention"><div class="card-body pb-0"><h3>Needs attention</h3></div><div class="card-body"><ul class="dash-list">${watchHtml}</ul></div></div>
+                    <div class="card dash-social"><div class="card-body pb-0"><h3>Social buzz <span class="badge badge-ghost">LunarCrush</span></h3></div><div class="card-body" id="dash-social-body">
+                        ${socialClient ? `<p class="text-secondary">Worldwide posts that mention “${escapeHtml(socialClient.name)}” on X, TikTok, YouTube, Reddit and news. Each check uses a credit, so it runs when you ask.</p><button id="dash-social-go" class="btn btn-outline" type="button" data-no-pdf>Check social buzz</button>` : '<p class="text-secondary">Choose a client in the header to see its social buzz.</p>'}
+                    </div></div>
                 </div>
 
-                <div class="card" style="margin-bottom:1.25rem;">
-                  <div class="card-body pb-0"><h3>Regional coverage</h3></div>
-                  <div class="card-body" style="padding:0;">
-                    <div id="dash-region-map" style="height:320px;width:100%;border-radius:0 0 10px 10px;"></div>
-                  </div>
-                </div>
 
                 ${d.quality.total ? `<div class="card dash-glance"><div class="card-body pb-0"><h3>This week at a glance</h3></div><div class="card-body"><ul class="dash-list">${glanceLines(d, nowTs, timeAgo).map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul><p class="text-secondary" style="margin:0;">Written from the numbers on this page by fixed rules. No AI model is involved and nothing is estimated.</p></div></div>` : ''}
                 <div class="dash-below-map">
@@ -5201,7 +5516,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="card-body pb-0"><h3>This week at a glance <span class="badge badge-ghost">AI estimate</span></h3></div>
                         <div class="card-body" id="dash-ai-summary"><p class="text-secondary">Loading…</p></div>
                     </div>
-                    <div class="card dash-rag dash-full" style="margin-bottom:1rem;">
+                    <div class="card dash-rag dash-full" data-no-pdf style="margin-bottom:1rem;">
                         <div class="card-body pb-0"><h3>Ask your documents <span class="badge badge-ghost">RAG</span></h3></div>
                         <div class="card-body">
                             <div style="display:flex;gap:0.5rem;">
@@ -5224,13 +5539,40 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         </ul>
                         <p class="text-secondary" style="margin-top:0.75rem;">Tags are assigned by AI from headlines. How it works is under Measure, Methodology &amp; Ethics.</p>
                     </div></div>
-                </div>`;
+                </div></div>`;
 
             const pullBtn = document.getElementById('dash-pull-button') as HTMLButtonElement;
             pullBtn.addEventListener('click', async () => {
                 pullBtn.disabled = true; pullBtn.textContent = 'Pulling…';
                 await pullLatestNews();
                 renderDashboardView();
+            });
+            document.getElementById('dash-alert-go')?.addEventListener('click', (e) => { e.preventDefault(); container.querySelector('.dash-attention')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+            document.getElementById('dash-alert-dismiss')?.addEventListener('click', () => { try { localStorage.setItem('prvail.dash.alert', alertToday); } catch { /* the choice just is not remembered */ } container.querySelector('.dash-alert')?.remove(); });
+            container.querySelectorAll<HTMLElement>('[data-start-go]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.startGo!)));
+            container.querySelector('[data-start-pull]')?.addEventListener('click', () => (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click());
+            document.getElementById('dash-start-dismiss')?.addEventListener('click', () => { try { localStorage.setItem('prvail.dash.start.dismissed', '1'); } catch { /* the choice just is not remembered */ } container.querySelector('.dash-start')?.remove(); });
+            document.getElementById('dash-export-pdf')?.addEventListener('click', () => handleGenericPdfExport('dash-export-content', 'dash-export-pdf', 'Executive Briefing',
+                { subtitle: 'Malaysia media coverage, last 7 days', scope: 'Last 7 days of stored news coverage', notes: ['The status line is a rule over the numbers in this report (net sentiment and the share of negative articles). It is not an AI opinion.', 'Social buzz, where shown, comes from a worldwide social data service and may not reflect Malaysian audiences.'] }));
+            document.getElementById('dash-social-go')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget as HTMLButtonElement, out = document.getElementById('dash-social-body')!;
+                if (!socialClient) return;
+                btn.disabled = true;
+                out.insertAdjacentHTML('beforeend', '<div class="spinner" id="dash-social-spin"></div>');
+                try {
+                    const sp = await readApiJson(await apiFetch(`/api/social-pulse?clientId=${encodeURIComponent(socialClient.id)}`));
+                    if (sp.error) throw new Error(sp.error + (sp.hint ? ' ' + sp.hint : ''));
+                    const n = (v: number | null) => v === null || v === undefined ? '—' : v.toLocaleString('en-GB');
+                    out.innerHTML = !sp.available
+                        ? `<p><strong>No social data found for “${escapeHtml(sp.term)}”.</strong> It is not tracked worldwide, or too small to show. That says nothing about local news coverage.</p>`
+                        : `<div class="dash-social__stats"><div><span>Mentions (24h)</span><strong>${n(sp.mentions)}</strong></div><div><span>Engagements (24h)</span><strong>${n(sp.interactions)}</strong></div><div><span>Creators</span><strong>${n(sp.contributors)}</strong></div><div><span>Mood</span><strong>${sp.sentiment === null ? '—' : sp.sentiment + '%'}</strong></div></div>
+                           ${(sp.byNetwork || []).length ? `<ul class="pf-flags">${sp.byNetwork.map((x: any) => `<li class="pf-flag">${escapeHtml(x.network)} ${n(x.n)}</li>`).join('')}</ul>` : ''}
+                           <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">For “${escapeHtml(sp.term)}”${sp.cached ? ', reused from a check in the last 30 minutes' : ''}. Worldwide data, so check it is really about this client.</p>`;
+                } catch (err: any) {
+                    document.getElementById('dash-social-spin')?.remove();
+                    out.insertAdjacentHTML('beforeend', `<p class="error-message">${escapeHtml(err.message || 'Could not load social buzz.')}</p>`);
+                    btn.disabled = false;
+                }
             });
             // KPI cards that carry a data-goto jump to another view (keyboard-operable).
             container.querySelectorAll<HTMLElement>('.kpi--alive').forEach(card => {
@@ -5341,9 +5683,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 try { (window as any).__dashMap.remove(); } catch (e) {}
                 (window as any).__dashMap = null;
               }
-              mapEl.style.height = '360px';
+              mapEl.style.height = '420px';
               mapEl.style.width = '100%';
-              const map = L.map(mapEl, { zoomControl: true, attributionControl: true, minZoom: 5, maxZoom: 10 }).setView([4.2, 108], 5.5);
+              const MY_BOUNDS: [[number, number], [number, number]] = [[0.8, 99.5], [7.5, 119.5]]; // Peninsular Malaysia and Borneo, whatever the card width
+              const map = L.map(mapEl, { zoomControl: true, attributionControl: true, minZoom: 4, maxZoom: 10 }).fitBounds(MY_BOUNDS, { padding: [6, 6] });
               L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 18,
                 attribution: '&copy; OpenStreetMap'
@@ -5360,11 +5703,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                   const radius = 6 + Math.sqrt(r.total / maxTotal) * 14;
                   L.circleMarker([r.lat, r.lng], {
                     radius, color: col, weight: 2, fillColor: col, fillOpacity: 0.7
-                  }).addTo(map).bindPopup(`<strong>${escapeHtml(r.name)}</strong><br>${r.total} article${r.total === 1 ? '' : 's'}${net !== null ? ', net ' + (net > 0 ? '+' : '') + net : ''}`);
+                  }).addTo(map).on('click', () => showRegionSpot(r, net)).bindPopup(`<strong>${escapeHtml(r.name)}</strong><br>${r.total} article${r.total === 1 ? '' : 's'}${net !== null ? ', net ' + (net > 0 ? '+' : '') + net : ''}`);
                 });
                 requestAnimationFrame(() => map.invalidateSize());
               }).catch(() => {});
-              setTimeout(() => map.invalidateSize(), 300);
+              setTimeout(() => { map.invalidateSize(); map.fitBounds(MY_BOUNDS, { padding: [6, 6] }); }, 300);
             }
 
             if (appState.charts.dashMix) { appState.charts.dashMix.destroy(); delete appState.charts.dashMix; } // the donut was replaced by the bar in the lead figure
@@ -5416,6 +5759,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             } catch (e: any) { container.innerHTML = errorHtml('Could not load regional coverage: ' + e.message); return; }
 
             const home: string | null = appState.currentClient?.homeState || null;
+            d.regions = Array.isArray(d.regions) ? d.regions : [];
             const rows = [...d.regions].sort((a: any, b: any) => b.total - a.total);
             const listHtml = rows.filter((r: any) => r.total).map((r: any) => `
                 <li class="region-row" data-region="${escapeHtml(r.name)}" tabindex="0" role="button" aria-label="Show ${escapeHtml(r.name)} on the map"><div><strong>${escapeHtml(r.name)}</strong>${r.name === home ? ' <span class="badge badge-success">Home state</span>' : ''}<div class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'}</div></div>${netBadge(netOf(r.pos, r.neg, r.tagged))}</li>`).join('')
@@ -5536,7 +5880,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const cols: { key: SectorSort['key']; label: string }[] = [{ key: 'sector', label: 'Sector' }, { key: 'n', label: 'Articles' }, { key: 'net', label: 'Net sentiment' }, { key: 'change', label: 'Change vs previous week' }];
             const changeCell = (c: number | null) => (c === null ? '<span class="text-secondary">after 2 weeks of data</span>' : (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c) + '%');
             const paint = () => {
-                const list: SectorRow[] = d.sectors.map((r: any) => ({ sector: r.sector, n: r.n, pos: r.pos, neu: r.neu, neg: r.neg, prevN: d.hasPrior ? r.prevN : null }));
+                const list: SectorRow[] = (d.sectors || []).map((r: any) => ({ sector: r.sector, n: r.n, pos: r.pos, neu: r.neu, neg: r.neg, prevN: d.hasPrior ? r.prevN : null }));
                 const sorted = sortSectors(list, sort), tot = sectorTotal(list);
                 const th = (c: { key: SectorSort['key']; label: string }) => {
                     const on = sort.key === c.key;
@@ -5636,7 +5980,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 </div><button id="claim-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button></div>
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body">
                     <form class="claim-form" novalidate>
-                        <textarea class="textarea textarea-bordered w-full claim-input" aria-label="Claim to check" maxlength="500" placeholder="e.g. Bank Negara has frozen all savings accounts"></textarea>
+                        <textarea class="textarea textarea-bordered w-full claim-input" aria-label="Claim to check" maxlength="500" placeholder="e.g. Bank Negara has frozen all savings accounts"></textarea>${exampleChips('claim')}
                         <button class="btn btn-primary" type="submit">Check claim</button>
                     </form>
                 </div></div>
@@ -5747,6 +6091,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <input class="input input-bordered w-full coverage-input" aria-label="Person, company or topic to search" maxlength="80" placeholder="Person, company or topic" value="${escapeHtml(preset)}">
                         <button class="btn btn-primary" type="submit">Search coverage</button>
                     </form>
+                    ${exampleChips('entity')}
                 </div></div>
                 <div class="coverage-results"></div>`;
             const form = container.querySelector('.coverage-form') as HTMLFormElement;
@@ -6210,6 +6555,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'veritas-deepfake-view': renderVeritasDeepfakeView,
             'aegis-scenario-view': renderAegisScenarioView,
             'amplify-campaign-view': renderAmplifyCampaignView,
+            'engage-prep-view': renderEngagePrepView,
             'amplify-composer-view': renderAmplifyComposerView,
             'client-coverage-view': renderClientCoverageView,
             'client-portfolio-view': () => renderPortfolioView(),
@@ -6453,6 +6799,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="amplify-comms-view">Comms Suite</a></li>
                                 <li><a class="sub-nav-item" data-view="amplify-campaign-view">Campaign Builder</a></li>
+                                <li><a class="sub-nav-item" data-view="engage-prep-view">Prep Lab</a></li>
                                 <li><a class="sub-nav-item" data-view="amplify-composer-view">Composer</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-pitches-view">Pitch Board</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-contacts-view">Media List</a></li>
@@ -6523,6 +6870,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="veritas-deepfake-view" class="view view-hidden"></div>
                         <div id="aegis-scenario-view" class="view view-hidden"></div>
                         <div id="amplify-campaign-view" class="view view-hidden"></div>
+                        <div id="engage-prep-view" class="view view-hidden"></div>
                         <div id="amplify-composer-view" class="view view-hidden"></div>
                         <div id="client-coverage-view" class="view view-hidden"></div>
                         <div id="client-portfolio-view" class="view view-hidden"></div>
@@ -6534,6 +6882,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="measure-indicators-view" class="view view-hidden"></div>
                         <div id="measure-methodology-view" class="view view-hidden"></div>
                     </main>
+                    <footer class="app-footer"><span><strong>Powered by PRVAiL</strong></span><span class="app-footer__sep" aria-hidden="true">|</span><button type="button" class="link-button" id="open-shortcuts">Shortcuts (?)</button><span class="app-footer__sep" aria-hidden="true">|</span><span><strong>Disclaimer:</strong> AI-generated insights are estimates for strategic guidance. Check the source before you act or publish.</span></footer>
                 </div>
             `;
         }
@@ -6766,6 +7115,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (theme) out.push({ id: 'theme', label: 'Toggle light or dark theme', group: 'Actions', run: () => theme.click() });
             return out;
         }, () => !!authState.user);
+        initShortcuts();
 
     } catch (error) {
         if (error instanceof Error) {

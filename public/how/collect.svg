@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" role="img" aria-label="Headlines arriving in English, Malay, Chinese and Tamil">
+<rect width="400" height="240" rx="16" fill="#0f172a"/>
+<rect x="1" y="1" width="398" height="238" rx="15" fill="none" stroke="#334155"/>
+<g font-family="Inter, 'Noto Sans SC', 'Noto Sans Tamil', system-ui, sans-serif" font-size="14" font-weight="700">
+<g transform="translate(24 28)"><rect width="52" height="30" rx="8" fill="#1e293b" stroke="#475569"/><text x="26" y="20" text-anchor="middle" fill="#e2e8f0">EN</text><rect x="68" y="4" width="214" height="9" rx="4.5" fill="#64748b"/><rect x="68" y="18" width="140" height="7" rx="3.5" fill="#334155"/><circle cx="330" cy="15" r="6" fill="#fbbf24"/></g>
+<g transform="translate(24 76)"><rect width="52" height="30" rx="8" fill="#1e293b" stroke="#475569"/><text x="26" y="20" text-anchor="middle" fill="#e2e8f0">BM</text><rect x="68" y="4" width="186" height="9" rx="4.5" fill="#64748b"/><rect x="68" y="18" width="120" height="7" rx="3.5" fill="#334155"/><circle cx="330" cy="15" r="6" fill="#fbbf24"/></g>
+<g transform="translate(24 124)"><rect width="52" height="30" rx="8" fill="#1e293b" stroke="#475569"/><text x="26" y="20" text-anchor="middle" fill="#e2e8f0">中文</text><rect x="68" y="4" width="226" height="9" rx="4.5" fill="#64748b"/><rect x="68" y="18" width="104" height="7" rx="3.5" fill="#334155"/><circle cx="330" cy="15" r="6" fill="#fbbf24"/></g>
+<g transform="translate(24 172)"><rect width="52" height="30" rx="8" fill="#1e293b" stroke="#475569"/><text x="26" y="20" text-anchor="middle" fill="#e2e8f0" font-size="12">தமிழ்</text><rect x="68" y="4" width="170" height="9" rx="4.5" fill="#64748b"/><rect x="68" y="18" width="132" height="7" rx="3.5" fill="#334155"/><circle cx="330" cy="15" r="6" fill="#fbbf24"/></g>
+</g>
+<path d="M346 28v174" stroke="#334155" stroke-width="2" stroke-dasharray="3 5"/>
+<g font-family="Inter, system-ui, sans-serif" font-size="10" fill="#94a3b8" text-anchor="middle"><text x="354" y="216">linked</text></g>
+</svg>

@@ -2,7 +2,7 @@ PRAi
 
 The communications intelligence platform for Malaysia
 
-# See Malaysia's conversation clearly, and prove your impact
+# Know what Malaysia is saying, and prove what your work achieved
 
 The communications intelligence platform built for Malaysian organisations that require source-traceable measurement, AMEC-aligned reporting, and full auditability.
 
@@ -44,35 +44,45 @@ The product
 
 Three screens your team uses every day. The numbers here are sample data, there to show the layout.
 
-Net sentiment, last 7 days
+Illustrated sample: a hand holding a cup, beside a shop sign
 
-+24
+Sample image · illustrative annotations
 
-Positive minus negative, across 412 tagged articles
+1. Faces and eyes
+2. Hands and fingers
+3. Text and logos
+4. Background
+5. Lighting and shadows
+6. Objects and geometry
+7. Textures
 
-- Positive 46%
-- Neutral 32%
-- Negative 22%
+### AI visual review
 
-Articles in the last 24 hours
+Inconclusive low confidence
 
-148
+Reviewer A · Likely AI-generatedReviewer B · Likely authentic
 
-▲ 12% against the 24 hours before
+The reviewers disagreed, so treat this as inconclusive. Each reviewer’s findings are below so you can judge.
 
-Sources in the last 7 days
+Findings (2)
 
-19
+##### Hands and fingers
 
-Outlets with coverage
+- weak Fingers appear to merge with the cup
 
-### This week at a glance
+Where: left hand, seen by Reviewer A
 
-- 148 articles in the last 24 hours, 12% more than the 24 hours before.
-- Coverage leans positive over the last 7 days (net sentiment +24 across 412 tagged articles).
-- Most covered sector: Finance (84 tagged articles).
+##### Text and logos
 
-Written from the numbers on the page by fixed rules. No AI model is involved and nothing is estimated.
+- strong Lettering on the shop sign is warped
+
+Where: sign, top left, seen by Reviewer A
+
+No findings in: faces and eyes, background, lighting and shadows, objects and geometry, textures.
+
+An AI opinion, not proof. It reports only located artifacts: a clean result doesn’t mean the image is real. Check Content Credentials for stronger provenance evidence.
+
+Reviewed independently by 2 AI models.
 
 Illustration with sample data. Headlines, outlets and numbers are examples, not real coverage.
 
@@ -292,7 +302,7 @@ Nothing is deleted. A plan only caps how many clients you can add and how much h
 
 Still unsure? Write to hello@peranti.app or read the [Responsible AI and Legal Notice](https://peranti.app/responsible-ai.html).
 
-## Ready to see Malaysia's conversation clearly?
+## Ready to know what Malaysia is saying?
 
 Have an invite code? Create your workspace and run your first client on the free plan.
 

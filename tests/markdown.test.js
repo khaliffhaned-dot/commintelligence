@@ -110,7 +110,7 @@ test('the committed Markdown files are up to date with the HTML pages, and match
         assert.equal(read('public/md/' + name), renderPage(file, canonical), `public/md/${name} is stale: run "npm run build:md" and commit it`);
     }
     const home = read('public/md/index.md');
-    assert.match(home, /^# See Malaysia's conversation clearly/m, 'the real headline is there');
+    assert.match(home, /^# Know what Malaysia is saying, and prove what your work achieved/m, 'the real headline is there');
     assert.ok(home.includes('Source: https://peranti.app/'));
     assert.ok(!/Sign in|Open the dashboard/.test(home.replace('Sign in to open the dashboard.', '')), 'buttons are not content');
     assert.ok(read('public/md/privacy.md').includes('| Data | Why |'), 'the privacy table survives');

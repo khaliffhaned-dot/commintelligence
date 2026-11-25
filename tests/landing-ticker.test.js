@@ -8,11 +8,12 @@ const css = read('../index.css');
 const section = html.slice(html.indexOf('<section class="built-on"'), html.indexOf('</section>', html.indexOf('<section class="built-on"')) + 10);
 const tracks = [...section.matchAll(/<ul class="ticker__track"([^>]*)>([\s\S]*?)<\/ul>/g)];
 
-test.skip('ticker: the products and services asked for, each with its real logo, and nothing else', () => {
-    assert.equal(tracks.length, 2, 'one track, and a copy so the loop is seamless');
+test('ticker: one looping row of the main brands, each with its real logo, and an identical hidden copy', () => {
+    assert.equal(tracks.length, 2, 'one track, and a copy so the loop has no gap');
     const names = [...tracks[0][2].matchAll(/<li class="ticker__item"><span class="logo logo--(\w+)" aria-hidden="true"><\/span><span>([^<]+)<\/span><\/li>/g)].map((m) => [m[1], m[2]]);
-    assert.deepEqual(names, [['cloudflare', 'Cloudflare'], ['claude', 'Claude'], ['qwen', 'Qwen'], ['deepseek', 'DeepSeek'], ['meta', 'Meta'], ['google', 'Google'], ['github', 'GitHub']]);
+    assert.deepEqual(names, [["cloudflare","Cloudflare"],["claude","Claude"],["qwen","Qwen"],["deepseek","DeepSeek"],["meta","Meta"],["google","Google"],["github","GitHub"]]);
     assert.equal(tracks[1][2], tracks[0][2], 'the copy is identical');
+    assert.match(tracks[1][1], /aria-hidden="true"/, 'screen readers hear the list once');
 });
 
 test('ticker: every logo is a real SVG file in the project (no hotlinking), with a style that points at it, and the credit file is there', () => {

@@ -7,10 +7,10 @@ export type HeadlineParts = [string, string, string]; // before, the highlighted
 
 /** The headline in each language the platform collects in. Parts, so the highlighted word keeps its style in every language. */
 export const HEADLINES: Record<string, { lang: string; label: string; name: string; parts: HeadlineParts }> = {
-    en: { lang: 'en', label: 'EN', name: 'English', parts: ["See Malaysia's conversation ", 'clearly', ', and prove your impact'] },
-    ms: { lang: 'ms', label: 'BM', name: 'Bahasa Melayu', parts: ['Lihat perbualan Malaysia dengan ', 'jelas', ', dan buktikan impak anda'] },
-    zh: { lang: 'zh-Hans', label: '中文', name: '中文', parts: ['', '清晰', '看见马来西亚的舆论，并证明您的影响力'] },
-    ta: { lang: 'ta', label: 'தமிழ்', name: 'தமிழ்', parts: ['மலேசியாவின் உரையாடலைத் ', 'தெளிவாகப்', ' பாருங்கள், உங்கள் தாக்கத்தை நிரூபியுங்கள்'] },
+    en: { lang: 'en', label: 'EN', name: 'English', parts: ['Know what Malaysia is saying, and ', 'prove', ' what your work achieved'] },
+    ms: { lang: 'ms', label: 'BM', name: 'Bahasa Melayu', parts: ['Ketahui apa yang Malaysia perkatakan, dan ', 'buktikan', ' apa yang dicapai oleh kerja anda'] },
+    zh: { lang: 'zh-Hans', label: '中文', name: '中文', parts: ['了解马来西亚在说什么，并', '证明', '您的工作成果'] },
+        ta: { lang: 'ta', label: 'தமிழ்', name: 'தமிழ்', parts: ['மலேசியா என்ன பேசுகிறது என்பதை அறியுங்கள், உங்கள் பணி சாதித்ததை ', 'நிரூபியுங்கள்', ''] },
 };
 
 /** The seven checks of the image review, in the order the sample scan walks through them, and what each one found in the sample. */
@@ -90,6 +90,7 @@ export function initLanding(root: Document = document): void {
     const scan = page.querySelector<HTMLElement>('[data-scan]');
     let timers: number[] = [];
     let scanned = false;
+    let waiting = false;
     const finishScan = () => {
         if (!scan) return;
         scan.classList.remove('is-scanning');
@@ -116,7 +117,15 @@ export function initLanding(root: Document = document): void {
         tabs.forEach((t, n) => { t.setAttribute('aria-selected', String(n === i)); t.tabIndex = n === i ? 0 : -1; });
         panels.forEach((p, n) => { p.hidden = n !== i; });
         if (focus) tabs[i].focus();
-        if (i === 2 && !scanned) { scanned = true; startScan(); }
+        // The sample scan plays once, when its panel is first on screen (it may be the panel shown first, below the fold).
+        if (scan && panels[i]?.contains(scan) && !scanned && !waiting) {
+            const play = () => { scanned = true; startScan(); };
+            if ('IntersectionObserver' in window) {
+                waiting = true;
+                const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { io.disconnect(); waiting = false; if (!scanned) play(); } });
+                io.observe(scan);
+            } else play();
+        }
     };
     tabs.forEach((t, i) => {
         t.addEventListener('click', () => select(i));

@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const tsx = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const start = tsx.indexOf('async function renderDashboardView');
+const body = tsx.slice(start, tsx.indexOf('// RAG query', start));
+
+test('the executive briefing opens with a rule-based status, needs-attention items and a social buzz card', () => {
+    assert.match(body, /<h2>Executive Briefing<\/h2>/);
+    assert.match(body, /class="card dash-hero dash-hero--\$\{status\.k\}"/);
+    for (const label of ["'Collecting data'", "'Needs attention'", "'Favourable'", "'Stable'"]) assert.ok(body.includes(label), label);
+    assert.match(body, /Rule-based reading of stored coverage/, 'says it is a rule, not an AI opinion');
+    assert.ok(body.includes('<h3>Needs attention</h3>'));
+    assert.ok(body.includes('<h3>Social buzz <span class="badge badge-ghost">LunarCrush</span></h3>'));
+});
+
+test('social buzz uses the existing LunarCrush route only when asked (each check costs a credit) and never for free-typed topics', () => {
+    assert.ok(body.includes("/api/social-pulse?clientId=${encodeURIComponent(socialClient.id)}"));
+    assert.ok(!/social-pulse[^`]*term=/.test(body), 'the client name is the only topic the page asks for');
+    assert.match(body, /Each check uses a credit, so it runs when you ask/);
+    assert.ok(body.includes('id="dash-social-go"'), 'a button, not an automatic call on load');
+});
+
+test('the briefing exports as a PDF without the map and the document search, and the PDF has bookmarks and page numbers', () => {
+    assert.ok(body.includes("handleGenericPdfExport('dash-export-content', 'dash-export-pdf', 'Executive Briefing'"));
+    assert.equal((body.match(/data-no-pdf/g) || []).length >= 3, true, 'map, document search and the check button are left out');
+    assert.match(tsx, /outline\.add\(null, reportName/);
+    assert.match(tsx, /Page \$\{p\} of \$\{total\}/);
+});
+
+test('no CSS colour function that the PDF library cannot read is used on the exported KPI tiles', () => {
+    const tiles = css.split('\n').filter((l) => /#app-container \.dash-top \.kpi(::before|::after)?\b/.test(l));
+    assert.ok(tiles.length > 0);
+    assert.ok(tiles.every((l) => !/color-mix\(|oklch\(|oklab\(/.test(l)), 'html2canvas 1.4.1 cannot parse these');
+});

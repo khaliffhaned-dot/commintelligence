@@ -6,7 +6,7 @@
 /* ==========================================================================
    1. IMPORTS & ROOT VARIABLES
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;500;600;700;800&family=Lato:wght@400;700&family=Oswald:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
     --font-family: 'Inter', sans-serif;
@@ -3609,13 +3609,14 @@ html[data-theme] #app-container .card-body.pb-0 { padding-bottom: 0; }
 html[data-theme] #app-container .card h3 { font-size: 0.95rem; margin: 0 0 0.3rem; }
 html[data-theme] #app-container .dash-grid { gap: 0.9rem; }
 html[data-theme] #app-container .dash-below-map { gap: 0.9rem; }
-html[data-theme] #app-container #dash-region-map { height: 220px !important; }
+html[data-theme] #app-container #dash-region-map { height: 260px !important; }
+@media (min-width: 1001px) { html[data-theme] #app-container #dash-region-map { height: 420px !important; } }
 html[data-theme] #app-container .dash-time { margin: 0.25rem 0 0.6rem !important; }
 html[data-theme] #app-container .card { margin-bottom: 0.9rem; }
 html[data-theme] #app-container .header { padding-top: 0.5rem; padding-bottom: 0.5rem; }
 
 /* ======================================================================================================================================
-   Escalate look (from the iskilit project): slate-50 page, Lato body with uppercase Oswald headings, amber primary with dark text,
+   Escalate look (from the iskilit project): slate-50 page, the original Inter and Apple system fonts, amber primary with dark text,
    translucent cards with a soft shadow and a visible border, KPI tiles with a coloured left edge. Amber is only ever a background
    behind dark text (9:1); amber used as text is #b45309 on light (5:1) and #fbbf24 on dark. Blur always has an opaque fallback.
    ====================================================================================================================================== */
@@ -3631,10 +3632,7 @@ html[data-theme="dark"] body {
     --glass: rgba(15, 23, 42, 0.72); --glass-edge: rgba(148, 163, 184, 0.3); --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35); --glass-shadow-hover: 0 20px 50px rgba(0, 0, 0, 0.5);
     --kpi-1: #fbbf24; --kpi-2: #60a5fa; --kpi-3: #34d399; --kpi-4: #fb7185; --kpi-5: #818cf8; --kpi-6: #22d3ee; --kpi-7: #fb923c;
 }
-html[data-theme] #app-container { font-family: Lato, Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
 html[data-theme] #app-container .main-wrapper { background: linear-gradient(180deg, var(--background) 0%, var(--surface-light) 100%); }
-html[data-theme] #app-container :is(h1, h2, h3, h4, .sidebar__title) { font-family: Oswald, Lato, Inter, sans-serif; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
-html[data-theme] #app-container h3 { font-size: 0.9rem; letter-spacing: 0.06em; }
 html[data-theme] #app-container .sidebar__title-v { color: var(--app-ink); }
 html[data-theme] #app-container a:not(.btn):not(.sub-nav-item):not(.nav-item), html[data-theme] #app-container .link-button { color: var(--app-ink); }
 
@@ -3653,17 +3651,10 @@ html[data-theme] #app-container .nav-item.active-parent { background: color-mix(
 html[data-theme] #app-container .sub-nav-item.active { background: color-mix(in srgb, var(--app-accent) 22%, transparent); color: var(--text-primary); box-shadow: inset 3px 0 0 var(--app-accent); }
 html[data-theme] #app-container .header { background: var(--glass); border-bottom: 1px solid var(--glass-edge); }
 
-html[data-theme] #app-container .dash-top .kpi { border-left: 4px solid var(--kpi-2); border-radius: 12px; }
-html[data-theme] #app-container .dash-top .kpi:nth-child(1) { border-left-color: var(--kpi-1); }
-html[data-theme] #app-container .dash-top .kpi:nth-child(2) { border-left-color: var(--kpi-2); }
-html[data-theme] #app-container .dash-top .kpi:nth-child(3) { border-left-color: var(--kpi-3); }
-html[data-theme] #app-container .dash-top .kpi:nth-child(4) { border-left-color: var(--kpi-4); }
-html[data-theme] #app-container .dash-top .kpi:nth-child(5) { border-left-color: var(--kpi-5); }
-html[data-theme] #app-container .dash-top .kpi:nth-child(6) { border-left-color: var(--kpi-6); }
-html[data-theme] #app-container .dash-top .kpi:nth-child(7) { border-left-color: var(--kpi-7); }
+html[data-theme] #app-container .dash-top .kpi { border-radius: 12px; }
 html[data-theme] #app-container .kpi__label { text-transform: uppercase; letter-spacing: 0.07em; font-weight: 700; font-size: 0.66rem; }
 html[data-theme] #app-container .kpi__value { font-weight: 800; letter-spacing: -0.01em; }
-html[data-theme] #app-container .kpi--link:hover, html[data-theme] #app-container .kpi--link:focus-visible { border-color: var(--glass-edge); border-left-color: var(--app-accent); }
+html[data-theme] #app-container .kpi--link:hover, html[data-theme] #app-container .kpi--link:focus-visible { border-color: var(--glass-edge); border-color: var(--app-accent); }
 
 html[data-theme] #app-container ::-webkit-scrollbar { width: 8px; height: 8px; }
 html[data-theme] #app-container ::-webkit-scrollbar-track { background: var(--surface-light); }
@@ -3678,8 +3669,6 @@ html[data-theme="dark"] #landing-page {
     --lp-bg: #020617; --lp-bg-alt: #0b1220; --lp-card: #0f172a; --lp-card-2: #1e293b; --lp-line: rgba(148, 163, 184, 0.28);
     --lp-text: #f1f5f9; --lp-text-2: #cbd5e1; --lp-accent: #fbbf24; --lp-accent-text: #020617; --lp-ink: #fbbf24; --lp-teal: #2dd4bf;
 }
-html[data-theme] #landing-page { font-family: Lato, Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-html[data-theme] #landing-page :is(h1, h2, h3, h4) { font-family: Oswald, Lato, Inter, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; }
 html[data-theme] #landing-page :is(.ai-highlight, .ave-mark) { color: var(--lp-ink) !important; }
 html[data-theme] #landing-page :is(.faq__chip, .btn):focus-visible, html[data-theme] #landing-page a:focus-visible { outline-color: var(--lp-ink); }
 html[data-theme] #landing-page :is(.btn, .btn-primary) { border-radius: 8px; font-weight: 700; }
@@ -3691,3 +3680,299 @@ html[data-theme] #landing-page .pipe__num { background: var(--lp-accent); color:
   html[data-theme] #app-container .dash-top { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   html[data-theme] #app-container .dash-top .kpi--lead { grid-column: auto; }
 }
+
+/* ======================================================================================================================================
+   Escalate layout (desktop): a fixed 288px sidebar that collapses to an 80px icon rail, flat sections with an icon on every row and a
+   4px amber edge on the current one, a 64px translucent header with the menu button on the left, a main area with soft glow behind it,
+   the account card at the foot of the sidebar and a disclaimer bar at the bottom. The markup and the script are unchanged: the groups are
+   just shown as section titles and their lists are always open. Phones keep the drawer.
+   ====================================================================================================================================== */
+.app-footer { display: none; }
+@media (min-width: 769px) {
+  html[data-theme] #app-container .sidebar { width: 288px; padding: 0; transition: width 0.3s ease-in-out; overflow: hidden; }
+  html[data-theme] #app-container .sidebar__header { margin: 0; padding: 1rem 1.1rem; border-bottom: 1px solid var(--glass-edge); }
+  html[data-theme] #app-container .sidebar__nav { padding: 0.5rem 0.9rem 1rem; }
+  html[data-theme] #app-container .sub-nav-item:hover { background: var(--surface-light); color: var(--text-primary); }
+
+
+  /* The account card at the foot of the sidebar (the header no longer repeats it). */
+  html[data-theme] #app-container .user-menu { display: none; }
+  html[data-theme] #app-container .sidebar__account { display: grid; gap: 0.5rem; margin: 0; padding: 0.9rem 1.1rem; border-top: 1px solid var(--glass-edge); background: linear-gradient(90deg, var(--surface-light), color-mix(in srgb, var(--app-accent) 8%, transparent)); }
+  html[data-theme] #app-container .sidebar__account .nav-account__who { font-size: 0.8rem; min-width: 0; overflow-wrap: anywhere; }
+  html[data-theme] #app-container .sidebar__account .btn { justify-content: center; min-height: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; }
+
+  /* Header: 64px, translucent, menu button first. */
+  html[data-theme] #app-container .header { min-height: 64px; padding: 0 1rem; position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 0.75rem; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  html[data-theme] #app-container .nav-toggle { display: inline-flex; flex: none; }
+  html[data-theme] #app-container .header #view-title { font-size: 1.05rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Main: soft glow behind the content. */
+  html[data-theme="light"] #app-container .main-content { background: radial-gradient(ellipse at top right, rgba(191, 219, 254, 0.4), transparent 55%), radial-gradient(ellipse at bottom left, rgba(153, 246, 228, 0.28), transparent 50%), var(--background); }
+  html[data-theme="dark"] #app-container .main-content { background: radial-gradient(ellipse at top right, rgba(99, 102, 241, 0.14), transparent 55%), radial-gradient(ellipse at bottom left, rgba(20, 184, 166, 0.09), transparent 50%), var(--background); }
+  html[data-theme] #app-container .main-content { padding: 1.25rem 1.75rem 1.5rem; }
+
+  .app-footer { display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex: none; padding: 0.55rem 1rem; border-top: 1px solid var(--glass-edge); background: var(--surface-light); color: var(--text-secondary); font-size: 0.72rem; text-align: center; }
+  .app-footer__sep { opacity: 0.6; }
+
+  /* Collapsed: an 80px rail of icons. The text stays in the page for screen readers (font-size 0) and each row keeps its icon. */
+  body.sidebar-collapsed #app-container .sidebar { width: 5rem; }
+  body.sidebar-collapsed #app-container .sidebar__header { padding: 1rem 0; display: flex; justify-content: center; }
+  body.sidebar-collapsed #app-container .sidebar__logo-wrapper, body.sidebar-collapsed #app-container .sidebar__tagline { display: none; }
+  body.sidebar-collapsed #app-container .sidebar__header::before { content: "P"; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font: 800 1.25rem Inter, system-ui, sans-serif; color: #020617; background: linear-gradient(135deg, #fbbf24, #f97316); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2); }
+  body.sidebar-collapsed #app-container .sidebar__nav { padding: 0.5rem 0.5rem 1rem; }
+  body.sidebar-collapsed #app-container .sidebar__account { display: none; }
+}
+@media (min-width: 769px) and (prefers-reduced-motion: reduce) { html[data-theme] #app-container .sidebar { transition: none; } }
+
+/* KPI tiles: an icon chip at the top right, like the Escalate summary cards. */
+html[data-theme] #app-container .dash-top .kpi { position: relative; padding-right: 2.9rem; }
+html[data-theme] #app-container .dash-top .kpi::before { content: ""; position: absolute; top: 0.55rem; right: 0.55rem; width: 28px; height: 28px; border-radius: 9px; background: var(--kpi-c, var(--kpi-2)); opacity: 0.18; }
+html[data-theme] #app-container .dash-top .kpi::after { content: ""; position: absolute; top: 0.55rem; right: 0.55rem; width: 28px; height: 28px; background: var(--kpi-c, var(--kpi-2)); -webkit-mask: var(--kpi-icon) center / 16px no-repeat; mask: var(--kpi-icon) center / 16px no-repeat; }
+html[data-theme] #app-container .dash-top .kpi:nth-child(1) { --kpi-c: var(--kpi-1); --kpi-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 18 12 15 21 9 3 6 12 2 12'/%3E%3C/svg%3E"); }
+html[data-theme] #app-container .dash-top .kpi:nth-child(2) { --kpi-c: var(--kpi-2); --kpi-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h16v16H4z'/%3E%3Cpath d='M8 9h8M8 13h8M8 17h5'/%3E%3C/svg%3E"); }
+html[data-theme] #app-container .dash-top .kpi:nth-child(3) { --kpi-c: var(--kpi-3); --kpi-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3C/svg%3E"); }
+html[data-theme] #app-container .dash-top .kpi:nth-child(4) { --kpi-c: var(--kpi-5); --kpi-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='18' y1='20' x2='18' y2='10'/%3E%3Cline x1='12' y1='20' x2='12' y2='4'/%3E%3Cline x1='6' y1='20' x2='6' y2='14'/%3E%3C/svg%3E"); }
+html[data-theme] #app-container .dash-top .kpi:nth-child(5) { --kpi-c: var(--kpi-4); --kpi-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/%3E%3Cline x1='12' y1='9' x2='12' y2='13'/%3E%3Cline x1='12' y1='17' x2='12.01' y2='17'/%3E%3C/svg%3E"); }
+
+/* Dashboard header strip: the time as a small pill, like the Escalate briefing header. */
+html[data-theme] #app-container .dash-time { display: inline-block; float: right; padding: 0.25rem 0.65rem; border: 1px solid var(--glass-edge); border-radius: 6px; background: var(--surface-light); color: var(--text-secondary) !important; font-weight: 600; text-align: left !important; }
+/* The AI summary reads as the dark "executive snapshot" card. */
+html[data-theme] #app-container .dash-ai-summary { background: #0f172a; border-color: #1e293b; box-shadow: 0 12px 40px -15px rgba(15, 23, 42, 0.45); }
+html[data-theme] #app-container .dash-ai-summary :is(h3, p, li, span, div, strong, .text-secondary) { color: #e2e8f0; }
+html[data-theme] #app-container .dash-ai-summary .badge { background: rgba(251, 191, 36, 0.16); color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); }
+
+@media (min-width: 769px) { html[data-theme] #app-container { grid-template-columns: auto minmax(0, 1fr); } }
+
+@media (min-width: 769px) { html[data-theme] #app-container .nav-toggle svg { width: 22px; height: 22px; } }
+@media (min-width: 769px) { html[data-theme] #app-container .nav-toggle svg { flex: none; min-width: 22px; } html[data-theme] #app-container .nav-toggle { padding: 0 0.4rem; } }
+@media (min-width: 769px) { html[data-theme] #app-container .header .nav-toggle { width: auto; min-width: 36px; } html[data-theme] #app-container .header .nav-toggle svg { width: 22px !important; height: 22px !important; flex: none; } }
+html[data-theme] #app-container .dash-ai-summary :is(a, .link-button) { color: #fbbf24; }
+
+/* Modules: one main icon per module (the group row), collapsible; the screens inside are plain text. In the rail only the module icons show. */
+@media (min-width: 769px) {
+  html[data-theme] #app-container .nav-pillar { margin-top: 2px; }
+  html[data-theme] #app-container .nav-pillar > .nav-item { padding: 0.55rem 0.75rem; margin: 0; border-left: 4px solid transparent; border-radius: 8px; font-size: 0.88rem; font-weight: 700; color: var(--text-primary); }
+  html[data-theme] #app-container .nav-pillar > .nav-item:hover { background: var(--surface-light); }
+  html[data-theme] #app-container .nav-pillar > .nav-item .nav-item__content > svg { width: 22px; height: 22px; flex: none; }
+  html[data-theme] #app-container .nav-pillar > .nav-item.active-parent { background: color-mix(in srgb, var(--app-accent) 16%, transparent); border-left-color: var(--app-accent); }
+  html[data-theme] #app-container .sub-nav-list { padding-left: 2.6rem; }
+  html[data-theme] #app-container .sub-nav-item { padding: 0.35rem 0.6rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
+  html[data-theme] #app-container .sub-nav-item:hover { background: var(--surface-light); color: var(--text-primary); }
+  html[data-theme] #app-container .sub-nav-item.active { background: color-mix(in srgb, var(--app-accent) 22%, transparent); color: var(--text-primary); box-shadow: inset 3px 0 0 var(--app-accent); }
+  body.sidebar-collapsed #app-container .nav-item__text, body.sidebar-collapsed #app-container .nav-item__arrow { display: none; }
+  body.sidebar-collapsed #app-container .nav-pillar > .nav-item { justify-content: center; border-left-width: 0; padding: 0.7rem 0; }
+  body.sidebar-collapsed #app-container .sub-nav-list { display: none; }
+}
+
+/* Executive briefing: a status banner (a rule over the numbers, not an AI opinion), then "needs attention" beside the social buzz card. */
+html[data-theme] #app-container .dash-hero { padding: 1.1rem 1.4rem; margin-bottom: 0.9rem; background: linear-gradient(135deg, #0f172a, #1e293b); border: 1px solid #334155; box-shadow: 0 12px 40px -15px rgba(15, 23, 42, 0.45); }
+html[data-theme] #app-container .dash-hero__status { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.55rem; }
+html[data-theme] #app-container .dash-hero__pill { padding: 0.25rem 0.8rem; border-radius: 999px; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #020617; background: #94a3b8; }
+html[data-theme] #app-container .dash-hero--good .dash-hero__pill { background: #34d399; }
+html[data-theme] #app-container .dash-hero--stable .dash-hero__pill { background: #fbbf24; }
+html[data-theme] #app-container .dash-hero--watch .dash-hero__pill { background: #fb7185; }
+html[data-theme] #app-container .dash-hero__time { color: #cbd5e1; font-size: 0.78rem; font-weight: 600; }
+html[data-theme] #app-container .dash-hero__line { margin: 0; max-width: 72ch; color: #f1f5f9; font-size: 1.08rem; line-height: 1.5; font-weight: 600; }
+html[data-theme] #app-container .dash-hero__note { margin: 0.55rem 0 0; color: #cbd5e1; font-size: 0.74rem; }
+html[data-theme] #app-container .dash-brief { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.9rem; margin-bottom: 0.9rem; align-items: start; }
+@media (max-width: 1000px) { html[data-theme] #app-container .dash-brief { grid-template-columns: minmax(0, 1fr); } }
+html[data-theme] #app-container .dash-brief .card { margin-bottom: 0; }
+html[data-theme] #app-container .dash-attention .dash-list { gap: 0.7rem; }
+html[data-theme] #app-container .dash-social__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.6rem; }
+html[data-theme] #app-container .dash-social__stats > div { background: var(--surface-light); border-radius: 10px; padding: 0.5rem 0.7rem; }
+html[data-theme] #app-container .dash-social__stats span { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+html[data-theme] #app-container .dash-social__stats strong { font-size: 1.3rem; font-weight: 800; }
+html[data-theme] #app-container .kpi__row { flex-wrap: wrap; }
+html[data-theme] #app-container .kpi--lead .kpi__value { overflow: visible; text-overflow: clip; }
+
+/* The regional map leads the briefing: wide on the left, "needs attention" and social buzz stacked beside it. */
+@media (min-width: 1001px) {
+  html[data-theme] #app-container .dash-brief .dash-map { grid-column: 1; grid-row: 1 / span 2; overflow: hidden; }
+  html[data-theme] #app-container .dash-brief .dash-attention { grid-column: 2; grid-row: 1; }
+  html[data-theme] #app-container .dash-brief .dash-social { grid-column: 2; grid-row: 2; }
+}
+html[data-theme] #app-container .dash-map__legend { font-size: 0.78rem; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+html[data-theme] #app-container .dash-map #dash-region-map { border-radius: 0; }
+
+/* Getting started: three steps for a new team, a tick for each one done. */
+html[data-theme] #app-container .dash-start { margin-bottom: 0.9rem; border-left: 4px solid var(--app-accent); }
+html[data-theme] #app-container .dash-start__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.4rem; }
+html[data-theme] #app-container .dash-start__head h3 { margin: 0; }
+html[data-theme] #app-container .dash-start__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+html[data-theme] #app-container .dash-start__steps li { display: flex; align-items: center; gap: 0.75rem; }
+html[data-theme] #app-container .dash-start__steps li > span:nth-child(2) { flex: 1; min-width: 0; }
+html[data-theme] #app-container .dash-start__tick { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--border-color); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; }
+html[data-theme] #app-container .dash-start__steps li.is-done .dash-start__tick { background: var(--app-ok); border-color: var(--app-ok); color: #fff; }
+html[data-theme] #app-container .dash-start__steps li.is-done strong { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--text-secondary); }
+
+/* Alert banner, region headlines under the map, example chips and the shortcut list. */
+html[data-theme] #app-container .dash-alert { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.9rem; padding: 0.8rem 1rem; border: 1px solid var(--glass-edge); border-left: 4px solid #e11d48; border-radius: 12px; background: var(--surface); color: var(--text-primary); }
+html[data-theme] #app-container .dash-map__spot { font-size: 0.85rem; padding-top: 0.6rem; padding-bottom: 0.6rem; border-top: 1px solid var(--glass-edge); max-height: 11rem; overflow: auto; }
+html[data-theme] #app-container .dash-map__spot .dash-list { margin: 0.4rem 0 0; gap: 0.4rem; }
+html[data-theme] #app-container .examples { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; margin: 0.5rem 0 0.75rem; font-size: 0.85rem; }
+html[data-theme] #app-container .examples .link-button { text-align: left; }
+kbd { display: inline-block; min-width: 1.5em; padding: 0.05rem 0.4rem; border: 1px solid var(--border-color); border-bottom-width: 2px; border-radius: 6px; background: var(--surface-light); color: var(--text-primary); font: 600 0.8em Inter, system-ui, sans-serif; text-align: center; }
+#shortcuts-overlay .modal { max-width: 28rem; }
+.app-footer .link-button { font-size: inherit; }
+
+/* The menu button must show its icon at every width (on a phone it is the only way to open the menu). */
+html[data-theme] #app-container .header .nav-toggle svg { width: 22px !important; height: 22px !important; flex: none; min-width: 22px; }
+html[data-theme] #app-container .header .nav-toggle { min-width: 44px; min-height: 44px; justify-content: center; }
+
+/* Dialogs: the CSS framework's own ".modal" class turned the box into a full-height panel stuck to the left edge. Inside the app's overlay it is a centred box again. */
+.modal-overlay > .modal { position: relative; inset: auto; width: min(90%, 500px); height: auto; max-height: 90vh; overflow: auto; margin: 0; pointer-events: auto; visibility: inherit; display: flex; flex-direction: column; background-color: var(--surface); color: var(--text-primary); }
+#shortcuts-overlay > .modal { width: min(90%, 28rem); padding: 1.25rem 1.5rem; gap: 0.75rem; }
+.modal-overlay .btn-primary { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-text); }
+
+/* Trust section flow: five step cards, each with an icon badge, joined by a line behind them. One column on a phone. */
+html[data-theme] #landing-page .flow { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin-top: 2rem; }
+html[data-theme] #landing-page .flow::before { content: ""; position: absolute; left: 10%; right: 10%; top: calc(1.2rem + 26px); height: 2px; background: var(--lp-line); z-index: 0; }
+html[data-theme] #landing-page .flow__step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 1.2rem 0.9rem 1.1rem; text-align: center; background: var(--lp-card); border: 1px solid var(--lp-line); border-radius: 16px; font-size: 0.88rem; line-height: 1.4; color: var(--lp-text-2); }
+html[data-theme] #landing-page .flow__step strong { font-size: 1rem; color: var(--lp-text); }
+html[data-theme] #landing-page .flow__step::before { content: ""; display: block; flex: none; width: 52px; height: 52px; margin: 0 0 0.45rem; border-radius: 50%; background: var(--lp-accent); height: 52px; }
+html[data-theme] #landing-page .flow__step::after { content: ""; position: absolute; top: 1.2rem; left: 50%; width: 52px; height: 52px; margin-left: -26px; border-radius: 0; background: var(--lp-accent-text); -webkit-mask: var(--flow-icon) center / 24px no-repeat; mask: var(--flow-icon) center / 24px no-repeat; }
+html[data-theme] #landing-page .flow__step:nth-child(1) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h13a2 2 0 0 1 2 2v12H6a2 2 0 0 1-2-2z'/%3E%3Cpath d='M19 9h1a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2'/%3E%3Cpath d='M8 9h7M8 13h7M8 16h4'/%3E%3C/svg%3E"); }
+html[data-theme] #landing-page .flow__step:nth-child(2) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1'/%3E%3Cpath d='M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/%3E%3C/svg%3E"); }
+html[data-theme] #landing-page .flow__step:nth-child(3) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4h9l8.6 8.6a2 2 0 0 1 0 2.8z'/%3E%3Ccircle cx='7.5' cy='8.5' r='1.2'/%3E%3C/svg%3E"); }
+html[data-theme] #landing-page .flow__step:nth-child(4) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); }
+html[data-theme] #landing-page .flow__step:nth-child(5) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5M9 13h6M9 17h6'/%3E%3C/svg%3E"); }
+@media (max-width: 900px) {
+  html[data-theme] #landing-page .flow { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+  html[data-theme] #landing-page .flow::before { left: calc(1rem + 22px - 1px); right: auto; top: 2rem; bottom: 2rem; width: 2px; height: auto; }
+  html[data-theme] #landing-page .flow__step { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 0.9rem; row-gap: 0.1rem; align-items: center; text-align: left; padding: 0.8rem 1rem; }
+  html[data-theme] #landing-page .flow__step::before { grid-row: 1 / span 2; width: 44px; height: 44px; margin: 0; }
+  html[data-theme] #landing-page .flow__step strong, html[data-theme] #landing-page .flow__step span { grid-column: 2; }
+  html[data-theme] #landing-page .flow__step::after { top: 50%; left: 1rem; width: 44px; height: 44px; margin: -22px 0 0; -webkit-mask-size: 20px; mask-size: 20px; }
+}
+
+/* Principles, trust tiles and coverage list: amber icon badges, one card style, and "not covered" shown as plain crossed items. */
+html[data-theme] #landing-page .pr .vic, html[data-theme] #landing-page .tt .vic { width: 48px; height: 48px; padding: 12px; box-sizing: border-box; border-radius: 50%; background: var(--lp-accent); color: var(--lp-accent-text); }
+html[data-theme] #landing-page .pr { flex-direction: row; align-items: center; gap: 1rem; min-height: 0; padding: 1rem 1.1rem; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+html[data-theme] #landing-page .pr:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12); }
+html[data-theme] #landing-page .pr span:last-child { font-size: 1.05rem; }
+html[data-theme] #landing-page .pr--ave .ave-mark { flex: none; padding: 0.5rem 0.65rem; border-radius: 14px; background: var(--lp-accent); color: var(--lp-accent-text) !important; font-size: 0.95rem; font-weight: 800; line-height: 1; text-decoration: line-through; text-decoration-thickness: 2px; }
+html[data-theme] #landing-page .tt { gap: 0.9rem; }
+html[data-theme] #landing-page .tt__big { color: var(--lp-ink); }
+html[data-theme="light"] #landing-page .cov__list--no li { background: #fff1f2; border-color: #fda4af; color: #9f1239; text-decoration: none; }
+html[data-theme="dark"] #landing-page .cov__list--no li { background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.45); color: #fecdd3; text-decoration: none; }
+html[data-theme] #landing-page .cov__list--no li::before { content: "\2715\00a0"; }
+@media (prefers-reduced-motion: reduce) { html[data-theme] #landing-page .pr { transition: none; } html[data-theme] #landing-page .pr:hover { transform: none; } }
+
+/* Ticker: the logos scroll across in a loop (the second list is a copy so there is no gap) and stop while the pointer or keyboard focus is on them. */
+html[data-theme] #landing-page .ticker { display: flex !important; overflow: hidden !important; padding: 1.4rem 0 !important; margin-top: 1rem !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent) !important; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent) !important; }
+html[data-theme] #landing-page .ticker__track, html[data-theme] #landing-page .ticker__track[aria-hidden="true"] { display: flex !important; flex: none !important; flex-wrap: nowrap !important; justify-content: space-around !important; align-items: center !important; min-width: 100% !important; width: auto !important; gap: 4.5rem !important; padding: 0 2.25rem !important; animation: ticker-slide 40s linear infinite !important; }
+html[data-theme] #landing-page .ticker:hover .ticker__track, html[data-theme] #landing-page .ticker:focus-within .ticker__track { animation-play-state: paused !important; }
+html[data-theme] #landing-page .ticker__item { margin: 0 !important; gap: 0.9rem; font-size: 1.5rem; font-weight: 700; color: var(--lp-text); }
+html[data-theme] #landing-page .logo { width: 3.25rem; height: 3.25rem; }
+html[data-theme="dark"] #landing-page .logo--github { background-color: #f1f5f9; }
+@media (prefers-reduced-motion: reduce) { html[data-theme] #landing-page .ticker__track, html[data-theme] #landing-page .ticker__track[aria-hidden="true"] { animation-duration: 90s !important; } }
+@keyframes ticker-slide { from { translate: 0 0; } to { translate: -100% 0; } }
+
+/* Module cards: only the outer card has a border. The parts inside it (header, icon, tag, title, text) were each getting their own box from the rule that matches any class containing "card". */
+html[data-theme] #landing-page [class*="card__"] { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+html[data-theme] #landing-page .feature-card :is(.feature-card__header, .feature-card__icon, .feature-card__title, .feature-card__description) { padding: 0; }
+html[data-theme] #landing-page .feature-card__header { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.75rem; }
+html[data-theme] #landing-page .feature-card__icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--lp-accent); color: var(--lp-accent-text); }
+html[data-theme] #landing-page .feature-card__icon svg { width: 24px; height: 24px; }
+html[data-theme] #landing-page .feature-card__tag { padding: 0.2rem 0.7rem; border: 1px solid var(--lp-line); border-radius: 999px; background: transparent; color: var(--lp-text-2); font-size: 0.72rem; letter-spacing: 0.06em; white-space: nowrap; }
+html[data-theme] #landing-page .feature-card__title { margin: 0; font-size: 1.3rem; font-weight: 800; line-height: 1.2; color: var(--lp-text); }
+html[data-theme] #landing-page .feature-card__description { margin: 0.4rem 0 0; font-size: 0.95rem; line-height: 1.5; color: var(--lp-text-2); }
+/* The older rules that box every "card" part use !important, so the nested parts need it too. */
+html[data-theme] #landing-page [class*="card__"] { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: inherit !important; }
+html[data-theme] #landing-page .feature-card__icon { background: var(--lp-accent) !important; color: var(--lp-accent-text) !important; border-radius: 50% !important; margin-bottom: 0 !important; }
+html[data-theme] #landing-page .feature-card__tag { border: 1px solid var(--lp-line) !important; border-radius: 999px !important; color: var(--lp-text-2) !important; }
+html[data-theme] #landing-page .feature-card__title { color: var(--lp-text) !important; }
+html[data-theme] #landing-page .feature-card__description { color: var(--lp-text-2) !important; }
+html[data-theme] #landing-page .pipe__num { background: var(--lp-accent) !important; color: var(--lp-accent-text) !important; }
+
+/* ======================================================================================================================================
+   Landing page, open layout. A box is kept only where something is clicked (tour, FAQ, buttons) or is a real product screen. Everything else
+   sits on the page: sections alternate between two background tones, items are separated by thin rules and whitespace, icons are plain
+   strokes, and the small tags are plain text. Earlier rules box anything with "card" in its name using !important, so these use it too.
+   ====================================================================================================================================== */
+html[data-theme] #landing-page :is(.stat, .feature-card, .pr, .tt, .flow__step, .cov, .pipe__step, .pipe__viz, .trust-card, .trust-item, .faq__item, .how-step, .scan-card, .principle-card, .measurement-card, .coverage-note) {
+    background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+/* Section rhythm: two tones, generous space. */
+html[data-theme] #landing-page :is(#tour, #modules, #plans, #trust) { background: var(--lp-bg-alt) !important; }
+html[data-theme] #landing-page :is(#how, #malaysia, #measurement, #faq, .trust-compliance, .built-on) { background: var(--lp-bg) !important; }
+html[data-theme] #landing-page :is(.landing-section, .landing-features, .tour, .trust-compliance, .built-on) { padding-top: clamp(3.5rem, 8vw, 6rem); padding-bottom: clamp(3.5rem, 8vw, 6rem); }
+html[data-theme] #landing-page .section-kicker { display: none; }
+html[data-theme] #landing-page .features-headline { margin-bottom: 0.75rem; letter-spacing: -0.02em; }
+html[data-theme] #landing-page .ai-highlight { color: inherit !important; }
+
+/* Stats: one row of numbers split by thin rules. */
+html[data-theme] #landing-page .stats-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; max-width: 1000px; margin: 3rem auto 0; padding: 0 1.5rem; }
+html[data-theme] #landing-page .stat { padding: 0.5rem 1rem; text-align: center; }
+html[data-theme] #landing-page .stat + .stat { border-left: 1px solid var(--lp-line) !important; }
+
+/* Modules: two columns of plain items, each opened by a thin rule. */
+html[data-theme] #landing-page .features-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 4rem; margin-top: 2.5rem; }
+html[data-theme] #landing-page .features-grid .feature-card { grid-column: auto !important; padding: 1.5rem 0 1.75rem !important; border-top: 1px solid var(--lp-line) !important; }
+html[data-theme] #landing-page .features-grid .feature-card:nth-child(1) .feature-card__title { font-size: 1.3rem; }
+html[data-theme] #landing-page .feature-card__icon { width: auto !important; height: auto !important; background: transparent !important; color: var(--lp-ink) !important; border-radius: 0 !important; }
+html[data-theme] #landing-page .feature-card__icon svg { width: 28px; height: 28px; }
+html[data-theme] #landing-page .feature-card__tag { padding: 0 !important; border: 0 !important; background: transparent !important; color: var(--lp-text-2) !important; font-size: 0.85rem; letter-spacing: 0; text-transform: none; }
+html[data-theme] #landing-page .feature-card__tag .ai-badge { margin-left: 0.4rem; }
+html[data-theme] #landing-page .feature-card:hover { transform: none; }
+
+/* How it works: four plain columns. */
+html[data-theme] #landing-page .pipe { gap: 2rem; }
+html[data-theme] #landing-page .pipe__step { padding: 1.25rem 0 0 !important; border-top: 1px solid var(--lp-line) !important; }
+html[data-theme] #landing-page .pipe__viz { padding: 0 !important; height: auto; min-height: 7rem; }
+
+/* Principles: plain rows of icon and label, three across. */
+html[data-theme] #landing-page .pr-grid { gap: 0 3rem; margin-top: 2.5rem; }
+html[data-theme] #landing-page .pr { padding: 1.1rem 0 !important; border-top: 1px solid var(--lp-line) !important; }
+html[data-theme] #landing-page .pr:hover { transform: none; box-shadow: none !important; }
+html[data-theme] #landing-page :is(.pr, .tt) .vic { width: 28px; height: 28px; padding: 0; border-radius: 0; background: transparent; color: var(--lp-ink); }
+html[data-theme] #landing-page .pr--ave .ave-mark { padding: 0; border-radius: 0; background: transparent; color: var(--lp-ink) !important; font-size: 1.3rem; }
+
+/* Trust: the five steps stay (they are a sequence) but lose their cards; the tiles become columns; the coverage list loses its box and its pills. */
+html[data-theme] #landing-page .flow__step { padding: 1.2rem 0.5rem 0 !important; }
+html[data-theme] #landing-page .flow::before { background: var(--lp-line); }
+html[data-theme] #landing-page .tt-grid { gap: 0 2.5rem; margin-top: 3rem; }
+html[data-theme] #landing-page .tt { padding: 1.1rem 0 !important; border-top: 1px solid var(--lp-line) !important; }
+html[data-theme] #landing-page .tt__badge { background: transparent; border: 0; padding: 0; }
+html[data-theme] #landing-page .cov { max-width: 900px; margin-top: 3rem; padding: 0 !important; border-top: 1px solid var(--lp-line) !important; padding-top: 1.5rem !important; }
+html[data-theme] #landing-page .cov__list { flex-direction: column; flex-wrap: nowrap; gap: 0.45rem; }
+html[data-theme] #landing-page .cov__list li { padding: 0 !important; border: 0 !important; background: transparent !important; font-size: 0.95rem; font-weight: 500; color: var(--lp-text); }
+html[data-theme="light"] #landing-page .cov__list--no li { color: #9f1239 !important; }
+html[data-theme="dark"] #landing-page .cov__list--no li { color: #fda4af !important; }
+html[data-theme] #landing-page .cov__list--yes li { color: var(--lp-text) !important; }
+html[data-theme] #landing-page .cov__list--yes li::before { color: #15803d; }
+html[data-theme="dark"] #landing-page .cov__list--yes li::before { color: #4ade80; }
+
+/* Plans and security practices: plain columns opened by a rule. */
+html[data-theme] #landing-page .trust-grid { gap: 0 3rem; margin-top: 2.5rem; }
+html[data-theme] #landing-page :is(.trust-card, .trust-item) { padding: 1.25rem 0 1.5rem !important; border-top: 1px solid var(--lp-line) !important; }
+html[data-theme] #landing-page .trust-card--enterprise { border-top: 3px solid var(--lp-accent) !important; }
+html[data-theme] #landing-page .coverage-note { padding: 0 !important; margin-top: 2rem; }
+
+/* FAQ: rows, not boxes. */
+html[data-theme] #landing-page .faq__list { display: block; margin-top: 1.5rem; }
+html[data-theme] #landing-page .faq__item { padding: 1rem 0 !important; border-bottom: 1px solid var(--lp-line) !important; }
+
+@media (max-width: 800px) {
+  html[data-theme] #landing-page .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1rem; }
+  html[data-theme] #landing-page .stat:nth-child(3) { border-left: 0 !important; }
+  html[data-theme] #landing-page .features-grid { grid-template-columns: minmax(0, 1fr); }
+}
+html[data-theme] #landing-page #plans .trust-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 2rem; }
+html[data-theme] #landing-page .coverage-note { text-align: center; max-width: 640px; margin-left: auto; margin-right: auto; }
+@media (max-width: 1000px) { html[data-theme] #landing-page #plans .trust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { html[data-theme] #landing-page #plans .trust-grid { grid-template-columns: minmax(0, 1fr); } }
+html[data-theme] #landing-page .pr { justify-content: flex-start !important; text-align: left; }
+html[data-theme] #landing-page .pr span:last-child { text-align: left; }
+html[data-theme] #landing-page .faq__item summary::after, html[data-theme] #landing-page .faq__item summary::marker { color: var(--lp-ink) !important; }
+
+/* How it works: a picture for each step (public/how). They are drawn on their own dark panel, so they read the same on a light or a dark page. */
+html[data-theme] #landing-page .pipe__viz { min-height: 0; margin-bottom: 1rem; }
+html[data-theme] #landing-page .pipe__viz img { display: block; width: 100%; height: auto; border-radius: 14px; }
+html[data-theme] #landing-page .stat--ave .stat__value { font-variant-numeric: tabular-nums; }
+
+/* Ticker rows: each sets its own loop time (longer rows are slower), and the middle one runs the other way. */
+html[data-theme] #landing-page .ticker__track, html[data-theme] #landing-page .ticker__track[aria-hidden="true"] { animation-duration: var(--ticker-time, 40s) !important; }
+html[data-theme] #landing-page .ticker--reverse .ticker__track { animation-direction: reverse !important; }
+html[data-theme] #landing-page .built-on__infra { margin: 2rem 0 0; }
+@media (prefers-reduced-motion: reduce) { html[data-theme] #landing-page .ticker__track, html[data-theme] #landing-page .ticker__track[aria-hidden="true"] { animation-duration: calc(var(--ticker-time, 40s) * 1.5) !important; } }

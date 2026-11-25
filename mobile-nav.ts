@@ -29,11 +29,24 @@ export function initMobileNav(root: Document = document): void {
     };
     const setOpen = (v: boolean, focusToggle = false) => { open = v; apply(focusToggle); };
 
+    // On a wide screen the same button collapses the sidebar to an icon rail and back; the choice is remembered.
+    const store = (v?: string) => { try { if (v === undefined) return localStorage.getItem('sidebar'); localStorage.setItem('sidebar', v); } catch { /* storage can be unavailable */ } return null; };
+    const paintRail = () => {
+        const collapsed = root.body.classList.contains('sidebar-collapsed');
+        if (mq && mq.matches) return;
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.setAttribute('aria-label', collapsed ? 'Expand menu' : 'Collapse menu');
+    };
+    if (store() === 'collapsed') root.body.classList.add('sidebar-collapsed');
     toggle.addEventListener('click', () => {
+        if (mq && !mq.matches) { const c = root.body.classList.toggle('sidebar-collapsed'); store(c ? 'collapsed' : 'expanded'); paintRail(); return; }
         setOpen(!open);
         if (open) (sidebar.querySelector<HTMLElement>('.sub-nav-item.active, .nav-item') || sidebar).focus();
     });
     backdrop?.addEventListener('click', () => setOpen(false));
+    sidebar.addEventListener('click', (e) => {
+        if (mq && !mq.matches && root.body.classList.contains('sidebar-collapsed') && (e.target as HTMLElement).closest('.nav-item')) { root.body.classList.remove('sidebar-collapsed'); store('expanded'); paintRail(); }
+    });
     root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) setOpen(false, true); });
     sidebar.addEventListener('click', (e) => { if (open && (e.target as HTMLElement).closest('.sub-nav-item')) setOpen(false); }); // chose a screen
     if (mq) {
@@ -41,4 +54,5 @@ export function initMobileNav(root: Document = document): void {
         if (mq.addEventListener) mq.addEventListener('change', onChange); else mq.addListener(onChange);
     }
     apply();
+    paintRail();
 }
