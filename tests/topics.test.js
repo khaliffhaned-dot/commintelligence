@@ -23,12 +23,12 @@ test('recurring words are counted once per headline, and common words and "Malay
 
 test('a two-word phrase replaces its single words when it carries most of their count; Malay common words are skipped', () => {
     const rows = [
-        row('Bank Negara holds the rate'), row('Bank Negara keeps the rate steady'), row('Bank Negara signals no change'),
+        row('Green Hydrogen holds the rate'), row('Green Hydrogen keeps the rate steady'), row('Green Hydrogen signals no change'),
         row('Kerajaan akan umum bantuan baharu'), row('Kerajaan umum bantuan tunai'),
     ];
     const terms = extractTopics(rows).map((x) => x.term);
-    assert.ok(terms.includes('Bank Negara'));
-    assert.ok(!terms.includes('Bank') && !terms.includes('Negara'), 'the single words give way to the phrase');
+    assert.ok(terms.includes('Green Hydrogen'));
+    assert.ok(!terms.includes('Green') && !terms.includes('Hydrogen'), 'the single words give way to the phrase');
     assert.ok(terms.includes('Kerajaan') || terms.includes('Kerajaan Umum') || terms.includes('Umum Bantuan'));
     assert.ok(!terms.some((t) => ['Akan', 'Baharu'].includes(t)), 'Malay common words are skipped');
 });
@@ -41,8 +41,8 @@ test('each term carries the average tone of its tagged headlines, and none is cl
     assert.equal(t.retailer.n, 3);
     assert.equal(t.retailer.net, 0.33, 'two positive and one negative of three tagged');
     assert.equal(t['tariff talks'].net, null, 'two tagged headlines are too few to claim a tone');
-    const untagged = extractTopics([row('Floods hit Kelantan', null, 0), row('Floods worsen in Kelantan', null, 0), row('Floods ease', null, 0)]);
-    assert.equal(untagged.find((x) => x.term === 'Floods').net, null, 'untagged headlines give no tone');
+    const untagged = extractTopics([row('Landslide hits village', null, 0), row('Landslide worsens near village', null, 0), row('Landslide eases', null, 0)]);
+    assert.equal(untagged.find((x) => x.term === 'Landslide').net, null, 'untagged headlines give no tone');
 });
 
 test('acronyms keep their capitals, and the list is capped', () => {

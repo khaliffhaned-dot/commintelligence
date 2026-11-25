@@ -5674,7 +5674,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (summaryEl) {
                 apiFetch('/api/ai-summary').then(r => r.json()).then((s: any) => {
                     summaryEl.innerHTML = s.summary
-                        ? `<p>${escapeHtml(s.summary)}</p><p class="text-secondary" style="margin-top:0.5rem;font-size:0.8rem;">Based on ${s.grounded || 0} headlines. AI estimate.</p>`
+                        ? `<p>${escapeHtml(s.summary)}</p>${s.action ? `<p style="margin-top:0.5rem;"><strong>Suggested next step:</strong> ${escapeHtml(s.action)}</p>` : ''}<p class="text-secondary" style="margin-top:0.5rem;font-size:0.8rem;">Based on ${s.grounded || 0} headlines. AI estimate and suggestion; check before acting.</p>`
                         : '<p class="text-secondary">No summary available.</p>';
                 }).catch(() => { summaryEl.innerHTML = '<p class="text-secondary">Summary unavailable.</p>'; });
             }

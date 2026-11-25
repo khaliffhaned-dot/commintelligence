@@ -15,12 +15,12 @@ export async function onRequestGet({ env, data }) {
     if (!headlines.length) return json({ summary: 'No classified coverage in the last 7 days.', grounded: 0 });
 
     const list = headlines.map((h) => `- [${h.sentiment || 'Untagged'}] ${h.title} (${h.source || 'Unknown'})`).join('\n');
-    const prompt = `You are a PR analyst for Malaysia. Summarise this week's coverage in 2-3 sentences. Be factual. Do not invent numbers. Label any inference as an estimate.\n\nHeadlines:\n${list}\n\nReturn JSON: { "summary": "..." }`;
+    const prompt = `You are a PR analyst for Malaysia. Summarise this week's coverage in 2-3 sentences. Be factual. Do not invent numbers. Label any inference as an estimate. Then suggest ONE concrete next step for a communications team, in one sentence, grounded in these headlines (for example monitor a developing story, prepare a holding statement, or brief a spokesperson). Do not promise outcomes.\n\nHeadlines:\n${list}\n\nReturn JSON: { "summary": "...", "action": "..." }`;
 
     try {
         const { result } = await route(env, 'text.summarize', { messages: [{ role: 'user', content: prompt }] }, { orgId: data?.auth?.org?.id });
         const parsed = typeof result === 'string' ? JSON.parse(result.replace(/```json?/g, '').trim()) : result;
-        return json({ summary: parsed.summary || 'Could not generate summary.', grounded: headlines.length });
+        return json({ summary: parsed.summary || 'Could not generate summary.', action: typeof parsed.action === 'string' ? parsed.action.slice(0, 300) : '', grounded: headlines.length });
     } catch (e) {
         return json({ error: String(e.message || e).slice(0, 120) }, 500);
     }
