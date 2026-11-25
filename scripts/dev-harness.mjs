@@ -30,7 +30,7 @@ env.AI = {
 
 const user = await signUp(env, { email: 'demo@example.com', orgName: 'Admin Workspace' });
 env.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(user.org.id);
-await api(env, 'clients', 'POST', { cookie: user.cookie, body: site('www.maybank.com') });
+if (!process.env.HARNESS_EMPTY) await api(env, 'clients', 'POST', { cookie: user.cookie, body: site('www.maybank.com') }); // HARNESS_EMPTY=1 starts with no client, to see the guided setup
 const now = Math.floor(Date.now() / 1000);
 const rows = [
     ['State investment agency reports record approvals', 'The Star', 'Positive', 'Economy'], ['Ministry publishes new fuel subsidy guidelines', 'Bernama', 'Neutral', 'Energy'],

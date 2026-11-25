@@ -3752,7 +3752,7 @@ html[data-theme] #landing-page .pipe__num { background: var(--lp-accent); color:
   body.sidebar-collapsed #app-container .sidebar { width: 5rem; }
   body.sidebar-collapsed #app-container .sidebar__header { padding: 1rem 0; display: flex; justify-content: center; }
   body.sidebar-collapsed #app-container .sidebar__logo-wrapper, body.sidebar-collapsed #app-container .sidebar__tagline { display: none; }
-  body.sidebar-collapsed #app-container .sidebar__header::before { content: "P"; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font: 800 1.25rem Inter, system-ui, sans-serif; color: #020617; background: linear-gradient(135deg, #fbbf24, #f97316); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2); }
+  body.sidebar-collapsed #app-container .sidebar__header::before { content: "V"; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font: 800 1.25rem Inter, system-ui, sans-serif; color: #020617; background: linear-gradient(135deg, #fbbf24, #f97316); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2); }
   body.sidebar-collapsed #app-container .sidebar__nav { padding: 0.5rem 0.5rem 1rem; }
   body.sidebar-collapsed #app-container .sidebar__account { display: none; }
 }
@@ -4544,3 +4544,32 @@ html[data-theme] body #landing-page .modules__note { max-width: 44rem; margin: 1
 .access-actions { white-space: normal; }
 .access-link { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 .access-link input { flex: 1 1 14rem; min-width: 0; font-family: var(--font-mono); font-size: 0.78rem; }
+
+/* Guided setup dialog. */
+dialog.wizard { border: 0; padding: 0; border-radius: 18px; max-width: min(34rem, calc(100vw - 2rem)); width: 100%; background: var(--ps-card); color: var(--text-primary); box-shadow: 0 30px 80px rgba(15, 23, 42, 0.35); }
+dialog.wizard::backdrop { background: rgba(15, 23, 42, 0.55); }
+.wizard__card { padding: 1.6rem 1.6rem 1.4rem; display: grid; gap: 1rem; }
+.wizard__steps { list-style: none; display: flex; gap: 0.4rem; margin: 0; padding: 0; font-size: 0.75rem; }
+.wizard__steps li { flex: 1; padding: 0.3rem 0.5rem; border-radius: 999px; text-align: center; background: var(--surface-light); color: var(--text-secondary); }
+.wizard__steps li.is-now { background: var(--ps-navy); color: var(--ps-canvas); font-weight: 650; }
+.wizard__steps li.is-done { background: var(--ep-verified-bg); color: var(--ep-verified-fg); }
+.wizard h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+.wizard__lead { margin: 0; color: var(--text-secondary); line-height: 1.55; font-size: 0.93rem; }
+.wizard__choices { display: grid; gap: 0.7rem; }
+.wizard__choice { text-align: left; font: inherit; display: grid; gap: 0.2rem; padding: 0.9rem 1rem; border: 1px solid var(--ps-line); border-radius: 12px; background: var(--ps-canvas); color: var(--text-primary); cursor: pointer; }
+.wizard__choice span { font-size: 0.85rem; color: var(--text-secondary); }
+.wizard__choice:hover, .wizard__choice:focus-visible { border-color: var(--ps-amber); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-amber) 30%, transparent); }
+.wizard__field { display: grid; gap: 0.35rem; }
+.wizard__field label { font-size: 0.85rem; font-weight: 600; }
+.wizard__field :is(input, select, textarea) { width: 100%; }
+.wizard__status { margin: 0; font-size: 0.82rem; color: var(--text-secondary); }
+.wizard__news { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; font-size: 0.9rem; }
+.wizard__news li { padding: 0.5rem 0.7rem; background: var(--surface-light); border-radius: 10px; }
+.wizard__next { margin: 0; font-size: 0.88rem; }
+.wizard__actions { display: flex; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap; }
+dialog.wizard { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 2rem); overflow: auto; }
+dialog.wizard .btn { font: inherit; font-size: 0.9rem; padding: 0.55rem 1.1rem; border-radius: 999px; cursor: pointer; }
+dialog.wizard .btn-primary { background: #fbbf24; color: #111; border: 0; font-weight: 650; }
+dialog.wizard .btn-primary:disabled { opacity: 0.6; cursor: progress; }
+dialog.wizard .btn-outline { background: transparent; color: var(--text-primary); border: 1px solid var(--ps-line); }
+dialog.wizard :is(input, select, textarea) { font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--ps-line); border-radius: 8px; background: var(--ps-canvas); color: var(--text-primary); }

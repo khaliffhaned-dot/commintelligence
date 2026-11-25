@@ -2211,6 +2211,110 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         }
 
+        /**
+         * Guided setup for a new workspace: choose a client (your own, or a sample brand to look around with), confirm what to search for,
+         * then collect the latest news and show the first headlines. Uses the same calls as the Clients screen, so nothing here is special.
+         */
+        function openSetupWizard() {
+            document.getElementById('setup-wizard')?.remove();
+            const dlg = document.createElement('dialog');
+            dlg.id = 'setup-wizard'; dlg.className = 'wizard'; dlg.setAttribute('aria-labelledby', 'wz-title');
+            document.body.appendChild(dlg);
+            const SAMPLE = { name: 'Petronas (sample)', website: 'https://www.petronas.com', industry: 'Energy & Utilities', include: ['Petronas'] };
+            const st = { website: '', name: '', industry: '', names: [] as string[], sample: false };
+            const stepDots = (n: number) => `<ol class="wizard__steps" aria-label="Progress">${['Client', 'Search', 'First coverage'].map((t, i) => `<li class="${i + 1 === n ? 'is-now' : i + 1 < n ? 'is-done' : ''}"${i + 1 === n ? ' aria-current="step"' : ''}>${t}</li>`).join('')}</ol>`;
+            const close = () => { try { localStorage.setItem('prvail.wizard.done', '1'); } catch { /* ok */ } dlg.close(); dlg.remove(); };
+            const frame = (n: number, body: string) => { dlg.innerHTML = `<div class="wizard__card">${stepDots(n)}${body}</div>`; };
+
+            const stepStart = () => {
+                frame(1, `<h2 id="wz-title">Set up your workspace</h2>
+                    <p class="wizard__lead">Three quick steps: pick a client, confirm what to search for, and see the first Malaysian headlines. About two minutes.</p>
+                    <div class="wizard__choices">
+                        <button type="button" class="wizard__choice" id="wz-own"><strong>Add my client</strong><span>Enter the client's website. We suggest the name and industry.</span></button>
+                        <button type="button" class="wizard__choice" id="wz-sample"><strong>Look around with a sample</strong><span>Uses ${SAMPLE.name}, a well-covered brand, so you see real coverage straight away. You can archive it later.</span></button>
+                    </div>
+                    <div class="wizard__actions"><button type="button" class="btn btn-outline" id="wz-skip">Not now</button></div>`);
+                dlg.querySelector('#wz-skip')?.addEventListener('click', close);
+                dlg.querySelector('#wz-own')?.addEventListener('click', () => { st.sample = false; stepClient(); });
+                dlg.querySelector('#wz-sample')?.addEventListener('click', () => { st.sample = true; st.website = SAMPLE.website; st.name = SAMPLE.name; st.industry = SAMPLE.industry; st.names = [...SAMPLE.include]; stepNames(); });
+            };
+
+            const stepClient = () => {
+                frame(1, `<h2 id="wz-title">Who are you monitoring?</h2>
+                    <div class="wizard__field"><label for="wz-site">Client website</label><input id="wz-site" class="input" type="text" inputmode="url" autocomplete="off" placeholder="www.example.com.my" value="${escapeHtml(st.website)}"></div>
+                    <div class="wizard__field"><label for="wz-name">Client name</label><input id="wz-name" class="input" type="text" maxlength="120" value="${escapeHtml(st.name)}"></div>
+                    <div class="wizard__field"><label for="wz-industry">Industry</label><select id="wz-industry" class="select">${sectorOptionsHtml(st.industry)}</select></div>
+                    <p id="wz-status" class="wizard__status" role="status">Enter the website and press Tab: we read it to suggest the name and industry.</p>
+                    <p id="wz-error" class="error-message" role="alert"></p>
+                    <div class="wizard__actions"><button type="button" class="btn btn-outline" id="wz-back">Back</button><button type="button" class="btn btn-primary" id="wz-next">Continue</button></div>`);
+                const site = dlg.querySelector<HTMLInputElement>('#wz-site')!, name = dlg.querySelector<HTMLInputElement>('#wz-name')!, ind = dlg.querySelector<HTMLSelectElement>('#wz-industry')!, status = dlg.querySelector<HTMLElement>('#wz-status')!, err = dlg.querySelector<HTMLElement>('#wz-error')!;
+                let last = '';
+                const detect = async () => {
+                    const url = site.value.trim();
+                    if (!url || url === last) return;
+                    last = url; status.textContent = 'Reading the website…';
+                    try {
+                        const d = await (await apiFetch('/api/client-detect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })).json();
+                        if (d.url) site.value = d.url;
+                        const org = d.organisation && d.organisation.name ? d.organisation.name : d.siteName || '';
+                        if (org && !name.value.trim()) name.value = org;
+                        st.names = Array.isArray(d.names) ? d.names.slice(0, 5) : [];
+                        if (d.sector && !ind.value) ind.value = d.sector;
+                        status.textContent = d.error ? `${d.error} Fill in the name and industry yourself.` : `Suggested${d.sector ? ' industry: ' + d.sector : ''}. Please check both before you continue.`;
+                    } catch { status.textContent = 'Could not read the website. Fill in the name and industry yourself.'; }
+                };
+                site.addEventListener('blur', () => { void detect(); });
+                dlg.querySelector('#wz-back')?.addEventListener('click', stepStart);
+                dlg.querySelector('#wz-next')?.addEventListener('click', () => {
+                    err.textContent = '';
+                    if (!site.value.trim()) { err.textContent = "Enter the client's website address."; site.focus(); return; }
+                    if (!name.value.trim()) { err.textContent = 'Enter the client name.'; name.focus(); return; }
+                    if (!ind.value) { err.textContent = "Choose the client's industry."; ind.focus(); return; }
+                    st.website = site.value.trim(); st.name = name.value.trim(); st.industry = ind.value;
+                    if (!st.names.length) st.names = [st.name];
+                    stepNames();
+                });
+                site.focus();
+            };
+
+            const stepNames = () => {
+                frame(2, `<h2 id="wz-title">What should we search for?</h2>
+                    <p class="wizard__lead">Headlines are matched on these names, one per line (up to 5). Add short names and well-known spellings people use.</p>
+                    <div class="wizard__field"><label for="wz-terms">Names to watch</label><textarea id="wz-terms" class="textarea" rows="5">${escapeHtml([...new Set([st.sample ? SAMPLE.include[0] : st.name, ...st.names])].slice(0, 5).join('\n'))}</textarea></div>
+                    <p id="wz-error" class="error-message" role="alert"></p>
+                    <div class="wizard__actions"><button type="button" class="btn btn-outline" id="wz-back">Back</button><button type="button" class="btn btn-primary" id="wz-create">Create client and collect news</button></div>`);
+                dlg.querySelector('#wz-back')?.addEventListener('click', () => (st.sample ? stepStart() : stepClient()));
+                dlg.querySelector('#wz-create')?.addEventListener('click', async (e) => {
+                    const btn = e.currentTarget as HTMLButtonElement, err = dlg.querySelector<HTMLElement>('#wz-error')!;
+                    const include = (dlg.querySelector<HTMLTextAreaElement>('#wz-terms')!.value).split(/\n/).map((x) => x.trim()).filter((x) => x.length >= 2).slice(0, 5);
+                    if (!include.length) { err.textContent = 'Enter at least one name to search for.'; return; }
+                    btn.disabled = true; err.textContent = '';
+                    const ok = await handleAddClient(st.name, st.industry, null, st.website, { include });
+                    if (!ok) { btn.disabled = false; err.textContent = 'The client could not be added. Check the details, or see the message at the top of the page.'; return; }
+                    st.names = include;
+                    stepResult();
+                });
+            };
+
+            const stepResult = async () => {
+                frame(3, `<h2 id="wz-title">Collecting the latest news…</h2><div class="spinner" aria-hidden="true"></div><p class="wizard__lead" id="wz-wait">This takes up to a minute. You can close this and keep working.</p>`);
+                await pullLatestNews();
+                let news: any[] = [];
+                try { const r = await (await apiFetch('/api/search?q=' + encodeURIComponent(st.names[0]))).json(); news = Array.isArray(r.news) ? r.news : []; } catch { /* shown as none */ }
+                const items = news.slice(0, 4).map((n: any) => `<li><a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)}</a><div class="text-secondary">${escapeHtml(n.source || '')}</div></li>`).join('');
+                frame(3, `<h2 id="wz-title">${news.length ? `Found ${news.length}${news.length >= 60 ? '+' : ''} headline${news.length === 1 ? '' : 's'} naming ${escapeHtml(st.names[0])}` : 'Your workspace is ready'}</h2>
+                    ${news.length ? `<p class="wizard__lead">${verifiedBadge()} Each one links to the original article. The newest:</p><ul class="wizard__news">${items}</ul>` : '<p class="wizard__lead">No stored headline names this client yet. Use Client Coverage to load history (all time), or pull the latest news again later.</p>'}
+                    <p class="wizard__next">Next: set a measurable objective so the briefing can say whether you are on track.</p>
+                    <div class="wizard__actions"><button type="button" class="btn btn-outline" id="wz-cov">Open Client Coverage</button><button type="button" class="btn btn-primary" id="wz-obj">Set an objective</button></div>`);
+                dlg.querySelector('#wz-cov')?.addEventListener('click', () => { close(); switchView('client-coverage-view'); });
+                dlg.querySelector('#wz-obj')?.addEventListener('click', () => { close(); switchView('measure-objectives-view'); });
+            };
+
+            dlg.addEventListener('cancel', () => { try { localStorage.setItem('prvail.wizard.done', '1'); } catch { /* ok */ } });
+            stepStart();
+            dlg.showModal();
+        }
+
         async function handleEditClient(id: string, name: string, industry: string, logoUrl: string | null, website: string, homeState: string | null, access?: { restricted: boolean; accessUserIds: string[] }): Promise<boolean> {
             const expectedUpdatedAt = appState.clients.find(c => c.id === id)?.updatedAt;
             const r = await clientRequest(`/api/clients?id=${encodeURIComponent(id)}`, 'PATCH', { name, industry, logoUrl, website, homeState, expectedUpdatedAt, ...(access || {}) }, 'Failed to update client.');
@@ -5591,7 +5695,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const startDone = startSteps.filter((x) => x.done).length;
             const startHidden = (() => { try { return localStorage.getItem('prvail.dash.start.dismissed') === '1'; } catch { return false; } })();
             const startHtml = startDone === startSteps.length || startHidden ? '' : `<div class="card dash-start" data-no-pdf><div class="card-body">
-                <div class="dash-start__head"><h3>Get started <span class="badge badge-ghost">${startDone} of ${startSteps.length}</span></h3><button type="button" class="link-button" id="dash-start-dismiss">Hide</button></div>
+                <div class="dash-start__head"><h3>Get started <span class="badge badge-ghost">${startDone} of ${startSteps.length}</span></h3><span>${(appState.clients || []).length ? '' : '<button type="button" class="btn btn-primary btn-sm" id="dash-start-wizard">Guided setup</button> '}<button type="button" class="link-button" id="dash-start-dismiss">Hide</button></span></div>
                 <ol class="dash-start__steps">${startSteps.map((x) => `<li class="${x.done ? 'is-done' : ''}"><span class="dash-start__tick" aria-hidden="true">${x.done ? '✓' : ''}</span><span><strong>${x.text}</strong><br><span class="text-secondary">${x.hint}</span></span>${x.done ? '<span class="sr-only">Done</span>' : `<button type="button" class="btn btn-outline" ${x.go ? `data-start-go="${x.go}"` : 'data-start-pull'}>${x.cta}</button>`}</li>`).join('')}</ol>
             </div></div>`;
             const headlines = headlineHtml(hideOther);
@@ -5706,6 +5810,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             document.getElementById('dash-alert-dismiss')?.addEventListener('click', () => { try { localStorage.setItem('prvail.dash.alert', alertToday); } catch { /* the choice just is not remembered */ } container.querySelector('.dash-alert')?.remove(); });
             container.querySelectorAll<HTMLElement>('[data-start-go]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.startGo!)));
             container.querySelector('[data-start-pull]')?.addEventListener('click', () => (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click());
+            document.getElementById('dash-start-wizard')?.addEventListener('click', () => openSetupWizard());
             document.getElementById('dash-start-dismiss')?.addEventListener('click', () => { try { localStorage.setItem('prvail.dash.start.dismissed', '1'); } catch { /* the choice just is not remembered */ } container.querySelector('.dash-start')?.remove(); });
             document.getElementById('dash-export-pdf')?.addEventListener('click', () => handleGenericPdfExport('dash-export-content', 'dash-export-pdf', 'Executive Briefing',
                 { subtitle: 'Malaysia media coverage, last 7 days', scope: 'Last 7 days of stored news coverage', notes: ['The status line is a rule over the numbers in this report (net sentiment and the share of negative articles). It is not an AI opinion.', 'Social buzz, where shown, comes from a worldwide social data service and may not reflect Malaysian audiences.'] }));
@@ -7161,6 +7266,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 updateClientSwitcher();
                 switchView('dashboard-overview-view');
                 appState.isInitialized = true;
+                // A brand-new workspace opens the guided setup once; it can be reopened from the Get started card.
+                const wizardSeen = (() => { try { return localStorage.getItem('prvail.wizard.done') === '1'; } catch { return true; } })();
+                if (!appState.clients.length && !wizardSeen && (authState.role === 'owner' || authState.role === 'admin')) setTimeout(openSetupWizard, 600);
             } catch (error) {
                 console.error("Initialization failed:", error);
                  const mainContent = document.getElementById('main-content');
