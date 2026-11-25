@@ -104,43 +104,43 @@ Listen
 
 ### Monitor
 
-Live Malaysian news, tagged and linked, plus worldwide social buzz and audio or video clips.
+Live Malaysian news, tagged and linked to the original. Worldwide social buzz and audio or video clips are added on demand.
 
 Understand
 
 ### Insights
 
-Coverage by state and sector, not polls.
+Coverage by state, sector and stakeholder audience, counted from stored articles. Not polls.
 
 Measure
 
 ### Measure
 
-Objectives against real coverage.
+Objectives against real coverage, in AMEC-aligned reports you can export. No ad value equivalents.
 
 Understand AI-assisted
 
 ### Verify
 
-Claims and images. Leads, not verdicts.
+Claims and images. Leads, not verdicts. A flagged item can open a holding-statement draft in Protect.
 
 Prepare AI-assisted
 
 ### Protect
 
-Reputation watch and crisis drafts.
+Reputation history, holding statements and crisis response drafts.
 
-Engage AI-assisted
+Act AI-assisted
 
 ### Engage
 
-From plan to pitch, faster.
+Campaign plans, pitch drafts and talking points grounded in recent coverage, faster.
 
-Verify
+Research
 
 ### Due diligence
 
-Search stored coverage. Not a background check.
+Search stored coverage for a name before you partner. Not a background check.
 
 Built for Malaysia
 
