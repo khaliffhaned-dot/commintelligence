@@ -63,3 +63,18 @@ test('waitlist: the site admin sees the requests in the Team view, with contacte
     assert.match(tsx, /data-access-contacted/);
     assert.match(tsx, /data-access-remove/);
 });
+
+test('waitlist: with the bot check on, a request needs a token Cloudflare accepts; with it off nothing changes', async () => {
+    const on = makeEnv({ extra: { TURNSTILE_SITE_KEY: 'k', TURNSTILE_SECRET: 's' } });
+    assert.equal((await ask(on)).status, 400, 'no token');
+    const real = globalThis.fetch;
+    try {
+        globalThis.fetch = async () => new Response(JSON.stringify({ success: true }), { headers: { 'Content-Type': 'application/json' } });
+        assert.equal((await ask(on, { turnstile: 'good' })).status, 200);
+        globalThis.fetch = async () => new Response(JSON.stringify({ success: false }), { headers: { 'Content-Type': 'application/json' } });
+        assert.equal((await ask(on, { turnstile: 'bad', email: 'other@agency.com.my' })).status, 400, 'a rejected token');
+    } finally { globalThis.fetch = real; }
+    assert.equal((await ask(makeEnv())).status, 200, 'off by default');
+    const tsx = (await import('node:fs')).readFileSync(new URL('../access.ts', import.meta.url), 'utf8');
+    assert.match(tsx, /turnstile: botToken\(/, 'the page sends the token');
+});

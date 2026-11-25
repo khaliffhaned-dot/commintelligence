@@ -1,6 +1,23 @@
 // The request-early-access dialog on the landing page: a visitor with no invite code leaves a work email and the kind of team they are on.
 // Unlike the rest of the landing script this sends something (to /api/auth/waitlist), so it lives in its own file.
 
+// The bot check (Cloudflare Turnstile) is shown only when the site has a key. It loads the first time the dialog opens.
+let tsWidget: string | null = null;
+async function loadBotCheck(box: HTMLElement): Promise<void> {
+    if (tsWidget !== null) return;
+    try {
+        const cfg = await (await fetch('/api/auth/config')).json();
+        if (!cfg.turnstileSiteKey) return;
+        if (!(window as any).turnstile) {
+            await new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true; s.onload = () => ok(); s.onerror = () => no(new Error('turnstile script')); document.head.appendChild(s); });
+        }
+        box.hidden = false;
+        tsWidget = (window as any).turnstile.render(box, { sitekey: cfg.turnstileSiteKey });
+    } catch { /* the form still works where the check is off; where it is on, the server refuses and the message says so */ }
+}
+const botToken = (box: HTMLElement) => (box.querySelector('input[name="cf-turnstile-response"]') as HTMLInputElement | null)?.value || '';
+const resetBotCheck = () => { try { if (tsWidget !== null) (window as any).turnstile?.reset(tsWidget); } catch { /* gone */ } };
+
 export function initAccess(page: ParentNode): void {
     const dlg = page.querySelector<HTMLDialogElement>('#access-dialog');
     if (dlg) {
@@ -9,6 +26,7 @@ export function initAccess(page: ParentNode): void {
         const submit = dlg.querySelector<HTMLButtonElement>('#access-submit')!;
         page.querySelectorAll('[data-request-access]').forEach((b) => b.addEventListener('click', () => {
             showTab('request');
+            void loadBotCheck(dlg.querySelector<HTMLElement>('#access-turnstile')!);
             if (typeof dlg.showModal === 'function') { dlg.showModal(); email.focus(); }
             else (page.querySelector('[data-launch]') as HTMLElement | null)?.click(); // very old browsers: the sign-in dialog still explains the invite
         }));
@@ -43,9 +61,9 @@ export function initAccess(page: ParentNode): void {
             if (!consent.checked) { msg.textContent = 'Please agree to the Privacy Policy to continue.'; consent.focus(); return; }
             submit.disabled = true;
             try {
-                const res = await fetch('/api/auth/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' }, body: JSON.stringify({ email: email.value.trim(), role: role.value, acceptTerms: true }) });
+                const res = await fetch('/api/auth/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' }, body: JSON.stringify({ email: email.value.trim(), role: role.value, acceptTerms: true, turnstile: botToken(dlg.querySelector<HTMLElement>('#access-turnstile')!) }) });
                 const body = await res.json().catch(() => ({}));
-                if (!res.ok) { msg.textContent = body.error || 'Something went wrong. Try again in a moment.'; return; }
+                if (!res.ok) { msg.textContent = body.error || 'Something went wrong. Try again in a moment.'; resetBotCheck(); return; }
                 (dlg.querySelector('#access-done-email') as HTMLElement).textContent = email.value.trim();
                 form.hidden = true; done.hidden = false;
             } catch { msg.textContent = 'Could not reach the server. Check your connection and try again.'; }
