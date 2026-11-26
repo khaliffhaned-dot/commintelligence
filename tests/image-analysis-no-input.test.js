@@ -8,3 +8,8 @@ test('Image Analysis needs no input: no prompt box, it starts when the picture i
     assert.match(app, /<button id="analyze-image-button" class="btn btn-outline" disabled>Analyze again<\/button>/);
     assert.match(app, /"Briefly describe what you see, name the key objects, and assess brand safety\."/);
 });
+
+test('Image Analysis is in the Monitor menu again; the separate deepfake check stays off (IMAGE_CHECK)', () => {
+    assert.match(app, /<li><a class="sub-nav-item" data-view="signal-image-analysis-view">Image Analysis<\/a><\/li>/);
+    assert.match(fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'), /"IMAGE_CHECK": "off"/);
+});

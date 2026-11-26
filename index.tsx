@@ -7773,6 +7773,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="signal-feed-view">Real-Time Feed</a></li>
                                 <li><a class="sub-nav-item" data-view="signal-audio-view">Audio Coverage</a></li>
+                                <li><a class="sub-nav-item" data-view="signal-image-analysis-view">Image Analysis</a></li>
                                 <li><a class="sub-nav-item" data-view="nusapulse-map-view">Regional Map</a></li>
                                 <li><a class="sub-nav-item" data-view="nusapulse-insights-view">Sector Analysis</a></li>
                             </ul>
