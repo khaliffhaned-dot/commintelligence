@@ -39,7 +39,7 @@ export function routes() {
         return {
             url, file: rel, methods, area, audit,
             who: area === 'public' ? 'anyone' : area === 'auth' ? 'anyone (rate-limited)' : area === 'cron' ? 'cron secret' : area === 'webhook' ? 'signed by Meta' : /requireSiteAdmin/.test(src) ? 'platform admin' : /requireOwner/.test(src) ? 'signed in; owner for some actions' : 'signed in',
-            viewerWrites: area === 'session' && mutating.length ? (['/api/mfa', '/api/sessions'].includes(url) ? 'yes (own security)' : 'blocked') : '-',
+            viewerWrites: area === 'session' && mutating.length ? (['/api/mfa', '/api/sessions'].includes(url) ? 'yes (own security)' : url === '/api/assistant' ? 'yes (asks only; reads)' : 'blocked') : '-',
             burst: /allowAttempt\(/.test(src) ? 'yes' : '-',
             plan: /consume\(|clientLimit\(/.test(src) ? 'yes' : '-',
         };

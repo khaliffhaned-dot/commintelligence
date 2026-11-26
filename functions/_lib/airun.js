@@ -73,6 +73,23 @@ export async function runAIDetailed(env, model, input, cacheTtlSeconds = 600, me
     return { result, usage, latencyMs, costUsd };
 }
 
+/** Like runAIDetailed, but returns the model's whole reply (with tool_calls / choices) instead of only its text. For tool-using agents. */
+export async function runAIRaw(env, model, input, meta = {}) {
+    if (!env.AI) throw new Error('Workers AI binding (AI) is missing');
+    const t0 = Date.now();
+    let raw;
+    try {
+        raw = await callWithGateway(env, model, input, 0); // never cached: each turn depends on the conversation so far
+    } catch (e) {
+        track(env, 'ai.call', [meta.task || 'unlabelled', model, 'error'], [Date.now() - t0, 0, 0, 0], meta.orgId || 'system');
+        throw e;
+    }
+    const usage = usageOf(raw, input, normalize(raw));
+    const costUsd = estimateCostUsd(model, usage.inputTokens, usage.outputTokens, env);
+    track(env, 'ai.call', [meta.task || 'unlabelled', model, 'ok'], [Date.now() - t0, usage.inputTokens, usage.outputTokens, costUsd ?? 0], meta.orgId || 'system');
+    return { raw, usage, costUsd };
+}
+
 export async function runAI(env, model, input, cacheTtlSeconds = 600, meta = {}) {
     return (await runAIDetailed(env, model, input, cacheTtlSeconds, meta)).result;
 }

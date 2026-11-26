@@ -14,6 +14,12 @@ let aiCalls = 0;
 env.AI = {
     run: async (model, input) => {
         aiCalls++;
+        // Ask PRVAiL: first a tool call, then an answer that cites the first result
+        if (Array.isArray(input.messages) && input.messages[0] && /You are PRVAiL, an assistant/.test(input.messages[0].content || '')) {
+            const tool = input.messages.find((m) => m.role === 'tool');
+            if (!tool && input.tools) return { choices: [{ message: { content: '', tool_calls: [{ id: 'h1', type: 'function', function: { name: 'search_coverage', arguments: JSON.stringify({ query: 'bank', days: 30 }) } }] } }] };
+            return { choices: [{ message: { content: tool && /"n":1/.test(tool.content) ? 'From your stored coverage this month:\n- **A bank launched a savings product** for first-time earners [1].\n\nSentiment is an AI estimate, so check the article before you quote it.' : 'I found no stored coverage for that. Try a longer period, or check Client Coverage.' } }] };
+        }
         const asText = JSON.stringify(input);
         if (/AI-generated or manipulated/.test(asText)) {
             const lean = aiCalls % 3;

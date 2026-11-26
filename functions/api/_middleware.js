@@ -7,7 +7,8 @@ import { emailConfigured } from '../_lib/email.js';
 const VERIFIED_ONLY = ['/api/ai', '/api/detect', '/api/client-detect', '/api/semantic', '/api/claim', '/api/pull', '/api/pull-social', '/api/backfill'];
 
 // A viewer can read everything they are allowed to see but change nothing, except their own sign-in security.
-const VIEWER_WRITES = ['/api/mfa', '/api/sessions'];
+// /api/assistant is a POST only because a question is too long for an address; it reads and changes nothing.
+const VIEWER_WRITES = ['/api/mfa', '/api/sessions', '/api/assistant'];
 
 // During a trial these spend the shared news, AI-tagging and archive quotas (the news is refreshed automatically anyway).
 const TRIAL_BLOCKED = ['/api/pull', '/api/pull-social', '/api/backfill'];
@@ -18,7 +19,8 @@ const TRIAL_BLOCKED = ['/api/pull', '/api/pull-social', '/api/backfill'];
 //   /api/claim                                                       every check is stored as a claim_checks record
 //   /api/org-data                                                    deleting an organisation must leave NO audit rows behind for it; it writes a system record itself
 //   /api/contact-finder                                              a search: it reads public article pages and changes nothing
-const AUDIT_EXEMPT = ['/api/ai', '/api/detect', '/api/client-detect', '/api/client-coverage', '/api/claim', '/api/org-data', '/api/contact-finder'];
+//   /api/assistant                                                   answers a question from the organisation's own data; changes nothing (usage is metered)
+const AUDIT_EXEMPT = ['/api/ai', '/api/detect', '/api/client-detect', '/api/client-coverage', '/api/claim', '/api/org-data', '/api/contact-finder', '/api/assistant'];
 const VERB = { POST: 'create', PUT: 'update', PATCH: 'update', DELETE: 'delete' };
 const ACTION_OVERRIDES = { 'pull-social': 'collect', pull: 'collect', backfill: 'collect', 'tag-reviews': 'review', 'indicator-values': 'record' };
 

@@ -4,164 +4,166 @@ import * as r0 from '../admin/erase-tenant.js';
 import * as r1 from '../ai.js';
 import * as r2 from '../ai-summary.js';
 import * as r3 from '../approvals.js';
-import * as r4 from '../audio.js';
-import * as r5 from '../audio-file.js';
-import * as r6 from '../audio-frames.js';
-import * as r7 from '../audit.js';
-import * as r8 from '../auth/accept-invite.js';
-import * as r9 from '../auth/admin.js';
-import * as r10 from '../auth/config.js';
-import * as r11 from '../auth/forgot.js';
-import * as r12 from '../auth/google.js';
-import * as r13 from '../auth/login.js';
-import * as r14 from '../auth/logout.js';
-import * as r15 from '../auth/magic.js';
-import * as r16 from '../auth/me.js';
-import * as r17 from '../auth/mfa.js';
-import * as r18 from '../auth/reset.js';
-import * as r19 from '../auth/signup.js';
-import * as r20 from '../auth/verify.js';
-import * as r21 from '../auth/waitlist.js';
-import * as r22 from '../backfill.js';
-import * as r23 from '../brand-voice.js';
-import * as r24 from '../campaigns.js';
-import * as r25 from '../claim.js';
-import * as r26 from '../claim-history.js';
-import * as r27 from '../client-coverage.js';
-import * as r28 from '../client-detect.js';
-import * as r29 from '../client-logo.js';
-import * as r30 from '../clients.js';
-import * as r31 from '../contact-finder.js';
-import * as r32 from '../contacts.js';
-import * as r33 from '../cron/backup.js';
-import * as r34 from '../cron/pull.js';
-import * as r35 from '../cron/webhooks.js';
-import * as r36 from '../detect.js';
-import * as r37 from '../draft.js';
-import * as r38 from '../event.js';
-import * as r39 from '../feed.js';
-import * as r40 from '../feeds.js';
-import * as r41 from '../health.js';
-import * as r42 from '../indicator-values.js';
-import * as r43 from '../indicators.js';
-import * as r44 from '../mfa.js';
-import * as r45 from '../newsroom.js';
-import * as r46 from '../nl-search.js';
-import * as r47 from '../notes.js';
-import * as r48 from '../objectives.js';
-import * as r49 from '../org.js';
-import * as r50 from '../org-data.js';
-import * as r51 from '../overview.js';
-import * as r52 from '../pitches.js';
-import * as r53 from '../plan.js';
-import * as r54 from '../pull.js';
-import * as r55 from '../pull-social.js';
-import * as r56 from '../rag.js';
-import * as r57 from '../regions.js';
-import * as r58 from '../report.js';
-import * as r59 from '../report-shares.js';
-import * as r60 from '../reputation.js';
-import * as r61 from '../risk.js';
-import * as r62 from '../search.js';
-import * as r63 from '../sectors.js';
-import * as r64 from '../semantic.js';
-import * as r65 from '../sessions.js';
-import * as r66 from '../snapshots.js';
-import * as r67 from '../social.js';
-import * as r68 from '../social-pulse.js';
-import * as r69 from '../speech.js';
-import * as r70 from '../stats.js';
-import * as r71 from '../stream.js';
-import * as r72 from '../tag-reviews.js';
-import * as r73 from '../tasks.js';
-import * as r74 from '../team.js';
-import * as r75 from '../topics.js';
-import * as r76 from '../trials.js';
-import * as r77 from '../vision/analyze.js';
-import * as r78 from '../waitlist.js';
-import * as r79 from '../webhooks.js';
-import * as r80 from '../whatsapp.js';
+import * as r4 from '../assistant.js';
+import * as r5 from '../audio.js';
+import * as r6 from '../audio-file.js';
+import * as r7 from '../audio-frames.js';
+import * as r8 from '../audit.js';
+import * as r9 from '../auth/accept-invite.js';
+import * as r10 from '../auth/admin.js';
+import * as r11 from '../auth/config.js';
+import * as r12 from '../auth/forgot.js';
+import * as r13 from '../auth/google.js';
+import * as r14 from '../auth/login.js';
+import * as r15 from '../auth/logout.js';
+import * as r16 from '../auth/magic.js';
+import * as r17 from '../auth/me.js';
+import * as r18 from '../auth/mfa.js';
+import * as r19 from '../auth/reset.js';
+import * as r20 from '../auth/signup.js';
+import * as r21 from '../auth/verify.js';
+import * as r22 from '../auth/waitlist.js';
+import * as r23 from '../backfill.js';
+import * as r24 from '../brand-voice.js';
+import * as r25 from '../campaigns.js';
+import * as r26 from '../claim.js';
+import * as r27 from '../claim-history.js';
+import * as r28 from '../client-coverage.js';
+import * as r29 from '../client-detect.js';
+import * as r30 from '../client-logo.js';
+import * as r31 from '../clients.js';
+import * as r32 from '../contact-finder.js';
+import * as r33 from '../contacts.js';
+import * as r34 from '../cron/backup.js';
+import * as r35 from '../cron/pull.js';
+import * as r36 from '../cron/webhooks.js';
+import * as r37 from '../detect.js';
+import * as r38 from '../draft.js';
+import * as r39 from '../event.js';
+import * as r40 from '../feed.js';
+import * as r41 from '../feeds.js';
+import * as r42 from '../health.js';
+import * as r43 from '../indicator-values.js';
+import * as r44 from '../indicators.js';
+import * as r45 from '../mfa.js';
+import * as r46 from '../newsroom.js';
+import * as r47 from '../nl-search.js';
+import * as r48 from '../notes.js';
+import * as r49 from '../objectives.js';
+import * as r50 from '../org.js';
+import * as r51 from '../org-data.js';
+import * as r52 from '../overview.js';
+import * as r53 from '../pitches.js';
+import * as r54 from '../plan.js';
+import * as r55 from '../pull.js';
+import * as r56 from '../pull-social.js';
+import * as r57 from '../rag.js';
+import * as r58 from '../regions.js';
+import * as r59 from '../report.js';
+import * as r60 from '../report-shares.js';
+import * as r61 from '../reputation.js';
+import * as r62 from '../risk.js';
+import * as r63 from '../search.js';
+import * as r64 from '../sectors.js';
+import * as r65 from '../semantic.js';
+import * as r66 from '../sessions.js';
+import * as r67 from '../snapshots.js';
+import * as r68 from '../social.js';
+import * as r69 from '../social-pulse.js';
+import * as r70 from '../speech.js';
+import * as r71 from '../stats.js';
+import * as r72 from '../stream.js';
+import * as r73 from '../tag-reviews.js';
+import * as r74 from '../tasks.js';
+import * as r75 from '../team.js';
+import * as r76 from '../topics.js';
+import * as r77 from '../trials.js';
+import * as r78 from '../vision/analyze.js';
+import * as r79 from '../waitlist.js';
+import * as r80 from '../webhooks.js';
+import * as r81 from '../whatsapp.js';
 
 export const ROUTES = {
     '/api/admin/erase-tenant': r0,
     '/api/ai': r1,
     '/api/ai-summary': r2,
     '/api/approvals': r3,
-    '/api/audio': r4,
-    '/api/audio-file': r5,
-    '/api/audio-frames': r6,
-    '/api/audit': r7,
-    '/api/auth/accept-invite': r8,
-    '/api/auth/admin': r9,
-    '/api/auth/config': r10,
-    '/api/auth/forgot': r11,
-    '/api/auth/google': r12,
-    '/api/auth/login': r13,
-    '/api/auth/logout': r14,
-    '/api/auth/magic': r15,
-    '/api/auth/me': r16,
-    '/api/auth/mfa': r17,
-    '/api/auth/reset': r18,
-    '/api/auth/signup': r19,
-    '/api/auth/verify': r20,
-    '/api/auth/waitlist': r21,
-    '/api/backfill': r22,
-    '/api/brand-voice': r23,
-    '/api/campaigns': r24,
-    '/api/claim': r25,
-    '/api/claim-history': r26,
-    '/api/client-coverage': r27,
-    '/api/client-detect': r28,
-    '/api/client-logo': r29,
-    '/api/clients': r30,
-    '/api/contact-finder': r31,
-    '/api/contacts': r32,
-    '/api/cron/backup': r33,
-    '/api/cron/pull': r34,
-    '/api/cron/webhooks': r35,
-    '/api/detect': r36,
-    '/api/draft': r37,
-    '/api/event': r38,
-    '/api/feed': r39,
-    '/api/feeds': r40,
-    '/api/health': r41,
-    '/api/indicator-values': r42,
-    '/api/indicators': r43,
-    '/api/mfa': r44,
-    '/api/newsroom': r45,
-    '/api/nl-search': r46,
-    '/api/notes': r47,
-    '/api/objectives': r48,
-    '/api/org': r49,
-    '/api/org-data': r50,
-    '/api/overview': r51,
-    '/api/pitches': r52,
-    '/api/plan': r53,
-    '/api/pull': r54,
-    '/api/pull-social': r55,
-    '/api/rag': r56,
-    '/api/regions': r57,
-    '/api/report': r58,
-    '/api/report-shares': r59,
-    '/api/reputation': r60,
-    '/api/risk': r61,
-    '/api/search': r62,
-    '/api/sectors': r63,
-    '/api/semantic': r64,
-    '/api/sessions': r65,
-    '/api/snapshots': r66,
-    '/api/social': r67,
-    '/api/social-pulse': r68,
-    '/api/speech': r69,
-    '/api/stats': r70,
-    '/api/stream': r71,
-    '/api/tag-reviews': r72,
-    '/api/tasks': r73,
-    '/api/team': r74,
-    '/api/topics': r75,
-    '/api/trials': r76,
-    '/api/vision/analyze': r77,
-    '/api/waitlist': r78,
-    '/api/webhooks': r79,
-    '/api/whatsapp': r80,
+    '/api/assistant': r4,
+    '/api/audio': r5,
+    '/api/audio-file': r6,
+    '/api/audio-frames': r7,
+    '/api/audit': r8,
+    '/api/auth/accept-invite': r9,
+    '/api/auth/admin': r10,
+    '/api/auth/config': r11,
+    '/api/auth/forgot': r12,
+    '/api/auth/google': r13,
+    '/api/auth/login': r14,
+    '/api/auth/logout': r15,
+    '/api/auth/magic': r16,
+    '/api/auth/me': r17,
+    '/api/auth/mfa': r18,
+    '/api/auth/reset': r19,
+    '/api/auth/signup': r20,
+    '/api/auth/verify': r21,
+    '/api/auth/waitlist': r22,
+    '/api/backfill': r23,
+    '/api/brand-voice': r24,
+    '/api/campaigns': r25,
+    '/api/claim': r26,
+    '/api/claim-history': r27,
+    '/api/client-coverage': r28,
+    '/api/client-detect': r29,
+    '/api/client-logo': r30,
+    '/api/clients': r31,
+    '/api/contact-finder': r32,
+    '/api/contacts': r33,
+    '/api/cron/backup': r34,
+    '/api/cron/pull': r35,
+    '/api/cron/webhooks': r36,
+    '/api/detect': r37,
+    '/api/draft': r38,
+    '/api/event': r39,
+    '/api/feed': r40,
+    '/api/feeds': r41,
+    '/api/health': r42,
+    '/api/indicator-values': r43,
+    '/api/indicators': r44,
+    '/api/mfa': r45,
+    '/api/newsroom': r46,
+    '/api/nl-search': r47,
+    '/api/notes': r48,
+    '/api/objectives': r49,
+    '/api/org': r50,
+    '/api/org-data': r51,
+    '/api/overview': r52,
+    '/api/pitches': r53,
+    '/api/plan': r54,
+    '/api/pull': r55,
+    '/api/pull-social': r56,
+    '/api/rag': r57,
+    '/api/regions': r58,
+    '/api/report': r59,
+    '/api/report-shares': r60,
+    '/api/reputation': r61,
+    '/api/risk': r62,
+    '/api/search': r63,
+    '/api/sectors': r64,
+    '/api/semantic': r65,
+    '/api/sessions': r66,
+    '/api/snapshots': r67,
+    '/api/social': r68,
+    '/api/social-pulse': r69,
+    '/api/speech': r70,
+    '/api/stats': r71,
+    '/api/stream': r72,
+    '/api/tag-reviews': r73,
+    '/api/tasks': r74,
+    '/api/team': r75,
+    '/api/topics': r76,
+    '/api/trials': r77,
+    '/api/vision/analyze': r78,
+    '/api/waitlist': r79,
+    '/api/webhooks': r80,
+    '/api/whatsapp': r81,
 };

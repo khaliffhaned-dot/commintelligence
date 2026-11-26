@@ -118,12 +118,12 @@ test('platform: every successful change is audited automatically, with the reque
 
 // ------------------------------------------------------------------ governance
 test('governance: the audit exemption list is exactly the reviewed one (adding to it needs a deliberate change here)', () => {
-    assert.deepEqual(auditExemptList().sort(), ['/api/ai', '/api/claim', '/api/client-coverage', '/api/client-detect', '/api/detect', '/api/org-data', '/api/contact-finder'].sort()); // contact-finder: a search that changes nothing
+    assert.deepEqual(auditExemptList().sort(), ['/api/ai', '/api/claim', '/api/client-coverage', '/api/client-detect', '/api/detect', '/api/org-data', '/api/contact-finder', '/api/assistant'].sort()); // contact-finder and assistant: reads that change nothing
 });
 
 test('governance: every state-changing route is covered by the viewer rule, and anything a viewer can write is on a short reviewed list', () => {
     const viewerCan = routes().filter((r) => r.area === 'session' && r.viewerWrites.startsWith('yes')).map((r) => r.url).sort();
-    assert.deepEqual(viewerCan, ['/api/mfa', '/api/sessions']);
+    assert.deepEqual(viewerCan, ['/api/assistant', '/api/mfa', '/api/sessions']); // assistant: a question sent by POST, reads only
 });
 
 test('governance: docs/API.md is up to date with the code', () => {
