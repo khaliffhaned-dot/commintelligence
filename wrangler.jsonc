@@ -32,7 +32,7 @@
     "COVERAGE_STREAM_URL": "https://1549eb6af48f48f3aa290c8707d4dc9a.ingest.cloudflare.com",
     "BASIN_ACCOUNT_ID": "430fc8aa883db46b0e93f54d857ed77a",
     "BASIN_BUCKET": "prvail-archive",
-    "COVERAGE_ARCHIVE_TABLE": "prvail.coverage",
+    "COVERAGE_ARCHIVE_TABLE": "default.coverage",
     // Live crisis alerts (K2): each newly tagged article is sent to the stream "prvail_coverage"; docs/LIVE-ALERTS.md. Secret: K2_PRODUCE_TOKEN.
     "LIVE_ALERTS": "on",
     "K2_PRODUCE_URL": "https://eb5ca6f3132e4b989a8982b88c10230b.k2.cloudflarestorage.com"

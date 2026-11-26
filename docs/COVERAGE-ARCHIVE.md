@@ -147,6 +147,7 @@ Nothing here has run against real Basin resources (none were created). Specifica
 ## Setup status (26 November 2026)
 
 - Bucket **`prvail-archive`** created and Basin Catalog enabled (warehouse `430fc8aa883db46b0e93f54d857ed77a_prvail-archive`).
+- Sink **`prvail_coverage_sink`** writes the Iceberg table **`default.coverage`** (namespace `default`; `COVERAGE_ARCHIVE_TABLE` is set to match). Pipeline **`prvail_coverage`** (id `0580181c9c724390985a8ab2f4297da8`) is running.
 - Stream **`prvail_coverage_stream`** created from the schema: id `1549eb6af48f48f3aa290c8707d4dc9a`, ingest address
   `https://1549eb6af48f48f3aa290c8707d4dc9a.ingest.cloudflare.com`, HTTP with authentication, no browser origins.
 - In `cron-worker` the archive's binding is named **`ARCHIVE_STREAM`** (not `COVERAGE_STREAM`, which is the live-alerts K2 binding).
