@@ -5,6 +5,7 @@ import { gnewsConfigured, fetchGNews } from '../_lib/gnews.js';
 import { requireOwner } from '../_lib/roles.js';
 import { auditAs } from '../_lib/audit.js';
 import { fetchFeed, storeFresh, tagItems } from '../_lib/ingest.js';
+import { archiveItems } from '../_lib/archive.js';
 
 const COOLDOWN_SECONDS = 60;
 const MAX_CLASSIFY_PER_PULL = 72;
@@ -56,7 +57,9 @@ export async function onRequestPost({ request, env, data }) {
     }
 
     const fresh = await storeFresh(env, articles, now);
-    const { tagged, aiFailures } = await tagItems(env, { limit: MAX_CLASSIFY_PER_PULL });
+    const { tagged, aiFailures, taggedIds } = await tagItems(env, { limit: MAX_CLASSIFY_PER_PULL });
+    // The all-time archive (off unless COVERAGE_ARCHIVE=on). It never throws, so it cannot fail the pull.
+    const archive = await archiveItems(env, taggedIds);
     const left = await env.DB.prepare('SELECT COUNT(*) AS n FROM items WHERE classified = 0 OR audience IS NULL').first();
 
     let embedded = 0, embedError = null;
@@ -77,5 +80,6 @@ export async function onRequestPost({ request, env, data }) {
         embedded,
         embedError,
         aiFailures,
+        ...(archive.enabled ? { archived: archive.sent, archiveError: archive.error || null } : {}),
     });
 }

@@ -1,0 +1,19 @@
+{
+  "fields": [
+    { "name": "id", "type": "string", "required": true },
+    { "name": "url", "type": "string", "required": false },
+    { "name": "title", "type": "string", "required": true },
+    { "name": "source", "type": "string", "required": false },
+    { "name": "published_at", "type": "int64", "required": true },
+    { "name": "published_year", "type": "int32", "required": true },
+    { "name": "published_month", "type": "string", "required": true },
+    { "name": "sector", "type": "string", "required": false },
+    { "name": "sentiment", "type": "string", "required": false },
+    { "name": "audience", "type": "string", "required": false },
+    { "name": "party", "type": "string", "required": false },
+    { "name": "language", "type": "string", "required": false },
+    { "name": "fetched_at", "type": "int64", "required": true },
+    { "name": "archived_at", "type": "int64", "required": true },
+    { "name": "schema_version", "type": "int32", "required": true }
+  ]
+}

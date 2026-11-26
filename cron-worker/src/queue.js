@@ -8,6 +8,7 @@ import { fetchFeed, storeFresh, tagItems } from '../../functions/_lib/ingest.js'
 import { embedPending } from '../../functions/_lib/semantic.js';
 import { gnewsConfigured, fetchGNews } from '../../functions/_lib/gnews.js';
 import { track } from '../../functions/_lib/metrics.js';
+import { archiveItems } from '../../functions/_lib/archive.js';
 
 export const MAX_ATTEMPTS = 3;
 const GNEWS_COOLDOWN_SECONDS = 5400;
@@ -32,7 +33,8 @@ export async function processJob(env, job, { now = Math.floor(Date.now() / 1000)
         if (!feed || !feed.active) return { skipped: 'feed is gone or switched off' };
         const articles = await fetchFeed(env, feed, now, fetchFn); // throws on an unreadable feed: retried
         const fresh = await storeFresh(env, articles, now);
-        const { tagged, aiFailures } = await tagItems(env, { ids: fresh.map((f) => f.id) });
+        const { tagged, aiFailures, taggedIds } = await tagItems(env, { ids: fresh.map((f) => f.id) });
+        await archiveItems(env, taggedIds); // off unless COVERAGE_ARCHIVE=on; never throws
         let embedded = 0;
         try { embedded = await embedPending(env); } catch (e) { console.error('embedding failed', e && e.message); } // the top-up job retries this
         track(env, 'queue.job', ['feed', feed.name, 'ok'], [fresh.length, tagged, embedded, aiFailures]);
@@ -46,13 +48,15 @@ export async function processJob(env, job, { now = Math.floor(Date.now() / 1000)
         await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('last_gnews', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(String(now)).run();
         const g = await fetchGNews(env);
         const fresh = await storeFresh(env, g.articles, now);
-        const { tagged } = await tagItems(env, { ids: fresh.map((f) => f.id) });
+        const { tagged, taggedIds } = await tagItems(env, { ids: fresh.map((f) => f.id) });
+        await archiveItems(env, taggedIds);
         track(env, 'queue.job', ['gnews', 'gnews', 'ok'], [fresh.length, tagged, 0, 0]);
         return { found: g.articles.length, newItems: fresh.length, tagged };
     }
 
     if (job.type === 'tag') { // the backlog: whatever earlier jobs could not tag
-        const { tagged, aiFailures } = await tagItems(env, { limit: TAG_BACKLOG });
+        const { tagged, aiFailures, taggedIds } = await tagItems(env, { limit: TAG_BACKLOG });
+        await archiveItems(env, taggedIds);
         track(env, 'queue.job', ['tag', 'backlog', 'ok'], [0, tagged, 0, aiFailures]);
         return { tagged, aiFailures };
     }

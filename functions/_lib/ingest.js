@@ -66,6 +66,7 @@ export async function tagItems(env, { ids = null, limit = 72 } = {}) {
         ({ results: pending } = await env.DB.prepare('SELECT id, title FROM items WHERE classified = 0 OR audience IS NULL ORDER BY published_at DESC LIMIT ?').bind(limit).all());
     }
     let tagged = 0, aiFailures = 0;
+    const taggedIds = []; // returned so the caller can archive exactly what was just tagged (functions/_lib/archive.js)
     const update = env.DB.prepare('UPDATE items SET sector = ?, sentiment = ?, audience = ?, risk = ?, risk_conf = ?, classified = 1 WHERE id = ?');
     for (let i = 0; i < pending.length; i += TAG_BATCH) {
         const batch = pending.slice(i, i + TAG_BATCH);
@@ -73,10 +74,11 @@ export async function tagItems(env, { ids = null, limit = 72 } = {}) {
             const tags = await classify(env, batch.map((b) => ({ text: b.title })));
             await env.DB.batch(batch.map((it, j) => update.bind(tags[j].sector, tags[j].sentiment, tags[j].audience, tags[j].risk, tags[j].riskConf, it.id)));
             tagged += batch.length;
+            taggedIds.push(...batch.map((b) => b.id));
         } catch (e) {
             aiFailures++;
             console.error('classify failed', e && e.message);
         }
     }
-    return { tagged, aiFailures };
+    return { tagged, aiFailures, taggedIds };
 }

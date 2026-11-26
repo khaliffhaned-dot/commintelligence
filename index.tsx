@@ -20,6 +20,7 @@ import { SENTIMENT_MARK as AUDIO_MARK, fmtTime as fmtAudioTime, clampTime as cla
 import { COMPOSER_LANGUAGES, COMPOSER_FORMATS, COMPOSER_QUALITIES, langAttr, variantText, tagsFromText, pitchSubject, bannedFromText, examplesFromText, examplesToText } from './composer';
 import { estimateBadge, verifiedBadge, unverifiedBadge } from './badges';
 import { changePct, sectorTotal, sortSectors, type SectorRow, type SectorSort } from './sector-table';
+import { archiveTrendSlot, mountArchiveTrend } from './archive-trend'; // the All-time trend card (coverage archive)
 import { coverageInsights, deltaText, pointsText, portfolioFlags, portfolioSummary, sortPortfolio, sparkPath, type PortfolioSort } from './coverage-insights';
 
 // --- Auth-aware API client ---
@@ -5230,7 +5231,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         ${cov.mentions > cov.latest.length ? '<button id="cc-more" class="btn btn-outline" type="button">Show more</button>' : ''}</div></div>
                 </div>
                 ${termsCard}
-                ${historyDetails}` : ''}`;
+                ${historyDetails}` : ''}
+                ${wl ? archiveTrendSlot() : ''}`;
 
             // --- form behaviour ---
             const read = () => ({
@@ -5386,6 +5388,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     prog.innerHTML = `<p class="error-message" role="alert">${escapeHtml(err.message)}</p>`; btn.disabled = false; repBackfillRunning = false;
                 }
             });
+
+            // All-time trend from the coverage archive (archive-trend.ts); it shows its own "not connected" note when the archive is off.
+            if (wl) mountArchiveTrend({ clientId: client.id, fetchJson: async (url) => readApiJson(await apiFetch(url)), escapeHtml });
 
             // --- charts ---
             if (!cov) return;
