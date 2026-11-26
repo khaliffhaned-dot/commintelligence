@@ -1,8 +1,24 @@
 import { json, sha256 } from '../_lib/intel.js';
-import { newToken } from '../_lib/auth.js';
 import { appOrigin } from '../_lib/email.js';
 import { requireSiteAdmin } from '../_lib/roles.js';
 import { auditAs } from '../_lib/audit.js';
+
+// Trial codes read like T-PRVAIL-7KQ2M-X9D4R-HB3VN: a recognisable prefix, then 15 random characters from an alphabet without look-alikes
+// (no 0/O or 1/I), about 75 bits, so a code cannot be guessed (sign-up is also rate limited). Only a hash of the code is stored.
+export const TRIAL_CODE_PREFIX = 'T-PRVAIL-';
+const ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // exactly 32 distinct symbols, so each random byte maps evenly (byte & 31)
+export function newTrialCode() {
+    const bytes = crypto.getRandomValues(new Uint8Array(15));
+    const chars = Array.from(bytes, (b) => ALPHA[b & 31]).join('');
+    return `${TRIAL_CODE_PREFIX}${chars.slice(0, 5)}-${chars.slice(5, 10)}-${chars.slice(10, 15)}`;
+}
+/** A code as people may type it (lower case, spaces instead of hyphens) back to its stored form. Other tokens pass through unchanged. */
+export function normalizeTrialCode(raw) {
+    const s = String(raw || '').trim();
+    if (!/^t[\s-]*prvail/i.test(s)) return s;
+    const body = s.toUpperCase().replace(/^T[\s-]*PRVAIL[\s-]*/, '').replace(/[^0-9A-Z]/g, '');
+    return body.length === 15 ? `${TRIAL_CODE_PREFIX}${body.slice(0, 5)}-${body.slice(5, 10)}-${body.slice(10, 15)}` : s;
+}
 
 export const TRIAL_DEFAULT_DAYS = 7; // a full week: enough to see a week of coverage, an Executive Briefing and a pitch follow-up
 const LINK_VALID_DAYS = 14;
@@ -49,7 +65,7 @@ export async function onRequestPost({ request, env, data }) {
     const stmt = env.DB.prepare('INSERT INTO trial_invites (id, token_hash, label, days, created_at, expires_at) VALUES (?,?,?,?,?,?)');
     const batch = [];
     for (let i = 0; i < count; i++) {
-        const raw = newToken();
+        const raw = newTrialCode();
         batch.push(stmt.bind(crypto.randomUUID(), await sha256(raw), label ? (count > 1 ? `${label} ${i + 1}` : label) : null, days, now, now + LINK_VALID_DAYS * 86400));
         links.push({ label: label ? (count > 1 ? `${label} ${i + 1}` : label) : `Trial ${i + 1}`, link: `${origin}/?trial=${encodeURIComponent(raw)}` });
     }

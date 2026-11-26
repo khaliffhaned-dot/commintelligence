@@ -5,6 +5,7 @@ import { sha256 } from '../../_lib/intel.js';
 import { verifyTurnstile } from '../../_lib/turnstile.js';
 import { consentInserts, consentStatements } from '../../_lib/consent.js';
 import { appOrigin, emailConfigured, linkEmail, sendEmail } from '../../_lib/email.js';
+import { normalizeTrialCode } from '../trials.js';
 
 // POST /api/auth/signup { email, password, name, orgName, acceptTerms: true, marketing?: boolean, code? }
 // Creates a user, a new organisation they own, and signs them in.
@@ -12,11 +13,13 @@ export async function onRequestPost({ request, env }) {
     let b;
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
 
-    // A trial link (?trial=...) creates a trial organisation and stands in for the invite code.
+    // A trial link (?trial=...) creates a trial organisation and stands in for the invite code. A trial code (T-PRVAIL-XXXXX-XXXXX-XXXXX)
+    // typed into the invite-code box counts as the same thing; capitals and spaces do not matter.
     let trial = null;
+    if (!b.trial && /^\s*t[\s-]*prvail/i.test(String(b.code || ''))) b.trial = b.code;
     if (b.trial) {
         const now0 = Math.floor(Date.now() / 1000);
-        trial = await env.DB.prepare('SELECT id, days FROM trial_invites WHERE token_hash = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?').bind(await sha256(String(b.trial)), now0).first();
+        trial = await env.DB.prepare('SELECT id, days FROM trial_invites WHERE token_hash = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?').bind(await sha256(normalizeTrialCode(b.trial)), now0).first();
         if (!trial) return json({ error: 'This trial link is not valid. It may have been used or expired. Ask for a new one.' }, 403);
     } else if (env.SIGNUP_CODE && b.code !== env.SIGNUP_CODE) return json({ error: 'A valid invite code is required to sign up.' }, 403);
     if (!(await allowAttempt(env, `signup:${clientIp(request)}`, 5, 3600))) {

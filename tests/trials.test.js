@@ -157,3 +157,23 @@ test('trials: while active a trial cannot spend shared quotas; when it ends the 
     const acts = (await api(env, 'audit', 'GET', { cookie: admin })).body.entries.map((e) => e.action);
     assert.ok(acts.includes('trial.extended') && acts.includes('trial.activated') && acts.includes('trial.created'));
 });
+
+test('trials: links carry a T-PRVAIL-XXXXX-XXXXX-XXXXX code, which also works typed into the invite-code box (any case, spaces) once', async () => {
+    const { newTrialCode, normalizeTrialCode } = await import('../functions/api/trials.js');
+    const codes = Array.from({ length: 200 }, () => newTrialCode());
+    for (const c of codes) assert.match(c, /^T-PRVAIL-[2-9A-HJ-NP-Z]{5}-[2-9A-HJ-NP-Z]{5}-[2-9A-HJ-NP-Z]{5}$/, 'no 0, O, 1 or I');
+    assert.equal(new Set(codes).size, codes.length, 'every code is different');
+    assert.equal(normalizeTrialCode('t prvail 7kq2m x9d4r hb3vn'), 'T-PRVAIL-7KQ2M-X9D4R-HB3VN');
+    assert.equal(normalizeTrialCode('abc-def'), 'abc-def', 'other tokens pass through');
+
+    const { env, admin } = await setup({ SIGNUP_CODE: 'closed-signup-code' });
+    const made = await create(env, admin, { count: 1, label: 'LinkedIn' });
+    const code = trialToken(made.links[0].link);
+    assert.match(code, /^T-PRVAIL-/);
+    const typed = code.toLowerCase().replace(/-/g, ' ');
+    const r = await api(env, 'auth/signup', 'POST', { body: { email: 'typed@example.com', password: 'a-long-password-1', name: 'T', orgName: 'Typed Agency', acceptTerms: true, code: typed } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.ok(r.body.org.trialEndsAt, 'a trial account');
+    const again = await trialSignup(env, made.links[0].link);
+    assert.equal(again.status, 403, 'used once only');
+});
