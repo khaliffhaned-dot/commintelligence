@@ -3731,6 +3731,60 @@ Return a single valid JSON object with these keys:
             return parts.join(' ');
         }
 
+        /** Media List > Find journalists from coverage: suggests named authors of recent articles; the person picks who to add. */
+        async function setupContactFinder() {
+            const srcSel = document.getElementById('cf-source') as HTMLSelectElement | null, secSel = document.getElementById('cf-sector') as HTMLSelectElement | null;
+            const out = document.getElementById('cf-out')!, msg = document.getElementById('cf-msg')!, btn = document.getElementById('cf-find') as HTMLButtonElement;
+            if (!srcSel || !secSel) return;
+            try {
+                const o = await readApiJson(await apiFetch('/api/contact-finder'));
+                if (!o.error) {
+                    srcSel.insertAdjacentHTML('beforeend', (o.sources || []).map((s: any) => `<option value="${escapeHtml(s.source)}">${escapeHtml(s.source)} (${s.n})</option>`).join(''));
+                    secSel.insertAdjacentHTML('beforeend', (o.sectors || []).map((s: any) => `<option value="${escapeHtml(s.sector)}">${escapeHtml(s.sector)}</option>`).join(''));
+                }
+            } catch { /* the lists stay at "Any"; searching still works */ }
+            let found: any[] = [];
+            const day = (t: number) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+            btn.addEventListener('click', async () => {
+                const val = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+                btn.disabled = true; msg.textContent = 'Reading recent articles… this can take up to half a minute.'; out.innerHTML = '';
+                try {
+                    const r = await readApiJson(await apiFetch('/api/contact-finder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source: val('cf-source'), sector: val('cf-sector'), q: val('cf-q'), days: Number(val('cf-days')) }) }));
+                    if (r.error) throw new Error(r.error);
+                    found = r.suggestions || [];
+                    const notes = [`Read ${r.scanned} article${r.scanned === 1 ? '' : 's'}: ${r.named} named a journalist, ${r.unnamed} ${r.unnamed === 1 ? 'was a wire or desk story' : 'were wire or desk stories'}`];
+                    if (r.refused) notes.push(`${r.refused} could not be read because ${r.refusedBy.length ? r.refusedBy.join(', ') : 'the outlet'} blocks automated reading`);
+                    if (r.failed) notes.push(`${r.failed} did not load`);
+                    msg.textContent = notes.join('; ') + '.';
+                    if (!r.scanned) { out.innerHTML = '<p class="text-secondary">No stored articles match. Try a longer period, another outlet or no keyword.</p>'; return; }
+                    if (!found.length) { out.innerHTML = '<p class="text-secondary">No named journalists in these articles. Try another outlet or beat.</p>'; return; }
+                    out.innerHTML = `<div style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th><span class="sr-only">Select</span></th><th>Journalist</th><th>Beat</th><th>Recent articles</th></tr></thead><tbody>
+                        ${found.map((s: any, i: number) => `<tr><td><input type="checkbox" data-cf="${i}" aria-label="Select ${escapeHtml(s.name)}" ${s.inList ? 'disabled' : ''} /></td>
+                            <td><strong>${escapeHtml(s.name)}</strong>${s.inList ? ' <span class="badge badge-ghost">In your list</span>' : ''}<div class="text-secondary">${escapeHtml(s.outlet)}</div>${s.email ? `<div class="text-secondary">${escapeHtml(s.email)} (published by the outlet)</div>` : ''}</td>
+                            <td>${escapeHtml(s.beat || '—')}</td>
+                            <td>${s.articles.slice(0, 3).map((a: any) => `<div><a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.title)}</a> <span class="text-secondary">${day(a.publishedAt)}</span></div>`).join('')}${s.articles.length > 3 ? `<div class="text-secondary">and ${s.articles.length - 3} more</div>` : ''}</td></tr>`).join('')}
+                        </tbody></table></div>
+                        <button id="cf-add" class="btn btn-primary" type="button">Add selected to my list</button>`;
+                    document.getElementById('cf-add')?.addEventListener('click', async (e) => {
+                        const add = e.currentTarget as HTMLButtonElement;
+                        const picked = [...out.querySelectorAll<HTMLInputElement>('[data-cf]:checked')].map((c) => found[Number(c.dataset.cf)]);
+                        if (!picked.length) { msg.textContent = 'Select at least one journalist.'; return; }
+                        add.disabled = true;
+                        let ok = 0; const errs: string[] = [];
+                        for (const s of picked) {
+                            const a = s.articles[0];
+                            const res = await readApiJson(await apiFetch('/api/contacts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: s.name, outlet: s.outlet, beat: s.beat || '', email: s.email || '', sourceNote: `Byline: ${a.title}`.slice(0, 300), sourceUrl: a.url }) }));
+                            if (res.error) errs.push(`${s.name}: ${res.error}`); else ok++;
+                        }
+                        showToast(`Added ${ok} journalist${ok === 1 ? '' : 's'}. Check their details before you pitch.`, errs.length ? 'error' : undefined);
+                        if (errs.length) msg.textContent = errs.join(' · ');
+                        renderOutreachContactsView();
+                    });
+                } catch (err: any) { msg.textContent = err.message || 'Could not search.'; }
+                finally { btn.disabled = false; }
+            });
+        }
+
         async function renderOutreachContactsView() {
             const container = document.getElementById('outreach-contacts-view');
             if (!container) return;
@@ -3800,6 +3854,21 @@ Return a single valid JSON object with these keys:
                     </div>
                 </div>
                 <div class="card" style="margin-bottom:1.5rem;">
+                    <div class="card-body pb-0"><h3>Find journalists from coverage</h3></div>
+                    <div class="card-body">
+                        <p class="text-secondary">Reads the byline that each recent article publishes and suggests the people who wrote it, with the article as the source. Wire stories (Bernama, Reuters) and desk bylines are left out. An email is shown only if the outlet publishes it on its own site. Nothing is added until you choose.</p>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:0.75rem;">
+                            <div class="form-control"><label for="cf-source">Outlet</label><select id="cf-source" class="select select-bordered w-full"><option value="">Any outlet</option></select></div>
+                            <div class="form-control"><label for="cf-sector">Beat</label><select id="cf-sector" class="select select-bordered w-full"><option value="">Any beat</option></select></div>
+                            <div class="form-control"><label for="cf-q">Headline contains (optional)</label><input id="cf-q" class="input input-bordered w-full" maxlength="80" placeholder="e.g. OPR, banjir, semikonduktor" /></div>
+                            <div class="form-control"><label for="cf-days">From the last</label><select id="cf-days" class="select select-bordered w-full"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
+                        </div>
+                        <button id="cf-find" class="btn btn-primary" type="button">Find journalists</button>
+                        <span id="cf-msg" class="text-secondary" role="status" aria-live="polite" style="margin-left:0.5rem;"></span>
+                        <div id="cf-out" style="margin-top:0.75rem;"></div>
+                    </div>
+                </div>
+                <div class="card" style="margin-bottom:1.5rem;">
                     <div class="card-body pb-0"><h3>Media directory <span class="badge badge-ghost">${MEDIA_DIRECTORY.length} outlets</span></h3></div>
                     <div class="card-body">
                         <p class="text-secondary">A reference list of Malaysian newspapers, news sites, television and radio, in English, Malay, Chinese and Tamil. It lists outlets only: no journalists and no email addresses. It is compiled from public information and can go out of date, so check details before you rely on them. Adding an outlet creates a "newsroom" contact for you to complete with a named journalist and a checked email.</p>
@@ -3863,6 +3932,7 @@ Return a single valid JSON object with these keys:
                 });
                 draw();
             }
+            setupContactFinder();
             document.getElementById('ct-add')?.addEventListener('click', async () => {
                 const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
                 const res = await apiFetch('/api/contacts', { method: 'POST', headers: { 'Content-Type': 'application/json' },

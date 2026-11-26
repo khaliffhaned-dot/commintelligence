@@ -17,7 +17,8 @@ const TRIAL_BLOCKED = ['/api/pull', '/api/pull-social', '/api/backfill'];
 //   /api/ai, /api/detect, /api/client-detect, /api/client-coverage  compute a result and store nothing of the customer's (usage is metered)
 //   /api/claim                                                       every check is stored as a claim_checks record
 //   /api/org-data                                                    deleting an organisation must leave NO audit rows behind for it; it writes a system record itself
-const AUDIT_EXEMPT = ['/api/ai', '/api/detect', '/api/client-detect', '/api/client-coverage', '/api/claim', '/api/org-data'];
+//   /api/contact-finder                                              a search: it reads public article pages and changes nothing
+const AUDIT_EXEMPT = ['/api/ai', '/api/detect', '/api/client-detect', '/api/client-coverage', '/api/claim', '/api/org-data', '/api/contact-finder'];
 const VERB = { POST: 'create', PUT: 'update', PATCH: 'update', DELETE: 'delete' };
 const ACTION_OVERRIDES = { 'pull-social': 'collect', pull: 'collect', backfill: 'collect', 'tag-reviews': 'review', 'indicator-values': 'record' };
 

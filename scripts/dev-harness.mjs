@@ -38,6 +38,13 @@ const rows = [
     ['Plantation group reports quarterly results', 'NST', 'Neutral', 'Plantation'], ['Flood relief questioned in the east coast', 'Free Malaysia Today', 'Negative', 'Public Services'],
 ];
 rows.forEach(([title, source, sentiment, sector], i) => env.sql.prepare('INSERT INTO items (id,title,url,source,published_at,fetched_at,query,classified,sentiment,sector,audience) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run('h' + i, title, 'https://example.com/' + i, source, now - i * 3600, now, 'harness', 1, sentiment, sector, 'General public'));
+// a few real articles with published bylines, so "Find journalists from coverage" can be tried against live pages (HARNESS_OFFLINE=1 leaves them out)
+if (!process.env.HARNESS_OFFLINE) [
+    ['Govt exploring AI wealth fund', 'https://www.lowyat.net/2026/410437/govt-exploring-ai-wealth-fund/', 'Lowyat.NET', 'Technology'],
+    ['What to expect on Bursa Malaysia this Thursday', 'https://focusmalaysia.my/what-to-expect-on-bursa-malaysia-this-thursday-248/', 'Focus Malaysia', 'Banking & Finance'],
+    ['Selagi ada pembeli, selagi itu ada pencuri kabel', 'https://www.kosmo.com.my/2026/11/26/selagi-ada-pembeli-selagi-itu-ada-pencuri-kabel/', 'Kosmo!', 'Public Services'],
+    ['Flood: Vietnam trade deal (wire story)', 'https://www.freemalaysiatoday.com/category/business/2026/11/26/vietnam-says-working-with-us-to-finalise-trade-deal-as-soon-as-possible', 'Free Malaysia Today', 'Banking & Finance'],
+].forEach(([title, url, source, sector], i) => env.sql.prepare('INSERT INTO items (id,title,url,source,published_at,fetched_at,query,classified,sentiment,sector,audience) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run('live' + i, title, url, source, now - 1800 * (i + 1), now, 'harness', 1, 'Neutral', sector, 'General public'));
 
 // a fake vector index that returns every stored headline as a close match, and a fake report store, so Claim Check can run
 env.VECTORIZE = { query: async () => ({ matches: env.sql.prepare('SELECT id FROM items').all().map((r, i) => ({ id: r.id, score: 0.9 - i * 0.05 })) }) };

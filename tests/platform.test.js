@@ -118,7 +118,7 @@ test('platform: every successful change is audited automatically, with the reque
 
 // ------------------------------------------------------------------ governance
 test('governance: the audit exemption list is exactly the reviewed one (adding to it needs a deliberate change here)', () => {
-    assert.deepEqual(auditExemptList().sort(), ['/api/ai', '/api/claim', '/api/client-coverage', '/api/client-detect', '/api/detect', '/api/org-data'].sort());
+    assert.deepEqual(auditExemptList().sort(), ['/api/ai', '/api/claim', '/api/client-coverage', '/api/client-detect', '/api/detect', '/api/org-data', '/api/contact-finder'].sort()); // contact-finder: a search that changes nothing
 });
 
 test('governance: every state-changing route is covered by the viewer rule, and anything a viewer can write is on a short reviewed list', () => {
