@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { transformSync } from 'esbuild';
 
 const code = transformSync(fs.readFileSync(new URL('../report-briefing.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }).code;
-const { niceMax, percentParts, latinOnly, buildBriefingPdf, buildCoveragePdf, buildClaimPdf } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { niceMax, percentParts, latinOnly, buildBriefingPdf, buildCoveragePdf, buildClaimPdf, buildImagePdf } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
 /** A stand-in for jsPDF that records the text drawn on each page. */
 function FakePdf() {
@@ -138,4 +138,19 @@ test('the Client Coverage and Claim Check Export PDF buttons build data reports,
     const src = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
     assert.ok(!src.includes("handleGenericPdfExport('client-coverage-view'") && !src.includes("handleGenericPdfExport('claim-results'"));
     assert.ok(src.includes('buildCoveragePdf(jspdf.jsPDF, model)') && src.includes('buildClaimPdf(jspdf.jsPDF,'));
+});
+
+test('buildImagePdf: brand-safety box, the AI description, objects in two columns, and a method page about images, not news', () => {
+    const doc = buildImagePdf(function () { return FakePdf(); }, { org: 'Acme', client: 'Example Bank', reference: 'PRV-1', generated: '27 Nov 2026', image: null, imageW: 0, imageH: 0, description: 'A man speaks into a microphone.', objects: ['microphone', 'chair', 'plant'], safety: 'Neutral' });
+    const text = allText(doc);
+    for (const s of ['Visual Intelligence Report', 'BRAND SAFETY: NEUTRAL', 'What the image shows (AI estimate)', 'A man speaks into a microphone.', 'Identified objects and concepts', 'Microphone', 'How the analysis works', 'does not say whether an image is real or AI-made'])
+        assert.ok(text.includes(s), `has "${s}"`);
+    assert.ok(!text.includes('Malaysian news outlets'), 'no news-coverage method text in an image report');
+    assert.ok(allText(buildImagePdf(function () { return FakePdf(); }, { org: '', client: '', reference: 'R', generated: 'G', image: null, imageW: 0, imageH: 0, description: 'x', objects: [], safety: 'High-Risk' })).includes('No objects were identified.'));
+});
+
+test('the Visual Intelligence Export PDF builds a data report, not a screenshot', () => {
+    const src = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    assert.ok(!src.includes("handleGenericPdfExport(\n                'image-analysis-results-container'") && !/handleGenericPdfExport\(\s*'image-analysis-results-container'/.test(src));
+    assert.ok(src.includes('buildImagePdf(jspdf.jsPDF,'));
 });

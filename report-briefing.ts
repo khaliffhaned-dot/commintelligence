@@ -398,3 +398,45 @@ function scriptImage(doc: any, s: string, x: number, y: number, w: number, sizeP
     if (link) doc.link(x, y, wPt, hPt, { url: link });
     return hPt + 2;
 }
+
+// ==================================================================== Visual Intelligence (one image)
+export interface ImageModel {
+    org: string; client: string; reference: string; generated: string;
+    image: string | null; imageW: number; imageH: number; // a JPEG or PNG data URL, already shrunk by the browser
+    description: string; objects: string[]; safety: string; // Safe | Neutral | High-Risk
+}
+const SAFETY: Record<string, RGB> = { Safe: C.pos, Neutral: C.bar, 'High-Risk': C.neg };
+export function buildImagePdf(jsPDF: any, m: ImageModel): any {
+    const k = new Kit(jsPDF);
+    k.cover('Visual Intelligence Report', 'Image analysis and brand-safety review', [['Organisation', m.org], ['Client', m.client], ['Generated', m.generated], ['Reference', m.reference]]);
+    k.statusBox(`Brand safety: ${m.safety}  ·  AI estimate`, SAFETY[m.safety] || C.bar,
+        m.safety === 'High-Risk' ? 'The model saw something that may put the brand at risk if this image is used or shared. Check it before acting.'
+            : m.safety === 'Safe' ? 'The model saw nothing that puts the brand at risk. A person should still check before the image is used.'
+                : 'The model saw nothing clearly positive or risky for the brand. A person should check before the image is used.');
+    if (m.image && m.imageW && m.imageH) {
+        const maxW = CONTENT_W, maxH = 260, s = Math.min(maxW / m.imageW, maxH / m.imageH), w = m.imageW * s, h = m.imageH * s;
+        k.need(h + 10);
+        try { k.doc.addImage(m.image, m.image.startsWith('data:image/png') ? 'PNG' : 'JPEG', M + (CONTENT_W - w) / 2, k.y, w, h); } catch { /* an unreadable image is left out, the text still stands */ }
+        k.color(C.line, 'draw'); k.doc.setLineWidth(0.6); k.doc.rect(M + (CONTENT_W - w) / 2, k.y, w, h, 'S');
+        k.y += h + 22;
+    }
+    k.heading('What the image shows (AI estimate)', 'Written by an AI model from the picture alone. It can be wrong: check it before quoting.');
+    k.y += k.para(m.description, M, CONTENT_W, 10.5, 'normal', C.ink) + 12;
+    k.heading('Identified objects and concepts', m.objects.length ? `${m.objects.length} named by the model.` : undefined);
+    if (!m.objects.length) { k.font(10, 'normal', C.muted); k.doc.text('No objects were identified.', M, k.y + 10); k.y += 24; }
+    else {
+        const half = Math.ceil(m.objects.length / 2), colW = CONTENT_W / 2 - 10;
+        for (let i = 0; i < half; i++) {
+            k.need(18); const y0 = k.y;
+            [m.objects[i], m.objects[i + half]].forEach((o, c) => { if (!o) return; k.y = y0; k.font(10, 'normal', C.ink); k.doc.text('•', M + c * (colW + 20), y0 + 10); k.para(o.charAt(0).toUpperCase() + o.slice(1), M + 12 + c * (colW + 20), colW - 12, 10, 'normal', C.ink, 1.3); });
+            k.y = y0 + 17;
+        }
+    }
+    k.about([
+        ['How the analysis works', 'The uploaded image is sent to an AI vision model, which describes it, names the objects and concepts it sees, and rates brand safety as Safe, Neutral or High-Risk. The image is not compared with stored news coverage.'],
+        ['How to read the rating', 'Safe: nothing seen that puts the brand at risk. Neutral: nothing clearly positive or risky. High-Risk: something that may harm the brand if the image is used or shared. The rating is an AI opinion, not a finding.'],
+        ['Limits to keep in mind', 'The model can misread people, text, logos and context, and it does not identify who people are. It does not say whether an image is real or AI-made. A person should check the image before it is used, published or sent.'],
+        ['This report', `Reference ${m.reference}. Generated ${m.generated}${m.org ? ` for ${m.org}` : ''}. Confidential: prepared for the organisation named above.`],
+    ]);
+    return k.finish('Visual Intelligence Report', m.client, m.reference, m.org);
+}

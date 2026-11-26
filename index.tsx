@@ -3,7 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
 */
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages, rowGroups, unionRect } from './report-layout';
-import { buildBriefingPdf, buildClaimPdf, buildCoveragePdf, type BriefingModel, type ClaimModel, type CoverageModel } from './report-briefing';
+import { buildBriefingPdf, buildClaimPdf, buildCoveragePdf, buildImagePdf, type BriefingModel, type ClaimModel, type CoverageModel } from './report-briefing';
+/** The last Image Analysis result, for its PDF. */
+let lastVisual: { description: string; objects: string[]; brandSafety: string; imageUrl: string } | null = null;
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initAccess } from './access';
@@ -644,12 +646,22 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             analyzeButton?.addEventListener('click', handleImageAnalysis);
-            document.getElementById('export-vi-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
-                'image-analysis-results-container',
-                'export-vi-pdf-button',
-                'Visual Intelligence Report',
-                { subtitle: 'Image analysis and brand-safety review', notes: ['The description and brand-safety rating are an AI opinion. A person should check them before acting.'] }
-            ));
+            // Export PDF builds a written report from the result (report-briefing.ts), not a picture of the screen.
+            document.getElementById('export-vi-pdf-button')?.addEventListener('click', (ev) => runDataReport(ev.currentTarget as HTMLButtonElement, () => {
+                if (!lastVisual) throw new Error('Analyse an image first.');
+                const v = lastVisual, now = new Date();
+                // The picture is redrawn as a JPEG of at most 1400 px, so any upload type works in the PDF and the file stays small.
+                const img = document.querySelector<HTMLImageElement>('#image-analysis-results-container img');
+                let image: string | null = null, imageW = 0, imageH = 0;
+                if (img && img.naturalWidth) {
+                    const sc = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+                    cv.width = Math.round(img.naturalWidth * sc); cv.height = Math.round(img.naturalHeight * sc);
+                    const cx = cv.getContext('2d'); if (cx) { cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height); try { image = cv.toDataURL('image/jpeg', 0.85); imageW = cv.width; imageH = cv.height; } catch { image = null; } }
+                }
+                const client = appState.currentClient?.name || '';
+                buildImagePdf(jspdf.jsPDF, { org: authState.org?.name || '', client, reference: reportReference(now), generated: formatStamp(now), image, imageW, imageH, description: v.description, objects: v.objects, safety: v.brandSafety })
+                    .save(reportFileName('Visual Intelligence Report', client, now));
+            }));
         }
         
         /**
@@ -1835,6 +1847,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const safetyRaw = String(data.brandSafety ?? data.brand_safety ?? '').toLowerCase();
             const brandSafety = /high|risk|unsafe/.test(safetyRaw) ? 'High-Risk' : /safe/.test(safetyRaw) ? 'Safe' : 'Neutral';
             data = { ...data, description, brandSafety };
+            lastVisual = { description, objects, brandSafety, imageUrl: data.imageUrl || appState.uploadedImageData?.url || '' };
 
             const tagsHtml = objects.length ? objects.map((tag: string) => `
                 <span class="sentiment-tag sentiment-tag--neutral" style="background-color: var(--info-bg); color: var(--info);">${escapeHtml(String(tag))}</span>

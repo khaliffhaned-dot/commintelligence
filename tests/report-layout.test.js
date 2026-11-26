@@ -106,8 +106,8 @@ test('every export button passes details for its report (a subtitle and notes fo
     const calls = app.split('handleGenericPdfExport(').slice(2); // the first mention is the definition, the second is inside a comment
     assert.ok(app.includes("'Image Authenticity Report'"));
     assert.ok(!app.includes("'Deepfake Detection Report'"));
-    assert.equal((app.match(/subtitle: '/g) || []).length >= 7, true, 'the callers say what each report is (the Briefing, Client Coverage and Claim Check build their own data reports)');
-    assert.ok(calls.length >= 7);
+    assert.equal((app.match(/subtitle: '/g) || []).length >= 6, true, 'the callers say what each report is (the Briefing, Client Coverage, Claim Check and Visual Intelligence build their own data reports)');
+    assert.ok(calls.length >= 6);
 });
 
 test('packPages: keeps blocks whole, starts a new sheet when one does not fit, and flags a block taller than a sheet', () => {
