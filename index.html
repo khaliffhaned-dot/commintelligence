@@ -542,40 +542,53 @@
     </div>
     
     <div id="add-client-modal-overlay" class="modal-overlay">
-        <div class="modal">
+        <div class="modal modal--client" role="dialog" aria-modal="true" aria-labelledby="add-client-title">
             <div class="modal__header">
-                <h3>Add New Client</h3>
+                <div><h3 id="add-client-title">Add New Client</h3><p class="modal__sub text-secondary">Start with the website: we suggest the name, industry, logo and search names from it.</p></div>
                 <button id="add-client-modal-close" class="modal__close-btn" aria-label="Close modal">&times;</button>
             </div>
-            <div class="modal__body">
-                <div class="form-group">
-                    <label>Client Logo</label>
-                    <div class="logo-uploader">
-                        <input type="file" id="add-client-logo-input" class="logo-uploader__input" accept="image/png, image/jpeg, image/svg+xml">
-                        <div id="add-client-logo-dropzone" class="logo-uploader__dropzone">
-                            <div class="logo-uploader__prompt">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                <span>Upload Logo</span>
+            <div class="modal__body client-form">
+                <div class="client-form__top">
+                    <div class="form-group client-form__logo">
+                        <label>Logo</label>
+                        <div class="logo-uploader">
+                            <input type="file" id="add-client-logo-input" class="logo-uploader__input" accept="image/png, image/jpeg, image/svg+xml">
+                            <div id="add-client-logo-dropzone" class="logo-uploader__dropzone">
+                                <div class="logo-uploader__prompt">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    <span>Upload</span>
+                                </div>
+                            </div>
+                            <div id="add-client-logo-preview" class="logo-uploader__preview hidden">
+                                <img id="add-client-logo-preview-img" src="" alt="Client logo preview">
+                                <button id="add-client-logo-remove-btn" type="button" class="btn btn--icon logo-uploader__remove-btn" aria-label="Remove logo">&times;</button>
                             </div>
                         </div>
-                        <div id="add-client-logo-preview" class="logo-uploader__preview hidden">
-                            <img id="add-client-logo-preview-img" src="" alt="Client logo preview">
-                            <button id="add-client-logo-remove-btn" type="button" class="btn btn--icon logo-uploader__remove-btn" aria-label="Remove logo">&times;</button>
-                        </div>
+                        <small id="add-client-logo-note" class="text-secondary">Found from the website. If there is none, we make one from the initials.</small>
+                    </div>
+                    <div class="form-group client-form__site">
+                        <label for="add-client-website-input">Website</label>
+                        <input type="text" id="add-client-website-input" class="form-input" placeholder="www.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" aria-describedby="add-client-detect-status" required>
+                        <small id="add-client-detect-status" class="text-secondary" role="status" aria-live="polite">We read the website to suggest the industry.</small>
                     </div>
                 </div>
-                <div class="form-group">
-                    <label for="add-client-website-input">Website</label>
-                    <input type="text" id="add-client-website-input" class="form-input" placeholder="www.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" aria-describedby="add-client-detect-status" required>
-                    <small id="add-client-detect-status" class="text-secondary" role="status" aria-live="polite">We read the website to suggest the industry.</small>
-                </div>
-                <div class="form-group">
-                    <label for="client-name-input">Client Name</label>
-                    <input type="text" id="client-name-input" class="form-input" placeholder="e.g., Apex Innovations">
-                </div>
-                <div class="form-group">
-                    <label for="client-industry-input">Industry</label>
-                    <select id="client-industry-input" class="form-select"></select>
+                <div class="client-form__grid">
+                    <div class="form-group">
+                        <label for="client-name-input">Client name</label>
+                        <input type="text" id="client-name-input" class="form-input" placeholder="e.g., Apex Innovations">
+                    </div>
+                    <div class="form-group">
+                        <label for="client-industry-input">Industry</label>
+                        <select id="client-industry-input" class="form-select"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-client-state-input">Main market <span class="text-secondary">(optional)</span></label>
+                        <select id="add-client-state-input" class="form-select"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-client-competitors-input">Competitors <span class="text-secondary">(optional, up to 5)</span></label>
+                        <input type="text" id="add-client-competitors-input" class="form-input" placeholder="e.g., CIMB, Public Bank" autocomplete="off">
+                    </div>
                 </div>
                 <div id="add-client-names" class="form-group hidden">
                     <label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="add-client-names-check" type="checkbox" checked style="margin-top:0.3rem;"><span>Start a watchlist with the names found on the site: <strong id="add-client-names-list"></strong></span></label>

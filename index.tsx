@@ -1968,10 +1968,36 @@ document.addEventListener('DOMContentLoaded', () => {
             return resetUploader; // Return a function to reset the state when the modal closes
         }
 
-        /** Industry choices for the client forms: the app's sectors, plus an older free-text value if a client still has one. */
-        const sectorOptionsHtml = (selected = '', placeholder = 'Choose an industry…') =>
-            `<option value="">${placeholder}</option>` + [...INTEL_SECTORS, ...(selected && !INTEL_SECTORS.includes(selected) ? [selected] : [])]
-                .map(x => `<option value="${escapeHtml(x)}" ${x === selected ? 'selected' : ''}>${escapeHtml(x)}</option>`).join('');
+        /** Client industries, grouped (a copy of functions/_lib/industries.js; tests/industries.test.js keeps them the same). */
+        const INDUSTRY_GROUPS: [string, string[]][] = [
+            ['Government and public life', ['Politics & Political Parties', 'Government & Public Sector', 'Government-Linked Companies (GLC)', 'Regulation & Policy', 'NGOs & Civil Society', 'Religious & Community Bodies']],
+            ['Finance', ['Banking & Finance', 'Islamic Finance', 'Insurance & Takaful', 'Investment & Capital Markets', 'Fintech & Payments']],
+            ['Energy and resources', ['Oil & Gas', 'Energy & Utilities', 'Renewable Energy', 'Mining & Commodities', 'Plantation & Agriculture']],
+            ['Industry and infrastructure', ['Manufacturing & Trade', 'Semiconductors & Electronics', 'Automotive', 'Property & Construction', 'Transport & Logistics', 'Aviation', 'Maritime & Ports', 'Defence & Security']],
+            ['Technology and media', ['Technology & Digital', 'Telecom & Media', 'Entertainment & Creative', 'Gaming & Esports']],
+            ['Consumer', ['Retail & Consumer', 'Food & Beverage', 'Halal Industry', 'Fashion & Beauty', 'Tourism & Hospitality']],
+            ['People and society', ['Healthcare', 'Pharmaceuticals & Biotech', 'Education', 'Sports', 'Public Figure & Personal Brand']],
+            ['Other', ['Environment & Climate', 'Legal & Professional Services', 'Other']],
+        ];
+        const CLIENT_INDUSTRIES = INDUSTRY_GROUPS.flatMap(([, list]) => list);
+        /** Industry choices for the client forms, in groups, plus an older free-text value if a client still has one. */
+        const sectorOptionsHtml = (selected = '', placeholder = 'Choose an industry…') => {
+            const opt = (x: string) => `<option value="${escapeHtml(x)}" ${x === selected ? 'selected' : ''}>${escapeHtml(x)}</option>`;
+            return `<option value="">${placeholder}</option>`
+                + INDUSTRY_GROUPS.map(([g, list]) => `<optgroup label="${escapeHtml(g)}">${list.map(opt).join('')}</optgroup>`).join('')
+                + (selected && !CLIENT_INDUSTRIES.includes(selected) ? opt(selected) : '');
+        };
+        /** A logo made from the client's initials, for a client whose website gave none: a 128 px PNG data URL. */
+        function initialsLogo(name: string): string | null {
+            const words = name.replace(/\(.*?\)/g, ' ').replace(/^www\./i, '').split(/[\s.\-_&]+/).filter((w) => /^[\p{L}\p{N}]/u.test(w) &&!/^(sdn|bhd|berhad|the|of|and|com|my)$/i.test(w));
+            const initials = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || '').slice(0, 2)).toUpperCase();
+            if (!initials) return null;
+            const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); if (!x) return null;
+            const hues = [210, 160, 25, 280, 340, 190, 45, 120]; let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+            x.fillStyle = `hsl(${hues[h % hues.length]} 45% 32%)`; x.beginPath(); x.roundRect(0, 0, 128, 128, 28); x.fill();
+            x.fillStyle = '#fff'; x.font = '600 52px "IBM Plex Sans", "Segoe UI", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(initials, 64, 68);
+            return c.toDataURL('image/png');
+        }
 
         /**
          * Reads a client's website when its address is entered and suggests the industry (and the names the business is known by).
@@ -2255,8 +2281,8 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch { showToast(failure, 'error'); return { ok: false, data: {} }; }
         }
 
-        async function handleAddClient(name: string, industry: string, logoUrl: string | null, website: string, watchlist?: any): Promise<boolean> {
-            const r = await clientRequest('/api/clients', 'POST', { name, industry, website, logoUrl, ...(watchlist ? { watchlist } : {}) }, 'Failed to add client.');
+        async function handleAddClient(name: string, industry: string, logoUrl: string | null, website: string, watchlist?: any, homeState?: string | null): Promise<boolean> {
+            const r = await clientRequest('/api/clients', 'POST', { name, industry, website, logoUrl, ...(homeState ? { homeState } : {}), ...(watchlist ? { watchlist } : {}) }, 'Failed to add client.');
             if (!r.ok) return false;
             await fetchClients();
             if (!appState.currentClientId) { appState.currentClientId = r.data.id; updateCurrentClient(); }
@@ -8041,6 +8067,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 (document.getElementById('client-name-input') as HTMLInputElement).value = '';
                 (document.getElementById('add-client-website-input') as HTMLInputElement).value = '';
                 addIndustry.innerHTML = sectorOptionsHtml('');
+                const st = document.getElementById('add-client-state-input'); if (st) st.innerHTML = stateOptionsHtml(null, 'All of Malaysia');
+                const comp = document.getElementById('add-client-competitors-input') as HTMLInputElement | null; if (comp) comp.value = '';
                 addSiteDetect.reset({ message: 'We read the website to suggest the industry.' });
                 resetAddLogoUploader();
             };
@@ -8062,8 +8090,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (!industry) { showToast("Choose the client's industry.", 'error'); return; }
                 const found = addSiteDetect.suggestedNames();
                 const include = [...new Set([name, ...found])];
+                const competitors = ((document.getElementById('add-client-competitors-input') as HTMLInputElement | null)?.value || '').split(/[,;\n]/).map((t) => t.trim()).filter((t) => t.length >= 2).slice(0, 5).map((n) => ({ name: n, terms: [n] }));
+                const homeState = (document.getElementById('add-client-state-input') as HTMLSelectElement | null)?.value || null;
+                const watchlist = found.length || competitors.length ? { include, exclude: [], competitors } : undefined;
                 btn.disabled = true;
-                const ok = await handleAddClient(name, industry, appState.modalLogoDataUrl, website, found.length ? { include } : undefined);
+                const ok = await handleAddClient(name, industry, appState.modalLogoDataUrl || initialsLogo(name), website, watchlist, homeState);
                 btn.disabled = false;
                 if (ok) closeAddClientModal(); // the form stays open if the server refused, so nothing typed is lost
             });

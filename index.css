@@ -4673,3 +4673,22 @@ html[data-theme] #app-container .live-alerts__item { border-left: 3px solid var(
 }
 :is(html[data-theme="dark"], html.dark, body.dark) :is(input, textarea)::placeholder { color: #94a3b8 !important; opacity: 1; }
 :is(html[data-theme="dark"], html.dark, body.dark) select option { background: #0b1220; color: #f1f5f9; }
+
+/* ---- Add client window: full-width sections, a two-column form, and a dark window in dark mode ---- */
+/* A later rule centred the window's children, so the header, fields and footer shrank to their content. */
+.modal-overlay > .modal { align-items: stretch; }
+.modal-overlay > .modal--client { width: min(94%, 640px); }
+.modal--client .modal__header { align-items: flex-start; gap: 1rem; }
+.modal--client .modal__header h3 { margin: 0; }
+.modal__sub { margin: 0.25rem 0 0; font-size: 0.85rem; }
+.client-form { gap: 1.1rem; }
+.client-form .form-group { display: flex; flex-direction: column; gap: 0.35rem; margin: 0; min-width: 0; }
+.client-form .form-input, .client-form .form-select { width: 100%; }
+.client-form__top { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1.25rem; align-items: start; }
+.client-form__logo small { font-size: 0.75rem; line-height: 1.35; }
+.client-form__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.25rem; }
+@media (max-width: 560px) { .client-form__top, .client-form__grid { grid-template-columns: 1fr; } }
+:is(html[data-theme="dark"], html.dark, body.dark) .modal-overlay > .modal { background: #111827; color: #f1f5f9; border-color: #334155; }
+:is(html[data-theme="dark"], html.dark, body.dark) .modal-overlay > .modal .modal__footer { background: #0f172a; border-top-color: #334155; }
+:is(html[data-theme="dark"], html.dark, body.dark) .modal-overlay > .modal .modal__header { border-bottom-color: #334155; }
+:is(html[data-theme="dark"], html.dark, body.dark) .modal-overlay > .modal :is(h3, label) { color: #f1f5f9; }

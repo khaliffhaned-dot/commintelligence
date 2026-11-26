@@ -1,7 +1,11 @@
-import { json, SECTORS } from '../_lib/intel.js';
+import { json } from '../_lib/intel.js';
+import { CLIENT_INDUSTRIES } from '../_lib/industries.js';
 import { allowAttempt } from '../_lib/auth.js';
 import { consume, limitResponse } from '../_lib/plans.js';
-import { SiteError, detectFromDescription, detectFromSite, normalizeWebsite, organisationFromDomain } from '../_lib/site.js';
+import { SiteError, detectFromDescription, detectFromSite, fetchLogo, logoServiceUrl, normalizeWebsite, organisationFromDomain } from '../_lib/site.js';
+
+/** The site's own logo when it has one; otherwise the icon a public favicon service holds for the domain. Null when neither works. */
+const logoFor = async (url, found) => found || (url ? await fetchLogo([logoServiceUrl(url)]) : null);
 
 const PER_ORG_PER_HOUR = 30;
 const PER_ORG_PER_DAY = 150; // each call fetches a web page and uses the AI model
@@ -44,17 +48,17 @@ export async function onRequestPost({ request, env, data }) {
     try {
         if (wantsDescription) {
             const d = await detectFromDescription(env, { name: b.name, description });
-            return json({ url: site.url, sector: d.sector, confidence: d.confidence, description: d.description, names: allNames(null, d.names), via: 'description', sectors: SECTORS }, 200, { 'Cache-Control': 'no-store' });
+            return json({ url: site.url, sector: d.sector, confidence: d.confidence, description: d.description, names: allNames(null, d.names), via: 'description', sectors: CLIENT_INDUSTRIES }, 200, { 'Cache-Control': 'no-store' });
         }
         const d = await detectFromSite(env, site.url);
         const organisation = d.organisation && d.organisation.name ? d.organisation : organisationFromDomain(site.url);
-        return json({ url: site.url, organisation, sector: d.sector, confidence: d.confidence, description: d.description, names: allNames(organisation, d.names), logo: d.logo || null, siteName: d.siteName, via: d.via, archivedAt: d.archivedAt, sectors: SECTORS }, 200, { 'Cache-Control': 'no-store' });
+        return json({ url: site.url, organisation, sector: d.sector, confidence: d.confidence, description: d.description, names: allNames(organisation, d.names), logo: await logoFor(site.url, d.logo), siteName: d.siteName, via: d.via, archivedAt: d.archivedAt, sectors: CLIENT_INDUSTRIES }, 200, { 'Cache-Control': 'no-store' });
     } catch (e) {
         const organisation = e && e.organisation && e.organisation.name ? e.organisation : (site.url ? organisationFromDomain(site.url) : null);
         // A website that cannot be read (it blocks automatic readers, is down, is not a page) is a problem with what the person typed, not a
         // failure of ours, so it is a 422 and never a 502/504: those are what a gateway answers, and an intermediary may replace them with its
         // own page, which the browser cannot read. The body always carries the message and the name the address suggests.
-        if (e instanceof SiteError) return json({ error: e.message, code: e.code, url: site.url, organisation, names: allNames(organisation), logo: (e && e.logo) || null }, 422);
+        if (e instanceof SiteError) return json({ error: e.message, code: e.code, url: site.url, organisation, names: allNames(organisation), logo: await logoFor(site.url, e && e.logo) }, 422);
         console.error('site detection failed', e && e.message);
         return json({ error: 'Could not check the website. Choose the industry yourself.', code: 'failed', url: site.url, organisation, names: allNames(organisation) }, 500);
     }

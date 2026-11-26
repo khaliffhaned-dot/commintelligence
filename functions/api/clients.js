@@ -1,4 +1,5 @@
-import { json, SECTORS } from '../_lib/intel.js';
+import { json } from '../_lib/intel.js';
+import { CLIENT_INDUSTRIES } from '../_lib/industries.js';
 import { requireOwner } from '../_lib/roles.js';
 import { auditAs } from '../_lib/audit.js';
 import { clientLimit } from '../_lib/plans.js';
@@ -145,7 +146,7 @@ export async function onRequestPost({ request, env, data }) {
             website = w.url;
         }
         if (strict && !industry) return { error: 'Choose the client\'s industry.' };
-        if (strict && !SECTORS.includes(industry)) return { error: 'Choose the industry from the list.' };
+        if (strict && !CLIENT_INDUSTRIES.includes(industry)) return { error: 'Choose the industry from the list.' };
         const logo = cleanLogo(item && item.logoUrl);
         if (logo.error) return { error: logo.error };
         let watchlist = null;
@@ -249,7 +250,7 @@ export async function onRequestPatch({ request, env, data }) {
     const industry = b.industry !== undefined ? clip(b.industry, 80) : cur.industry;
     if (!name) return json({ error: 'Enter the client name.' }, 400);
     // A changed industry must come from the platform's sector list. An unchanged legacy value is left alone.
-    if (b.industry !== undefined && industry !== cur.industry && industry && !SECTORS.includes(industry)) return json({ error: 'Choose the industry from the list.' }, 400);
+    if (b.industry !== undefined && industry !== cur.industry && industry && !CLIENT_INDUSTRIES.includes(industry)) return json({ error: 'Choose the industry from the list.' }, 400);
     if (name.toLowerCase() !== cur.name.toLowerCase()) {
         const dup = await env.DB.prepare('SELECT id FROM clients WHERE org_id = ? AND LOWER(name) = ? AND id != ?').bind(orgId, name.toLowerCase(), id).first();
         if (dup) return json({ error: 'You already have a client with that name.' }, 409);
