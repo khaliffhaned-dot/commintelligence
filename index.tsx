@@ -7544,7 +7544,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div id="nav-account" class="sidebar__account"></div>
                 </aside>
                 <div class="main-wrapper">
-                    <div class="trial-banner" role="note"><strong>Trial version.</strong> Registration and approvals with the relevant Malaysian authorities are in progress. AI results can be wrong: check the source before you act. <a href="/responsible-ai.html" target="_blank" rel="noopener">Responsible AI and Legal Notice</a></div>
                     <header class="header">
                         <button type="button" id="nav-toggle" class="btn btn-ghost btn-sm btn-square nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
                         <h2 id="view-title">Dashboard</h2>

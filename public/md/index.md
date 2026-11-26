@@ -274,7 +274,7 @@ Each organisation has a private workspace behind sign-in. Owners, members and vi
 
 Where is my data kept?
 
-On Cloudflare infrastructure, which may be outside Malaysia, including the AI processing. Registration and approvals with the relevant Malaysian authorities are in progress. The full notice covers the laws we build with in mind.
+On Cloudflare infrastructure, which may be outside Malaysia, including the AI processing. The full notice covers the laws we build with in mind.
 
 How long do you keep things?
 
@@ -332,7 +332,7 @@ Formal certifications (e.g. SOC 2) are on the roadmap. Current controls are avai
 
 Access is by invitation. Ask for early access, or sign in if you already have an invite code.
 
-**Trial version.** Registration and approvals with the relevant Malaysian authorities are in progress and not yet complete. AI results can be wrong and are not legal, financial or forensic advice. Built with the Personal Data Protection Act 2010, the Communications and Multimedia Act 1998 and the Cyber Security Act 2024 in mind. Product names and logos shown belong to their owners and appear only to say what PRVAIL is built on or with; no endorsement or partnership is implied. [Read the full notice](https://peranti.app/responsible-ai.html).
+AI results can be wrong and are not legal, financial or forensic advice. Built with the Personal Data Protection Act 2010, the Communications and Multimedia Act 1998 and the Cyber Security Act 2024 in mind. Product names and logos shown belong to their owners and appear only to say what PRVAIL is built on or with; no endorsement or partnership is implied. [Read the full notice](https://peranti.app/responsible-ai.html).
 
 © 2026 Quantum Communications. All Rights Reserved.
 

@@ -1,10 +1,8 @@
 # Terms of Service
 
-Last updated: [date]
+Last updated: 26 November 2026
 
-**Draft for review.** Fill in every [bracketed] item and have a Malaysian lawyer review this page before you rely on it.
-
-These terms govern your use of PRVAIL, operated by [company name and registration number] ("we"). By creating an account you agree to them and to our [Privacy Policy](https://peranti.app/privacy.html).
+These terms govern your use of PRVAIL, operated by Quantum Communications, Malaysia ("we"). By creating an account you agree to them and to our [Privacy Policy](https://peranti.app/privacy.html).
 
 ## 1. The service
 
@@ -33,23 +31,23 @@ You keep your content. You give us permission to process it to provide the servi
 
 ## 6. Fees
 
-[Describe plans, prices and billing here, or state that the service is free during the beta period.]
+What you can use depends on your plan. The free plan is offered by invitation and its limits may change. For a paid plan, the price and billing terms are agreed with you before you are charged.
 
 ## 7. Liability
 
-To the extent the law allows, the service is provided "as is", and we are not liable for indirect or consequential loss, or for loss caused by reliance on AI output. Our total liability is limited to [the fees you paid in the 12 months before the claim]. Nothing here limits liability that cannot be limited by law.
+To the extent the law allows, the service is provided "as is", and we are not liable for indirect or consequential loss, or for loss caused by reliance on AI output. Our total liability for all claims is limited to the fees you paid us in the 12 months before the claim, or RM100 if you have not paid anything. Nothing here limits liability that cannot be limited by law.
 
 ## 8. Ending use
 
 You may stop using the service and ask us to close your account at any time. We may suspend or end accounts that break these terms.
 
-## 9. Trial version and legal notice
+## 9. Responsible AI and legal notice
 
-PRVAIL is a trial version. Registration and approvals with the relevant Malaysian authorities are in progress and not yet complete. The [Responsible AI and Legal Notice](https://peranti.app/responsible-ai.html) is part of these terms. It sets out the laws we build with in mind, how AI results should be used, your responsibilities, and our limit of liability.
+The [Responsible AI and Legal Notice](https://peranti.app/responsible-ai.html) is part of these terms. It sets out the laws we build with in mind, how AI results should be used, your responsibilities, and our limit of liability.
 
 ## 10. Governing law and contact
 
-These terms are governed by the laws of Malaysia [confirm with your lawyer]. Questions: [contact email].
+These terms are governed by the laws of Malaysia, and the courts of Malaysia have jurisdiction. Questions: hello@peranti.app.
 
 ---
 Source: https://peranti.app/terms

@@ -34,8 +34,7 @@ test('accessibility and motion: a skip link, the FAQ is linked, and reduced moti
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });
 
-test('the trial and legal notice is still on the page', () => {
-    assert.match(landing, /Trial version/i);
+test('the legal notice is still on the page', () => {
     assert.match(landing, /Responsible AI and Legal Notice/);
 });
 

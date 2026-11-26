@@ -1,10 +1,8 @@
 # Privacy Policy
 
-Last updated: [date]
+Last updated: 26 November 2026
 
-**Draft for review.** Fill in every [bracketed] item and have a Malaysian lawyer review this page before you rely on it. It describes how the product works today; update it when that changes.
-
-PRVAIL ("we", "us") is operated by [company name and registration number], [address]. This policy explains what personal data we handle under Malaysia's Personal Data Protection Act 2010 (PDPA) and how to exercise your rights.
+PRVAIL ("we", "us") is operated by Quantum Communications, Malaysia. You can reach us at hello@peranti.app. This policy explains what personal data we handle under Malaysia's Personal Data Protection Act 2010 (PDPA) and how to exercise your rights.
 
 ## 1. What we collect
 
@@ -25,11 +23,11 @@ We use Cloudflare, Inc. to host the service and to store and process data (datab
 
 ## 3. How long we keep it
 
-- Account and organisation data: while your account is active, then deleted within [30] days of closure unless the law requires us to keep it.
+- Account and organisation data: while your account is active, then deleted within 30 days of closure unless the law requires us to keep it.
 - Contacts and pitches: until you delete them or your organisation is closed.
 - Social posts: 14 days. Sessions: up to 30 days. Password reset and confirmation links: expire within hours or days and are cleared automatically.
-- Saved report snapshots and Claim Check records: until you or an organisation owner deletes the organisation [or a retention period we set: decide and state it here].
-- Audit log entries: [400] days.
+- Saved report snapshots and Claim Check records: until you or an organisation owner deletes them or the organisation.
+- Audit log entries: 400 days.
 
 ## 4. Security
 
@@ -47,11 +45,11 @@ AI output can be wrong. Prompts and images you submit are processed by AI models
 
 Organisation owners can download a copy of all of their organisation's data and permanently delete the organisation, including its members' accounts that belong to no other organisation, from the Team page. Deletion takes effect immediately.
 
-You may ask to access or correct your personal data, withdraw consent, or ask us to stop processing it, subject to the law. Email [privacy contact email]. We will respond within [21] days. If you are not satisfied you may contact the Personal Data Protection Commissioner.
+You may ask to access or correct your personal data, withdraw consent, or ask us to stop processing it, subject to the law. Email hello@peranti.app. We will respond within 21 days. If you are not satisfied you may contact the Personal Data Protection Commissioner.
 
 ## 8. Changes and contact
 
-We will post changes here and update the date above. Questions: [privacy contact email], [postal address].
+We will post changes here and update the date above. Questions: hello@peranti.app.
 
 ---
 Source: https://peranti.app/privacy

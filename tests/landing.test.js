@@ -151,23 +151,32 @@ test.skip('hero: dark dot grid with an amber glow, in pure CSS (static, no scrip
     assert.match(css, /\.hero-dark \.section-kicker \{ color: #ff7b7b; \}/);
 });
 
-test('legal: the footer says this is a trial with approvals in progress, names the laws, and links the full notice, which covers each law, AI limits and liability', () => {
+test('legal: the footer warns about AI results, names the laws, and links the full notice, which covers each law, AI limits and liability', () => {
     const footer = html.slice(html.indexOf('<footer class="landing-footer">'), html.indexOf('</footer>'));
-    assert.match(footer, /Trial version\.<\/strong> Registration and approvals with the relevant Malaysian authorities are in progress and not yet complete\./);
+    assert.match(footer, /AI results can be wrong and are not legal, financial or forensic advice\./);
+    assert.doesNotMatch(html, /Trial version|approvals with the relevant Malaysian authorities are in progress/, 'no trial or pending-approval wording');
     assert.match(footer, /Personal Data Protection Act 2010[\s\S]*Communications and Multimedia Act 1998[\s\S]*Cyber Security Act 2024/);
     assert.match(footer, /href="\/responsible-ai\.html"/);
     assert.match(footer, /Responsible AI and Legal Notice/);
     assert.match(tsx, /disclaimer-link'\)\?\.addEventListener\('click', \(e\) => \{\s*e\.preventDefault\(\);\s*window\.open\('\/responsible-ai\.html'/);
     const legal = read('../public/responsible-ai.html');
-    for (const t of [/Personal Data Protection Act 2010 \(Act 709\)/, /Personal Data Protection Commissioner/, /Communications and Multimedia Act 1998 \(Act 588\)/, /MCMC/, /Online Safety Act 2025/, /Cyber Security Act 2024 \(Act 854\)/, /NACSA|National Cyber Security Agency/, /Copyright Act 1987/, /National Guidelines on AI Governance and Ethics/, /trial \(beta\) version/, /not complete\. Nothing on this site states or implies that PRVAIL is registered, licensed, approved or endorsed/, /opinion, not proof/, /Limit of liability/, /Draft for review/]) assert.match(legal, t);
+    for (const t of [/Personal Data Protection Act 2010 \(Act 709\)/, /Personal Data Protection Commissioner/, /Communications and Multimedia Act 1998 \(Act 588\)/, /MCMC/, /Online Safety Act 2025/, /Cyber Security Act 2024 \(Act 854\)/, /NACSA|National Cyber Security Agency/, /Copyright Act 1987/, /National Guidelines on AI Governance and Ethics/, /Nothing on this site states or implies that PRVAIL is licensed, approved or endorsed/, /opinion, not proof/, /Limit of liability/]) assert.match(legal, t);
     assert.doesNotMatch(legal, /qwen|deepseek|llama|glm|cloudflare|claude|anthropic/i, 'no AI product is named');
+    for (const page of ['responsible-ai', 'terms', 'privacy']) {
+        const text = read(`../public/${page}.html`);
+        assert.doesNotMatch(text, /Draft for review|\[[a-z][^\]]{2,}\]|trial version|approvals with the relevant Malaysian authorities are in progress/i, `${page}: final text, no placeholders or trial wording`);
+        assert.match(text, /Last updated: \d{1,2} [A-Z][a-z]+ \d{4}/, `${page}: dated`);
+        assert.match(text, /Quantum Communications/, `${page}: names the operator`);
+        assert.match(text, /mailto:hello@peranti\.app/, `${page}: a contact address that is delivered`);
+    }
     assert.match(read('../public/terms.html'), /href="\/responsible-ai\.html"/);
     assert.match(read('../public/privacy.html'), /href="\/responsible-ai\.html"/);
 });
 
-test('app: a trial-version banner sits above the header of the signed-in app, says approvals are in progress, warns about AI results and links the notice', () => {
-    assert.match(tsx, /<div class="main-wrapper">\s*<div class="trial-banner" role="note"><strong>Trial version\.<\/strong> Registration and approvals with the relevant Malaysian authorities are in progress\. AI results can be wrong: check the source before you act\. <a href="\/responsible-ai\.html" target="_blank" rel="noopener">Responsible AI and Legal Notice<\/a><\/div>\s*<header class="header">/);
-    assert.match(css, /\.trial-banner \{ flex-shrink: 0;[^}]*background: var\(--warning-bg\); color: var\(--warning-text\);/);
+test('app: no trial banner above the signed-in app; the AI disclaimer and legal notice stay reachable', () => {
+    assert.doesNotMatch(tsx, /<div class="trial-banner"/);
+    assert.match(tsx, /<div class="main-wrapper">\s*<header class="header">/);
+    assert.match(tsx, /disclaimer-link/);
 });
 
 test('the opening paragraph and the line above the headline change with the language toggle, and English is exactly what the page says', () => {
