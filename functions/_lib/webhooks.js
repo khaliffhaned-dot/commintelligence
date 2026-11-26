@@ -14,7 +14,7 @@ import { withBreaker, CircuitOpenError } from './circuit-breaker.js';
 import { fetchCandidates, findMentions, parseStored, withClientName } from './watchlist.js';
 import { track } from './metrics.js';
 
-export const EVENTS = ['article.matched', 'ai_detected', 'sentiment.alert', 'report.ready', 'daily.digest'];
+export const EVENTS = ['article.matched', 'ai_detected', 'sentiment.alert', 'report.ready', 'daily.digest', 'live.alert']; // live.alert: see _lib/livealerts.js (LIVE_ALERTS=on)
 export const MAX_WEBHOOKS = 10;            // per organisation
 export const MAX_ATTEMPTS = 3;
 export const RETRY_AFTER_SECONDS = [60, 300];

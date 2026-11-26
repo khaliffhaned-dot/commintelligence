@@ -11,6 +11,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/admin/erase-tenant` | POST | platform admin | blocked | specific entries | yes | - |
 | `/api/ai-summary` | GET | signed in | - | - | - | - |
 | `/api/ai` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
+| `/api/alerts` | GET | signed in | - | - | - | - |
 | `/api/approvals` | GET, POST, PATCH | signed in | blocked | specific entries | - | - |
 | `/api/assistant` | POST | signed in | yes (asks only; reads) | exempt (see middleware) | yes | yes |
 | `/api/audio-file` | GET, POST | signed in | blocked | automatic | - | - |
@@ -42,6 +43,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/clients` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | yes |
 | `/api/contact-finder` | GET, POST | signed in | blocked | exempt (see middleware) | yes | - |
 | `/api/contacts` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | yes | - |
+| `/api/cron/alerts` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/backup` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/pull` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/webhooks` | POST | cron secret | - | n/a (system) | - | - |

@@ -4647,3 +4647,9 @@ html[data-theme="dark"] #app-container .topic.topic--neg { background: rgba(251,
 html[data-theme] #app-container .dash-ai-summary :is(h3, p, li, span, div, strong, .text-secondary) { color: var(--text-primary); }
 html[data-theme] #app-container .dash-ai-summary .text-secondary { color: var(--text-secondary); }
 html[data-theme] #app-container .dash-ai-summary .ep-badge { color: var(--ep-estimate-fg); }
+
+/* ---- Live alerts (dashboard "Needs attention"; LIVE_ALERTS=on, docs/LIVE-ALERTS.md) ---- */
+html[data-theme] #app-container .live-alerts { margin-bottom: 0.9rem; padding-bottom: 0.7rem; border-bottom: 1px solid color-mix(in oklab, currentColor 15%, transparent); }
+html[data-theme] #app-container .live-alerts__head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-size: 0.85rem; }
+html[data-theme] #app-container .live-alerts__item { border-left: 3px solid var(--color-error, #dc2626); padding-left: 0.6rem; }
+/* ---- end live alerts ---- */

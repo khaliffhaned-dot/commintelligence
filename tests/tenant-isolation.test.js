@@ -132,6 +132,7 @@ const REVIEWED_WITHOUT_ORG = [
     { file: 'functions/_lib/orgdata.js', startsWith: 'DELETE FROM sessions WHERE user_id', why: 'ends the sessions of a person being erased along with their organisation (they belong to no other)' },
     { file: 'functions/_lib/webhooks.js', startsWith: 'SELECT d.id, d.org_id, d.webhook_id', why: SYSTEM_JOB + ' (retrying due deliveries; every row carries its own organisation and each later statement is scoped by it)' },
     { file: 'functions/_lib/webhooks.js', startsWith: 'SELECT org_id, events FROM webhooks WHERE active', why: SYSTEM_JOB + ' (finding which organisations want data-driven events; everything after is scoped to one organisation)' },
+    { file: 'functions/_lib/livealerts.js', startsWith: 'SELECT c.id, c.org_id, c.name, c.watchlist, o.risk_min_conf', why: SYSTEM_JOB + ' (live alerts: matching one new article against every watchlist; each row carries its own org_id and the alert insert, webhook emit and owner lookup are scoped by it)' },
     { file: 'functions/_lib/retention.js', startsWith: 'DELETE FROM tag_reviews WHERE item_kind', why: SYSTEM_JOB + ' (removing reviews of articles that retention deleted)' },
     { file: 'functions/_lib/whatsapp.js', startsWith: 'SELECT id, org_id, client_id, pairing_code', why: 'the inbound webhook finds which organisation owns a phone number, by Meta\'s globally unique phone_number_id' },
     { file: 'functions/_lib/whatsapp.js', startsWith: 'DELETE FROM wa_connections WHERE id', why: 'a pending pairing, deleted by the id just looked up from its code' },

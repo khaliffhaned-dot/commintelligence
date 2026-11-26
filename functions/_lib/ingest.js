@@ -2,6 +2,7 @@
 // so the two ways of running them cannot drift apart. Each step takes `env` (DB, AI, ...) and does one thing.
 import { parseRss, sha256 } from './intel.js';
 import { classify } from './classify.js';
+import { publishCoverage } from './livealerts.js';
 
 export const TAG_BATCH = 12;
 const FEED_UA = 'Mozilla/5.0 (compatible; MalaysiaIntel/1.0)';
@@ -59,13 +60,14 @@ export async function tagItems(env, { ids = null, limit = 72 } = {}) {
         pending = [];
         for (let i = 0; i < ids.length; i += 90) {
             const chunk = ids.slice(i, i + 90);
-            const { results } = await env.DB.prepare(`SELECT id, title FROM items WHERE id IN (${chunk.map(() => '?').join(',')}) AND (classified = 0 OR audience IS NULL)`).bind(...chunk).all();
+            const { results } = await env.DB.prepare(`SELECT id, title, url, source, published_at FROM items WHERE id IN (${chunk.map(() => '?').join(',')}) AND (classified = 0 OR audience IS NULL)`).bind(...chunk).all();
             pending.push(...results);
         }
     } else {
-        ({ results: pending } = await env.DB.prepare('SELECT id, title FROM items WHERE classified = 0 OR audience IS NULL ORDER BY published_at DESC LIMIT ?').bind(limit).all());
+        ({ results: pending } = await env.DB.prepare('SELECT id, title, url, source, published_at FROM items WHERE classified = 0 OR audience IS NULL ORDER BY published_at DESC LIMIT ?').bind(limit).all());
     }
     let tagged = 0, aiFailures = 0;
+    const taggedRows = []; // for live alerts (LIVE_ALERTS=on): what was just tagged, with its tags
     const update = env.DB.prepare('UPDATE items SET sector = ?, sentiment = ?, audience = ?, risk = ?, risk_conf = ?, classified = 1 WHERE id = ?');
     for (let i = 0; i < pending.length; i += TAG_BATCH) {
         const batch = pending.slice(i, i + TAG_BATCH);
@@ -73,10 +75,13 @@ export async function tagItems(env, { ids = null, limit = 72 } = {}) {
             const tags = await classify(env, batch.map((b) => ({ text: b.title })));
             await env.DB.batch(batch.map((it, j) => update.bind(tags[j].sector, tags[j].sentiment, tags[j].audience, tags[j].risk, tags[j].riskConf, it.id)));
             tagged += batch.length;
+            batch.forEach((it, j) => taggedRows.push({ ...it, sector: tags[j].sector, sentiment: tags[j].sentiment, risk: tags[j].risk, risk_conf: tags[j].riskConf }));
         } catch (e) {
             aiFailures++;
             console.error('classify failed', e && e.message);
         }
     }
+    // Live alerts: one event per newly tagged article onto the K2 stream. Does nothing unless LIVE_ALERTS=on; never throws.
+    if (taggedRows.length) await publishCoverage(env, taggedRows);
     return { tagged, aiFailures };
 }
