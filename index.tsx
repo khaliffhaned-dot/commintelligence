@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
 */
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages, rowGroups, unionRect } from './report-layout';
-import { buildBriefingPdf, type BriefingModel } from './report-briefing';
+import { buildBriefingPdf, buildClaimPdf, buildCoveragePdf, type BriefingModel, type ClaimModel, type CoverageModel } from './report-briefing';
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initAccess } from './access';
@@ -1397,6 +1397,16 @@ document.addEventListener('DOMContentLoaded', () => {
          * "About this report" page on method and limits. The results are drawn once in light colours with the buttons left out, then cut
          * card by card (see report-layout.ts for how cards are placed on pages). It never says which AI produced anything.
          */
+        /** Runs a data-report build behind a button: checks the PDF library is loaded, shows progress, reports success or the error. */
+        async function runDataReport(btn: HTMLButtonElement, build: () => void) {
+            if (typeof jspdf === 'undefined') { showToast('The PDF tool has not loaded yet. Try again in a moment.', 'error'); return; }
+            const label = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Building report...';
+            await new Promise((r) => setTimeout(r, 0)); // let the button repaint before the work starts
+            try { build(); showToast('Report downloaded.'); }
+            catch (e: any) { console.error('data report', e); showToast('Could not build the report: ' + (e?.message || 'try again'), 'error'); }
+            finally { btn.disabled = false; btn.innerHTML = label; }
+        }
         async function handleGenericPdfExport(elementId: string, buttonId: string, reportName: string, options: PdfOptions = {}) {
             const element = document.getElementById(elementId);
             const button = document.getElementById(buttonId) as HTMLButtonElement | null;
@@ -5376,8 +5386,32 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 } catch (err: any) { out.innerHTML = `<p class="error-message">${escapeHtml(err.message || 'Could not load social buzz.')}</p>`; }
                 btn.disabled = false;
             });
-            document.getElementById('cc-export-pdf')?.addEventListener('click', () => handleGenericPdfExport('client-coverage-view', 'cc-export-pdf', `Client Coverage ${client.name}`,
-                { subtitle: `Client coverage: ${client.name}`, scope: periodLabel, notes: ['Mentions are found by matching the client\'s watchlist against stored headlines and social posts. Sentiment tags are AI-made unless marked as checked by your team.'] }));
+            // Export PDF builds a written report from the coverage numbers (report-briefing.ts), not a picture of the screen.
+            document.getElementById('cc-export-pdf')?.addEventListener('click', (ev) => runDataReport(ev.currentTarget as HTMLButtonElement, () => {
+                const now = new Date(), c = cov!, net = c.netSentiment as number | null, sign = (v: number | null) => (v === null ? '—' : (v > 0 ? '+' : '') + v);
+                const status = !c.tagged || net === null ? { k: 'collecting', label: 'Not enough tagged mentions yet' } : net > 5 ? { k: 'good', label: 'Favourable' } : net < -5 ? { k: 'watch', label: 'Watch' } : { k: 'stable', label: 'Balanced' };
+                const model: CoverageModel = {
+                    org: authState.org?.name || '', client: client.name, reference: reportReference(now), generated: formatStamp(now), periodLabel,
+                    status, heroLine: `${client.name} was mentioned ${c.mentions} time${c.mentions === 1 ? '' : 's'} (${c.news} news, ${c.social} social)${c.tagged ? `, with net sentiment ${sign(net)} across ${c.tagged} tagged mentions` : ''}.`,
+                    kpis: [
+                        { label: 'Mentions', value: String(c.mentions), sub: `${c.news} news, ${c.social} social` },
+                        { label: 'Net sentiment', value: sign(net), sub: c.tagged ? `${c.tagged} tagged mentions` : 'No tagged mentions yet', tone: net === null ? '' : net > 5 ? 'good' : net < -5 ? 'bad' : '' },
+                        { label: 'Share of voice', value: hasRivals && ownShare?.share != null ? ownShare.share + '%' : '—', sub: hasRivals ? 'against named competitors' : 'No competitors named' },
+                        { label: 'Top source', value: c.topSources[0]?.source || '—', sub: c.topSources[0] ? `${c.topSources[0].n} mentions` : 'No mentions yet' },
+                    ],
+                    insights, compareLabel: prev ? `Compared with ${prev.from} to ${prev.to}` : 'This period',
+                    unit: c.granularity === 'month' ? 'month' : 'day',
+                    days: c.byDay.map((d: any) => ({ label: coverageAxisLabel(d.day, c.granularity === 'month'), n: d.n, net: null })),
+                    mix: { Positive: c.sentiment.Positive, Neutral: c.sentiment.Neutral, Negative: c.sentiment.Negative },
+                    voice: (c.shareOfVoice || []).map((v: any) => ({ name: v.isClient ? client.name : v.name, n: v.mentions, share: v.share ?? null, isClient: !!v.isClient })),
+                    sources: (c.topSources || []).map((x: any) => ({ name: x.source, n: x.n })),
+                    mentions: c.latest.slice(0, 25).map((x: any) => ({ title: x.title, url: x.url, source: x.source, publishedAt: x.publishedAt, sentiment: x.sentiment || 'Untagged', extra: [x.kind === 'social' ? 'Social' : 'News', x.matchedTerm ? `matched “${x.matchedTerm}”` : ''].filter(Boolean).join('  ·  ') })),
+                    totalMentions: c.mentions,
+                    terms: (c.terms || []).map((t: any) => ({ term: t.term + (t.stored ? '' : ' (from the client name)'), mentions: t.mentions || 0, note: t.warning ? `${t.warning.kind === 'boilerplate' ? 'Not a name' : 'Too broad'}: ${t.warning.note}` : '' })),
+                    notes: c.truncated ? ['More stories matched than can be read at once, so this report covers the newest ones. Choose custom dates to report on an older period.'] : [],
+                };
+                buildCoveragePdf(jspdf.jsPDF, model).save(reportFileName('Client Coverage', client.name, now));
+            }));
             // The CSV is built by the server (and written to the audit log), then saved by the browser.
             document.getElementById('cc-export-csv')?.addEventListener('click', async (e) => {
                 const btn = e.currentTarget as HTMLButtonElement;
@@ -6809,7 +6843,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const input = container.querySelector('.claim-input') as HTMLTextAreaElement;
             const out = document.getElementById('claim-results') as HTMLElement;
             const pdfBtn = document.getElementById('claim-pdf-button') as HTMLElement;
-            pdfBtn.addEventListener('click', () => handleGenericPdfExport('claim-results', 'claim-pdf-button', 'Claim Check Report', { subtitle: 'Checking a claim against stored coverage', notes: ['A verdict is only as strong as the evidence cited. With no matching coverage the result is Unverified, which is not the same as false.'] }));
+            // Export PDF builds a written report from the last check (report-briefing.ts), not a picture of the screen.
+            let lastClaimModel: ClaimModel | null = null;
+            pdfBtn.addEventListener('click', (ev) => runDataReport(ev.currentTarget as HTMLButtonElement, () => {
+                if (!lastClaimModel) throw new Error('Run a check first.');
+                const now = new Date();
+                buildClaimPdf(jspdf.jsPDF, { ...lastClaimModel, reference: reportReference(now) }).save(reportFileName('Claim Check', lastClaimModel.client, now));
+            }));
 
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
@@ -6884,6 +6924,19 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     dd.value = `Claim: "${d.claim}". Claim Check result: ${d.verdict || 'no verdict'}${d.confidence ? ' (confidence ' + d.confidence + ')' : ''}. Based on stored headlines only. Prepare a holding statement and next steps.`; dd.focus(); return true;
                 }));
                 document.getElementById('claim-to-image')?.addEventListener('click', () => document.querySelector<HTMLElement>('.sub-nav-item[data-view="veritas-deepfake-view"]')?.click());
+                const toItem = (i: number): any => { const ev = d.evidence[i]; return { title: ev.title, url: ev.url, source: ev.source, publishedAt: ev.publishedAt, extra: `similarity ${Math.round(ev.score * 100)}%` }; };
+                lastClaimModel = {
+                    org: authState.org?.name || '', client: clientName, reference: '', generated: formatStamp(new Date()), claim: d.claim, claimSha,
+                    verdict: d.verdict || '', confidence: d.confidence || '', reasoning: d.reasoning || '', error: d.error || '',
+                    corpusArticles: d.corpus.articles, corpusOldest: day(d.corpus.oldest),
+                    supporting: (d.supporting || []).map(toItem), contradicting: (d.contradicting || []).map(toItem), related: related.slice(0, 10).map(toItem),
+                    risk: d.risk || '', riskReason: d.riskReason || '',
+                    spread: {
+                        matches: d.spread.matches, outlets: d.spread.sources.length, firstSeen: day(d.spread.firstSeen),
+                        days: d.spread.timeline.map((t: any) => ({ label: new Date(t.day + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), n: t.n, net: null })),
+                        sources: d.spread.sources.map((x: any) => ({ name: x.source, n: x.n })),
+                    },
+                };
                 if (d.verdict) pdfBtn.style.display = '';
             });
 

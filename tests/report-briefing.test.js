@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { transformSync } from 'esbuild';
 
 const code = transformSync(fs.readFileSync(new URL('../report-briefing.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }).code;
-const { niceMax, percentParts, latinOnly, buildBriefingPdf } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { niceMax, percentParts, latinOnly, buildBriefingPdf, buildCoveragePdf, buildClaimPdf } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
 /** A stand-in for jsPDF that records the text drawn on each page. */
 function FakePdf() {
@@ -82,4 +82,60 @@ test('the dashboard Export PDF button builds the data report, not a screenshot o
     const handler = src.slice(i, i + 6000);
     assert.ok(handler.includes('buildBriefingPdf('), 'uses buildBriefingPdf');
     assert.ok(!handler.slice(0, handler.indexOf('buildBriefingPdf(')).includes('handleGenericPdfExport'), 'does not capture the screen');
+});
+
+const item = (title, extra = {}) => ({ title, url: 'https://example.com/' + encodeURIComponent(title), source: 'The Star', publishedAt: Math.floor(Date.now() / 1000) - 7200, ...extra });
+const coverage = (over = {}) => ({
+    org: 'Acme Comms', client: 'Example Bank', reference: 'PRV-20261126-CCCCC', generated: '26 Nov 2026, 20:44 MYT', periodLabel: 'Last 30 days',
+    status: { k: 'watch', label: 'Watch' }, heroLine: 'Example Bank was mentioned 5 times.',
+    kpis: [{ label: 'Mentions', value: '5', sub: '5 news, 0 social' }, { label: 'Share of voice', value: '71.4%', sub: 'against named competitors' }],
+    insights: [{ tone: 'good', text: 'More mentions than any competitor.' }, { tone: 'bad', text: 'Negative share rose.' }], compareLabel: 'Compared with the 30 days before',
+    unit: 'day', days: Array.from({ length: 30 }, (_, i) => ({ label: `${i + 1} Nov`, n: i % 5, net: null })), mix: { Positive: 1, Neutral: 2, Negative: 2 },
+    voice: [{ name: 'Example Bank', n: 5, share: 71.4, isClient: true }, { name: 'Rival', n: 2, share: 28.6, isClient: false }],
+    sources: [{ name: 'The Star', n: 3 }], mentions: [item('Bank launches savings product', { sentiment: 'Positive', extra: 'News  ·  matched “bank”' })], totalMentions: 5,
+    terms: [{ term: 'bank', mentions: 1, note: '' }, { term: 'BHD', mentions: 0, note: 'Not a name: a company suffix' }], notes: [], ...over,
+});
+const claim = (over = {}) => ({
+    org: 'Acme Comms', client: 'Example Bank', reference: 'PRV-20261126-DDDDD', generated: '26 Nov 2026, 20:45 MYT', claim: 'Bank Negara has frozen all savings accounts', claimSha: 'a'.repeat(64),
+    verdict: 'Contradicted', confidence: 'High', reasoning: 'Stored headlines report accounts operating normally.', error: '', corpusArticles: 1200, corpusOldest: '1 Oct 2026',
+    supporting: [], contradicting: [item('Bank Negara: accounts operating as normal', { extra: 'similarity 91%' })], related: [item('Savings rates unchanged', { extra: 'similarity 60%' })],
+    risk: 'High', riskReason: 'Could cause a run on deposits.',
+    spread: { matches: 3, outlets: 2, firstSeen: '24 Nov 2026', days: [{ label: '24 Nov', n: 1, net: null }, { label: '25 Nov', n: 2, net: null }], sources: [{ name: 'The Star', n: 2 }, { name: 'NST', n: 1 }] }, ...over,
+});
+
+test('buildCoveragePdf: cover, what changed, mentions chart, share of voice, sources, mentions, search terms and method', () => {
+    const doc = buildCoveragePdf(function () { return FakePdf(); }, coverage());
+    const text = allText(doc);
+    for (const s of ['Client Coverage', 'WATCH', 'What changed', 'GOOD', 'More mentions than any competitor.', 'Mentions per day', 'Sentiment mix', 'Share of voice against named competitors', '5  (71.4%)', 'Top sources', 'Mentions, newest first', 'Showing 1 of 5', 'Bank launches savings product', 'Search terms', 'Not a name: a company suffix', 'About this report', 'PRV-20261126-CCCCC'])
+        assert.ok(text.includes(s), `has "${s}"`);
+    const n = doc.pages.length;
+    doc.pages.forEach((p, i) => assert.ok(p.some((t) => t.s === `Page ${i + 1} of ${n}`), `page ${i + 1} is numbered`));
+    // 30 days of bars: the axis labels are thinned out so they do not collide
+    assert.ok(doc.pages.flat().filter((t) => /^\d+ Nov$/.test(t.s)).length <= 9);
+});
+
+test('buildCoveragePdf: with no competitors there is no share-of-voice chart, and an empty period says so', () => {
+    const text = allText(buildCoveragePdf(function () { return FakePdf(); }, coverage({ voice: [{ name: 'Example Bank', n: 0, share: null, isClient: true }], mentions: [], days: [], sources: [], insights: [], terms: [] })));
+    assert.ok(!text.includes('Share of voice against'));
+    assert.ok(text.includes('No mentions in this period.') && text.includes('No data in this period yet.') && !text.includes('What changed'));
+});
+
+test('buildClaimPdf: the claim quoted, the verdict and its evidence, spread over time and a fingerprint of the claim', () => {
+    const doc = buildClaimPdf(function () { return FakePdf(); }, claim());
+    const text = allText(doc);
+    for (const s of ['Claim Check', 'THE CLAIM', '“Bank Negara has frozen all savings accounts”', 'VERDICT: CONTRADICTED', 'Supports the claim', 'No stored headline supports the claim.', 'Contradicts the claim', 'similarity 91%', 'Other related coverage', 'Spread in stored coverage', 'Related articles by day', 'Outlets carrying it', 'Harm if false and shared: High', 'a'.repeat(64), 'not the same as false'])
+        assert.ok(text.includes(s), `has "${s}"`);
+});
+
+test('buildClaimPdf: an Unverified claim with no coverage has no spread page and still explains what Unverified means', () => {
+    const doc = buildClaimPdf(function () { return FakePdf(); }, claim({ verdict: 'Unverified', confidence: 'Low', supporting: [], contradicting: [], related: [], spread: { matches: 0, outlets: 0, firstSeen: 'n/a', days: [], sources: [] } }));
+    const text = allText(doc);
+    assert.ok(!text.includes('Spread in stored coverage'));
+    assert.ok(text.includes('VERDICT: UNVERIFIED') && text.includes('Unverified means there is no evidence either way'));
+});
+
+test('the Client Coverage and Claim Check Export PDF buttons build data reports, not screenshots', () => {
+    const src = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    assert.ok(!src.includes("handleGenericPdfExport('client-coverage-view'") && !src.includes("handleGenericPdfExport('claim-results'"));
+    assert.ok(src.includes('buildCoveragePdf(jspdf.jsPDF, model)') && src.includes('buildClaimPdf(jspdf.jsPDF,'));
 });
