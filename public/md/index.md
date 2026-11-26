@@ -118,17 +118,17 @@ Coverage by state, sector and stakeholder audience, counted from stored articles
 
 Check a claim against the coverage behind it. Leads, not verdicts. A flagged item can open a holding-statement draft in Protect.
 
-2 · Understand & research
+2 · Understand & ask AI-assisted
 
-### Due diligence
+### Ask PRVAiL
 
-Search stored coverage for a name before you partner. Not a background check.
+Ask about your coverage, clients, pitches and tasks in English, Bahasa Melayu, Chinese or Tamil. Answers come only from your own data, with every story numbered to its source.
 
 3 · Measure
 
 ### Measure
 
-Objectives against real coverage, in AMEC-aligned reports you can export. No ad value equivalents.
+Objectives against real coverage, in AMEC-aligned reports you can export. Share an approved report with a client by private link that you can switch off. No ad value equivalents.
 
 4 · Act & protect AI-assisted
 
@@ -140,9 +140,15 @@ Reputation history, holding statements and crisis response drafts.
 
 ### Engage
 
-Campaign plans, pitch drafts and talking points grounded in recent coverage, faster.
+A public newsroom with a media kit, a media list that finds journalists from their bylines, a pitch tracker with follow-ups, and drafts grounded in recent coverage.
 
-In the app, these sit under seven areas: Dashboard, Monitor, Verify, Protect, Engage, Measure and Workspace. Insights is Client Coverage under Dashboard, plus Regional Map and Sector Analysis under Monitor. Due diligence is the name search in Protect, Reputation Monitor.
+4 · Work as a team
+
+### Workspace
+
+Campaigns, tasks and step-by-step approvals, so nothing goes out before the right people sign off, in order.
+
+In the app, these sit under seven areas: Dashboard, Monitor, Verify, Protect, Engage, Measure and Workspace. Ask PRVAiL and Client Coverage are under Dashboard; Insights is also Regional Map and Sector Analysis under Monitor; Newsroom, Media List and Pitch Board are under Engage; Campaigns & Tasks is under Workspace.
 
 Built for Malaysia
 
@@ -258,7 +264,7 @@ Malaysian PR agencies and in-house corporate-affairs or public-sector comms team
 
 How do I try it?
 
-Trials are by invitation. You get a private link that opens a short trial workspace. Add a client, name the brands and terms to watch, and coverage starts to appear. Trial limits are lower than paid plans.
+Trials are by invitation. You get a private link that opens a 7-day trial workspace. Add a client, name the brands and terms to watch, and coverage starts to appear. Trial limits are lower than paid plans.
 
 Can I install it as an app?
 
