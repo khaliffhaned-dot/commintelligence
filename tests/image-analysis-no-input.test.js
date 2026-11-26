@@ -13,3 +13,8 @@ test('Image Analysis is in the Monitor menu again; the separate deepfake check s
     assert.match(app, /<li><a class="sub-nav-item" data-view="signal-image-analysis-view">Image Analysis<\/a><\/li>/);
     assert.match(fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'), /"IMAGE_CHECK": "off"/);
 });
+
+test('every brand-safety rating has a badge colour, so white badge text is never on a pale background', () => {
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    for (const k of ['safe', 'neutral', 'high-risk']) assert.match(css, new RegExp(`\.compliance-card--${k} \.compliance-card__severity \{ background-color:`), k);
+});

@@ -4692,3 +4692,10 @@ html[data-theme] #app-container .live-alerts__item { border-left: 3px solid var(
 :is(html[data-theme="dark"], html.dark, body.dark) .modal-overlay > .modal .modal__footer { background: #0f172a; border-top-color: #334155; }
 :is(html[data-theme="dark"], html.dark, body.dark) .modal-overlay > .modal .modal__header { border-bottom-color: #334155; }
 :is(html[data-theme="dark"], html.dark, body.dark) .modal-overlay > .modal :is(h3, label) { color: #f1f5f9; }
+
+/* Image Analysis brand-safety ratings (Safe / Neutral / High-Risk): the badge text is white, so each rating needs its own background. */
+.compliance-card--safe { border-color: var(--success); }
+.compliance-card--safe .compliance-card__severity { background-color: var(--success, #16a34a); color: #fff; }
+.compliance-card--neutral .compliance-card__severity { background-color: #475569; color: #fff; }
+.compliance-card--high-risk { border-color: var(--danger); background-color: var(--danger-bg); }
+.compliance-card--high-risk .compliance-card__severity { background-color: var(--danger, #dc2626); color: #fff; }
