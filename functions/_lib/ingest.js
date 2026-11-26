@@ -68,6 +68,7 @@ export async function tagItems(env, { ids = null, limit = 72 } = {}) {
     }
     let tagged = 0, aiFailures = 0;
     const taggedRows = []; // for live alerts (LIVE_ALERTS=on): what was just tagged, with its tags
+    const taggedIds = []; // returned so the caller can archive exactly what was just tagged (functions/_lib/archive.js)
     const update = env.DB.prepare('UPDATE items SET sector = ?, sentiment = ?, audience = ?, risk = ?, risk_conf = ?, classified = 1 WHERE id = ?');
     for (let i = 0; i < pending.length; i += TAG_BATCH) {
         const batch = pending.slice(i, i + TAG_BATCH);
@@ -76,6 +77,7 @@ export async function tagItems(env, { ids = null, limit = 72 } = {}) {
             await env.DB.batch(batch.map((it, j) => update.bind(tags[j].sector, tags[j].sentiment, tags[j].audience, tags[j].risk, tags[j].riskConf, it.id)));
             tagged += batch.length;
             batch.forEach((it, j) => taggedRows.push({ ...it, sector: tags[j].sector, sentiment: tags[j].sentiment, risk: tags[j].risk, risk_conf: tags[j].riskConf }));
+            taggedIds.push(...batch.map((b) => b.id));
         } catch (e) {
             aiFailures++;
             console.error('classify failed', e && e.message);
@@ -83,5 +85,5 @@ export async function tagItems(env, { ids = null, limit = 72 } = {}) {
     }
     // Live alerts: one event per newly tagged article onto the K2 stream. Does nothing unless LIVE_ALERTS=on; never throws.
     if (taggedRows.length) await publishCoverage(env, taggedRows);
-    return { tagged, aiFailures };
+    return { tagged, aiFailures, taggedIds };
 }
