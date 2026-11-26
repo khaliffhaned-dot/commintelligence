@@ -154,3 +154,27 @@ test('the Visual Intelligence Export PDF builds a data report, not a screenshot'
     assert.ok(!src.includes("handleGenericPdfExport(\n                'image-analysis-results-container'") && !/handleGenericPdfExport\(\s*'image-analysis-results-container'/.test(src));
     assert.ok(src.includes('buildImagePdf(jspdf.jsPDF,'));
 });
+
+test('page breaks: a long AI description continues on the next page instead of running into the footer, and entities are decoded', () => {
+    const long = Array.from({ length: 60 }, (_, i) => `Sentence ${i + 1} describes the &#39;astro AWANI&#39; broadcast &amp; the hall in detail.`).join(' ');
+    const doc = buildImagePdf(function () { return FakePdf(); }, { org: 'Acme', client: 'C', reference: 'R', generated: 'G', image: null, imageW: 0, imageH: 0, description: long,
+        objects: ['Woman in white hijab holding a microphone and reading a card from her notes', 'chair', 'White ornate hall with arches and columns and lanterns', 'plant'], safety: 'Safe' });
+    const PAGE_H = 841.89, BOTTOM = PAGE_H - 48;
+    for (const page of doc.pages) for (const t of page) {
+        if (/^(Ref |Confidential|Page \d)/.test(t.s)) continue; // the footer itself
+        assert.ok(t.y <= BOTTOM + 1, `"${t.s.slice(0, 40)}" at y=${t.y} is below the bottom margin`);
+    }
+    const text = allText(doc);
+    assert.ok(text.includes("'astro AWANI'") && text.includes('&') && !text.includes('&#39;') && !text.includes('&amp;'));
+    assert.ok(text.includes('Sentence 60'), 'nothing is lost across the break');
+});
+
+test('two-column object list: a name that wraps never overlaps the next row', () => {
+    const doc = buildImagePdf(function () { return FakePdf(); }, { org: '', client: '', reference: 'R', generated: 'G', image: null, imageW: 0, imageH: 0, description: 'x',
+        objects: ['Woman in white hijab holding a microphone and reading a card from her notes', 'Man in white shirt', 'a', 'b'], safety: 'Neutral' });
+    const ys = doc.pages.flat().filter((t) => ['Woman', 'reading', 'Man in', 'A'].some((w) => t.s.startsWith(w))).map((t) => t.y);
+    const rows = doc.pages.flat().filter((t) => t.s === '•').map((t) => t.y).sort((a, b) => a - b);
+    const lastWrapLine = Math.max(...doc.pages.flat().filter((t) => /notes$|card from/.test(t.s)).map((t) => t.y));
+    assert.ok(rows[rows.length - 1] > lastWrapLine, 'the second row starts below the wrapped first item');
+    assert.ok(ys.length);
+});

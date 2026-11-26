@@ -57,6 +57,10 @@ export function percentParts(values: number[]): number[] {
 }
 /** True when the built-in PDF fonts (Latin-1 plus common punctuation) can show the text as it is. */
 export const latinOnly = (s: string) => /^[\u0000-ÿ–—‘’“”•…€]*$/.test(s);
+/** AI text often arrives HTML-escaped for the screen (&#39; &quot; &amp;); a PDF needs the characters themselves. */
+export const decodeEntities = (s: string) => String(s ?? '')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
 
 /** The shared page machinery: a cursor `y`, wrapping text, headings, cover, tiles, lists, charts and the running header/footer. */
 class Kit {
@@ -67,17 +71,24 @@ class Kit {
     newPage() { this.doc.addPage(); this.y = TOP; }
     need(h: number) { if (this.y + h > BOTTOM) this.newPage(); }
 
-    /** Text that wraps to `w` at the cursor; Chinese/Tamil text becomes a crisp image. Returns the height used (does not move the cursor). */
+    /**
+     * Text that wraps to `w` at the cursor; Chinese/Tamil text becomes a crisp image. HTML entities from AI text (&#39; &amp;...) are decoded.
+     * A paragraph that reaches the bottom margin continues on a new page. Returns the height to add to the cursor: callers do
+     * `y += para(...)`, which leaves the cursor below the last line even after a page break (the cursor itself is not moved here).
+     */
     para(s: string, x: number, w: number, size: number, style: 'normal' | 'bold' = 'normal', c: RGB = C.body, lh = 1.4, link?: string): number {
+        s = decodeEntities(s);
         if (!latinOnly(s)) return scriptImage(this.doc, s, x, this.y, w, size, c, style === 'bold', link);
         this.font(size, style, c);
-        const lines: string[] = this.doc.splitTextToSize(s, w);
-        lines.forEach((ln, i) => {
-            const ly = this.y + size + i * size * lh;
-            this.doc.text(ln, x, ly);
-            if (link) this.doc.link(x, ly - size, Math.min(w, this.doc.getTextWidth(ln)), size * 1.2, { url: link });
-        });
-        return lines.length * size * lh;
+        const lines: string[] = this.doc.splitTextToSize(s, w), step = size * lh;
+        let cy = this.y;
+        for (const ln of lines) {
+            if (cy + step > BOTTOM) { this.newPage(); this.font(size, style, c); cy = this.y; }
+            this.doc.text(ln, x, cy + size);
+            if (link) this.doc.link(x, cy, Math.min(w, this.doc.getTextWidth(ln)), size * 1.2, { url: link });
+            cy += step;
+        }
+        return cy - this.y;
     }
     heading(s: string, sub?: string) {
         this.need(60); this.font(15, 'bold', C.ink); this.doc.text(s, M, this.y + 15); this.y += 22;
@@ -106,7 +117,7 @@ class Kit {
     /** A panel with a coloured left edge: a small capitalised label and a short paragraph. */
     statusBox(label: string, c: RGB, text: string) {
         const d = this.doc;
-        this.font(10.5, 'normal', C.body); const lines: string[] = text ? d.splitTextToSize(text, CONTENT_W - 32) : [];
+        this.font(10.5, 'normal', C.body); const lines: string[] = text ? d.splitTextToSize(decodeEntities(text), CONTENT_W - 32) : [];
         const h = 32 + lines.length * 15 + (lines.length ? 14 : 0);
         this.need(h + 10);
         this.color(C.panel, 'fill'); d.roundedRect(M, this.y, CONTENT_W, h, 6, 6, 'F');
@@ -427,9 +438,13 @@ export function buildImagePdf(jsPDF: any, m: ImageModel): any {
     else {
         const half = Math.ceil(m.objects.length / 2), colW = CONTENT_W / 2 - 10;
         for (let i = 0; i < half; i++) {
-            k.need(18); const y0 = k.y;
-            [m.objects[i], m.objects[i + half]].forEach((o, c) => { if (!o) return; k.y = y0; k.font(10, 'normal', C.ink); k.doc.text('•', M + c * (colW + 20), y0 + 10); k.para(o.charAt(0).toUpperCase() + o.slice(1), M + 12 + c * (colW + 20), colW - 12, 10, 'normal', C.ink, 1.3); });
-            k.y = y0 + 17;
+            // Each row is as tall as its longer item, so a name that wraps to two lines never runs into the next row.
+            const pair = [m.objects[i], m.objects[i + half]].map((o) => (o ? decodeEntities(o.charAt(0).toUpperCase() + o.slice(1)) : ''));
+            k.font(10, 'normal', C.ink);
+            const rowH = Math.max(...pair.map((o) => (o ? k.doc.splitTextToSize(o, colW - 12).length : 1))) * 13 + 4;
+            k.need(rowH); const y0 = k.y;
+            pair.forEach((o, c) => { if (!o) return; k.y = y0; k.font(10, 'normal', C.ink); k.doc.text('•', M + c * (colW + 20), y0 + 10); k.para(o, M + 12 + c * (colW + 20), colW - 12, 10, 'normal', C.ink, 1.3); });
+            k.y = y0 + rowH;
         }
     }
     k.about([
