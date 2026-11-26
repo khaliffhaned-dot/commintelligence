@@ -81,6 +81,33 @@ export function reportFileName(reportName: string, client: string | undefined, n
     return parts.join('_') + '.pdf';
 }
 
+export interface Rect { left: number; top: number; width: number; height: number; title: string }
+
+/**
+ * Cards that sit side by side on screen, grouped into rows, so a report prints a row as one strip across the page instead of stacking
+ * narrow cards one under another with empty space beside each. Two cards share a row when their vertical spans overlap by more than
+ * `minOverlap` pixels. Rows come back top to bottom, each row's cards left to right.
+ */
+export function rowGroups(rects: Rect[], minOverlap = 8): number[][] {
+    const order = rects.map((_, i) => i).sort((a, b) => rects[a].top - rects[b].top || rects[a].left - rects[b].left);
+    const rows: { idx: number[]; top: number; bottom: number }[] = [];
+    for (const i of order) {
+        const r = rects[i], bottom = r.top + r.height;
+        const row = rows.find((w) => Math.min(w.bottom, bottom) - Math.max(w.top, r.top) > minOverlap);
+        if (row) { row.idx.push(i); row.top = Math.min(row.top, r.top); row.bottom = Math.max(row.bottom, bottom); }
+        else rows.push({ idx: [i], top: r.top, bottom });
+    }
+    return rows.sort((a, b) => a.top - b.top).map((w) => w.idx.sort((a, b) => rects[a].left - rects[b].left));
+}
+
+/** One rectangle around a row of cards, titled after its cards (for the contents list). */
+export function unionRect(rects: Rect[]): Rect {
+    const left = Math.min(...rects.map((r) => r.left)), top = Math.min(...rects.map((r) => r.top));
+    const right = Math.max(...rects.map((r) => r.left + r.width)), bottom = Math.max(...rects.map((r) => r.top + r.height));
+    const titles = rects.map((r) => r.title).filter(Boolean);
+    return { left, top, width: right - left, height: bottom - top, title: titles.length > 2 ? `${titles[0]}, ${titles[1]} and more` : titles.join(' and ') };
+}
+
 /**
  * Which parts of an element become blocks: its cards, kept whole. A wrapper whose children are all cards (a grid of cards) is opened up one
  * level; anything else that is not a card stays one block. `isCard` and `children` are passed in so this works on any tree.

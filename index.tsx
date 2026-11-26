@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
 */
-import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages } from './report-layout';
+import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages, rowGroups, unionRect } from './report-layout';
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initAccess } from './access';
@@ -1421,8 +1421,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const isCard = (n: HTMLElement) => n.classList?.contains('card') || !!n.querySelector?.(':scope > .card');
                 let measured: { left: number; top: number; width: number; height: number; title: string }[] = [];
                 let rootWidth = Math.max(1, element.getBoundingClientRect().width);
+                // The copy is laid out at exactly the live window's width, so it has the same columns as the screen and every chart, which keeps
+                // the pixel size it was drawn at, sits in a card of the size it was drawn for. A copy at a fixed 1000px cut charts off on wide
+                // screens and squeezed full-width charts into narrow columns on smaller ones.
                 const canvas: HTMLCanvasElement = await html2canvas(element, {
-                    scale, useCORS: true, backgroundColor: '#ffffff', logging: false, windowWidth: Math.max(1000, element.scrollWidth),
+                    scale, useCORS: true, backgroundColor: '#ffffff', logging: false, windowWidth: Math.max(320, window.innerWidth),
                     onclone: (doc: Document) => {
                         // A report is always printed in light colours. The theme lives on <html> (data-theme and class) as well as on <body>, and the
                         // dark theme's light text on the report's white page came out as blank or faded pages, so all three are reset.
@@ -1438,21 +1441,48 @@ document.addEventListener('DOMContentLoaded', () => {
                         const view = doc.defaultView!;
                         root.querySelectorAll<HTMLElement>('*').forEach((n) => { const o = view.getComputedStyle(n).overflowX; if (o === 'auto' || o === 'scroll') { n.style.overflow = 'visible'; n.style.maxWidth = '100%'; } });
                         root.querySelectorAll<HTMLElement>('table').forEach((t) => { t.style.width = '100%'; t.style.tableLayout = 'fixed'; });
-                        root.querySelectorAll<HTMLElement>('td, th, li, p, a, strong, h2, h3, h4').forEach((c) => { c.style.overflowWrap = 'anywhere'; });
+                        root.querySelectorAll<HTMLElement>('td, th, li, p, a, strong, h2, h3, h4').forEach((c) => { c.style.overflowWrap = 'break-word'; }); // whole words move to the next line; only a word too long for its box is split
                         root.querySelectorAll<HTMLElement>('img, svg, canvas').forEach((i) => { i.style.maxWidth = '100%'; });
-                        const rb = root.getBoundingClientRect();
-                        rootWidth = Math.max(1, rb.width);
-                        measured = blockNodes<HTMLElement>(root, (n) => Array.from(n.children) as HTMLElement[], isCard).map((n) => {
-                            const r = n.getBoundingClientRect(), heading = n.querySelector('h2, h3, h4');
-                            return { left: r.left - rb.left, top: r.top - rb.top, width: r.width, height: r.height, title: (heading?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80) };
-                        }).filter((m) => m.height > 2 && m.width > 2);
+                        // The copy replays the page's entry animations, so cards were caught half faded in: everything is shown in its final state.
+                        const still = doc.createElement('style');
+                        still.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; }';
+                        doc.head.appendChild(still);
+                        // A card with nothing to report (still loading, or "No summary available") is left out rather than printed empty.
+                        root.querySelectorAll<HTMLElement>('.card').forEach((c) => {
+                            const body = Array.from(c.querySelectorAll<HTMLElement>('.card-body')).filter((b) => !b.querySelector('h2, h3, h4'));
+                            const text = body.map((b) => b.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
+                            if (body.length && !body.some((b) => b.querySelector('svg, canvas, img, table, li')) && /^(Loading…?|No summary available\.?|Summary unavailable\.?|Nothing yet\.?)?$/i.test(text)) c.style.display = 'none';
+                        });
+                        const rb0 = root.getBoundingClientRect();
+                        const measure = () => {
+                            const rb = root.getBoundingClientRect();
+                            return { rb, nodes: blockNodes<HTMLElement>(root, (n) => Array.from(n.children) as HTMLElement[], isCard).map((n) => {
+                                const r = n.getBoundingClientRect(), heading = n.querySelector('h2, h3, h4');
+                                return { n, left: r.left - rb.left, top: r.top - rb.top, width: r.width, height: r.height, title: (heading?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80) };
+                            }).filter((m) => m.height > 2 && m.width > 2) };
+                        };
+                        // A card left alone in its row and narrower than the page (its neighbours are hidden from the report, like the map) is
+                        // stretched across the row, so it does not print as a strip beside empty space.
+                        let m1 = measure();
+                        const full = Math.max(1, rb0.width);
+                        rowGroups(m1.nodes).forEach((row) => {
+                            if (row.length !== 1 || m1.nodes[row[0]].width > full * 0.7) return;
+                            const n = m1.nodes[row[0]].n;
+                            n.style.gridColumn = '1 / -1'; n.style.gridArea = 'auto / 1 / auto / -1'; n.style.width = 'auto'; n.style.maxWidth = 'none'; n.style.justifySelf = 'stretch'; n.style.flex = '1 1 100%';
+                        });
+                        m1 = measure();
+                        rootWidth = Math.max(1, m1.rb.width);
+                        // Cards that share a row on screen print as one strip across the page, side by side as they appear.
+                        measured = rowGroups(m1.nodes).map((row) => unionRect(row.map((i) => m1.nodes[i])));
                     },
                 });
 
                 // 2. Cut it into blocks (cards) and place them on pages.
                 const baseScale = contentW / rootWidth;
                 const blocks = measured.map((m) => {
-                    const ptPerPx = Math.min(contentW / Math.max(1, m.width), baseScale * 1.08); // never wider than the text area, and every card at about the same size, so narrow cards no longer print with big type
+                    // Never wider than the text area, every row at about the same size, and never enlarged past 0.8pt per screen pixel (a little
+                    // over true size), so a report exported from a phone's narrow screen does not print in huge type.
+                    const ptPerPx = Math.min(contentW / Math.max(1, m.width), baseScale * 1.08, 0.8);
                     return { x: m.left * scale, y: m.top * scale, w: m.width * scale, h: m.height * scale, ptPerPx, height: m.height * ptPerPx, title: m.title };
                 });
                 if (!blocks.length) { // the copy could not be measured: place the whole picture as one block rather than nothing

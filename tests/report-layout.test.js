@@ -126,3 +126,34 @@ test('the PDF export measures on the drawn copy, flows the cover and About onto 
     assert.ok(app.includes('PAGE_H - BOTTOM - pl.y'));
     assert.ok(app.includes('Math.min(contentW'));
 });
+
+// ---- rows: cards side by side on screen print side by side ----
+const { rowGroups, unionRect } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const r = (left, top, width, height, title = '') => ({ left, top, width, height, title });
+
+test('rowGroups: cards that share a row on screen are grouped, left to right; stacked cards stay separate', () => {
+    // a KPI row of five tiles of different heights, then a full-width card, then a chart beside a sector list
+    const rects = [r(0, 0, 300, 200, 'Net sentiment'), r(320, 0, 150, 160), r(490, 4, 150, 150), r(660, 0, 150, 170), r(830, 2, 150, 140),
+        r(0, 220, 980, 120, 'Needs attention'), r(500, 360, 480, 300, 'Most covered sectors'), r(0, 360, 480, 320, 'Coverage by day')];
+    assert.deepEqual(rowGroups(rects), [[0, 1, 2, 3, 4], [5], [7, 6]]);
+    assert.deepEqual(rowGroups([r(0, 0, 100, 100), r(0, 95, 100, 100)]), [[0], [1]], 'touching by a few pixels is not the same row');
+});
+
+test('unionRect: one rectangle around a row, titled after its cards', () => {
+    const u = unionRect([r(0, 360, 480, 320, 'Coverage by day'), r(500, 360, 480, 300, 'Most covered sectors')]);
+    assert.deepEqual([u.left, u.top, u.width, u.height], [0, 360, 980, 320]);
+    assert.equal(u.title, 'Coverage by day and Most covered sectors');
+    assert.equal(unionRect([r(0, 0, 1, 1, 'A'), r(2, 0, 1, 1, 'B'), r(4, 0, 1, 1, 'C')]).title, 'A, B and more');
+    assert.equal(unionRect([r(0, 0, 1, 1), r(2, 0, 1, 1)]).title, '');
+});
+
+test('PDF export: laid out at the live width, rows kept together, lone cards stretched, empty cards and animations left out', () => {
+    const tsx = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    const fn = tsx.slice(tsx.indexOf('async function handleGenericPdfExport'), tsx.indexOf('// 2. Cut it into blocks'));
+    assert.match(fn, /windowWidth: Math\.max\(320, window\.innerWidth\)/, 'same columns as the screen, so charts fit their cards');
+    assert.match(fn, /measured = rowGroups\(m1\.nodes\)\.map\(\(row\) => unionRect\(/, 'a row prints as one strip');
+    assert.match(fn, /row\.length !== 1 \|\| m1\.nodes\[row\[0\]\]\.width > full \* 0\.7/, 'a lone narrow card is stretched');
+    assert.match(fn, /animation: none !important; transition: none !important/, 'no card caught half faded in');
+    assert.match(fn, /No summary available/, 'an empty card is left out');
+    assert.match(tsx, /Math\.min\(contentW \/ Math\.max\(1, m\.width\), baseScale \* 1\.08, 0\.8\)/, 'never enlarged into huge type');
+});

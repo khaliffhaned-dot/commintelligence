@@ -4641,3 +4641,9 @@ html[data-theme="dark"] #app-container .topic.topic--neg { background: rgba(251,
 .as-form { margin-top: 0.75rem; }
 .as-form__row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.4rem; flex-wrap: wrap; }
 @media (max-width: 640px) { .as-msg { max-width: 100%; } .as-form__row .btn { width: 100%; } }
+
+/* "This week at a glance (AI estimate)" was styled as a dark card with light text, but the card itself is now white like every other
+   card, which left its text near-white on white. It reads like the other cards; the AI estimate badge keeps its own colours. */
+html[data-theme] #app-container .dash-ai-summary :is(h3, p, li, span, div, strong, .text-secondary) { color: var(--text-primary); }
+html[data-theme] #app-container .dash-ai-summary .text-secondary { color: var(--text-secondary); }
+html[data-theme] #app-container .dash-ai-summary .ep-badge { color: var(--ep-estimate-fg); }
