@@ -9,6 +9,13 @@
 /api/*
   Cache-Control: no-store
 
+# The Cloudflare Pages addresses serve the same site as peranti.app: keep them out of search so only peranti.app is indexed.
+https://commet-148.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.commet-148.pages.dev/*
+  X-Robots-Tag: noindex
+
 /sw.js
   Cache-Control: no-cache
   Service-Worker-Allowed: /
