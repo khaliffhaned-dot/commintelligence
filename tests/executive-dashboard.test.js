@@ -22,8 +22,9 @@ test('social buzz uses the existing LunarCrush route only when asked (each check
     assert.ok(body.includes('id="dash-social-go"'), 'a button, not an automatic call on load');
 });
 
-test('the briefing exports as a PDF without the map and the document search, and the PDF has bookmarks and page numbers', () => {
-    assert.ok(body.includes("handleGenericPdfExport('dash-export-content', 'dash-export-pdf', 'Executive Briefing'"));
+test('the briefing exports as its own data report (not a capture of the screen); the other exports keep bookmarks and page numbers', () => {
+    assert.ok(!body.includes("handleGenericPdfExport('dash-export-content', 'dash-export-pdf'"));
+    assert.ok(tsx.includes('buildBriefingPdf(jspdf.jsPDF, model)'));
     assert.equal((body.match(/data-no-pdf/g) || []).length >= 3, true, 'map, document search and the check button are left out');
     assert.match(tsx, /outline\.add\(null, reportName/);
     assert.match(tsx, /Page \$\{p\} of \$\{total\}/);

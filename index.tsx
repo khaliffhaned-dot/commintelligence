@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
 */
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages, rowGroups, unionRect } from './report-layout';
+import { buildBriefingPdf, type BriefingModel } from './report-briefing';
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initAccess } from './access';
@@ -6342,8 +6343,37 @@ const AUDIT_LABELS: { [k: string]: string } = {
             container.querySelector('[data-start-pull]')?.addEventListener('click', () => (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click());
             document.getElementById('dash-start-wizard')?.addEventListener('click', () => openSetupWizard());
             document.getElementById('dash-start-dismiss')?.addEventListener('click', () => { try { localStorage.setItem('prvail.dash.start.dismissed', '1'); } catch { /* the choice just is not remembered */ } container.querySelector('.dash-start')?.remove(); });
-            document.getElementById('dash-export-pdf')?.addEventListener('click', () => handleGenericPdfExport('dash-export-content', 'dash-export-pdf', 'Executive Briefing',
-                { subtitle: 'Malaysia media coverage, last 7 days', scope: 'Last 7 days of stored news coverage', notes: ['The status line is a rule over the numbers in this report (net sentiment and the share of negative articles). It is not an AI opinion.', 'Social buzz, where shown, comes from a worldwide social data service and may not reflect Malaysian audiences.'] }));
+            // Export PDF builds a written report from the data (report-briefing.ts): text, tables and drawn charts, not a picture of the screen.
+            document.getElementById('dash-export-pdf')?.addEventListener('click', async (ev) => {
+                const btn = ev.currentTarget as HTMLButtonElement, label = btn.innerHTML;
+                if (typeof jspdf === 'undefined') { showToast('The PDF tool has not loaded yet. Try again in a moment.', 'error'); return; }
+                btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Building report...';
+                try {
+                    const now = new Date(), fmt = (k: string) => new Date(k + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+                    const summaryText = (() => { const p = document.querySelector('#dash-ai-summary p'); const t = (p?.textContent || '').trim(); return /^(Loading|No summary|Summary unavailable)/i.test(t) ? '' : t; })();
+                    const sign = (v: number | null) => (v === null ? '—' : (v > 0 ? '+' : '') + v);
+                    const model: BriefingModel = {
+                        org: authState.org?.name || '', client: appState.currentClient?.name || '', reference: reportReference(now), generated: formatStamp(now),
+                        periodLabel: `${fmt(dayKeys[0])} to ${fmt(dayKeys[dayKeys.length - 1])} ${dayKeys[dayKeys.length - 1].slice(0, 4)}`,
+                        status: { k: status.k, label: status.label }, heroLine, glance: glanceLines(d, nowTs, timeAgo),
+                        kpis: [
+                            { label: 'Net sentiment, last 7 days', value: sign(net), sub: tagged ? `Positive minus negative, ${tagged} tagged articles` : 'No tagged articles yet', tone: net === null ? '' : net > 5 ? 'good' : net < -5 ? 'bad' : '' },
+                            { label: 'Articles, last 24 hours', value: String(d.articles24h), sub: delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '+' : ''}${delta}% against the 24 hours before` },
+                            { label: 'Objectives met', value: d.objectives.total ? `${d.objectives.met} of ${d.objectives.total}` : '—', sub: d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'None behind target') : 'No objectives set yet' },
+                            { label: 'Negative share', value: tagged ? `${Math.round((mix.Negative / tagged) * 100)}%` : '—', sub: 'of tagged articles', tone: mix.Negative > mix.Positive ? 'bad' : '' },
+                        ],
+                        mix: { Positive: mix.Positive, Neutral: mix.Neutral, Negative: mix.Negative },
+                        days: dayKeys.map((k, i) => ({ label: fmt(k), n: dailyArticles[i], net: dailyNet[i] })),
+                        sectors: sectorRows, outlets: (d.sources || []).slice(0, 8).map((s: any) => ({ name: s.source, n: s.n })),
+                        watch: d.latest.filter((i: any) => i.sentiment === 'Negative').slice(0, 6), latest: d.latest.slice(0, 10), aiSummary: summaryText,
+                        taggedShare: d.quality.total ? Math.round((d.quality.tagged / d.quality.total) * 100) : null,
+                        notes: ['The status line is a rule over the numbers in this report (net sentiment and the share of negative articles). It is not an AI opinion.'],
+                    };
+                    buildBriefingPdf(jspdf.jsPDF, model).save(reportFileName('Executive Briefing', model.client, now));
+                    showToast('Report downloaded.');
+                } catch (e: any) { console.error('briefing pdf', e); showToast('Could not build the report: ' + (e?.message || 'try again'), 'error'); }
+                finally { btn.disabled = false; btn.innerHTML = label; }
+            });
             document.getElementById('dash-social-go')?.addEventListener('click', async (e) => {
                 const btn = e.currentTarget as HTMLButtonElement, out = document.getElementById('dash-social-body')!;
                 if (!socialClient) return;
