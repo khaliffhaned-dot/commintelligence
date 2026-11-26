@@ -10,14 +10,15 @@
   "workers_dev": false,
   "preview_urls": false,
   // Every 30 minutes: collect news. Once a day at 19:00 UTC (03:00 in Malaysia): back up the data (see src/jobs.js; keep it in step with BACKUP_CRON).
-  "triggers": { "crons": ["*/30 * * * *", "0 19 * * *"] },
-  // Live crisis alerts (off by default; docs/LIVE-ALERTS.md). To switch on, add "* * * * *" to the crons above, set the vars
-  // LIVE_ALERTS="on", K2_ENDPOINT and K2_SUBSCRIPTION_ID, the secret K2_CONSUME_TOKEN, and (so queue jobs also publish) uncomment:
-  // "k2": [{ "binding": "COVERAGE_STREAM", "stream": "<STREAM_ID>" }],
+  // Every minute ("* * * * *", ALERTS_CRON in src/jobs.js): read the live-alerts subscription and hand batches to the app.
+  "triggers": { "crons": ["*/30 * * * *", "0 19 * * *", "* * * * *"] },
+  // Live crisis alerts (docs/LIVE-ALERTS.md): stream "prvail_coverage". The subscription "prvail_alerts" is created by name on the first run.
+  // Secret, set with `npx wrangler secret put K2_CONSUME_TOKEN`. (Queue jobs could also publish through a K2 binding:
+  // "k2": [{ "binding": "COVERAGE_STREAM", "stream": "eb5ca6f3132e4b989a8982b88c10230b" }] — not needed while QUEUE_PIPELINE is off.)
   "workflows": [
     { "name": "commet-news-workflow", "binding": "NEWS_WORKFLOW", "class_name": "NewsWorkflow" }
   ],
-  "vars": { "APP_URL": "https://peranti.app" },
+  "vars": { "APP_URL": "https://peranti.app", "LIVE_ALERTS": "on", "K2_ENDPOINT": "https://eb5ca6f3132e4b989a8982b88c10230b.k2.cloudflarestorage.com" },
 
   // What a queued collection job uses: the same database, models, search index and metrics as the app.
   // Optional secrets, set with `wrangler secret put`: GNEWS_API_KEY (GNews jobs are skipped without it).

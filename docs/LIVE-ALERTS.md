@@ -147,3 +147,12 @@ Everything was tested only with fakes (`tests/live-alerts.test.js`, node:test, i
 - No retention rule for `alerts` yet (they are small, one per org + client + article); add one to `functions/_lib/retention.js` if needed.
 - Alerts are not yet in the client portal or a dedicated page; the dashboard shows the latest 5 of the last 7 days.
 - An unverified owner gets no alert email (deliberate: no mail to addresses that were never confirmed).
+
+## Setup status (26 November 2026)
+
+- Stream **`prvail_coverage`** created: id `eb5ca6f3132e4b989a8982b88c10230b`, endpoint `https://eb5ca6f3132e4b989a8982b88c10230b.k2.cloudflarestorage.com`,
+  HTTP with authentication, no browser origins, retention 3 days.
+- The subscription no longer needs creating by hand: `cron-worker` creates (or finds) **`prvail_alerts`** by name, starting at `latest`,
+  on its first run (`subscriptionId()` in `cron-worker/src/alerts.js`). Set `K2_SUBSCRIPTION_ID` only to pin a different one.
+- Settings are in `wrangler.jsonc` (Pages) and `cron-worker/wrangler.jsonc`. Still needed from the owner: the secrets `K2_PRODUCE_TOKEN`
+  (Pages) and `K2_CONSUME_TOKEN` (cron-worker).

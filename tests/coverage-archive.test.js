@@ -41,20 +41,20 @@ test('archive record: the right fields, year and month worked out, nothing organ
 
 test('writer: with the flag off nothing is configured and nothing is sent, even with a stream bound', async () => {
     const stream = fakeStream();
-    const env = make({ COVERAGE_STREAM: stream });
+    const env = make({ ARCHIVE_STREAM: stream });
     insertItem(env, 'a1');
     assert.equal(writerConfigured(env), false);
     assert.deepEqual(await archiveItems(env, ['a1']), { enabled: false, sent: 0 });
     env.COVERAGE_ARCHIVE = 'off';
     assert.deepEqual(await archiveItems(env, ['a1']), { enabled: false, sent: 0 });
     assert.equal(stream.calls, 0);
-    env.COVERAGE_ARCHIVE = 'on'; delete env.COVERAGE_STREAM; // on, but neither a binding nor an address
+    env.COVERAGE_ARCHIVE = 'on'; delete env.ARCHIVE_STREAM; // on, but neither a binding nor an address
     assert.equal(writerConfigured(env), false);
 });
 
 test('writer: sends the tagged rows asked for (and only tagged ones) through the binding', async () => {
     const stream = fakeStream();
-    const env = make({ COVERAGE_ARCHIVE: 'on', COVERAGE_STREAM: stream });
+    const env = make({ COVERAGE_ARCHIVE: 'on', ARCHIVE_STREAM: stream });
     insertItem(env, 'a1'); insertItem(env, 'a2'); insertItem(env, 'u1', { classified: 0 });
     const r = await archiveItems(env, ['a1', 'a2', 'u1', 'a1']);
     assert.deepEqual(r, { enabled: true, sent: 2 });
@@ -77,11 +77,11 @@ test('writer: the HTTP ingest address is used when there is no binding, in batch
 });
 
 test('writer: a failing or hanging stream is logged and swallowed, never thrown', async () => {
-    const env = make({ COVERAGE_ARCHIVE: 'on', COVERAGE_STREAM: fakeStream(true) });
+    const env = make({ COVERAGE_ARCHIVE: 'on', ARCHIVE_STREAM: fakeStream(true) });
     insertItem(env, 'a1');
     const r = await archiveItems(env, ['a1']);
     assert.equal(r.enabled, true); assert.equal(r.sent, 0); assert.match(r.error, /stream down/);
-    env.COVERAGE_STREAM = { send: () => new Promise(() => {}) }; // never answers
+    env.ARCHIVE_STREAM = { send: () => new Promise(() => {}) }; // never answers
     const t = await archiveItems(env, ['a1'], { timeoutMs: 20 });
     assert.match(t.error, /timed out/);
 });
@@ -91,7 +91,7 @@ test('pull: newly tagged articles are archived, and a broken archive does not br
     globalThis.fetch = async () => new Response(rss([['Maybank posts record profit', 'https://n/p1'], ['Ringgit steadies', 'https://n/p2']]), { status: 200 });
     try {
         const stream = fakeStream();
-        const env = make({ COVERAGE_ARCHIVE: 'on', COVERAGE_STREAM: stream });
+        const env = make({ COVERAGE_ARCHIVE: 'on', ARCHIVE_STREAM: stream });
         env.sql.prepare("UPDATE feeds SET active = CASE WHEN id = 'nst' THEN 1 ELSE 0 END WHERE id IS NOT NULL").run();
         const body = await (await pull({ request: new Request('https://x/api/pull', { method: 'POST' }), env, data: { cron: true } })).json();
         assert.equal(body.ok, true);
@@ -99,23 +99,23 @@ test('pull: newly tagged articles are archived, and a broken archive does not br
         assert.equal(body.archived, 2);
         assert.deepEqual(stream.sent.map((r) => r.title).sort(), ['Maybank posts record profit', 'Ringgit steadies']);
 
-        const broken = make({ COVERAGE_ARCHIVE: 'on', COVERAGE_STREAM: fakeStream(true) });
+        const broken = make({ COVERAGE_ARCHIVE: 'on', ARCHIVE_STREAM: fakeStream(true) });
         broken.sql.prepare("UPDATE feeds SET active = CASE WHEN id = 'nst' THEN 1 ELSE 0 END WHERE id IS NOT NULL").run();
         const res = await pull({ request: new Request('https://x/api/pull', { method: 'POST' }), env: broken, data: { cron: true } });
         const b2 = await res.json();
         assert.equal(res.status, 200); assert.equal(b2.ok, true); assert.equal(b2.tagged, 2);
         assert.equal(b2.archived, 0); assert.match(b2.archiveError, /stream down/);
 
-        const off = make({ COVERAGE_STREAM: fakeStream() }); // flag off: the reply is exactly as before
+        const off = make({ ARCHIVE_STREAM: fakeStream() }); // flag off: the reply is exactly as before
         off.sql.prepare("UPDATE feeds SET active = CASE WHEN id = 'nst' THEN 1 ELSE 0 END WHERE id IS NOT NULL").run();
         const b3 = await (await pull({ request: new Request('https://x/api/pull', { method: 'POST' }), env: off, data: { cron: true } })).json();
-        assert.equal('archived' in b3, false); assert.equal(off.COVERAGE_STREAM.calls, 0);
+        assert.equal('archived' in b3, false); assert.equal(off.ARCHIVE_STREAM.calls, 0);
     } finally { globalThis.fetch = realFetch; }
 });
 
 test('queue consumer: a feed job archives what it tagged', async () => {
     const stream = fakeStream();
-    const env = make({ COVERAGE_ARCHIVE: 'on', COVERAGE_STREAM: stream });
+    const env = make({ COVERAGE_ARCHIVE: 'on', ARCHIVE_STREAM: stream });
     const fetchFn = async () => new Response(rss([['CIMB opens branch', 'https://n/q1']]), { status: 200 });
     const r = await processJob(env, { type: 'feed', feedId: 'nst', url: 'https://www.nst.com.my/feed' }, { fetchFn });
     assert.equal(r.tagged, 1);

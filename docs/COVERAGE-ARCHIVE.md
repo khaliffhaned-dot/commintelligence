@@ -88,7 +88,7 @@ update Wrangler first.
 10. **cron-worker** (only matters with `QUEUE_PIPELINE=1`, when the queue consumer does the tagging). In `cron-worker/wrangler.jsonc`:
     ```jsonc
     "vars": { "APP_URL": "https://peranti.app", "COVERAGE_ARCHIVE": "on" },
-    "pipelines": [{ "stream": "<STREAM_ID>", "binding": "COVERAGE_STREAM" }]
+    "pipelines": [{ "stream": "<STREAM_ID>", "binding": "ARCHIVE_STREAM" }]
     ```
     then `cd cron-worker && npx wrangler deploy`. (The binding uses the stream id, under `"stream"`.)
 11. **Deploy the app**, wait 5–10 minutes after the next pull (the first flush creates the table and takes 3–7 minutes), then check:
@@ -143,3 +143,12 @@ Nothing here has run against real Basin resources (none were created). Specifica
 - Response shape of the Basin SQL REST API (`result.rows`) and of the D1 REST query API used by the backfill — taken from the docs.
 - Ingest limits per request (batches are 200 rows, about 80 KB) and whether Pages Functions can hold a Pipelines binding (not used).
 - Live tests only use fakes for the stream and the SQL API; the UI card was type-checked, not opened in a browser.
+
+## Setup status (26 November 2026)
+
+- Bucket **`prvail-archive`** created and Basin Catalog enabled (warehouse `430fc8aa883db46b0e93f54d857ed77a_prvail-archive`).
+- Stream **`prvail_coverage_stream`** created from the schema: id `1549eb6af48f48f3aa290c8707d4dc9a`, ingest address
+  `https://1549eb6af48f48f3aa290c8707d4dc9a.ingest.cloudflare.com`, HTTP with authentication, no browser origins.
+- In `cron-worker` the archive's binding is named **`ARCHIVE_STREAM`** (not `COVERAGE_STREAM`, which is the live-alerts K2 binding).
+- Still needed from the owner: the sink (it takes the catalog token), then the pipeline, and the secrets `COVERAGE_STREAM_TOKEN` and
+  `BASIN_SQL_TOKEN` (Pages).

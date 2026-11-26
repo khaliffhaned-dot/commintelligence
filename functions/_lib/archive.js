@@ -15,7 +15,7 @@ export const DEFAULT_TABLE = 'prvail.coverage';
 
 export const archiveEnabled = (env) => !!env && String(env.COVERAGE_ARCHIVE || '').toLowerCase() === 'on';
 /** Writing needs the flag plus either a Worker binding to the stream or its HTTP ingest address. */
-export const writerConfigured = (env) => archiveEnabled(env) && !!((env.COVERAGE_STREAM && typeof env.COVERAGE_STREAM.send === 'function') || isHttps(env.COVERAGE_STREAM_URL));
+export const writerConfigured = (env) => archiveEnabled(env) && !!((env.ARCHIVE_STREAM && typeof env.ARCHIVE_STREAM.send === 'function') || isHttps(env.COVERAGE_STREAM_URL));
 /** Reading needs the flag plus the Basin SQL account, bucket and token. */
 export const readerConfigured = (env) => archiveEnabled(env) && !!(env.BASIN_ACCOUNT_ID && env.BASIN_BUCKET && env.BASIN_SQL_TOKEN);
 
@@ -64,8 +64,8 @@ export async function sendRecords(env, records, { fetchFn = fetch, timeoutMs = S
     let sent = 0;
     for (let i = 0; i < records.length; i += SEND_BATCH) {
         const batch = records.slice(i, i + SEND_BATCH);
-        if (env.COVERAGE_STREAM && typeof env.COVERAGE_STREAM.send === 'function') {
-            await withTimeout(env.COVERAGE_STREAM.send(batch), timeoutMs);
+        if (env.ARCHIVE_STREAM && typeof env.ARCHIVE_STREAM.send === 'function') {
+            await withTimeout(env.ARCHIVE_STREAM.send(batch), timeoutMs);
         } else {
             const headers = { 'Content-Type': 'application/json' };
             if (env.COVERAGE_STREAM_TOKEN) headers.Authorization = `Bearer ${env.COVERAGE_STREAM_TOKEN}`;

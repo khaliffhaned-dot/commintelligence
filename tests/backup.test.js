@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { api, makeEnv, signUp, site } from './helpers.js';
 import { runBackup, pruneBackups, BACKUP_TABLES, NEVER_EXPORTED } from '../functions/_lib/backup.js';
 import { runRetention, RETENTION } from '../functions/_lib/retention.js';
-import { BACKUP_CRON, jobFor, callCron } from '../cron-worker/src/jobs.js';
+import { BACKUP_CRON, ALERTS_CRON, jobFor, callCron } from '../cron-worker/src/jobs.js';
 
 const NOW = Date.UTC(2026, 10, 19, 12, 0, 0); // 2026-11-19
 const DAY = 86400000;
@@ -308,9 +308,10 @@ test('erase-tenant: the admin\'s own organisation cannot be erased', async () =>
 
 // ---- scheduling ----
 
-test('the daily backup trigger is configured, and the Worker tells the two triggers apart', () => {
+test('the daily backup and live-alerts triggers are configured, and the Worker tells the triggers apart', () => {
     const cfg = JSON.parse(fs.readFileSync(new URL('../cron-worker/wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
-    assert.deepEqual(cfg.triggers.crons, ['*/30 * * * *', BACKUP_CRON]);
+    assert.deepEqual(cfg.triggers.crons, ['*/30 * * * *', BACKUP_CRON, ALERTS_CRON]);
+    assert.equal(jobFor({ cron: ALERTS_CRON }), 'alerts', 'the one-minute trigger only drains live alerts, it never starts a news run');
     assert.equal(jobFor({ cron: BACKUP_CRON }), 'backup');
     assert.equal(jobFor({ cron: '*/30 * * * *' }), 'news');
     assert.equal(jobFor(undefined), 'news');

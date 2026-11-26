@@ -4,7 +4,7 @@ import { api, makeEnv, signUp, site } from './helpers.js';
 import { tagItems } from '../functions/_lib/ingest.js';
 import { buildEvents, coverageEvent, publishCoverage, processCoverageEvents, alertReason, producerReady, EVENT_TYPE, MAX_AGE_SECONDS } from '../functions/_lib/livealerts.js';
 import { EVENTS } from '../functions/_lib/webhooks.js';
-import { drainAlerts, decodeRecord, alertsConfigured } from '../cron-worker/src/alerts.js';
+import { drainAlerts, decodeRecord, alertsConfigured, subscriptionId, _resetSubscriptionCache } from '../cron-worker/src/alerts.js';
 import { jobFor, ALERTS_CRON, BACKUP_CRON } from '../cron-worker/src/jobs.js';
 
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -233,4 +233,24 @@ test('worker: the one-minute trigger is the alerts job, and the existing trigger
     assert.equal(jobFor({ cron: ALERTS_CRON }), 'alerts');
     assert.equal(jobFor({ cron: BACKUP_CRON }), 'backup');
     assert.equal(jobFor({ cron: '*/30 * * * *' }), 'news');
+});
+
+test('consumer: without K2_SUBSCRIPTION_ID the subscription is created by name once (start at latest) and reused', async () => {
+    _resetSubscriptionCache();
+    const env = { ...k2Env }; delete env.K2_SUBSCRIPTION_ID;
+    const calls = [];
+    const f = async (url, init) => {
+        calls.push([url, JSON.parse(init.body || '{}')]);
+        if (url.endsWith('/subscriptions')) return new Response(JSON.stringify({ result: { id: 'sub-by-name' } }), { status: 200 });
+        return new Response(JSON.stringify({ result: null }), { status: 200 }); // nothing to consume
+    };
+    assert.equal(alertsConfigured(env), true, 'an id is no longer required');
+    assert.equal(await subscriptionId(env, f), 'sub-by-name');
+    assert.deepEqual(calls[0], ['https://abc.k2.cloudflarestorage.com/subscriptions', { name: 'prvail_alerts', start_at: { type: 'latest' } }]);
+    await drainAlerts(env, { fetchFn: f });
+    assert.equal(calls.filter(([u]) => u.endsWith('/subscriptions')).length, 1, 'created once, then reused');
+    assert.ok(calls.some(([u]) => u.includes('/subscriptions/sub-by-name/consume')));
+    _resetSubscriptionCache();
+    const refused = await drainAlerts(env, { fetchFn: async () => new Response('no', { status: 403 }) });
+    assert.equal(refused.skipped, 'no-subscription');
 });

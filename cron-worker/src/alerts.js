@@ -9,7 +9,27 @@
 // The trigger is ALERTS_CRON in jobs.js; it must match the extra entry in wrangler.jsonc "triggers" (added only when live alerts are switched on).
 
 const on = (env) => String(env.LIVE_ALERTS || '').trim().toLowerCase() === 'on';
-export const alertsConfigured = (env) => on(env) && !!(env.K2_ENDPOINT && env.K2_SUBSCRIPTION_ID && env.K2_CONSUME_TOKEN && env.APP_URL && env.CRON_SECRET);
+// K2_SUBSCRIPTION_ID is optional: without it the subscription is found or created by name (K2_SUBSCRIPTION_NAME, default "prvail_alerts",
+// starting at "latest"). Creating it again with the same settings returns the same id, so this is safe on every run; the id is kept per isolate.
+export const alertsConfigured = (env) => on(env) && !!(env.K2_ENDPOINT && env.K2_CONSUME_TOKEN && env.APP_URL && env.CRON_SECRET);
+let knownSubscription = null;
+export const _resetSubscriptionCache = () => { knownSubscription = null; };
+
+/** The subscription id: K2_SUBSCRIPTION_ID if set, otherwise created (or found) by name. Null if K2 refused. */
+export async function subscriptionId(env, fetchFn = fetch) {
+    if (env.K2_SUBSCRIPTION_ID) return String(env.K2_SUBSCRIPTION_ID);
+    if (knownSubscription) return knownSubscription;
+    const name = String(env.K2_SUBSCRIPTION_NAME || 'prvail_alerts').replace(/[^A-Za-z0-9_]/g, '').slice(0, 128) || 'prvail_alerts';
+    const res = await fetchFn(`${String(env.K2_ENDPOINT).replace(/\/$/, '')}/subscriptions`, {
+        method: 'POST', headers: { Authorization: `Bearer ${env.K2_CONSUME_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, start_at: { type: 'latest' } }),
+    });
+    if (!res.ok) return null;
+    const body = await res.json().catch(() => null);
+    const id = body && body.result && body.result.id;
+    if (id) knownSubscription = String(id);
+    return knownSubscription;
+}
 
 const dec = new TextDecoder();
 /** A record's base64 content as the JSON event it carries, or null if it is not one. */
@@ -29,7 +49,9 @@ export function decodeRecord(rec) {
  */
 export async function drainAlerts(env, { fetchFn = fetch, maxBatches = 5, maxRecords = 100, workerId = 'prvail-alerts-cron' } = {}) {
     if (!alertsConfigured(env)) return { skipped: 'off' };
-    const base = `${String(env.K2_ENDPOINT).replace(/\/$/, '')}/subscriptions/${encodeURIComponent(env.K2_SUBSCRIPTION_ID)}`;
+    const sub = await subscriptionId(env, fetchFn).catch(() => null);
+    if (!sub) return { skipped: 'no-subscription', error: 'K2 did not return a subscription (check K2_CONSUME_TOKEN and K2_ENDPOINT)' };
+    const base = `${String(env.K2_ENDPOINT).replace(/\/$/, '')}/subscriptions/${encodeURIComponent(sub)}`;
     const k2 = (path, body) => fetchFn(`${base}${path}`, { method: 'POST', headers: { Authorization: `Bearer ${env.K2_CONSUME_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const out = { batches: 0, records: 0, acked: 0, nacked: 0, alerts: 0 };
     for (let i = 0; i < maxBatches; i++) {
