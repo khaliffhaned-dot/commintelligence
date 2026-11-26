@@ -1,2 +1,0 @@
--- PLACEHOLDER, drop when merging: number 0043 belongs to the live-alerts branch (claude/k2-live-alerts-065e93).
--- It exists only so scripts/check-migrations.mjs (no gaps) passes on the media-kit branch before that branch lands. No statements.
