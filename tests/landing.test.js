@@ -160,7 +160,7 @@ test('legal: the footer warns about AI results, names the laws, and links the fu
     assert.match(footer, /Responsible AI and Legal Notice/);
     assert.match(tsx, /disclaimer-link'\)\?\.addEventListener\('click', \(e\) => \{\s*e\.preventDefault\(\);\s*window\.open\('\/responsible-ai\.html'/);
     const legal = read('../public/responsible-ai.html');
-    for (const t of [/Personal Data Protection Act 2010 \(Act 709\)/, /Personal Data Protection Commissioner/, /Communications and Multimedia Act 1998 \(Act 588\)/, /MCMC/, /Online Safety Act 2025/, /Cyber Security Act 2024 \(Act 854\)/, /NACSA|National Cyber Security Agency/, /Copyright Act 1987/, /National Guidelines on AI Governance and Ethics/, /Nothing on this site states or implies that PRVAIL is licensed, approved or endorsed/, /opinion, not proof/, /Limit of liability/]) assert.match(legal, t);
+    for (const t of [/Personal Data Protection Act 2010 \(Act 709\)/, /Personal Data Protection Commissioner/, /Communications and Multimedia Act 1998 \(Act 588\)/, /MCMC/, /Online Safety Act 2025/, /Cyber Security Act 2024 \(Act 854\)/, /NACSA|National Cyber Security Agency/, /Copyright Act 1987/, /National Guidelines on AI Governance and Ethics/, /Nothing on this site states or implies that PRVAIL is licensed, approved or endorsed/, /No deepfake detection/, /a lead, not proof/, /Limit of liability/]) assert.match(legal, t);
     assert.doesNotMatch(legal, /qwen|deepseek|llama|glm|cloudflare|claude|anthropic/i, 'no AI product is named');
     for (const page of ['responsible-ai', 'terms', 'privacy']) {
         const text = read(`../public/${page}.html`);

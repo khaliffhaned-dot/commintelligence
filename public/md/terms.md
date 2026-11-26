@@ -23,7 +23,7 @@ PRVAIL collects public news and social coverage, tags it with AI, measures it ag
 
 ## 4. AI output and coverage data
 
-AI features produce drafts and opinions that can be wrong or incomplete. Sentiment, sector and audience tags are automatic estimates. The authenticity check is a general AI opinion plus file metadata, not a forensic detector, and it can rate AI-generated images as genuine. You must review all output before relying on or publishing it, and you are responsible for decisions you make with it. Coverage data reflects what we collected and may be missing items.
+AI features produce drafts and opinions that can be wrong or incomplete. Sentiment, sector and audience tags are automatic estimates. PRVAIL does not offer an image authenticity or deepfake check: AI review proved unreliable for that, so the feature was withdrawn. You must review all output before relying on or publishing it, and you are responsible for decisions you make with it. Coverage data reflects what we collected and may be missing items.
 
 ## 5. Your content
 

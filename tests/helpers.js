@@ -31,7 +31,8 @@ export function makeDb() {
 /** An environment with a fresh database. `email: true` adds a fake send binding that records messages in env.outbox. */
 export function makeEnv({ email = false, ai = null, extra = {} } = {}) {
     const { sql, DB } = makeDb();
-    const env = { DB, sql, outbox: [], ...extra };
+    // IMAGE_CHECK: the image check is switched off in production; tests keep it on so its code stays tested (detect-off.test.js covers "off").
+    const env = { DB, sql, outbox: [], IMAGE_CHECK: 'on', ...extra };
     if (email) { env.EMAIL = { send: async (m) => { env.outbox.push(m); return { messageId: 'm' + env.outbox.length }; } }; env.EMAIL_FROM = 'noreply@example.com'; }
     if (ai) env.AI = ai;
     return env;

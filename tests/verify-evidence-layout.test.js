@@ -42,7 +42,7 @@ test('Claim Check uses the same evidence-first layout: audit line with the claim
     assert.match(claim, /Claim SHA-256/);
     assert.match(claim, /localStorage\.getItem\('claimSeen'\) !== '1'/);
     assert.match(claim, /id="claim-to-holding">Draft holding statement in Protect/);
-    assert.match(claim, /id="claim-to-image">Check an image in Verify/);
+    assert.doesNotMatch(claim, /<button[^>]*id="claim-to-image"/, 'the image check is withdrawn, so Claim Check no longer offers it');
     assert.match(claim, /Evidence \$\{verifiedBadge\(\)\}/, 'evidence is marked source-linked');
     assert.match(claim, /\$\{estimateBadge\(\)\}/, 'the assessment is marked as an AI estimate');
     assert.match(css, /\.claim-form \.claim-input \{ display: block; width: 100%/);

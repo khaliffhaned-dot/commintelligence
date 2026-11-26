@@ -116,7 +116,7 @@ Coverage by state, sector and stakeholder audience, counted from stored articles
 
 ### Verify
 
-Claims and images. Leads, not verdicts. A flagged item can open a holding-statement draft in Protect.
+Check a claim against the coverage behind it. Leads, not verdicts. A flagged item can open a holding-statement draft in Protect.
 
 2 · Understand & research
 

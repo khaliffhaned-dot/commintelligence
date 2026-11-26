@@ -14,7 +14,12 @@ const LIMITATIONS = 'The AI visual review is a general-purpose model giving an o
 // POST /api/detect   multipart/form-data:
 //   file    the ORIGINAL upload; read for provenance metadata (C2PA, IPTC, EXIF), never re-encoded
 //   review  optional downscaled JPEG copy that is sent to the vision model
+// Switched off in production since November 2026: the AI reviewers gave false results (AI-made images rated authentic and the reverse).
+// The code is kept; set the variable IMAGE_CHECK to "on" only after a benchmark on real and AI-made images shows it is reliable.
+export const imageCheckEnabled = (env) => String(env.IMAGE_CHECK || '').toLowerCase() === 'on';
+
 export async function onRequestPost({ request, env, data, waitUntil }) {
+    if (!imageCheckEnabled(env)) return json({ error: 'The image authenticity check has been switched off because it gave unreliable results. Check the source of an image instead: who first published it, and whether trusted outlets carry it.', code: 'feature_disabled' }, 410);
     const orgId = data.auth.org.id;
     let form;
     try { form = await request.formData(); } catch { return json({ error: 'Send the image as multipart form data.' }, 400); }

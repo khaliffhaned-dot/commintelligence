@@ -6663,7 +6663,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                             <div class="vf-actions" data-no-pdf>
                                 <button type="button" class="btn btn-outline" id="claim-to-holding">Draft holding statement in Protect</button>
-                                <button type="button" class="btn btn-outline" id="claim-to-image">Check an image in Verify</button>
                             </div>
                             <details class="how-to-read text-secondary"${firstClaim ? ' open' : ''}><summary><strong>How to read this check</strong></summary><p class="text-secondary"><strong>Read this first:</strong> the verdict is based on headlines the platform has stored (${d.corpus.articles} articles, going back to ${day(d.corpus.oldest)}), not full articles and not the open web. “Unverified” means the platform has no evidence either way, not that the claim is true or false. Confirm with the original sources before publishing or responding.</p></details>
                         </div>
@@ -7480,7 +7479,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="veritas-claim-view">Claim Check</a></li>
-                                <li><a class="sub-nav-item" data-view="veritas-deepfake-view">Deepfake Detection</a></li>
                             </ul>
                         </div>
                          <div class="nav-pillar">
