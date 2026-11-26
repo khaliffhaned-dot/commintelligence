@@ -42,6 +42,10 @@ function trialLeft(): string | null {
 }
 /** Loading history uses shared quotas: owners only, and not during a trial. */
 const canLoadHistory = () => authState.role === 'owner' && !authState.org?.trialEndsAt;
+/** Only an owner outside a trial may start a news pull (the server refuses the rest); everyone else gets the scheduled pulls. */
+const canPullNews = () => authState.role === 'owner' && !authState.org?.trialEndsAt;
+/** Minutes until the next scheduled news pull (the cron runs on the hour and the half hour). */
+const minutesToNextAutoPull = () => { const m = new Date().getUTCMinutes(); return 30 - (m % 30); };
 const historyNote = () => authState.org?.trialEndsAt ? 'Loading history is not available during a trial.' : 'Ask an organisation owner to load the history.';
 
 async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
@@ -934,6 +938,7 @@ document.addEventListener('DOMContentLoaded', () => {
         function autoPullOn(): boolean { try { return localStorage.getItem('autoPull') === '1'; } catch { return false; } }
         function setAutoPull(on: boolean) { try { localStorage.setItem('autoPull', on ? '1' : '0'); } catch { /* storage unavailable: stays manual */ } }
         function autoToggleHtml(): string {
+            if (!canPullNews()) return ''; // it pulls news, which a trial or a non-owner cannot do: the scheduled pulls cover them
             return `<label class="auto-toggle" title="Off: news updates only when you click Pull latest. On: the page checks every minute and pulls when data is more than 10 minutes old."><input type="checkbox" id="auto-pull-toggle" ${autoPullOn() ? 'checked' : ''}> Auto-refresh (every 10m)</label>`;
         }
 
@@ -6279,11 +6284,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="header-actions">
                         ${autoToggleHtml()}
                         <button id="dash-export-pdf" class="btn btn-outline">Export PDF</button>
-                        <button id="dash-pull-button" class="btn btn-outline">Pull latest</button>
+                        <button id="dash-pull-button" class="btn btn-outline" title="${canPullNews() ? 'Collect the latest news now' : 'Show the newest stored coverage. News is collected automatically every 30 minutes.'}">${canPullNews() ? 'Pull latest' : 'Refresh'}</button>
                     </div>
                 </div>
 
-                ${stale && d.quality.total ? `<div class="dash-stale" role="status">The newest articles are more than an hour old.${autoPullOn() ? '' : ' Select Pull latest to fetch more.'}</div>` : ''}
+                ${stale && d.quality.total ? `<div class="dash-stale" role="status">The newest articles are more than an hour old.${!canPullNews() ? ' News is collected automatically every 30 minutes.' : autoPullOn() ? '' : ' Select Pull latest to fetch more.'}</div>` : ''}
                 ${d.quality.total ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body"><p style="margin:0;"><strong>No coverage collected yet.</strong> Click <em>Pull latest</em> to fetch Malaysian news.</p></div></div>`}
 
                 ${alertHtml}
@@ -6371,10 +6376,21 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // ---- end live alerts ----
 
             const pullBtn = document.getElementById('dash-pull-button') as HTMLButtonElement;
+            // The reply used to be ignored, so a refused pull (a trial, a viewer, the 60-second cooldown) looked like a button that did nothing.
             pullBtn.addEventListener('click', async () => {
+                const next = minutesToNextAutoPull();
+                if (!canPullNews()) {
+                    pullBtn.disabled = true; pullBtn.textContent = 'Refreshing…';
+                    await renderDashboardView();
+                    showToast(`Showing the newest stored coverage. News is collected automatically every 30 minutes; the next run is in about ${next} min.`);
+                    return;
+                }
                 pullBtn.disabled = true; pullBtn.textContent = 'Pulling…';
-                await pullLatestNews();
-                renderDashboardView();
+                const r = await pullLatestNews();
+                await renderDashboardView();
+                if (!r || r.error) showToast(`Could not pull the news: ${r?.error || 'network error'}. The next automatic run is in about ${next} min.`, 'error');
+                else if (r.skipped) showToast(`The news was pulled moments ago. Try again in ${r.nextPullInSeconds} s.`);
+                else showToast(`${r.newItems} new article${r.newItems === 1 ? '' : 's'} collected${r.failedFeeds ? `; ${r.failedFeeds} source${r.failedFeeds === 1 ? ' was' : 's were'} unavailable` : ''}.`, 'success');
             });
             // Topics of the day: recurring words and phrases counted from the last 24 hours of headlines (/api/topics). Choosing one searches the stored coverage for it.
             (async () => {
