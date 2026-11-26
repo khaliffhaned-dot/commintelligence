@@ -55,6 +55,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/health` | GET | anyone | - | - | - | - |
 | `/api/indicator-values` | POST, DELETE | signed in | blocked | automatic | - | - |
 | `/api/indicators` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | automatic | - | - |
+| `/api/media-kit` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
 | `/api/mfa` | GET, POST | signed in | yes (own security) | specific entries | yes | - |
 | `/api/newsroom` | GET, PUT, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
 | `/api/nl-search` | POST | signed in | blocked | automatic | yes | yes |

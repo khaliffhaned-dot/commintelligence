@@ -25,3 +25,8 @@ export function sniffImageMime(bytes) {
 
 /** The formats the review models can be expected to read. Anything else is still checked for provenance data, just not looked at. */
 export const MODEL_READABLE = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+/** Whether these bytes are a PDF document: the "%PDF-" signature at the very start (what every PDF writer emits). */
+export function isPdf(bytes) {
+    return !!bytes && bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
+}

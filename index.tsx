@@ -2871,7 +2871,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="form-control"><label for="nr-text">Text (a blank line starts a new paragraph)</label><textarea id="nr-text" class="textarea" maxlength="20000" style="min-height:14rem"></textarea></div>
                     <p class="text-secondary" style="font-size:0.85rem;">Tip: draft it in Composer, then paste it here. Saving keeps it as a private draft.</p>
                     <button class="btn btn-primary" id="nr-save">Save draft</button> <button class="btn btn-outline" id="nr-new">Clear</button>
-                </div></div>`;
+                </div></div>
+                <div id="nr-media"></div>`;
+            renderMediaKitCard(body.querySelector<HTMLElement>('#nr-media')!, d.posts || []);
             const val = (id: string) => (body.querySelector<HTMLInputElement | HTMLTextAreaElement>('#' + id)!).value;
             const set = (id: string, v: string) => { (body.querySelector<HTMLInputElement | HTMLTextAreaElement>('#' + id)!).value = v; };
             const call = async (url2: string, method: string, payload?: any) => { const o = await readApiJson(await apiFetch(url2, { method, headers: { 'Content-Type': 'application/json' }, ...(payload ? { body: JSON.stringify(payload) } : {}) })); if (o.error) throw new Error(o.error); return o; };
@@ -2897,6 +2899,70 @@ document.addEventListener('DOMContentLoaded', () => {
                 try { await call('/api/newsroom?id=' + encodeURIComponent(b.dataset.nrDel!), 'DELETE'); showToast('Release deleted.'); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
             })));
         }
+
+        // ---- Newsroom media kit (functions/api/media-kit.js): press photos, logos and fact sheets for journalists ----
+        /** The "Media kit" card under the Newsroom screen: upload with a caption, list (thumbnails for images), rename, attach to a release, copy the public link, delete. */
+        async function renderMediaKitCard(el: HTMLElement, posts: any[]) {
+            if (!el) return;
+            el.innerHTML = `<div class="card mk-card"><div class="card-body pb-0"><h3>Media kit</h3></div><div class="card-body">${loadingHtml('Loading the media kit…')}</div></div>`;
+            const box = el.querySelector<HTMLElement>('.card-body:last-child')!;
+            let d: any;
+            try { d = await readApiJson(await apiFetch('/api/media-kit')); if (d.error) throw new Error(d.error); } catch (e: any) { box.innerHTML = errorHtml(e.message); return; }
+            const canWrite = authState.role !== 'viewer', canDelete = !!d.canDelete;
+            const mb = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`;
+            const pubUrl = (f: any) => d.newsroomSlug ? `${location.origin}/n/${d.newsroomSlug}/media/${f.id}` : '';
+            const isPublic = (f: any) => !!d.newsroomSlug && (!f.postId || f.postStatus === 'published');
+            const releaseOptions = (sel: string | null) => `<option value="">General media kit</option>` + posts.map((p: any) => `<option value="${escapeHtml(p.id)}"${p.id === sel ? ' selected' : ''}>Release: ${escapeHtml(p.title)}${p.status === 'published' ? '' : ' (not published)'}</option>`).join('');
+            const kind = (t: string) => t === 'application/pdf' ? 'PDF' : t === 'image/svg+xml' ? 'SVG' : t.replace('image/', '').toUpperCase();
+            const rows = (d.files || []).map((f: any) => `<li class="mk-item" data-mk-id="${escapeHtml(f.id)}">
+                <div class="mk-thumb">${f.image ? `<img src="/api/media-kit?file=${encodeURIComponent(f.id)}" alt="" loading="lazy">` : `<span>${escapeHtml(kind(f.contentType))}</span>`}</div>
+                <div class="mk-main">
+                    ${canWrite ? `<input class="input" data-mk-name value="${escapeHtml(f.name)}" maxlength="120" aria-label="File name">
+                    <input class="input" data-mk-caption value="${escapeHtml(f.caption)}" maxlength="300" placeholder="Caption (shown to journalists)" aria-label="Caption">
+                    <select class="select" data-mk-post aria-label="Where it appears">${releaseOptions(f.postId)}</select>` : `<strong>${escapeHtml(f.name)}</strong><div>${escapeHtml(f.caption)}</div>`}
+                    <div class="text-secondary mk-meta">${escapeHtml(kind(f.contentType))} · ${mb(f.size)}${f.postId && !f.postTitle ? ' · its release was deleted, so it is not public' : ''} · ${isPublic(f) ? 'Public' : d.newsroomSlug ? 'Public when its release is published' : 'Not public: set up the newsroom address first'}</div>
+                </div>
+                <div class="mk-actions">
+                    ${canWrite ? '<button class="btn btn-outline" data-mk-save>Save</button>' : ''}
+                    ${isPublic(f) ? '<button class="btn btn-outline" data-mk-copy>Copy public link</button>' : ''}
+                    ${canDelete ? '<button class="btn btn-outline" data-mk-del>Delete</button>' : ''}
+                </div></li>`).join('');
+            box.innerHTML = `
+                <p class="text-secondary">Press photos, logos and fact sheets journalists can download from your newsroom page. Files in the general media kit are public as soon as the newsroom exists; a file attached to a release is public only while that release is published. JPEG, PNG, WebP, SVG or PDF, up to ${mb(d.limits.fileBytes)} each. Using ${mb(d.usage.bytes)} of ${mb(d.limits.orgBytes)}, ${d.usage.files} of ${d.limits.files} files.</p>
+                ${canWrite ? `<div class="mk-upload">
+                    <div class="form-control"><label for="mk-file">File</label><input id="mk-file" type="file" class="file-input" accept=".jpg,.jpeg,.png,.webp,.svg,.pdf,image/jpeg,image/png,image/webp,image/svg+xml,application/pdf"></div>
+                    <div class="form-control"><label for="mk-caption">Caption (optional)</label><input id="mk-caption" class="input" maxlength="300" placeholder="e.g. CEO Aminah Rahman at the Penang launch. Credit: Alpha Comms"></div>
+                    <div class="form-control"><label for="mk-post">Where it appears</label><select id="mk-post" class="select">${releaseOptions(null)}</select></div>
+                    <button class="btn btn-primary" id="mk-upload">Upload</button></div>` : '<p class="text-secondary">Your role is read-only.</p>'}
+                <ul class="mk-list">${rows || '<li class="text-secondary">No files yet.</li>'}</ul>`;
+            const refresh = () => renderMediaKitCard(el, posts);
+            box.querySelector('#mk-upload')?.addEventListener('click', async () => {
+                const input = box.querySelector<HTMLInputElement>('#mk-file')!, file = input.files && input.files[0];
+                if (!file) { showToast('Choose a file first.', 'error'); return; }
+                if (file.size > d.limits.fileBytes) { showToast(`That file is too large (up to ${mb(d.limits.fileBytes)}).`, 'error'); return; }
+                const fd = new FormData();
+                fd.append('file', file); fd.append('caption', (box.querySelector<HTMLInputElement>('#mk-caption')!).value);
+                const postId = (box.querySelector<HTMLSelectElement>('#mk-post')!).value; if (postId) fd.append('postId', postId);
+                const btn = box.querySelector<HTMLButtonElement>('#mk-upload')!; btn.disabled = true; btn.textContent = 'Uploading…';
+                try { const o = await readApiJson(await apiFetch('/api/media-kit', { method: 'POST', body: fd })); if (o.error) throw new Error(o.error); showToast('Uploaded.'); refresh(); }
+                catch (e: any) { showToast(e.message, 'error'); btn.disabled = false; btn.textContent = 'Upload'; }
+            });
+            box.querySelectorAll<HTMLElement>('.mk-item').forEach((li) => {
+                const id = li.dataset.mkId!, f = (d.files || []).find((x: any) => x.id === id);
+                const q = (s: string) => li.querySelector<HTMLInputElement>(s);
+                li.querySelector('[data-mk-save]')?.addEventListener('click', async () => {
+                    try {
+                        const o = await readApiJson(await apiFetch('/api/media-kit?id=' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: q('[data-mk-name]')!.value, caption: q('[data-mk-caption]')!.value, postId: q('[data-mk-post]')!.value || null }) }));
+                        if (o.error) throw new Error(o.error); showToast('Saved.'); refresh();
+                    } catch (e: any) { showToast(e.message, 'error'); }
+                });
+                li.querySelector('[data-mk-copy]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(pubUrl(f)); showToast('Link copied.'); } catch { showToast(pubUrl(f)); } });
+                li.querySelector('[data-mk-del]')?.addEventListener('click', () => showConfirmationModal(`Delete ${f ? f.name : 'this file'}? Journalists' links to it stop working. This cannot be undone.`, async () => {
+                    try { const o = await readApiJson(await apiFetch('/api/media-kit?id=' + encodeURIComponent(id), { method: 'DELETE' })); if (o.error) throw new Error(o.error); showToast('File deleted.'); refresh(); } catch (e: any) { showToast(e.message, 'error'); }
+                }));
+            });
+        }
+        // ---- end newsroom media kit ----
 
         /** Dashboard > Ask PRVAiL: questions answered from this organisation's own coverage, clients, pitches, contacts and work, with sources. */
         const assistantLog: { role: 'user' | 'assistant'; content: string; sources?: any[]; error?: boolean }[] = [];
