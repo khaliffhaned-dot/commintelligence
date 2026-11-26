@@ -6177,7 +6177,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="card-body dash-map__spot" id="dash-map-spot" aria-live="polite"><span class="text-secondary">Choose a circle to see that region's latest headlines.</span></div>
                         <div class="card-body dash-map__legend text-secondary">Each circle is a region: bigger means more articles in the last 7 days; green leans positive, red leans negative. Click a circle for its numbers.</div>
                     </div>
-                    <div class="card dash-attention"><div class="card-body pb-0"><h3>Needs attention</h3></div><div class="card-body"><ul class="dash-list">${watchHtml}</ul></div></div>
+                    <div class="card dash-attention"><div class="card-body pb-0"><h3>Needs attention</h3></div><div class="card-body"><div id="dash-live-alerts" class="live-alerts" hidden aria-live="polite"></div><ul class="dash-list">${watchHtml}</ul></div></div>
                     <div class="card dash-topics" data-no-pdf><div class="card-body pb-0"><h3>Topics of the day ${verifiedBadge()}</h3></div><div class="card-body"><div id="dash-topics-body" class="dash-topics__cloud" aria-live="polite"><p class="text-secondary">Reading today's headlines…</p></div><p class="text-secondary dash-topics__note">Counted from the last 24 hours of headlines, not written by AI. Bigger means more headlines; green leans positive, red leans negative.</p></div></div>
                     <div class="card dash-social"><div class="card-body pb-0"><h3>Social buzz <span class="badge badge-ghost">LunarCrush</span></h3></div><div class="card-body" id="dash-social-body">
                         ${socialClient ? `<p class="text-secondary">Worldwide posts that mention “${escapeHtml(socialClient.name)}” on X, TikTok, YouTube, Reddit and news. Each check uses a credit, so it runs when you ask.</p><button id="dash-social-go" class="btn btn-outline" type="button" data-no-pdf>Check social buzz</button>` : '<p class="text-secondary">Choose a client in the header to see its social buzz.</p>'}
@@ -6217,6 +6217,26 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <p class="text-secondary" style="margin-top:0.75rem;">Tags are assigned by AI from headlines. How it works is under Measure, Methodology &amp; Ethics.</p>
                     </div></div>
                 </div></div>`;
+
+            // ---- Live alerts (LIVE_ALERTS=on; docs/LIVE-ALERTS.md) ----
+            // New Negative or risk-flagged coverage of a client, recorded within minutes from the K2 stream (/api/alerts). Hidden when the
+            // feature is off or there is nothing in the last 7 days, so the card looks exactly as before.
+            (async () => {
+                const box = document.getElementById('dash-live-alerts');
+                if (!box) return;
+                try {
+                    const r = await apiFetch('/api/alerts');
+                    const j = await r.json();
+                    if (!j || !j.enabled || !Array.isArray(j.alerts) || !j.alerts.length) return;
+                    const why = (a: any) => a.reason === 'risk' ? 'Risk flag' : a.reason === 'negative+risk' ? 'Negative, risk flag' : 'Negative';
+                    const link = (a: any) => /^https?:\/\//i.test(String(a.url || '')) ? `<a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.title)}</a>` : escapeHtml(a.title);
+                    box.innerHTML = `<div class="live-alerts__head"><span class="badge badge-error">Live alerts ${j.alerts.length}</span><span class="text-secondary">last 7 days</span></div>
+                        <ul class="dash-list">${j.alerts.slice(0, 5).map((a: any) => `<li class="dash-headline live-alerts__item">${link(a)}
+                        <div class="dash-headline__meta text-secondary">${escapeHtml(a.client.name)} · ${why(a)} · ${escapeHtml(a.source || '')} · alerted ${timeAgo(a.createdAt)}</div></li>`).join('')}</ul>`;
+                    box.hidden = false;
+                } catch { /* live alerts are an extra: the card works without them */ }
+            })();
+            // ---- end live alerts ----
 
             const pullBtn = document.getElementById('dash-pull-button') as HTMLButtonElement;
             pullBtn.addEventListener('click', async () => {

@@ -33,6 +33,7 @@ export const ORG_TABLES = [
     { table: 'snapshot_approvals' },
     { table: 'audio_transcripts' },
     { table: 'audio_mentions' },
+    { table: 'alerts' }, // live crisis alerts (migration 0043)
     { table: 'vision_analyses' }, // org_id is NULL for the platform's own machine analyses, so those are never matched here
     { table: 'sessions', redact: ['token_hash'], exportAs: null }, // deleted with the organisation, not exported
     { table: 'trial_invites', redact: ['token_hash'], exportAs: null },

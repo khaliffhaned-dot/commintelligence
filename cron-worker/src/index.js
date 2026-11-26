@@ -7,6 +7,7 @@ import { NonRetryableError } from 'cloudflare:workflows';
 import { runPullRounds } from './rounds.js';
 import { handleBatch } from './queue.js';
 import { callCron, jobFor } from './jobs.js';
+import { drainAlerts } from './alerts.js';
 
 export class NewsWorkflow extends WorkflowEntrypoint {
     async run(_event, step) {
@@ -17,6 +18,14 @@ export class NewsWorkflow extends WorkflowEntrypoint {
 export default {
     // Fires on the schedules in wrangler.jsonc: every 30 minutes (news) and once a day (backup).
     async scheduled(controller, env, ctx) {
+        // Live crisis alerts (only when LIVE_ALERTS=on and the one-minute trigger was added; see docs/LIVE-ALERTS.md).
+        if (jobFor(controller) === 'alerts') {
+            ctx.waitUntil(drainAlerts(env).then(
+                (r) => { if (!r.skipped && (r.batches || r.error)) console.log('live alerts', JSON.stringify(r).slice(0, 300)); },
+                (e) => console.error('live alerts failed', e && e.message),
+            ));
+            return;
+        }
         if (jobFor(controller) === 'backup') {
             ctx.waitUntil(callCron(env, '/api/cron/backup').then(
                 (r) => console.log('daily backup', JSON.stringify(r).slice(0, 300)),

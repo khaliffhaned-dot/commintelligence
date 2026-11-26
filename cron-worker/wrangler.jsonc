@@ -11,6 +11,9 @@
   "preview_urls": false,
   // Every 30 minutes: collect news. Once a day at 19:00 UTC (03:00 in Malaysia): back up the data (see src/jobs.js; keep it in step with BACKUP_CRON).
   "triggers": { "crons": ["*/30 * * * *", "0 19 * * *"] },
+  // Live crisis alerts (off by default; docs/LIVE-ALERTS.md). To switch on, add "* * * * *" to the crons above, set the vars
+  // LIVE_ALERTS="on", K2_ENDPOINT and K2_SUBSCRIPTION_ID, the secret K2_CONSUME_TOKEN, and (so queue jobs also publish) uncomment:
+  // "k2": [{ "binding": "COVERAGE_STREAM", "stream": "<STREAM_ID>" }],
   "workflows": [
     { "name": "commet-news-workflow", "binding": "NEWS_WORKFLOW", "class_name": "NewsWorkflow" }
   ],

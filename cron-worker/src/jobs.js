@@ -3,8 +3,11 @@
 /** The daily backup: 19:00 UTC, which is 03:00 in Malaysia. Must match the second entry in wrangler.jsonc "triggers". */
 export const BACKUP_CRON = '0 19 * * *';
 
+/** The live alerts consumer (every minute; see alerts.js). Only fires once this schedule is added to wrangler.jsonc "triggers". */
+export const ALERTS_CRON = '* * * * *';
+
 /** Which job a Cron Trigger event is for. The other trigger (every 30 minutes) is the news collection. */
-export const jobFor = (controller) => (controller && controller.cron === BACKUP_CRON ? 'backup' : 'news');
+export const jobFor = (controller) => (controller && controller.cron === BACKUP_CRON ? 'backup' : controller && controller.cron === ALERTS_CRON ? 'alerts' : 'news');
 
 class PermanentError extends Error {}
 
