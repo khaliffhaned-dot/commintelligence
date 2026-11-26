@@ -4,7 +4,7 @@ import { appOrigin } from '../_lib/email.js';
 import { requireSiteAdmin } from '../_lib/roles.js';
 import { auditAs } from '../_lib/audit.js';
 
-export const TRIAL_DEFAULT_DAYS = 3;
+export const TRIAL_DEFAULT_DAYS = 7; // a full week: enough to see a week of coverage, an Executive Briefing and a pitch follow-up
 const LINK_VALID_DAYS = 14;
 const MAX_BATCH = 20;
 const MAX_UNUSED = 50;

@@ -4446,12 +4446,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <p class="text-secondary">People who asked for an invite. Send each a trial link from the list below, then mark the request as contacted. Remove a request when the person asks for their data to be deleted.</p>
                 <table class="table table-sm"><thead><tr><th>Person</th><th>Asked</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>
             </div></div>`;
-            // One click makes a trial link for this person (3 days, labelled with their address) and offers to copy it or open an email with it.
+            // One click makes a trial link for this person (the default trial length, 7 days, labelled with their address) and offers to copy it or open an email with it.
             el.querySelectorAll<HTMLElement>('[data-access-trial]').forEach((b) => b.addEventListener('click', async () => {
                 const email = b.dataset.email || '';
                 (b as HTMLButtonElement).disabled = true;
                 try {
-                    const out = await readApiJson(await apiFetch('/api/trials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ count: 1, days: 3, label: email.slice(0, 70) }) }));
+                    const out = await readApiJson(await apiFetch('/api/trials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ count: 1, label: email.slice(0, 70) }) })); // no days: the server's default trial length applies
                     if (out.error) throw new Error(out.error);
                     const link: string = out.links[0].link;
                     const subject = encodeURIComponent('Your PRVAIL early-access trial');
@@ -4481,7 +4481,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         /** Site admin only: create trial links and manage the trials they started. */
         async function renderTrialsCard(el: HTMLElement, fresh?: any) {
             el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Trial access</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
-            let trials: any[], defaultDays = 3;
+            let trials: any[], defaultDays = 7;
             try {
                 const out = await readApiJson(await apiFetch('/api/trials'));
                 if (out.error) throw new Error(out.error);

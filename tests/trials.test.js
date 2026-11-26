@@ -27,6 +27,16 @@ test('trials: only the site admin manages them', async () => {
     assert.equal((await api(env, 'trials', 'GET', { cookie: admin })).status, 200);
 });
 
+test('trials: a link made without a length gives a full week (the waitlist button relies on this)', async () => {
+    const { env, admin } = await setup({ SIGNUP_CODE: 'closed-signup-code' });
+    assert.equal((await api(env, 'trials', 'GET', { cookie: admin })).body.defaultDays, 7);
+    const made = await create(env, admin, { count: 1, label: 'someone@agency.my' });
+    assert.equal(made.days, 7);
+    const r = await trialSignup(env, made.links[0].link);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.ok(Math.abs(r.body.org.trialEndsAt - (NOW() + 7 * DAY)) < 10, 'ends seven days after the account is created');
+});
+
 test('trials: create ten links, each makes one trial account that ends after the chosen days', async () => {
     const { env, admin } = await setup({ SIGNUP_CODE: 'closed-signup-code' }); // sign-up is otherwise by invite code only
     const made = await create(env, admin, { count: 10, days: 3, label: 'Beta' });
