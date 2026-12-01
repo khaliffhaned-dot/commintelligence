@@ -5171,3 +5171,27 @@ html[data-theme] body #landing-page .hero-headline .ai-highlight::after {
 .brand--instagram { --logo: url('/logos/instagram.svg'); --brand: #e4405f; }
 .brand--googlenews { --logo: url('/logos/googlenews.svg'); --brand: #4285f4; }
 html[data-theme="dark"] #landing-page :is(.brand--x, .brand--tiktok) { --brand: #f1f5f9; }
+
+/* ---- The keywords card floats ----
+   A square card lifted off the page by a soft shadow, bobbing a few pixels on a slow cycle; the words inside already drift on their own.
+   Both hold still when motion is reduced. */
+.dash-keywords { animation: dash-bob 7s ease-in-out infinite; }
+@keyframes dash-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.dash-keywords .dash-topics__cloud { scrollbar-width: none; }
+.dash-keywords .dash-topics__cloud::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) { .dash-keywords { animation: none; } }
+
+/* ---- Side navigation: no colour ----
+   The highlights are plain: a lighter navy wash and a white edge for the open section, white text for the current screen. Nothing amber. */
+html[data-theme] body #app-container .nav-pillar > .nav-item.active-parent { background: rgba(255, 255, 255, 0.1); box-shadow: inset 3px 0 0 #ffffff; }
+html[data-theme] body #app-container .nav-pillar > .nav-item.active-parent .nav-item__content > svg { color: #ffffff; }
+html[data-theme] body #app-container .sidebar .sub-nav-item.active { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+html[data-theme] body #app-container .nav-pillar > .nav-item:focus-visible,
+html[data-theme] body #app-container .sub-nav-item:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
+
+/* ---- Landing: "No AVEs, ever" leads the principles ----
+   The promise that sets this product apart is the first line of the list, large and across the whole width; the six principles follow in
+   two columns. (It used to close the list.) */
+html[data-theme] body #landing-page #measurement .pr--ave { order: -1; padding-block: 2rem 2.25rem; border-bottom: 1px solid rgba(226, 232, 240, 0.12); margin-bottom: 0.5rem; }
+html[data-theme] body #landing-page #measurement .pr--ave span:not(.ave-mark) { font-size: clamp(1.6rem, 3.6vw, 2.6rem); }
+html[data-theme] body #landing-page #measurement .pr--ave .ave-mark { font-size: clamp(2.2rem, 4vw, 3rem); }

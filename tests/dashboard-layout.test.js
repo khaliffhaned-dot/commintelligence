@@ -48,18 +48,26 @@ test('the first-run walkthrough opens once, for a new workspace only, and the ch
     assert.match(app, /startSteps, onStartGo: \(view: string\) =>/);
 });
 
-test('the map takes the full width directly under the KPI cards, flexible in height, with the keywords of the day under it', () => {
+test('the map takes the full width directly under the KPI cards, flexible in height; the keywords are a floating square card just below', () => {
     const i = page.indexOf('title="Where the coverage is"');
     const card = page.slice(page.lastIndexOf('<Card', i), page.indexOf('</Card>', i));
     assert.ok(!/col-span|grid-cols-3/.test(card.slice(0, card.indexOf('title='))), 'a card of its own, not part of a split row');
     assert.ok(!/lg:grid-cols-\[minmax/.test(card), 'no side column: the map spans the card');
-    assert.match(card, /flex flex-col border-t/, 'the map and the keywords are stacked');
-    assert.ok(card.indexOf('id="dash-region-map"') < card.indexOf('id="dash-topics-body"'), 'keywords under the map');
+    assert.ok(!card.includes('dash-topics-body'), 'the keywords are no longer inside the map card');
     assert.match(card, /\[--dash-map-h:clamp\(240px,34vw,560px\)\]/, 'the height follows the width, so the map is flexible');
-    assert.match(page, /map: \(/);
-    assert.ok(page.indexOf('        map: (') < page.indexOf('        social: ('), 'the map block comes before social buzz');
+    assert.ok(page.indexOf('        map: (') < page.indexOf('        social: ('), 'the map block comes before the keywords and social buzz');
+    const social = page.slice(page.indexOf('        social: ('), page.indexOf('        charts: ('));
+    const kw = social.slice(social.indexOf('<aside'), social.indexOf('</aside>'));
+    assert.match(kw, /aspect-square w-full max-w-\[26rem\]/, 'square');
+    assert.match(kw, /rounded-3xl border/, 'a card');
+    assert.match(kw, /shadow-\[0_22px_44px_-20px/, 'lifted off the page: it floats');
+    assert.ok(kw.includes('id="dash-topics-body"') && kw.includes('Keywords of the day'));
+    assert.ok(social.indexOf('id="dash-topics-body"') < social.indexOf('id="dash-social-body"'), 'the card, then social buzz beside it');
+    assert.match(social, /lg:grid-cols-\[minmax\(0,26rem\)_minmax\(0,1fr\)\]/);
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     assert.match(css, /#dash-region-map-east\) \{ height: var\(--dash-map-h, 260px\) !important; \}/, 'the older fixed heights no longer win');
+    assert.match(css, /\.dash-keywords \{ animation: dash-bob 7s ease-in-out infinite; \}/, 'it drifts');
+    assert.match(css, /prefers-reduced-motion: reduce\) \{ \.dash-keywords \{ animation: none; \} \}/, 'and holds still when motion is reduced');
 });
 
 test('exactly four KPI tiles: net sentiment, articles in 24 hours, negative share, top named sector', () => {
@@ -197,7 +205,7 @@ test('the Barcelona Principles section is the loud one on the landing page, and 
     // an earlier rule paints every landing panel; these carry `body` so they win on specificity rather than on !important alone
     assert.match(css, /html\[data-theme\] body #landing-page #measurement \{[^}]*linear-gradient\(160deg, #0f172a/);
     assert.match(css, /#measurement \.features-headline \{[^}]*clamp\(2\.4rem, 5vw, 3\.9rem\)/);
-    assert.match(css, /#measurement \.pr--ave \{ grid-column: 1 \/ -1; order: 9;/, 'the AVE promise closes the list');
+    assert.match(css, /#measurement \.pr--ave \{ grid-column: 1 \/ -1; order: 9;/, 'the AVE promise spans the row');
 });
 
 test('the persistent "Get started" card is gone; only the first-run walkthrough, which opens once, stays', () => {

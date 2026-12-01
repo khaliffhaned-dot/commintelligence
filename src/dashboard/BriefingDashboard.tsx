@@ -223,7 +223,7 @@ const label = 'text-xs font-semibold text-slate-700 app-dark:text-slate-300';
 export const BLOCK_IDS = ['actions', 'kpis', 'map', 'social', 'charts', 'insights', 'headlines'] as const;
 export const KPI_IDS = ['net', 'articles', 'negative', 'sector'] as const;
 const BLOCK_LABEL: Record<string, string> = {
-    actions: 'What needs you', kpis: 'Key numbers', social: 'Social buzz', map: 'Where the coverage is',
+    actions: 'What needs you', kpis: 'Key numbers', social: 'Keywords and social buzz', map: 'Where the coverage is',
     charts: 'Tone and sectors', insights: 'Share of voice and summary', headlines: 'Headlines',
 };
 const KPI_LABEL: Record<string, string> = { net: 'Net sentiment', articles: 'Articles', negative: 'Negative share', sector: 'Top sector' };
@@ -378,7 +378,7 @@ export function BriefingDashboard(p: BriefingProps) {
         ),
         map: (
             <>
-            {/* where the coverage is: the full width under the numbers, the map with the chosen region's headlines beside it */}
+            {/* where the coverage is: the full width directly under the numbers; the keywords of the day sit in their own card just below */}
             <Card className="overflow-hidden" bodyClass="p-0!" title="Where the coverage is"
                 sub="Each circle is a region: bigger means more articles in the last 7 days; teal leans positive, vermilion leans negative." noPdf>
                 <div className="mt-3 flex flex-col border-t border-slate-100 app-dark:border-slate-800">
@@ -389,21 +389,24 @@ export function BriefingDashboard(p: BriefingProps) {
                         <div id="dash-region-map-east" className="h-[var(--dash-map-h)] w-full min-w-0 border-t border-white/40 sm:border-t-0 sm:border-l" />
                         <span className="pointer-events-none absolute bottom-1 left-2 text-[10px] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">Peninsular Malaysia · Sabah, Sarawak &amp; Labuan — imagery: Esri</span>
                     </div>
-                    {/* keywords of the day, beside the map */}
-                    <aside className="flex min-w-0 flex-col border-t border-slate-100 px-5 py-4 app-dark:border-slate-800" aria-labelledby="dash-keywords-title">
-                        <div className="flex items-center gap-2">
-                            <h4 id="dash-keywords-title" className="m-0! text-sm! font-semibold! text-slate-900 app-dark:text-slate-100">Keywords of the day</h4>
-                            <span dangerouslySetInnerHTML={html(p.verifiedBadgeHtml)} />
-                        </div>
-                        <p className="mt-0.5 mb-3 text-xs text-slate-500 app-dark:text-slate-400">The words and names in the last 24 hours of headlines. Bigger means more headlines; choose one to search the coverage.</p>
-                        <div id="dash-topics-body" className="dash-topics__cloud min-h-0 flex-1" aria-live="polite"><p className="m-0 text-sm text-slate-500">Reading today's headlines…</p></div>
-                    </aside>
                 </div>
             </Card>
             </>
         ),
         social: (
             <>
+            {/* The keywords of the day, in a square card that floats: lifted off the page by a soft shadow, drifting a few pixels, with the
+                words themselves drifting inside it. Beside it, Social buzz. The card holds still, and so do the words, for anyone who has
+                asked for less motion. */}
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+            <aside className="dash-keywords relative flex aspect-square w-full max-w-[26rem] min-w-0 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_22px_44px_-20px_rgba(15,23,42,0.4),0_2px_6px_rgba(15,23,42,0.06)] app-dark:border-slate-700 app-dark:bg-slate-900" aria-labelledby="dash-keywords-title" data-no-pdf>
+                <div className="flex items-center gap-2">
+                    <h4 id="dash-keywords-title" className="m-0! text-sm! font-semibold! text-slate-900 app-dark:text-slate-100">Keywords of the day</h4>
+                    <span dangerouslySetInnerHTML={html(p.verifiedBadgeHtml)} />
+                </div>
+                <p className="mt-0.5 mb-2 text-xs text-slate-500 app-dark:text-slate-400">The words and names in the last 24 hours of headlines. Bigger means more headlines; choose one to search the coverage.</p>
+                <div id="dash-topics-body" className="dash-topics__cloud min-h-0 flex-1 overflow-y-auto" aria-live="polite"><p className="m-0 text-sm text-slate-500">Reading today's headlines…</p></div>
+            </aside>
             {/* Social buzz, in the place the briefing's own figures leave off: the news above is Malaysian and stored; this is worldwide
                 social, checked only when asked because each check costs a credit. */}
             <Card noPdf
@@ -421,6 +424,7 @@ export function BriefingDashboard(p: BriefingProps) {
                         : <p className="m-0 text-slate-500">Choose a client in the header to see its social buzz.</p>}
                 </div>
             </Card>
+            </div>
             </>
         ),
         charts: (
