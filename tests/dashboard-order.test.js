@@ -6,7 +6,7 @@ import { transformSync } from 'esbuild';
 const code = transformSync(fs.readFileSync(new URL('../dashboard-order.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }).code;
 const { normaliseOrder, moveTo, loadLayout, saveLayout, sameOrder, LAYOUT_KEY } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
-const B = ['actions', 'kpis', 'social', 'map', 'charts', 'insights', 'headlines'];
+const B = ['actions', 'kpis', 'map', 'social', 'charts', 'insights', 'headlines'];
 const K = ['net', 'articles', 'negative', 'sector'];
 const store = (initial) => { const m = new Map(initial ? [[LAYOUT_KEY, initial]] : []); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), m }; };
 
@@ -14,10 +14,10 @@ test('a stored order is made safe: unknown ids and repeats go, and a section add
     const out = normaliseOrder(['map', 'gone', 'map', 'actions'], B);
     assert.equal(new Set(out).size, B.length, 'every section exactly once');
     assert.ok(out.indexOf('map') < out.indexOf('actions'), 'the order the person chose is kept');
-    // "social" was added after this order was saved: it lands straight after "kpis"'s place, not at the very end
+    // "social" was added after this order was saved: it lands straight after the section before it, not at the very end
     const saved = ['headlines', 'actions', 'kpis', 'map', 'charts', 'insights'];
     const withNew = normaliseOrder(saved, B);
-    assert.equal(withNew.indexOf('social'), withNew.indexOf('kpis') + 1);
+    assert.equal(withNew.indexOf('social'), withNew.indexOf('map') + 1);
     assert.deepEqual(normaliseOrder(undefined, B), B);
     assert.deepEqual(normaliseOrder('nonsense', B), B);
     assert.deepEqual(normaliseOrder([1, null, {}], B), B);

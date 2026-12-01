@@ -20,8 +20,8 @@ test('the Executive Briefing is a React 19 component styled with Tailwind, rende
     assert.match(tw, /@custom-variant app-dark \(&:where\(\[data-theme=dark\], \[data-theme=dark\] \*\)\);/, 'dark follows the app switch');
 });
 
-test('reads top to bottom: status, what needs you, the four KPIs, social buzz, the map with keywords, the two charts, share of voice and outlets, then the headlines', () => {
-    const order = ['role="status"', '<GetStarted', '<ActionQueue', 'data-kpi-row', 'id="dash-social-body"', 'id="dash-region-map"', 'id="dash-topics-body"',
+test('reads top to bottom: status, what needs you, the four KPIs, the map with keywords under it, social buzz, the two charts, share of voice and outlets, then the headlines', () => {
+    const order = ['role="status"', '<GetStarted', '<ActionQueue', 'data-kpi-row', 'id="dash-region-map"', 'id="dash-topics-body"', 'id="dash-social-body"',
         'id="dash-trend-chart"', 'id="dash-sector-chart"', 'id="dash-sov-body"', 'id="dash-ai-summary"', 'id="dash-outlet-chart"',
         'className="dash-headlines', 'id="dash-voices-body"', 'title="Coverage & trust"'];
     const pos = order.map(at);
@@ -48,11 +48,18 @@ test('the first-run walkthrough opens once, for a new workspace only, and the ch
     assert.match(app, /startSteps, onStartGo: \(view: string\) =>/);
 });
 
-test('the map takes the full width under the KPI cards, with the chosen region beside it', () => {
+test('the map takes the full width directly under the KPI cards, flexible in height, with the keywords of the day under it', () => {
     const i = page.indexOf('title="Where the coverage is"');
     const card = page.slice(page.lastIndexOf('<Card', i), page.indexOf('</Card>', i));
     assert.ok(!/col-span|grid-cols-3/.test(card.slice(0, card.indexOf('title='))), 'a card of its own, not part of a split row');
-    assert.match(card, /lg:grid-cols-\[minmax\(0,1fr\)_22rem\]/, 'keywords of the day beside the map');
+    assert.ok(!/lg:grid-cols-\[minmax/.test(card), 'no side column: the map spans the card');
+    assert.match(card, /flex flex-col border-t/, 'the map and the keywords are stacked');
+    assert.ok(card.indexOf('id="dash-region-map"') < card.indexOf('id="dash-topics-body"'), 'keywords under the map');
+    assert.match(card, /\[--dash-map-h:clamp\(240px,34vw,560px\)\]/, 'the height follows the width, so the map is flexible');
+    assert.match(page, /map: \(/);
+    assert.ok(page.indexOf('        map: (') < page.indexOf('        social: ('), 'the map block comes before social buzz');
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    assert.match(css, /#dash-region-map-east\) \{ height: var\(--dash-map-h, 260px\) !important; \}/, 'the older fixed heights no longer win');
 });
 
 test('exactly four KPI tiles: net sentiment, articles in 24 hours, negative share, top named sector', () => {
@@ -137,16 +144,10 @@ test('the LunarCrush credit is its own logo, kept with its source and terms', ()
     assert.match(fs.readFileSync(new URL('../public/logos/README.txt', import.meta.url), 'utf8'), /lunarcrush-dark\.svg and lunarcrush-white\.svg/);
 });
 
-test('the landing hero is a glass panel over a slow background, with an opaque fallback and no motion when motion is reduced', () => {
+test('the landing hero is the plain one underneath: no glass panel and no canvas of its own', () => {
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
-    assert.match(css, /#landing-page \.landing-hero \{[^}]*background: rgba\(255, 255, 255, 0\.72\)/, 'readable without backdrop-filter');
-    assert.match(css, /@supports \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)/);
-    // Thinner than the fallback on purpose: where the browser can blur, more of the moving network shows through the panel.
-    assert.match(css, /rgba\(255, 255, 255, 0\.42\), rgba\(255, 255, 255, 0\.3\)/, 'the glass is barely tinted where it can blur');
-    assert.match(css, /backdrop-filter: saturate\(165%\) blur\(26px\)/);
-    assert.match(css, /border: 1px solid rgba\(15, 23, 42, 0\.1\)/, 'a real edge, not a floating blur');
-    assert.match(css, /@keyframes hero-drift/);
-    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*html\[data-theme\] #landing-page \.hero-light::before[^}]*animation: none;/);
+    assert.ok(!css.includes('hero-drift') && !css.includes('.hero-bg'), 'the glass and the drifting fields are gone');
+    assert.ok(!app.includes("className = 'hero-bg'"), 'and so is the canvas the hero used to mount');
 });
 
 test('the landing mark is the V alone, with PRVAiL kept as its name', () => {
@@ -211,9 +212,9 @@ test('the persistent "Get started" card is gone; only the first-run walkthrough,
     assert.ok(page.indexOf('<GetStarted') < page.indexOf('<ActionQueue'), 'outside the sections a person can move');
 });
 
-test('Social buzz sits under the numbers, and only checks when asked because each check costs a credit', () => {
+test('Social buzz sits under the map, and only checks when asked because each check costs a credit', () => {
     const i = page.indexOf('Social buzz');
-    assert.ok(i > page.indexOf('data-kpi-row') && i < page.indexOf('id="dash-region-map"'), 'under the numbers, above the map');
+    assert.ok(i > page.indexOf('id="dash-region-map"') && i < page.indexOf('id="dash-trend-chart"'), 'under the map, above the charts');
     assert.match(page, /id="dash-social-body"/);
     assert.match(page, /id="dash-social-go"/, 'a button, not a call on load');
     assert.match(page, /Each check uses one credit and is reused for 30 minutes/);
@@ -247,16 +248,4 @@ test('a tile is reachable by keyboard and says where it goes; a headline inside 
     assert.match(comp, /<LeadTile lead=\{p\.lead\} onEvidence=\{onEvidence\} \/>/);
     // each part of the sentiment mix opens its own coverage
     assert.match(comp, /onEvidence\(\{ label: `See the \$\{m\.label\.toLowerCase\(\)\} coverage`, sentiment: m\.label \}\)/);
-});
-
-test('the landing hero runs the network background behind its glass, drawn hard enough to see on a light page', () => {
-    assert.match(app, /const hero = document\.querySelector\('#landing-page \.hero-light'\)/);
-    assert.match(app, /initLandingBackground\(canvas, hero, strength\(\)\)/);
-    assert.match(app, /data-theme'\) === 'dark' \? 1\.6 : 4\.5/, 'a light page needs the alphas raised');
-    const bg = fs.readFileSync(new URL('../landing-bg.ts', import.meta.url), 'utf8');
-    assert.match(bg, /export function initLandingBackground\(canvas: HTMLCanvasElement, host: HTMLElement, gain = 1\)/);
-    assert.match(bg, /const alpha = \(v: number\) => Math\.min\(1, v \* gain\)\.toFixed\(3\);/);
-    assert.ok(!/rgba\(\$\{TEAL\}, 0\.\d+\)/.test(bg), 'every alpha goes through the gain');
-    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
-    assert.match(css, /#landing-page \.hero-bg \{ position: absolute; inset: 0; z-index: -1;/, 'behind the glass, not over it');
 });

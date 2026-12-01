@@ -12,7 +12,6 @@ import { initAccess } from './access';
 import { initInstall } from './install-app';
 import { initVoice } from './voice-input';
 import { initTableSort } from './table-sort';
-import { initLandingBackground } from './landing-bg';
 import { initCommandPalette, type Command } from './command-palette';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { initMobileNav } from './mobile-nav';
@@ -816,7 +815,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="view-header">
                     <div>
                         <h2>Client Management</h2>
-                        <p class="text-secondary">Manage your portfolio of clients.</p>
+                        <p class="text-secondary">Manage your portfolio of clients. <button type="button" class="link-button" id="clients-guided-setup" title="Walk through setting up a workspace, step by step">Guided setup</button></p>
                     </div>
                     <div class="view-header__search">
                         <svg class="view-header__search-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -829,6 +828,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div id="clients-tools"></div>
             `;
             renderClientTools(container.querySelector('#clients-tools') as HTMLElement);
+            // the setup walkthrough opens once for a new workspace; this is the way back to it at any time
+            document.getElementById('clients-guided-setup')?.addEventListener('click', () => openSetupWizard());
             
             const searchInput = document.getElementById('client-search-input') as HTMLInputElement;
             const gridContainer = document.getElementById('clients-grid-container');
@@ -7880,7 +7881,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (!appContainer) return;
             appContainer.innerHTML = `
                 <div class="nav-backdrop" id="nav-backdrop" aria-hidden="true"></div>
-                <aside class="sidebar" id="sidebar">
+                <aside class="sidebar" id="sidebar" aria-label="Side navigation">
                     <div class="sidebar__header">
                         <div class="sidebar__title-container">
                             <div class="sidebar__logo-wrapper">
@@ -8271,20 +8272,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
         
         // Initial setup for the landing page
         initLanding();
-        // The hero's living background: drifting points joined into a network, with packets travelling the links (landing-bg.ts). It sits
-        // behind the glass panel, so the headline reads against frosted glass while the network moves underneath. It is one still picture
-        // for anyone who asks for reduced motion, and it pauses when the page is hidden or scrolled away.
-        (() => {
-            const hero = document.querySelector('#landing-page .hero-light') as HTMLElement | null;
-            if (!hero || hero.querySelector('.hero-bg')) return;
-            const canvas = document.createElement('canvas');
-            canvas.className = 'hero-bg';
-            canvas.setAttribute('aria-hidden', 'true');
-            hero.prepend(canvas);
-            // the hero is a light panel, where the module's own alphas (chosen for a dark page) would be invisible
-            const strength = () => (document.documentElement.getAttribute('data-theme') === 'dark' ? 1.6 : 4.5);
-            try { initLandingBackground(canvas, hero, strength()); } catch (e) { canvas.remove(); console.error('hero background', e); }
-        })();
         setupEventListeners();
         initInstall((m) => showToast(m));
         initAccess(document.getElementById('landing-page') || document);

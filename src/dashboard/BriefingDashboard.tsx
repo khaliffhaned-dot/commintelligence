@@ -239,7 +239,7 @@ const label = 'text-xs font-semibold text-slate-700 app-dark:text-slate-300';
 // they choose "Arrange"; then each piece shows a handle. Three ways to move one, so nobody is left out: drag the handle with a pointer,
 // use the arrow buttons from the keyboard or a touch screen (drag and drop does not work on touch), or reset to the default order.
 // The order is kept in this browser only (see dashboard-order.ts).
-export const BLOCK_IDS = ['actions', 'kpis', 'social', 'map', 'charts', 'insights', 'headlines'] as const;
+export const BLOCK_IDS = ['actions', 'kpis', 'map', 'social', 'charts', 'insights', 'headlines'] as const;
 export const KPI_IDS = ['net', 'articles', 'negative', 'sector'] as const;
 const BLOCK_LABEL: Record<string, string> = {
     actions: 'What needs you', kpis: 'Key numbers', social: 'Social buzz', map: 'Where the coverage is',
@@ -402,6 +402,32 @@ export function BriefingDashboard(p: BriefingProps) {
             </div>
             </>
         ),
+        map: (
+            <>
+            {/* where the coverage is: the full width under the numbers, the map with the chosen region's headlines beside it */}
+            <Card className="overflow-hidden" bodyClass="p-0!" title="Where the coverage is"
+                sub="Each circle is a region: bigger means more articles in the last 7 days; teal leans positive, vermilion leans negative." noPdf>
+                <div className="mt-3 flex flex-col border-t border-slate-100 app-dark:border-slate-800">
+                    {/* Two panes, because the two halves of the country are 700 km apart and one map of both is mostly sea. A region's
+                        numbers and headlines open in the map's own popup, so the card stays the map. */}
+                    <div className="relative grid min-w-0 grid-cols-1 [--dash-map-h:clamp(240px,34vw,560px)] sm:grid-cols-[1fr_1.35fr]" data-map-row>
+                        <div id="dash-region-map" className="h-[var(--dash-map-h)] w-full min-w-0" />
+                        <div id="dash-region-map-east" className="h-[var(--dash-map-h)] w-full min-w-0 border-t border-white/40 sm:border-t-0 sm:border-l" />
+                        <span className="pointer-events-none absolute bottom-1 left-2 text-[10px] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">Peninsular Malaysia · Sabah, Sarawak &amp; Labuan — imagery: Esri</span>
+                    </div>
+                    {/* keywords of the day, beside the map */}
+                    <aside className="flex min-w-0 flex-col border-t border-slate-100 px-5 py-4 app-dark:border-slate-800" aria-labelledby="dash-keywords-title">
+                        <div className="flex items-center gap-2">
+                            <h4 id="dash-keywords-title" className="m-0! text-sm! font-semibold! text-slate-900 app-dark:text-slate-100">Keywords of the day</h4>
+                            <span dangerouslySetInnerHTML={html(p.verifiedBadgeHtml)} />
+                        </div>
+                        <p className="mt-0.5 mb-3 text-xs text-slate-500 app-dark:text-slate-400">The words and names in the last 24 hours of headlines. Bigger means more headlines; choose one to search the coverage.</p>
+                        <div id="dash-topics-body" className="dash-topics__cloud min-h-0 flex-1" aria-live="polite"><p className="m-0 text-sm text-slate-500">Reading today's headlines…</p></div>
+                    </aside>
+                </div>
+            </Card>
+            </>
+        ),
         social: (
             <>
             {/* Social buzz, in the place the briefing's own figures leave off: the news above is Malaysian and stored; this is worldwide
@@ -419,32 +445,6 @@ export function BriefingDashboard(p: BriefingProps) {
                     {p.socialClientName
                         ? <p className="m-0 text-slate-500 app-dark:text-slate-400">Each check uses one credit and is reused for 30 minutes, so it runs when you ask for it.</p>
                         : <p className="m-0 text-slate-500">Choose a client in the header to see its social buzz.</p>}
-                </div>
-            </Card>
-            </>
-        ),
-        map: (
-            <>
-            {/* where the coverage is: the full width under the numbers, the map with the chosen region's headlines beside it */}
-            <Card className="overflow-hidden" bodyClass="p-0!" title="Where the coverage is"
-                sub="Each circle is a region: bigger means more articles in the last 7 days; teal leans positive, vermilion leans negative." noPdf>
-                <div className="mt-3 grid grid-cols-1 border-t border-slate-100 lg:grid-cols-[minmax(0,1fr)_22rem] app-dark:border-slate-800">
-                    {/* Two panes, because the two halves of the country are 700 km apart and one map of both is mostly sea. A region's
-                        numbers and headlines open in the map's own popup, so the card stays the map. */}
-                    <div className="relative grid min-w-0 grid-cols-1 sm:grid-cols-[1fr_1.35fr]">
-                        <div id="dash-region-map" className="h-[230px] w-full min-w-0 sm:h-[460px]" />
-                        <div id="dash-region-map-east" className="h-[230px] w-full min-w-0 border-t border-white/40 sm:h-[460px] sm:border-t-0 sm:border-l" />
-                        <span className="pointer-events-none absolute bottom-1 left-2 text-[10px] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">Peninsular Malaysia · Sabah, Sarawak &amp; Labuan — imagery: Esri</span>
-                    </div>
-                    {/* keywords of the day, beside the map */}
-                    <aside className="flex min-w-0 flex-col border-t border-slate-100 px-5 py-4 lg:max-h-[460px] lg:border-t-0 lg:border-l app-dark:border-slate-800" aria-labelledby="dash-keywords-title">
-                        <div className="flex items-center gap-2">
-                            <h4 id="dash-keywords-title" className="m-0! text-sm! font-semibold! text-slate-900 app-dark:text-slate-100">Keywords of the day</h4>
-                            <span dangerouslySetInnerHTML={html(p.verifiedBadgeHtml)} />
-                        </div>
-                        <p className="mt-0.5 mb-3 text-xs text-slate-500 app-dark:text-slate-400">The words and names in the last 24 hours of headlines. Bigger means more headlines; choose one to search the coverage.</p>
-                        <div id="dash-topics-body" className="dash-topics__cloud min-h-0 flex-1 overflow-y-auto" aria-live="polite"><p className="m-0 text-sm text-slate-500">Reading today's headlines…</p></div>
-                    </aside>
                 </div>
             </Card>
             </>

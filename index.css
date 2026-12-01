@@ -3643,8 +3643,8 @@ html[data-theme] #app-container .card-body.pb-0 { padding-bottom: 0; }
 html[data-theme] #app-container .card h3 { font-size: 0.95rem; margin: 0 0 0.3rem; }
 html[data-theme] #app-container .dash-grid { gap: 0.9rem; }
 html[data-theme] #app-container .dash-below-map { gap: 0.9rem; }
-html[data-theme] #app-container :is(#dash-region-map, #dash-region-map-east) { height: 260px !important; }
-@media (min-width: 1001px) { html[data-theme] #app-container :is(#dash-region-map, #dash-region-map-east) { height: 460px !important; } }
+html[data-theme] #app-container :is(#dash-region-map, #dash-region-map-east) { height: var(--dash-map-h, 260px) !important; }
+
 html[data-theme] #app-container .dash-time { margin: 0.25rem 0 0.6rem !important; }
 html[data-theme] #app-container .card { margin-bottom: 0.9rem; }
 html[data-theme] #app-container .header { padding-top: 0.5rem; padding-bottom: 0.5rem; }
@@ -4902,53 +4902,6 @@ html[data-theme] #app-container .sub-nav-item { margin: 0; padding: 0.38rem 0.6r
 @media (max-width: 1280px) { html[data-theme] #app-container .sidebar { width: 196px; } }
 html[data-theme] #app-container .sub-nav-item { padding-left: 1.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---- Landing hero: a glass panel over a slow drift of the signals the platform reads ----
-   The movement is three soft colour fields and a faint grid, each drifting on its own long cycle, so nothing repeats visibly and nothing
-   competes with the headline. The panel is frosted glass, but with a real 1px border and an opaque fallback where backdrop-filter is not
-   supported, so the text always sits on a readable surface. prefers-reduced-motion stops every part of it. */
-html[data-theme] #landing-page .hero-light {
-  position: relative; isolation: isolate; overflow: hidden;
-  background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%) !important;
-}
-html[data-theme] #landing-page .hero-light::before {
-  content: ''; position: absolute; inset: -20%; z-index: -2; pointer-events: none;
-  background:
-    radial-gradient(38rem 24rem at 18% 22%, rgba(13, 148, 136, 0.18), transparent 60%),
-    radial-gradient(32rem 22rem at 82% 28%, rgba(245, 158, 11, 0.16), transparent 62%),
-    radial-gradient(34rem 26rem at 50% 88%, rgba(228, 87, 46, 0.12), transparent 64%);
-  animation: hero-drift 48s ease-in-out infinite alternate;
-}
-html[data-theme] #landing-page .hero-bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; display: block; pointer-events: none; }
-html[data-theme] #landing-page .hero-light::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background-image: linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(60% 55% at 50% 42%, #000 35%, transparent 78%);
-  animation: hero-grid 36s linear infinite;
-}
-@keyframes hero-drift {
-  0%   { transform: translate3d(0, 0, 0) scale(1); }
-  50%  { transform: translate3d(2.5%, -2%, 0) scale(1.06); }
-  100% { transform: translate3d(-2%, 2.5%, 0) scale(1.03); }
-}
-@keyframes hero-grid { from { background-position: 0 0; } to { background-position: 56px 56px; } }
-html[data-theme] #landing-page .landing-hero {
-  position: relative; border-radius: 24px; padding: 2.75rem 2rem 2.25rem;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(15, 23, 42, 0.1);
-  box-shadow: 0 20px 60px -32px rgba(15, 23, 42, 0.45);
-}
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  html[data-theme] #landing-page .landing-hero { background: linear-gradient(145deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.3)); -webkit-backdrop-filter: saturate(165%) blur(26px); backdrop-filter: saturate(165%) blur(26px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 20px 60px -32px rgba(15, 23, 42, 0.45); }
-}
-html[data-theme="dark"] #landing-page .hero-light { background: linear-gradient(180deg, #0b1220 0%, #0f172a 100%) !important; }
-html[data-theme="dark"] #landing-page .hero-light::after { background-image: linear-gradient(to right, rgba(226, 232, 240, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(226, 232, 240, 0.06) 1px, transparent 1px); }
-html[data-theme="dark"] #landing-page .landing-hero { background: linear-gradient(145deg, rgba(15, 23, 42, 0.5), rgba(15, 23, 42, 0.36)); border-color: rgba(226, 232, 240, 0.18); box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.12), 0 20px 60px -32px rgba(0, 0, 0, 0.7); }
-@media (prefers-reduced-motion: reduce) {
-  html[data-theme] #landing-page .hero-light::before, html[data-theme] #landing-page .hero-light::after { animation: none; }
-}
-@media (max-width: 640px) { html[data-theme] #landing-page .landing-hero { padding: 2rem 1.1rem; border-radius: 18px; } }
-
 /* The mark alone: the amber V, with PRVAiL kept as the accessible name. */
 html[data-theme] #landing-page .landing-logo { display: inline-flex; align-items: center; justify-content: center; font-size: 0; line-height: 1; }
 html[data-theme] #landing-page .landing-logo > *:not(.wm-v) { display: none; }
@@ -5034,3 +4987,25 @@ html[data-theme] #app-container .dash-ticker__item,
 html[data-theme] #app-container .dash-ticker__item span { color: #ffffff; }
 html[data-theme] #app-container .dash-ticker__src { color: #e2e8f0; }
 html[data-theme] #app-container .dash-strap time { color: #cbd5e1; }
+
+/* ---- Side navigation ----
+   Expanded: wide enough for the longest name ("Reputation Monitor", "Client Coverage"), and anything that still does not fit wraps onto a
+   second line instead of being cut off with an ellipsis, so every word can be read at every window width.
+   Collapsed: an icon rail, aligned to the left edge like the expanded list. No words at all: the section names come back when it is
+   expanded, and each icon keeps its accessible name. */
+@media (min-width: 769px) {
+  html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar { width: 248px; }
+  html[data-theme] body:not(.sidebar-collapsed) #app-container .sub-nav-item,
+  html[data-theme] body:not(.sidebar-collapsed) #app-container .nav-item__text { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.3; }
+  html[data-theme] body:not(.sidebar-collapsed) #app-container .sub-nav-item { padding-top: 0.32rem; padding-bottom: 0.32rem; }
+
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar { width: 4.25rem; }
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar__header { justify-content: flex-start; padding: 1rem 0.75rem 1rem 1.3rem; }
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar__nav { padding: 0.5rem 0.5rem 1rem; }
+  html[data-theme] body.sidebar-collapsed #app-container .nav-pillar > .nav-item { justify-content: flex-start; padding: 0.7rem 0 0.7rem 0.25rem; }
+  html[data-theme] body.sidebar-collapsed #app-container .nav-item__content { gap: 0; }
+  html[data-theme] body.sidebar-collapsed #app-container :is(.sub-nav-list, .nav-item__text, .nav-item__arrow, .sidebar__tagline, .sidebar__logo-wrapper, .sidebar__account) { display: none !important; }
+}
+@media (min-width: 769px) and (max-width: 1280px) {
+  html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar { width: 236px; }
+}

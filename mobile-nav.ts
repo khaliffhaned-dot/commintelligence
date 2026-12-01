@@ -35,7 +35,7 @@ export function initMobileNav(root: Document = document): void {
         const collapsed = root.body.classList.contains('sidebar-collapsed');
         if (mq && mq.matches) return;
         toggle.setAttribute('aria-expanded', String(!collapsed));
-        toggle.setAttribute('aria-label', collapsed ? 'Expand menu' : 'Collapse menu');
+        toggle.setAttribute('aria-label', collapsed ? 'Expand side navigation' : 'Collapse side navigation');
     };
     if (store() === 'collapsed') root.body.classList.add('sidebar-collapsed');
     toggle.addEventListener('click', () => {

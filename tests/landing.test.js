@@ -124,9 +124,7 @@ test('modules are a bento with a lead card, and the trust section has a five-ste
 
 test('wiring: the script is started from the app, the progress bar exists, and no inline script was added to the page', () => {
     assert.match(tsx, /import \{ initLanding \} from '\.\/landing';/);
-    // the hero's network background is mounted between the two, so the landing page exists before the canvas goes into it
-    assert.match(tsx, /initLanding\(\);[\s\S]{0,1400}?setupEventListeners\(\);/);
-    assert.match(tsx, /hero\.prepend\(canvas\);/);
+    assert.match(tsx, /initLanding\(\);\s*setupEventListeners\(\);/);
     assert.match(page, /<div class="scroll-progress" aria-hidden="true"><div class="scroll-progress__bar"><\/div><\/div>/);
     assert.ok(!/<script(?![^>]*\ssrc=)[^>]*>/.test(page), 'the Content-Security-Policy allows no inline scripts');
 });
