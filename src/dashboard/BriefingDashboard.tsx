@@ -306,7 +306,7 @@ export function BriefingDashboard(p: BriefingProps) {
     useEffect(() => {
         if (firstRun.current) { firstRun.current = false; return; }
         const t = setTimeout(() => {
-            ((window as any).__dashMaps || []).forEach((m: any) => { try { m.invalidateSize(); } catch { /* gone */ } });
+            ((window as any).__dashMaps || []).forEach((m: any) => { try { m.resize(); } catch { /* gone */ } });
             window.dispatchEvent(new Event('resize'));
         }, 60);
         return () => clearTimeout(t);
@@ -380,14 +380,14 @@ export function BriefingDashboard(p: BriefingProps) {
             <>
             {/* where the coverage is: the full width directly under the numbers; the keywords of the day sit in their own card just below */}
             <Card className="overflow-hidden" bodyClass="p-0!" title="Where the coverage is"
-                sub="Each circle is a region: bigger means more articles in the last 7 days; teal leans positive, vermilion leans negative." noPdf>
+                sub="Each circle is a region: bigger means more articles in the last 7 days; teal leans positive, vermilion leans negative. Choose one to open its headlines and fly into its main city in 3D." noPdf>
                 <div className="mt-3 flex flex-col border-t border-slate-100 app-dark:border-slate-800">
                     {/* Two panes, because the two halves of the country are 700 km apart and one map of both is mostly sea. A region's
                         numbers and headlines open in the map's own popup, so the card stays the map. */}
                     <div className="relative grid min-w-0 grid-cols-1 [--dash-map-h:clamp(240px,34vw,560px)] sm:grid-cols-[1fr_1.35fr]" data-map-row>
                         <div id="dash-region-map" className="h-[var(--dash-map-h)] w-full min-w-0" />
                         <div id="dash-region-map-east" className="h-[var(--dash-map-h)] w-full min-w-0 border-t border-white/40 sm:border-t-0 sm:border-l" />
-                        <span className="pointer-events-none absolute bottom-1 left-2 text-[10px] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">Peninsular Malaysia · Sabah, Sarawak &amp; Labuan — imagery: Esri</span>
+                        <span className="pointer-events-none absolute bottom-1 left-2 z-10 rounded bg-black/45 px-1.5 py-0.5 text-[10px] text-white">Peninsular Malaysia · Sabah, Sarawak &amp; Labuan</span>
                     </div>
                 </div>
             </Card>

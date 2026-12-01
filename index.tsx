@@ -10,6 +10,7 @@ import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initNewsTicker } from './news-ticker';
 import { outletMark, initOutletMarks } from './outlet-mark';
+import { mountCityMaps } from './city-map';
 import { initAccess } from './access';
 import { initInstall } from './install-app';
 import { initVoice } from './voice-input';
@@ -6643,61 +6644,15 @@ const AUDIT_LABELS: { [k: string]: string } = {
               voicesEl.innerHTML = '<p class="text-secondary">Pull coverage to see top outlets by sector.</p>';
             }
 
-            // Regional map (from Monitor: Regional Map data)
-            // Where the coverage is, over satellite imagery, in two panes.
-            //
-            // Peninsular Malaysia and Borneo are about 700 km apart, so one map of both spends a third of the card on the South China Sea.
-            // They are drawn as two panes side by side instead, the way an atlas insets Alaska: each pane fits its own half, so both are
-            // large enough to read. Choosing a circle flies that pane to the region and opens its headlines.
-            const mapPanes: [string, [[number, number], [number, number]], (lng: number) => boolean][] = [
-                ['dash-region-map', [[0.8, 99.3], [6.9, 104.8]], (lng) => lng < 105],   // Peninsular Malaysia
-                ['dash-region-map-east', [[0.6, 109.0], [7.6, 119.5]], (lng) => lng >= 105], // Sabah, Sarawak and Labuan
-            ];
-            if (typeof L !== 'undefined' && document.getElementById('dash-region-map')) {
-              const dashDark = document.documentElement.getAttribute('data-theme') === 'dark';
-              const made = (window as any).__dashMaps as any[] | undefined;
-              if (made) { made.forEach((m) => { try { m.remove(); } catch { /* already gone */ } }); }
-              const maps: any[] = [];
-              (window as any).__dashMaps = maps;
-              mapPanes.forEach(([id, bounds]) => {
-                const el = document.getElementById(id) as HTMLElement | null;
-                if (!el) return;
-                el.style.background = dashDark ? '#0b1220' : '#dbeafe';
-                const map = L.map(el, { zoomControl: id === 'dash-region-map', attributionControl: false, minZoom: 5, maxZoom: 12, scrollWheelZoom: false, zoomSnap: 0.25 })
-                  .fitBounds(bounds, { padding: [10, 10] });
-                // Satellite imagery (Esri World Imagery), with the state outlines drawn over it so a region is still easy to pick out.
-                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 17, crossOrigin: true }).addTo(map);
-                map.createPane('outlines');
-                fetch('/data/malaysia-states.geojson').then((res) => (res.ok ? res.json() : null)).then((geo) => {
-                    if (!geo) return;
-                    L.geoJSON(geo, { pane: 'outlines', interactive: false, style: () => ({ fill: false, color: '#ffffff', weight: 1, opacity: 0.55 }) }).addTo(map);
-                }).catch(() => { /* the circles still show where the coverage is */ });
-                maps.push(map);
-              });
-
-              apiFetch('/api/regions?days=7').then(r => r.json()).then((reg: any) => {
-                if (!reg || reg.error || !reg.regions) return;
-                const rows = reg.regions.filter((r: any) => r.total && r.lat && r.lng);
-                const maxTotal = Math.max(1, ...rows.map((r: any) => r.total || 0));
-                mapPanes.forEach(([id, bounds, belongs], i) => {
-                  const map = maps[i];
-                  if (!map) return;
-                  rows.filter((r: any) => belongs(r.lng)).forEach((r: any) => {
-                    const net = r.tagged ? Math.round(((r.pos - r.neg) / r.tagged) * 100) : null;
-                    const col = sentimentColor(net);
-                    const radius = 7 + Math.sqrt(r.total / maxTotal) * 15;
-                    const marker = L.circleMarker([r.lat, r.lng], {
-                      // a white ring keeps each circle readable over the imagery and where circles overlap
-                      radius, color: '#ffffff', weight: 2, fillColor: col, fillOpacity: 0.9,
-                    }).addTo(map).bindPopup(regionSpotHtml(r, net), { maxWidth: 300, className: 'map-spot', autoPan: false });
-                    // choosing a region flies to it, so its own coverage fills the pane; the zoom control takes the pane back out
-                    marker.on('click', () => map.flyTo([r.lat, r.lng], Math.min(9, map.getZoom() + 2), { duration: 0.6 }));
-                    marker.on('popupclose', () => map.flyToBounds(bounds, { padding: [10, 10], duration: 0.6 }));
-                  });
-                  requestAnimationFrame(() => map.invalidateSize());
-                });
-              }).catch(() => {});
-              setTimeout(() => maps.forEach((m, i) => { m.invalidateSize(); m.fitBounds(mapPanes[i][1], { padding: [10, 10] }); }), 300);
+            // Where the coverage is, in 3D (city-map.ts): two tilted panes, a circle on every region, and a flight into the region's main city
+            // when one is chosen. The library loads only now, when the dashboard is open. If the regions cannot be fetched the map is still drawn,
+            // just without circles.
+            if (document.getElementById('dash-region-map')) {
+                apiFetch('/api/regions?days=7').then((r) => r.json())
+                    .then((reg: any) => (reg && !reg.error && reg.regions ? reg.regions : []))
+                    .catch(() => [])
+                    .then((regions: any[]) => mountCityMaps({ rows: regions.filter((r: any) => r.total && r.lat && r.lng), spotHtml: regionSpotHtml, colorFor: sentimentColor }))
+                    .catch((e) => console.error('city map', e));
             }
 
             if (appState.charts.dashMix) { appState.charts.dashMix.destroy(); delete appState.charts.dashMix; } // the donut was replaced by the bar in the lead figure

@@ -9,6 +9,9 @@ export default defineConfig({
             '@': path.resolve(__dirname, '.'),
         }
     },
+    // MapLibre starts its own web worker from a file next to the library; pre-bundling moves the library and leaves the worker behind, so the 3D
+    // map would never draw in development. A production build resolves the worker itself.
+    optimizeDeps: { exclude: ['maplibre-gl'] },
     server: {
         proxy: {
             '/api': 'http://127.0.0.1:8788',

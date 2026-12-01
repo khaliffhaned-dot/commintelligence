@@ -123,22 +123,29 @@ test('every element the chart, map and button code looks up is still on the page
     for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive']) assert.ok(comp.includes(cls), cls);
 });
 
-test('the map is two satellite panes, so the two halves of the country sit together instead of either side of the sea', () => {
-    const map = app.slice(app.indexOf('const mapPanes'), app.indexOf("if (appState.charts.dashMix)"));
-    assert.match(map, /\['dash-region-map', \[\[0\.8, 99\.3\], \[6\.9, 104\.8\]\], \(lng\) => lng < 105\]/, 'Peninsular Malaysia');
-    assert.match(map, /\['dash-region-map-east', \[\[0\.6, 109\.0\], \[7\.6, 119\.5\]\], \(lng\) => lng >= 105\]/, 'Sabah, Sarawak and Labuan');
-    assert.ok(!/tile\.openstreetmap\.org/.test(map), 'no street map behind the coverage');
-    assert.match(map, /World_Imagery\/MapServer\/tile/, 'satellite imagery');
-    assert.match(page, /imagery: Esri/, 'credited on the card');
-    assert.match(map, /fetch\('\/data\/malaysia-states\.geojson'\)/, 'the state outlines over the imagery');
-    assert.match(map, /scrollWheelZoom: false/, 'the page scrolls past the map instead of zooming it');
+test('the map is two tilted 3D panes (MapLibre, OpenFreeMap), so the two halves of the country sit together instead of either side of the sea', () => {
+    const city = fs.readFileSync(new URL('../city-map.ts', import.meta.url), 'utf8');
+    assert.match(city, /id: 'dash-region-map', bounds: \[\[99\.3, 0\.8\], \[104\.8, 6\.9\]\], belongs: \(lng\) => lng < 105/, 'Peninsular Malaysia');
+    assert.match(city, /id: 'dash-region-map-east', bounds: \[\[109\.0, 0\.6\], \[119\.5, 7\.6\]\], belongs: \(lng\) => lng >= 105/, 'Sabah, Sarawak and Labuan');
+    assert.match(city, /STYLE_URL = 'https:\/\/tiles\.openfreemap\.org\/styles\/liberty'/, 'OpenStreetMap data, no API key');
+    const dashMap = app.slice(app.indexOf('// Where the coverage is, in 3D'), app.indexOf('if (appState.charts.dashMix)'));
+    assert.ok(dashMap.length > 200, 'found the dashboard map block');
+    assert.ok(!/arcgisonline|World_Imagery|tile\.openstreetmap\.org|L\.map|L\.tileLayer/.test(city + dashMap), 'no satellite imagery, no street-map tile server and no Leaflet on the dashboard map any more');
+    assert.match(city, /pitch: COUNTRY_VIEW\.pitch/, 'tilted');
+    assert.match(city, /cooperativeGestures: true/, 'the page scrolls past the map instead of zooming it');
+    assert.match(city, /maplibregl\.setWorkerUrl\(workerUrl\)/, 'the worker is handed over: a bundler cannot find it on its own');
     assert.ok(comp.includes('id="dash-region-map-east"'));
+    assert.match(app, /mountCityMaps\(\{ rows: regions\.filter/, 'drawn from the regions the API returns');
 });
 
-test('choosing a region zooms its pane to it, and closing the popup takes the pane back out', () => {
-    const map = app.slice(app.indexOf('const mapPanes'), app.indexOf("if (appState.charts.dashMix)"));
-    assert.match(map, /marker\.on\('click', \(\) => map\.flyTo\(\[r\.lat, r\.lng\], Math\.min\(9, map\.getZoom\(\) \+ 2\)/);
-    assert.match(map, /marker\.on\('popupclose', \(\) => map\.flyToBounds\(bounds/);
+test('choosing a region opens its headlines and flies into its main city in 3D; closing the popup, or Back, flies out', () => {
+    const city = fs.readFileSync(new URL('../city-map.ts', import.meta.url), 'utf8');
+    assert.match(city, /CITY_CAMERA = \{ zoom: 15\.1, pitch: 63, bearing: -28, duration: 2600 \}/, 'a steep, close view where the buildings stand up');
+    assert.match(city, /map\.flyTo\(\{ center: \[c\.lng, c\.lat\], \.\.\.CITY_CAMERA/);
+    assert.match(city, /map\.once\('moveend'[^]*?new maplibregl\.Popup/, 'the headlines open over the city once the camera arrives');
+    assert.match(city, /popup\.on\('close', \(\) => \{ if \(!back\.hidden\) fitCountry\(\); \}\)/, 'closing the popup flies back out');
+    assert.match(city, /back\.addEventListener\('click'/, 'and so does Back');
+    for (const r of ['Kuala Lumpur', 'Selangor', 'Pulau Pinang', 'Johor', 'Sarawak', 'Sabah']) assert.match(city, new RegExp("'?" + r + "'?: \\{ city: '"), r + ' has a city to fly to');
 });
 
 test('the LunarCrush credit is its own logo, kept with its source and terms', () => {

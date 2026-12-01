@@ -5198,8 +5198,7 @@ html[data-theme] body #landing-page #measurement .pr--ave .ave-mark { font-size:
 
 /* ---- Side navigation: black, and no icons ----
    Pure black with neutral grey washes, no navy and no colour. The section icons are gone: the names carry the navigation. The small
-   chevrons stay, because they say a section opens. The collapsed rail has no icons to show, so it shows each section's first letter
-   (taken from its accessible name) and nothing else. */
+   chevrons stay, because they say a section opens. Collapsed, the rail shows the icons and nothing else. */
 html[data-theme] body #app-container .sidebar { background: #000000; border-right: 1px solid #1f1f1f; }
 html[data-theme] body #app-container .sidebar__header { border-bottom: 1px solid #1f1f1f; }
 html[data-theme] body #app-container .sidebar__tagline { color: #a3a3a3; }
@@ -5216,9 +5215,23 @@ html[data-theme] body #app-container .nav-item__arrow { color: #737373; }
 
 html[data-theme] body #app-container .sidebar .nav-item__content > svg { display: none; }
 html[data-theme] body #app-container .sidebar .nav-item__content { gap: 0; }
-@media (min-width: 769px) {
-  html[data-theme] body.sidebar-collapsed #app-container .sidebar .nav-pillar > .nav-item::before {
-    content: attr(aria-label); display: block; width: 1.15em; overflow: hidden; white-space: nowrap; text-align: left; letter-spacing: 1.2em;
-    font-weight: 800; font-size: 1rem; line-height: 1.2; color: #ffffff; padding-left: 0.3rem;
-  }
-}
+/* Collapsed, the rail is the icons again: the names are gone and the icon says which section it is. Expanded, there are no icons. */
+html[data-theme] body.sidebar-collapsed #app-container .sidebar .nav-item__content > svg { display: block; }
+
+/* ---- The 3D coverage map ---- */
+#dash-region-map, #dash-region-map-east { background: #dbe4ee; }
+.city-dot { padding: 0; border: 2px solid #ffffff; border-radius: 50%; cursor: pointer; opacity: 0.92; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.45); transition: transform 0.15s ease, opacity 0.15s ease; }
+.city-dot:hover, .city-dot:focus-visible { transform: scale(1.12); opacity: 1; outline: 2px solid #0f172a; outline-offset: 2px; }
+.city-back { position: absolute; right: 0.6rem; top: 0.6rem; z-index: 5; padding: 0.4rem 0.8rem; border: 1px solid #0f172a; border-radius: 8px; background: #0f172a; color: #ffffff; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35); }
+.city-back[hidden] { display: none; }
+.city-back:hover { background: #1e293b; }
+.city-fallback { padding: 1rem 1.25rem; color: #0f172a; font-size: 0.85rem; }
+.city-fallback ul { margin: 0.5rem 0 0; padding-left: 1.1rem; }
+.maplibregl-popup.map-spot .maplibregl-popup-content { padding: 0.8rem 1rem 0.9rem; border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35); font-size: 0.85rem; color: #0f172a; }
+.maplibregl-popup.map-spot .maplibregl-popup-close-button { font-size: 1.2rem; padding: 0.2rem 0.5rem; color: #475569; }
+.maplibregl-ctrl-attrib { font-size: 10px; }
+.maplibregl-popup.map-spot .maplibregl-popup-content { background: #ffffff; }
+.maplibregl-popup.map-spot .maplibregl-popup-content :is(strong, span, li, div) { color: #0f172a; }
+.maplibregl-popup.map-spot .maplibregl-popup-content .text-secondary { color: #475569; }
+.maplibregl-popup.map-spot .maplibregl-popup-content a { color: #b45309; text-decoration: underline; }
+.maplibregl-popup.map-spot .maplibregl-popup-tip { border-top-color: #ffffff; border-bottom-color: #ffffff; }

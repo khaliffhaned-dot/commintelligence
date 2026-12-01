@@ -75,5 +75,5 @@ test('the page offers the arrangement three ways, keeps handles out of the PDF, 
     assert.match(comp, /ONE structure in both modes/, 'toggling Arrange must not remount the charts');
     assert.match(comp, /aria-live="polite" data-no-pdf>\{said\}/, 'each move is announced');
     assert.match(comp, /This browser would not keep the order/, 'a refusal by storage is not silent');
-    assert.match(comp, /m\.invalidateSize\(\)/, 'a moved map is told its box changed');
+    assert.match(comp, /m\.resize\(\)/, 'a moved map is told its box changed');
 });
