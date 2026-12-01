@@ -20,7 +20,7 @@ test('the executive briefing opens with a rule-based status, needs-attention ite
 test('social buzz uses the existing LunarCrush route only when asked (each check costs a credit) and never for free-typed topics', () => {
     assert.ok(tsx.includes("/api/social-pulse?clientId=${encodeURIComponent(socialClient.id)}"));
     assert.ok(!/social-pulse[^`]*term=/.test(body), 'the client name is the only topic the page asks for');
-    assert.match(comp, /Each check uses a credit, so it runs when you ask/);
+    assert.match(comp, /Each check uses one credit and is reused for 30 minutes/);
     assert.ok(comp.includes('id="dash-social-go"'), 'a button, not an automatic call on load');
 });
 

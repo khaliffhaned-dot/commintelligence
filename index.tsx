@@ -6319,6 +6319,16 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <ol class="dash-start__steps">${startSteps.map((x) => `<li class="${x.done ? 'is-done' : ''}"><span class="dash-start__tick" aria-hidden="true">${x.done ? '✓' : ''}</span><span><strong>${x.text}</strong><br><span class="text-secondary">${x.hint}</span></span>${x.done ? '<span class="sr-only">Done</span>' : `<button type="button" class="btn btn-outline" ${x.go ? `data-start-go="${x.go}"` : 'data-start-pull'}>${x.cta}</button>`}</li>`).join('')}</ol>
             </div></div>`;
             const headlines = headlineHtml(hideOther);
+            // Every number on this page stands on coverage a person can read. `openEvidence` opens the feed showing exactly that coverage:
+            // the dashboard counts national news, so the client's home state is cleared, and the channel is set back to news.
+            const openEvidence = (e: { sentiment?: string; sector?: string }) => {
+                feedChannel = 'news';
+                feedFilters.sector = e.sector || '';
+                feedFilters.sentiment = e.sentiment || '';
+                feedFilters.audience = ''; feedFilters.risk = '';
+                feedFilters.state = ''; feedStateTouched = true; // the figures above are national, so the evidence must be too
+                switchView('signal-feed-view');
+            };
             // The page itself is a React 19 component (src/dashboard/BriefingDashboard.tsx, Tailwind classes). It is rendered synchronously, so
             // the charts, map and buttons below find their elements by id straight after this line, as they did with the old HTML template.
             // Values are passed raw: React escapes text itself. Only the *Html props are ready-made HTML, built above with escapeHtml.
@@ -6337,21 +6347,26 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 staleNote: stale && d.quality.total ? `The newest articles are more than an hour old.${!canPullNews() ? ' News is collected automatically every 30 minutes.' : autoPullOn() ? '' : ' Select Pull latest to fetch more.'}` : '',
                 noData: !d.quality.total, alertHtml, startHtml,
                 status: { k: status.k, label: status.label }, heroLine,
+                // What slides past in the ticker: how the week stands, then the newest headlines with the outlet that ran them, the way a
+                // news channel runs its strap. Stored coverage only, so nothing here is written by a model.
+                ticker: [heroLine, ...d.latest.slice(0, 12).map((i: any) => `${i.source}: ${i.title}`)],
                 stamp: `${new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT`,
                 lead: {
                     value: net === null ? '—' : (net > 0 ? '+' : '') + net, tone: net === null ? '' : net > 5 ? 'good' : net < -5 ? 'bad' : '',
                     sub: tagged ? `Positive minus negative, across ${tagged} tagged articles` : 'No tagged articles yet', sparkHtml: sparkNet, tagged,
+                    evidence: { label: 'See the tagged coverage' },
                     mix: mixParts.map(([l, k, n]) => ({ label: l, key: k as 'pos' | 'neu' | 'neg', n, pct: share(n) })),
                 },
                 kpis: [
                     { label: 'Articles in the last 24 hours', value: String(d.articles24h), icon: 'stack', sparkHtml: sparkArticles,
                         sub: delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% against the 24 hours before`,
-                        detail: 'Articles published in the last 24 hours, compared with the 24 hours before.' },
+                        detail: 'Articles published in the last 24 hours, compared with the 24 hours before.', evidence: { label: 'See the newest coverage' } },
                     { label: 'Negative share', value: tagged ? Math.round((mix.Negative / tagged) * 100) + '%' : '—', icon: 'alert', tone: mix.Negative > mix.Positive ? 'bad' : '',
-                        sub: tagged ? `${mix.Negative} of ${tagged} tagged articles` : 'of tagged articles', detail: 'Share of tagged articles marked Negative. Tags are AI estimates from headlines.', attentionHtml: watchHtml },
+                        sub: tagged ? `${mix.Negative} of ${tagged} tagged articles` : 'of tagged articles', detail: 'Share of tagged articles marked Negative. Tags are AI estimates from headlines.', attentionHtml: watchHtml, evidence: { label: 'See the negative coverage', sentiment: 'Negative' } },
                     { label: 'Top sector', value: namedSectors[0] ? namedSectors[0].name : '—', text: true, icon: 'bars',
                         sub: namedSectors[0] ? `${namedSectors[0].total} tagged articles` : 'No data yet',
-                        detail: namedSectors[0] ? 'Most covered named sector this week. General news tagged “Other” is left out.' : 'Pull coverage to see sector distribution.' },
+                        detail: namedSectors[0] ? 'Most covered named sector this week. General news tagged “Other” is left out.' : 'Pull coverage to see sector distribution.',
+                        evidence: namedSectors[0] ? { label: `See ${namedSectors[0].name} coverage`, sector: namedSectors[0].name } : undefined },
                 ],
                 watchHtml, otherCount,
                 headlinesHtml: headlines, hideOther, estimateBadgeHtml: estimateBadge(), verifiedBadgeHtml: verifiedBadge(),
@@ -6360,6 +6375,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 sourcesText: d.sources.map((s: any) => `${s.source} (${s.n})`).join(', '),
                 spike: spikeIdx >= 0 ? { label: spikeLabel(dayKeys[spikeIdx]), n: dailyArticles[spikeIdx], ratio: Math.round((dailyArticles[spikeIdx] / spikeMedian) * 10) / 10 } : null,
                 sovClientName: socialClient ? socialClient.name : null,
+                onEvidence: openEvidence,
                 startSteps, onStartGo: (view: string) => { if (view) switchView(view); else (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click(); },
             };
             renderReact(container, <BriefingDashboard {...briefing} />);
@@ -6502,7 +6518,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 }
             });
             // KPI cards that carry a data-goto jump to another view (keyboard-operable).
-            container.querySelectorAll<HTMLElement>('.kpi--alive').forEach(card => {
+            // The briefing's own tiles open their evidence (see `openEvidence` above); these handlers are for the other screens' tiles,
+            // which still show their explanation in place.
+            container.querySelectorAll<HTMLElement>('.kpi--alive:not([data-evidence])').forEach(card => {
                 card.addEventListener('click', (e) => {
                     if ((e.target as HTMLElement).closest('[data-goto]')) return;
                     const detail = card.querySelector('.kpi__detail') as HTMLElement;
@@ -6634,45 +6652,60 @@ const AUDIT_LABELS: { [k: string]: string } = {
             }
 
             // Regional map (from Monitor: Regional Map data)
-            const mapEl = document.getElementById('dash-region-map') as HTMLElement | null;
-            if (mapEl && typeof L !== 'undefined') {
-              if ((window as any).__dashMap) {
-                try { (window as any).__dashMap.remove(); } catch (e) {}
-                (window as any).__dashMap = null;
-              }
-              mapEl.style.height = '460px';
-              mapEl.style.width = '100%';
-              const MY_BOUNDS: [[number, number], [number, number]] = [[0.8, 99.5], [7.5, 119.5]]; // Peninsular Malaysia and Borneo, whatever the card width
-              // Malaysia only, and clean: no world tiles, just the states drawn quietly (public/data/malaysia-states.geojson, as on the Regional
-              // Map), the coverage circles on top, and panning held to Malaysia.
+            // Where the coverage is, over satellite imagery, in two panes.
+            //
+            // Peninsular Malaysia and Borneo are about 700 km apart, so one map of both spends a third of the card on the South China Sea.
+            // They are drawn as two panes side by side instead, the way an atlas insets Alaska: each pane fits its own half, so both are
+            // large enough to read. Choosing a circle flies that pane to the region and opens its headlines.
+            const mapPanes: [string, [[number, number], [number, number]], (lng: number) => boolean][] = [
+                ['dash-region-map', [[0.8, 99.3], [6.9, 104.8]], (lng) => lng < 105],   // Peninsular Malaysia
+                ['dash-region-map-east', [[0.6, 109.0], [7.6, 119.5]], (lng) => lng >= 105], // Sabah, Sarawak and Labuan
+            ];
+            if (typeof L !== 'undefined' && document.getElementById('dash-region-map')) {
               const dashDark = document.documentElement.getAttribute('data-theme') === 'dark';
-              mapEl.style.background = dashDark ? '#0f172a' : '#ffffff';
-              const map = L.map(mapEl, { zoomControl: true, attributionControl: false, minZoom: 5, maxZoom: 9, scrollWheelZoom: false, zoomSnap: 0.25,
-                  maxBounds: [[-1.5, 97.5], [9.5, 121.5]], maxBoundsViscosity: 1 }).fitBounds(MY_BOUNDS, { padding: [12, 12] });
-              (window as any).__dashMap = map;
-              fetch('/data/malaysia-states.geojson').then((res) => (res.ok ? res.json() : null)).then((geo) => {
-                  if (!geo) return;
-                  const states = L.geoJSON(geo, { interactive: false, style: () => ({ fillColor: dashDark ? '#1e293b' : '#e2e8f0', fillOpacity: 1, color: dashDark ? '#0f172a' : '#ffffff', weight: 1.2 }) }).addTo(map);
-                  states.bringToBack();
-                  map.fitBounds(states.getBounds(), { padding: [14, 14] });
-              }).catch(() => { /* without the outlines the circles still show where the coverage is */ });
+              const made = (window as any).__dashMaps as any[] | undefined;
+              if (made) { made.forEach((m) => { try { m.remove(); } catch { /* already gone */ } }); }
+              const maps: any[] = [];
+              (window as any).__dashMaps = maps;
+              mapPanes.forEach(([id, bounds]) => {
+                const el = document.getElementById(id) as HTMLElement | null;
+                if (!el) return;
+                el.style.background = dashDark ? '#0b1220' : '#dbeafe';
+                const map = L.map(el, { zoomControl: id === 'dash-region-map', attributionControl: false, minZoom: 5, maxZoom: 12, scrollWheelZoom: false, zoomSnap: 0.25 })
+                  .fitBounds(bounds, { padding: [10, 10] });
+                // Satellite imagery (Esri World Imagery), with the state outlines drawn over it so a region is still easy to pick out.
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 17, crossOrigin: true }).addTo(map);
+                map.createPane('outlines');
+                fetch('/data/malaysia-states.geojson').then((res) => (res.ok ? res.json() : null)).then((geo) => {
+                    if (!geo) return;
+                    L.geoJSON(geo, { pane: 'outlines', interactive: false, style: () => ({ fill: false, color: '#ffffff', weight: 1, opacity: 0.55 }) }).addTo(map);
+                }).catch(() => { /* the circles still show where the coverage is */ });
+                maps.push(map);
+              });
 
-              // Load real regional coverage
               apiFetch('/api/regions?days=7').then(r => r.json()).then((reg: any) => {
                 if (!reg || reg.error || !reg.regions) return;
-                const maxTotal = Math.max(1, ...reg.regions.map((r: any) => r.total || 0));
-                reg.regions.filter((r: any) => r.total && r.lat && r.lng).forEach((r: any) => {
-                  const net = r.tagged ? Math.round(((r.pos - r.neg) / r.tagged) * 100) : null;
-                  const col = sentimentColor(net);
-                  const radius = 6 + Math.sqrt(r.total / maxTotal) * 14;
-                  L.circleMarker([r.lat, r.lng], {
-                    // a ring in the card's own colour keeps each circle visible on the map tiles and where circles overlap
-                    radius, color: document.documentElement.getAttribute('data-theme') === 'dark' ? '#0f172a' : '#ffffff', weight: 1.5, fillColor: col, fillOpacity: 0.88
-                  }).addTo(map).bindPopup(regionSpotHtml(r, net), { maxWidth: 300, className: 'map-spot' });
+                const rows = reg.regions.filter((r: any) => r.total && r.lat && r.lng);
+                const maxTotal = Math.max(1, ...rows.map((r: any) => r.total || 0));
+                mapPanes.forEach(([id, bounds, belongs], i) => {
+                  const map = maps[i];
+                  if (!map) return;
+                  rows.filter((r: any) => belongs(r.lng)).forEach((r: any) => {
+                    const net = r.tagged ? Math.round(((r.pos - r.neg) / r.tagged) * 100) : null;
+                    const col = sentimentColor(net);
+                    const radius = 7 + Math.sqrt(r.total / maxTotal) * 15;
+                    const marker = L.circleMarker([r.lat, r.lng], {
+                      // a white ring keeps each circle readable over the imagery and where circles overlap
+                      radius, color: '#ffffff', weight: 2, fillColor: col, fillOpacity: 0.9,
+                    }).addTo(map).bindPopup(regionSpotHtml(r, net), { maxWidth: 300, className: 'map-spot', autoPan: false });
+                    // choosing a region flies to it, so its own coverage fills the pane; the zoom control takes the pane back out
+                    marker.on('click', () => map.flyTo([r.lat, r.lng], Math.min(9, map.getZoom() + 2), { duration: 0.6 }));
+                    marker.on('popupclose', () => map.flyToBounds(bounds, { padding: [10, 10], duration: 0.6 }));
+                  });
+                  requestAnimationFrame(() => map.invalidateSize());
                 });
-                requestAnimationFrame(() => map.invalidateSize());
               }).catch(() => {});
-              setTimeout(() => { map.invalidateSize(); }, 300);
+              setTimeout(() => maps.forEach((m, i) => { m.invalidateSize(); m.fitBounds(mapPanes[i][1], { padding: [10, 10] }); }), 300);
             }
 
             if (appState.charts.dashMix) { appState.charts.dashMix.destroy(); delete appState.charts.dashMix; } // the donut was replaced by the bar in the lead figure
@@ -8221,6 +8254,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
         
         // Initial setup for the landing page
         initLanding();
+        // The hero's living background: drifting points joined into a network, with packets travelling the links (landing-bg.ts). It sits
+        // behind the glass panel, so the headline reads against frosted glass while the network moves underneath. It is one still picture
+        // for anyone who asks for reduced motion, and it pauses when the page is hidden or scrolled away.
+        (() => {
+            const hero = document.querySelector('#landing-page .hero-light') as HTMLElement | null;
+            if (!hero || hero.querySelector('.hero-bg')) return;
+            const canvas = document.createElement('canvas');
+            canvas.className = 'hero-bg';
+            canvas.setAttribute('aria-hidden', 'true');
+            hero.prepend(canvas);
+            // the hero is a light panel, where the module's own alphas (chosen for a dark page) would be invisible
+            const strength = () => (document.documentElement.getAttribute('data-theme') === 'dark' ? 1.6 : 4.5);
+            try { initLandingBackground(canvas, hero, strength()); } catch (e) { canvas.remove(); console.error('hero background', e); }
+        })();
         setupEventListeners();
         initInstall((m) => showToast(m));
         initAccess(document.getElementById('landing-page') || document);

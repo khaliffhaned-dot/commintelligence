@@ -20,10 +20,10 @@ test('the Executive Briefing is a React 19 component styled with Tailwind, rende
     assert.match(tw, /@custom-variant app-dark \(&:where\(\[data-theme=dark\], \[data-theme=dark\] \*\)\);/, 'dark follows the app switch');
 });
 
-test('reads top to bottom: status, the four KPIs, the map with keywords, the trend, share of voice and sectors, then the headlines', () => {
-    const order = ['role="status"', '<LeadTile', 'id="dash-region-map"', 'id="dash-topics-body"', '<GetStarted', 'p.startHtml && <div',
+test('reads top to bottom: status, the four KPIs, social buzz, the map with keywords, the trend, share of voice and sectors, then the headlines', () => {
+    const order = ['role="status"', '<LeadTile', 'id="dash-social-body"', 'id="dash-region-map"', 'id="dash-topics-body"', '<GetStarted', 'p.startHtml && (',
         'id="dash-trend-chart"', 'id="dash-net-chart"', 'id="dash-sov-body"', 'id="dash-ai-summary"', 'id="dash-sector-chart"',
-        'className="dash-headlines', 'id="dash-voices-body"', 'id="dash-social-body"', 'title="Coverage & trust"'];
+        'className="dash-headlines', 'id="dash-voices-body"', 'title="Coverage & trust"'];
     const pos = order.map(at);
     pos.forEach((p, i) => i && assert.ok(p > pos[i - 1], `${order[i]} comes after ${order[i - 1]}`));
     assert.ok(!page.includes('id="rag-query"'), 'document questions moved off the briefing: Ask PRVAiL is its own view');
@@ -56,11 +56,11 @@ test('the map takes the full width under the KPI cards, with the chosen region b
 });
 
 test('exactly four KPI tiles: net sentiment, articles in 24 hours, negative share, top named sector', () => {
-    assert.match(page, /<LeadTile lead=\{p\.lead\} \/>\s*\{p\.kpis\.map/);
+    assert.match(page, /<LeadTile lead=\{p\.lead\} onEvidence=\{p\.onEvidence\} \/>\s*\{p\.kpis\.map/);
     const i = app.indexOf('const briefing: BriefingProps');
     const kpis = app.slice(app.indexOf('kpis: [', i), app.indexOf('watchHtml, otherCount,', i));
     assert.ok(kpis.length > 100 && kpis.length < 3000, 'the KPI list, and nothing after it');
-    assert.equal((kpis.match(/\{ label: '/g) || []).length, 3);
+    assert.equal((kpis.match(/\{ label: '[^']+', value: /g) || []).length, 3, 'three tiles beside the lead one');
     for (const t of ['Articles in the last 24 hours', 'Negative share', 'Top sector']) assert.ok(kpis.includes(`label: '${t}'`), t);
     assert.ok(!kpis.includes('Objectives met'));
     assert.match(kpis, /value: namedSectors\[0\] \? namedSectors\[0\]\.name/, 'the tile skips general news tagged Other');
@@ -93,15 +93,25 @@ test('every element the chart, map and button code looks up is still on the page
     for (const id of ['dash-export-pdf', 'dash-pull-button', 'dash-live-alerts', 'dash-trend-chart', 'dash-net-chart', 'dash-ai-summary', 'dash-sector-chart', 'dash-region-map',
         'dash-topics-body', 'dash-voices-body', 'dash-hide-other', 'dash-social-body', 'dash-social-go', 'dash-sov-body', 'dash-export-content'])
         assert.ok(comp.includes(`id="${id}"`), id);
-    for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive', 'kpi__detail']) assert.ok(comp.includes(cls), cls);
+    for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive']) assert.ok(comp.includes(cls), cls);
 });
 
-test('the map shows Malaysia only: the state outlines, no world tiles, and panning held to the country', () => {
-    const map = app.slice(app.indexOf('const MY_BOUNDS'), app.indexOf("if (appState.charts.dashMix)"));
-    assert.ok(!/tile\.openstreetmap\.org/.test(map), 'no world tile layer on the briefing map');
-    assert.match(map, /fetch\('\/data\/malaysia-states\.geojson'\)/);
-    assert.match(map, /maxBounds: \[\[-1\.5, 97\.5\], \[9\.5, 121\.5\]\], maxBoundsViscosity: 1/);
+test('the map is two satellite panes, so the two halves of the country sit together instead of either side of the sea', () => {
+    const map = app.slice(app.indexOf('const mapPanes'), app.indexOf("if (appState.charts.dashMix)"));
+    assert.match(map, /\['dash-region-map', \[\[0\.8, 99\.3\], \[6\.9, 104\.8\]\], \(lng\) => lng < 105\]/, 'Peninsular Malaysia');
+    assert.match(map, /\['dash-region-map-east', \[\[0\.6, 109\.0\], \[7\.6, 119\.5\]\], \(lng\) => lng >= 105\]/, 'Sabah, Sarawak and Labuan');
+    assert.ok(!/tile\.openstreetmap\.org/.test(map), 'no street map behind the coverage');
+    assert.match(map, /World_Imagery\/MapServer\/tile/, 'satellite imagery');
+    assert.match(page, /imagery: Esri/, 'credited on the card');
+    assert.match(map, /fetch\('\/data\/malaysia-states\.geojson'\)/, 'the state outlines over the imagery');
     assert.match(map, /scrollWheelZoom: false/, 'the page scrolls past the map instead of zooming it');
+    assert.ok(comp.includes('id="dash-region-map-east"'));
+});
+
+test('choosing a region zooms its pane to it, and closing the popup takes the pane back out', () => {
+    const map = app.slice(app.indexOf('const mapPanes'), app.indexOf("if (appState.charts.dashMix)"));
+    assert.match(map, /marker\.on\('click', \(\) => map\.flyTo\(\[r\.lat, r\.lng\], Math\.min\(9, map\.getZoom\(\) \+ 2\)/);
+    assert.match(map, /marker\.on\('popupclose', \(\) => map\.flyToBounds\(bounds/);
 });
 
 test('the LunarCrush credit is its own logo, kept with its source and terms', () => {
@@ -119,6 +129,9 @@ test('the landing hero is a glass panel over a slow background, with an opaque f
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     assert.match(css, /#landing-page \.landing-hero \{[^}]*background: rgba\(255, 255, 255, 0\.72\)/, 'readable without backdrop-filter');
     assert.match(css, /@supports \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)/);
+    // Thinner than the fallback on purpose: where the browser can blur, more of the moving network shows through the panel.
+    assert.match(css, /rgba\(255, 255, 255, 0\.42\), rgba\(255, 255, 255, 0\.3\)/, 'the glass is barely tinted where it can blur');
+    assert.match(css, /backdrop-filter: saturate\(165%\) blur\(26px\)/);
     assert.match(css, /border: 1px solid rgba\(15, 23, 42, 0\.1\)/, 'a real edge, not a floating blur');
     assert.match(css, /@keyframes hero-drift/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*html\[data-theme\] #landing-page \.hero-light::before[^}]*animation: none;/);
@@ -138,4 +151,87 @@ test('the sidebar is slim, with the groups spaced and long names kept on one lin
     assert.match(css, /#app-container \.sidebar__nav \{ display: flex; flex-direction: column; gap: 0\.5rem; \}/);
     assert.match(css, /#app-container \.sub-nav-item \{ padding-left: 1\.5rem; font-size: 0\.84rem; \}/);
     assert.match(css, /white-space: nowrap; overflow: hidden; text-overflow: ellipsis;/);
+});
+
+test('the status line is a ticker: one row that moves, coloured by how much attention the week wants', () => {
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    const strip = page.slice(page.indexOf('{/* status ticker'), page.indexOf('{/* the four headline numbers'));
+    assert.match(strip, /flex items-center gap-3 overflow-hidden rounded-xl border/, 'one row, not a card');
+    assert.match(strip, /className="dash-ticker__track"/, 'the lines slide past');
+    assert.match(strip, /\[0, 1\]\.map/, 'the lines are laid twice so the loop has no seam');
+    assert.match(strip, /aria-hidden="true"/, 'the moving strip is decorative');
+    assert.match(strip, /<p role="status" className="sr-only">/, 'and the same words are still text for screen readers');
+    assert.match(css, /\.dash-ticker__track \{ animation: none; \}/, 'it stops for anyone who asked for less motion');
+    assert.match(css, /\.dash-ticker:hover \.dash-ticker__track/, 'and pauses under the pointer');
+    assert.match(comp, /watch: \{ strip: 'border-orange-300[^}]*urgent: true \}/, 'the colour follows the urgency');
+    assert.match(strip, /\$\{st\.urgent \? 'motion-safe:animate-pulse' : ''\}/, 'only the urgent one pulses, and not when motion is reduced');
+    assert.match(strip, /title="A rule over the stored coverage, not an AI opinion/, 'the caveat is kept, out of the way');
+});
+
+test('headlines carry the clock time as well as how long ago, with the full stamp on hover', () => {
+    assert.match(app, /const clockOf = \(unixSeconds: number\) =>/);
+    assert.match(app, /timeZone: 'Asia\/Kuala_Lumpur'/);
+    assert.match(app, /<time datetime="\$\{new Date\(i\.publishedAt \* 1000\)\.toISOString\(\)\}" title="\$\{escapeHtml\(stampOf\(i\.publishedAt\)\)\}">\$\{timeAgo\(i\.publishedAt\)\} · \$\{escapeHtml\(clockOf\(i\.publishedAt\)\)\}<\/time>/);
+});
+
+test('the Barcelona Principles section is the loud one on the landing page, and beats the panel default', () => {
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    // an earlier rule paints every landing panel; these carry `body` so they win on specificity rather than on !important alone
+    assert.match(css, /html\[data-theme\] body #landing-page #measurement \{[^}]*linear-gradient\(160deg, #0f172a/);
+    assert.match(css, /#measurement \.features-headline \{[^}]*clamp\(2\.4rem, 5vw, 3\.9rem\)/);
+    assert.match(css, /#measurement \.pr--ave \{ grid-column: 1 \/ -1; order: 9;/, 'the AVE promise closes the list');
+});
+
+test('the start checklist takes half the row', () => {
+    assert.match(page, /\{p\.startHtml && \(\s*<div className="grid grid-cols-1 lg:grid-cols-2">/);
+});
+
+test('Social buzz sits under the numbers, and only checks when asked because each check costs a credit', () => {
+    const i = page.indexOf('Social buzz');
+    assert.ok(i > page.indexOf('<LeadTile') && i < page.indexOf('id="dash-region-map"'), 'under the numbers, above the map');
+    assert.match(page, /id="dash-social-body"/);
+    assert.match(page, /id="dash-social-go"/, 'a button, not a call on load');
+    assert.match(page, /Each check uses one credit and is reused for 30 minutes/);
+    assert.match(page, /Worldwide data, so check it is really about this client\./, 'says what the figures are not');
+    assert.ok(!page.includes('dash-changes-body'), 'the "What changed" panel gave this place to social buzz');
+});
+
+test('the "What changed" rules are gone, file and wiring alike', () => {
+    assert.ok(!fs.existsSync(new URL('../dashboard-changes.ts', import.meta.url)), 'the module was deleted, not left unused');
+    assert.ok(!app.includes('dashboard-changes'), 'and nothing refers to it');
+});
+
+test('every KPI tile opens the coverage behind its number, filtered the way the tile says', () => {
+    // the four targets, in the order the tiles are built
+    assert.match(app, /evidence: \{ label: 'See the tagged coverage' \}/);
+    assert.match(app, /evidence: \{ label: 'See the newest coverage' \}/);
+    assert.match(app, /evidence: \{ label: 'See the negative coverage', sentiment: 'Negative' \}/);
+    assert.match(app, /evidence: namedSectors\[0\] \? \{ label: `See \$\{namedSectors\[0\]\.name\} coverage`, sector: namedSectors\[0\]\.name \} : undefined/);
+    // the evidence must match the figure: the dashboard counts national news, so no client home state and no other filter is left behind
+    const open = app.slice(app.indexOf('const openEvidence ='), app.indexOf("switchView('signal-feed-view');", app.indexOf('const openEvidence =')));
+    assert.match(open, /feedChannel = 'news';/);
+    assert.match(open, /feedFilters\.audience = ''; feedFilters\.risk = '';/);
+    assert.match(open, /feedFilters\.state = ''; feedStateTouched = true;/);
+    assert.match(app, /onEvidence: openEvidence,/);
+});
+
+test('a tile is reachable by keyboard and says where it goes; a headline inside one does not trigger it', () => {
+    assert.match(comp, /role: 'button', tabIndex: 0, 'data-evidence': ev\.label, 'aria-label': `\$\{label\}\. \$\{ev\.label\}`/);
+    assert.match(comp, /if \(e\.key === 'Enter' \|\| e\.key === ' '\) \{ e\.preventDefault\(\); go\(e\); \}/);
+    assert.match(comp, /if \(!\(e\.target as HTMLElement\)\?\.closest\('\[data-goto\]'\)\) open\(ev\)/, 'Needs attention and the mix are their own things');
+    assert.match(page, /<LeadTile lead=\{p\.lead\} onEvidence=\{p\.onEvidence\} \/>/);
+    // each part of the sentiment mix opens its own coverage
+    assert.match(comp, /onEvidence\(\{ label: `See the \$\{m\.label\.toLowerCase\(\)\} coverage`, sentiment: m\.label \}\)/);
+});
+
+test('the landing hero runs the network background behind its glass, drawn hard enough to see on a light page', () => {
+    assert.match(app, /const hero = document\.querySelector\('#landing-page \.hero-light'\)/);
+    assert.match(app, /initLandingBackground\(canvas, hero, strength\(\)\)/);
+    assert.match(app, /data-theme'\) === 'dark' \? 1\.6 : 4\.5/, 'a light page needs the alphas raised');
+    const bg = fs.readFileSync(new URL('../landing-bg.ts', import.meta.url), 'utf8');
+    assert.match(bg, /export function initLandingBackground\(canvas: HTMLCanvasElement, host: HTMLElement, gain = 1\)/);
+    assert.match(bg, /const alpha = \(v: number\) => Math\.min\(1, v \* gain\)\.toFixed\(3\);/);
+    assert.ok(!/rgba\(\$\{TEAL\}, 0\.\d+\)/.test(bg), 'every alpha goes through the gain');
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    assert.match(css, /#landing-page \.hero-bg \{ position: absolute; inset: 0; z-index: -1;/, 'behind the glass, not over it');
 });
