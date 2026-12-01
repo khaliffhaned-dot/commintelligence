@@ -20,9 +20,9 @@ test('the Executive Briefing is a React 19 component styled with Tailwind, rende
     assert.match(tw, /@custom-variant app-dark \(&:where\(\[data-theme=dark\], \[data-theme=dark\] \*\)\);/, 'dark follows the app switch');
 });
 
-test('reads top to bottom: status, the four KPIs, social buzz, the map with keywords, the trend, share of voice and sectors, then the headlines', () => {
-    const order = ['role="status"', '<LeadTile', 'id="dash-social-body"', 'id="dash-region-map"', 'id="dash-topics-body"', '<GetStarted', 'p.startHtml && (',
-        'id="dash-trend-chart"', 'id="dash-net-chart"', 'id="dash-sov-body"', 'id="dash-ai-summary"', 'id="dash-sector-chart"',
+test('reads top to bottom: status, what needs you, the four KPIs, social buzz, the map with keywords, the two charts, share of voice and outlets, then the headlines', () => {
+    const order = ['role="status"', '<GetStarted', '<ActionQueue', 'data-kpi-row', 'id="dash-social-body"', 'id="dash-region-map"', 'id="dash-topics-body"',
+        'id="dash-trend-chart"', 'id="dash-sector-chart"', 'id="dash-sov-body"', 'id="dash-ai-summary"', 'id="dash-outlet-chart"',
         'className="dash-headlines', 'id="dash-voices-body"', 'title="Coverage & trust"'];
     const pos = order.map(at);
     pos.forEach((p, i) => i && assert.ok(p > pos[i - 1], `${order[i]} comes after ${order[i - 1]}`));
@@ -56,7 +56,8 @@ test('the map takes the full width under the KPI cards, with the chosen region b
 });
 
 test('exactly four KPI tiles: net sentiment, articles in 24 hours, negative share, top named sector', () => {
-    assert.match(page, /<LeadTile lead=\{p\.lead\} onEvidence=\{p\.onEvidence\} \/>\s*\{p\.kpis\.map/);
+    assert.match(comp, /<LeadTile lead=\{p\.lead\} onEvidence=\{onEvidence\} \/>/);
+    assert.match(comp, /\(\['articles', 'negative', 'sector'\] as const\)/, 'three more tiles, so four');
     const i = app.indexOf('const briefing: BriefingProps');
     const kpis = app.slice(app.indexOf('kpis: [', i), app.indexOf('watchHtml, otherCount,', i));
     assert.ok(kpis.length > 100 && kpis.length < 3000, 'the KPI list, and nothing after it');
@@ -64,7 +65,13 @@ test('exactly four KPI tiles: net sentiment, articles in 24 hours, negative shar
     for (const t of ['Articles in the last 24 hours', 'Negative share', 'Top sector']) assert.ok(kpis.includes(`label: '${t}'`), t);
     assert.ok(!kpis.includes('Objectives met'));
     assert.match(kpis, /value: namedSectors\[0\] \? namedSectors\[0\]\.name/, 'the tile skips general news tagged Other');
-    assert.match(page, /grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4/);
+    // the four numbers are one row at every width: the row never wraps, and each tile adapts to ITS OWN width (container queries)
+    assert.match(page, /grid grid-cols-4 gap-\[clamp\(0\.4rem,1\.2vw,1rem\)\]/, 'four columns, always');
+    assert.ok(!/<div className="grid [^"]*sm:grid-cols-2 xl:grid-cols-4" data-kpi-row/.test(page), 'no breakpoint that stacks the tiles');
+    assert.equal((comp.match(/kpi--alive @container/g) || []).length, 2, 'both kinds of tile are containers');
+    assert.match(comp, /\[font-size:clamp\(1\.15rem,13cqi,2rem\)\]/, 'the figure scales with the tile');
+    assert.match(comp, /@max-\[13rem\]:hidden/, 'the sparkline goes first');
+    assert.match(comp, /@max-\[9\.5rem\]:hidden/, 'then the sentence under the figure');
 });
 
 test('one title per idea: no card repeats another card’s name', () => {
@@ -75,22 +82,27 @@ test('one title per idea: no card repeats another card’s name', () => {
     assert.equal((page.match(/This week at a glance/g) || []).length, 0, 'the rules card gave its place to share of voice');
 });
 
-test('no dual-axis chart: volume and net sentiment are two charts on the same dates, one y-axis each', () => {
-    const fn = app.slice(app.indexOf("make('dashTrend'"), app.indexOf("} else emptyNote('#dash-net-chart'"));
+test('no dual-axis chart, and each chart answers one question: tone by day as stacked columns, sector tone as diverging bars, outlets as one-hue bars', () => {
+    const fn = app.slice(app.indexOf("make('dashTrend'"), app.indexOf('// RAG query'));
     assert.ok(fn.length > 100);
     assert.ok(!/opposite: true/.test(fn), 'no second y-axis');
-    assert.equal((fn.match(/group: 'dashTrendDays'/g) || []).length, 2, 'synced tooltips across both');
+    assert.match(fn, /type: 'bar', height: 280, stacked: true/, 'columns split by tone, so the shift shows in the colours');
+    assert.ok(!app.includes("make('dashNet'"), 'the net-sentiment line was folded into the columns');
+    assert.match(app, /colors: \{ ranges: \[\{ from: -100, to: -1, color: PAL\.neg \}, \{ from: 0, to: 0, color: PAL\.neu \}, \{ from: 1, to: 100, color: PAL\.pos \}\] \}/, 'sector bars are vermilion left of zero, teal right');
+    assert.match(app, /r\.total >= MIN_SECTOR_SAMPLE/, 'a sector with too few articles has no bar');
+    assert.match(app, /categories: sectorNet\.map\(\(r\) => `\$\{r\.name\} \(\$\{r\.total\}\)`\)/, 'the count is in the label');
+    assert.match(app, /make\('dashOutlets', '#dash-outlet-chart'/);
 });
 
 test('sentiment colours are the validated diverging pair (teal, grey, vermilion), on the charts, the lead tile and the map', () => {
     assert.match(app, /pos: isDark \? '#0f9f92' : '#0d9488', neu: isDark \? '#64748b' : '#a3acb9', neg: isDark \? '#e8603a' : '#e4572e'/);
     assert.match(comp, /pos: 'bg-\[#0d9488\] app-dark:bg-\[#0f9f92\]', neu: 'bg-\[#a3acb9\] app-dark:bg-\[#64748b\]', neg: 'bg-\[#e4572e\] app-dark:bg-\[#e8603a\]'/);
     assert.match(app, /return net > 5 \? \(dark \? '#0f9f92' : '#0d9488'\) : net < -5 \? \(dark \? '#e8603a' : '#e4572e'\)/);
-    assert.match(page, /Not shown: \{p\.otherCount\} general-news article/);
+    assert.match(page, /Not shown either: \$\{p\.otherCount\} general-news article/);
 });
 
 test('every element the chart, map and button code looks up is still on the page', () => {
-    for (const id of ['dash-export-pdf', 'dash-pull-button', 'dash-live-alerts', 'dash-trend-chart', 'dash-net-chart', 'dash-ai-summary', 'dash-sector-chart', 'dash-region-map',
+    for (const id of ['dash-export-pdf', 'dash-pull-button', 'dash-live-alerts', 'dash-trend-chart', 'dash-outlet-chart', 'dash-ai-summary', 'dash-sector-chart', 'dash-region-map',
         'dash-topics-body', 'dash-voices-body', 'dash-hide-other', 'dash-social-body', 'dash-social-go', 'dash-sov-body', 'dash-export-content'])
         assert.ok(comp.includes(`id="${id}"`), id);
     for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive']) assert.ok(comp.includes(cls), cls);
@@ -192,13 +204,16 @@ test('the Barcelona Principles section is the loud one on the landing page, and 
     assert.match(css, /#measurement \.pr--ave \{ grid-column: 1 \/ -1; order: 9;/, 'the AVE promise closes the list');
 });
 
-test('the start checklist takes half the row', () => {
-    assert.match(page, /\{p\.startHtml && \(\s*<div className="grid grid-cols-1 lg:grid-cols-2">/);
+test('the persistent "Get started" card is gone; only the first-run walkthrough, which opens once, stays', () => {
+    assert.ok(!comp.includes('startHtml'), 'no card on the page');
+    assert.ok(!app.includes('dash-start-dismiss') && !app.includes('data-start-pull'), 'and none of its wiring');
+    assert.match(page, /<GetStarted steps=\{p\.startSteps\}/, 'the walkthrough is kept');
+    assert.ok(page.indexOf('<GetStarted') < page.indexOf('<ActionQueue'), 'outside the sections a person can move');
 });
 
 test('Social buzz sits under the numbers, and only checks when asked because each check costs a credit', () => {
     const i = page.indexOf('Social buzz');
-    assert.ok(i > page.indexOf('<LeadTile') && i < page.indexOf('id="dash-region-map"'), 'under the numbers, above the map');
+    assert.ok(i > page.indexOf('data-kpi-row') && i < page.indexOf('id="dash-region-map"'), 'under the numbers, above the map');
     assert.match(page, /id="dash-social-body"/);
     assert.match(page, /id="dash-social-go"/, 'a button, not a call on load');
     assert.match(page, /Each check uses one credit and is reused for 30 minutes/);
@@ -229,7 +244,7 @@ test('a tile is reachable by keyboard and says where it goes; a headline inside 
     assert.match(comp, /role: 'button', tabIndex: 0, 'data-evidence': ev\.label, 'aria-label': `\$\{label\}\. \$\{ev\.label\}`/);
     assert.match(comp, /if \(e\.key === 'Enter' \|\| e\.key === ' '\) \{ e\.preventDefault\(\); go\(e\); \}/);
     assert.match(comp, /if \(!\(e\.target as HTMLElement\)\?\.closest\('\[data-goto\]'\)\) open\(ev\)/, 'Needs attention and the mix are their own things');
-    assert.match(page, /<LeadTile lead=\{p\.lead\} onEvidence=\{p\.onEvidence\} \/>/);
+    assert.match(comp, /<LeadTile lead=\{p\.lead\} onEvidence=\{onEvidence\} \/>/);
     // each part of the sentiment mix opens its own coverage
     assert.match(comp, /onEvidence\(\{ label: `See the \$\{m\.label\.toLowerCase\(\)\} coverage`, sentiment: m\.label \}\)/);
 });

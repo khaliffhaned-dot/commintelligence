@@ -28,6 +28,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import type { ReactNode } from 'react';
 import { BriefingDashboard, type BriefingProps } from './src/dashboard/BriefingDashboard';
+import { actionsFor, MIN_SECTOR_SAMPLE, type Action } from './dashboard-actions';
 
 /** Renders a React tree into a view container, synchronously, replacing whatever the view showed before (a spinner, an older render).
  *  A fresh root each time, so charts and maps that the view code mounts by id always start from clean elements. */
@@ -6312,12 +6313,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 { done: d.quality.total > 0, text: 'Pull the latest news', hint: 'Collects Malaysian coverage so the numbers below fill in.', go: '', cta: 'Pull latest' },
                 { done: d.objectives.total > 0, text: 'Set a measurable objective', hint: 'So the briefing can say whether you are on track.', go: 'measure-objectives-view', cta: 'Set an objective' },
             ];
-            const startDone = startSteps.filter((x) => x.done).length;
-            const startHidden = (() => { try { return localStorage.getItem('prvail.dash.start.dismissed') === '1'; } catch { return false; } })();
-            const startHtml = startDone === startSteps.length || startHidden ? '' : `<div class="card dash-start" data-no-pdf><div class="card-body">
-                <div class="dash-start__head"><h3>Get started <span class="badge badge-ghost">${startDone} of ${startSteps.length}</span></h3><span>${(appState.clients || []).length ? '' : '<button type="button" class="btn btn-primary btn-sm" id="dash-start-wizard">Guided setup</button> '}<button type="button" class="link-button" id="dash-start-dismiss">Hide</button></span></div>
-                <ol class="dash-start__steps">${startSteps.map((x) => `<li class="${x.done ? 'is-done' : ''}"><span class="dash-start__tick" aria-hidden="true">${x.done ? '✓' : ''}</span><span><strong>${x.text}</strong><br><span class="text-secondary">${x.hint}</span></span>${x.done ? '<span class="sr-only">Done</span>' : `<button type="button" class="btn btn-outline" ${x.go ? `data-start-go="${x.go}"` : 'data-start-pull'}>${x.cta}</button>`}</li>`).join('')}</ol>
-            </div></div>`;
             const headlines = headlineHtml(hideOther);
             // Every number on this page stands on coverage a person can read. `openEvidence` opens the feed showing exactly that coverage:
             // the dashboard counts national news, so the client's home state is cleared, and the channel is set back to news.
@@ -6345,11 +6340,18 @@ const AUDIT_LABELS: { [k: string]: string } = {
             })();
             const spikeMedian = [...dailyArticles].sort((a, b) => a - b)[Math.floor(dailyArticles.length / 2)];
             const spikeLabel = (ymd: string) => new Date(ymd + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+            const spikeObj = spikeIdx >= 0 ? { label: spikeLabel(dayKeys[spikeIdx]), n: dailyArticles[spikeIdx], ratio: Math.round((dailyArticles[spikeIdx] / spikeMedian) * 10) / 10 } : null;
+            const briefingActions = actionsFor({
+                tagged, net, negShare, todayAlert: alertDismissed ? '' : alertMsg, negativeLatest: watch.length,
+                sectors: namedSectors.map((r) => ({ name: r.name, pos: r.pos, neg: r.neg, total: r.total })),
+                spike: spikeObj, objectives: { total: d.objectives.total, met: d.objectives.met, behind: d.objectives.behind || 0 },
+                stale: !!(stale && d.quality.total), canPull: canPullNews(),
+            });
             const briefing: BriefingProps = {
                 orgName: authState.org ? authState.org.name : '', updatedAgo: d.lastPull ? timeAgo(d.lastPull) : '',
                 canPull: canPullNews(), autoToggleHtml: autoToggleHtml(),
                 staleNote: stale && d.quality.total ? `The newest articles are more than an hour old.${!canPullNews() ? ' News is collected automatically every 30 minutes.' : autoPullOn() ? '' : ' Select Pull latest to fetch more.'}` : '',
-                noData: !d.quality.total, alertHtml, startHtml,
+                noData: !d.quality.total, alertHtml,
                 status: { k: status.k, label: status.label }, heroLine,
                 // What slides past in the strap: how the week stands, then the newest headlines, each under its outlet's own mark. The mark
                 // is the favicon from the article's own domain, so no third party is asked who is reading what; where it does not load, the
@@ -6378,9 +6380,16 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 socialClientName: socialClient ? socialClient.name : null,
                 taggedPct: d.quality.total ? Math.round((d.quality.tagged / d.quality.total) * 100) : 0,
                 sourcesText: d.sources.map((s: any) => `${s.source} (${s.n})`).join(', '),
-                spike: spikeIdx >= 0 ? { label: spikeLabel(dayKeys[spikeIdx]), n: dailyArticles[spikeIdx], ratio: Math.round((dailyArticles[spikeIdx] / spikeMedian) * 10) / 10 } : null,
+                spike: spikeObj,
                 sovClientName: socialClient ? socialClient.name : null,
                 onEvidence: openEvidence,
+                actions: briefingActions,
+                // a line's button: the coverage behind it, another screen, or a fresh pull
+                onAction: (a: Action) => {
+                    if (a.target.kind === 'coverage') openEvidence({ sentiment: a.target.sentiment, sector: a.target.sector });
+                    else if (a.target.kind === 'view') switchView(a.target.view);
+                    else (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click();
+                },
                 startSteps, onStartGo: (view: string) => { if (view) switchView(view); else (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click(); },
             };
             renderReact(container, <BriefingDashboard {...briefing} />);
@@ -6467,10 +6476,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
             })();
             document.getElementById('dash-alert-go')?.addEventListener('click', (e) => { e.preventDefault(); container.querySelector('.dash-attention')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
             document.getElementById('dash-alert-dismiss')?.addEventListener('click', () => { try { localStorage.setItem('prvail.dash.alert', alertToday); } catch { /* the choice just is not remembered */ } container.querySelector('.dash-alert')?.remove(); });
-            container.querySelectorAll<HTMLElement>('[data-start-go]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.startGo!)));
-            container.querySelector('[data-start-pull]')?.addEventListener('click', () => (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click());
-            document.getElementById('dash-start-wizard')?.addEventListener('click', () => openSetupWizard());
-            document.getElementById('dash-start-dismiss')?.addEventListener('click', () => { try { localStorage.setItem('prvail.dash.start.dismissed', '1'); } catch { /* the choice just is not remembered */ } container.querySelector('.dash-start')?.remove(); });
             // Export PDF builds a written report from the data (report-briefing.ts): text, tables and drawn charts, not a picture of the screen.
             document.getElementById('dash-export-pdf')?.addEventListener('click', async (ev) => {
                 const btn = ev.currentTarget as HTMLButtonElement, label = btn.innerHTML;
@@ -6579,39 +6584,26 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const todayTs = Math.floor(Date.now() / 1000);
             const axisDays: string[] = [];
             for (let i = trendDays - 1; i >= 0; i--) axisDays.push(ymdUTC(todayTs - i * 86400));
-            // Two aligned charts instead of one with two y-axes: volume (bars) and net sentiment (a line around zero). They share the dates,
-            // the left gutter and a synced tooltip, so a day reads straight down.
-            const volume = axisDays.map((day) => (byDay.get(day) || {}).n || 0);
-            const netByDay = axisDays.map((day) => { const r = byDay.get(day); return r && r.n ? DASH_NS(r.pos, r.neg, r.n) : null; });
             const gutter = { minWidth: 34, maxWidth: 34 };
-            if (volume.some((n) => n > 0)) {
+            // One chart answers "is the tone shifting?": a column per day, as tall as the day's tagged articles, split into how they lean.
+            // The old pair (volume bars over a net-sentiment line) needed two reads to answer that; here the shift shows in the colours.
+            const toneByDay = axisDays.map((day) => { const r = byDay.get(day) || { n: 0, pos: 0, neg: 0 }; return { pos: r.pos || 0, neg: r.neg || 0, neu: Math.max(0, (r.n || 0) - (r.pos || 0) - (r.neg || 0)) }; });
+            if (appState.charts.dashNet) { appState.charts.dashNet.destroy(); delete appState.charts.dashNet; } // the net-sentiment line was folded into the columns
+            if (toneByDay.some((t) => t.pos + t.neu + t.neg > 0)) {
                 make('dashTrend', '#dash-trend-chart', {
-                    series: [{ name: 'Articles', data: volume }],
-                    chart: { ...baseChart, id: 'dashVolume', group: 'dashTrendDays', type: 'bar', height: 190 },
+                    series: [{ name: 'Positive', data: toneByDay.map((t) => t.pos) }, { name: 'Neutral', data: toneByDay.map((t) => t.neu) }, { name: 'Negative', data: toneByDay.map((t) => t.neg) }],
+                    chart: { ...baseChart, id: 'dashVolume', type: 'bar', height: 280, stacked: true },
                     // a day with at least twice the usual articles is flagged on the chart, as in the card's header
                     ...(spikeIdx >= 0 ? { annotations: { xaxis: [{ x: label(axisDays[spikeIdx]), borderColor: '#d97706', strokeDashArray: 3, label: { text: 'Spike', orientation: 'horizontal', borderWidth: 0, style: { background: '#d97706', color: '#ffffff', fontSize: '10px', fontWeight: 600 } } }] } } : {}),
-                    plotOptions: { bar: { columnWidth: '52%', borderRadius: 4, borderRadiusApplication: 'end' } }, dataLabels: { enabled: false },
-                    colors: [PAL.volume], grid: quietGrid, legend: { show: false },
-                    xaxis: { categories: axisDays.map(label), ...quietAxis, labels: { show: false } },
-                    yaxis: { min: 0, forceNiceScale: true, tickAmount: 3, labels: { ...axisStyle.labels, ...gutter, formatter: wholeNumber } },
-                    tooltip: { y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
-                });
-            } else emptyNote('#dash-trend-chart', 'No coverage in the last 7 days yet.');
-            if (tagged) {
-                make('dashNet', '#dash-net-chart', {
-                    series: [{ name: 'Net sentiment', data: netByDay }],
-                    chart: { ...baseChart, id: 'dashNet', group: 'dashTrendDays', type: 'line', height: 175 },
-                    stroke: { width: 2, curve: 'straight' }, colors: [PAL.ink], dataLabels: { enabled: false },
-                    // each day's point is coloured by its sign; the line itself stays neutral ink
-                    markers: { size: 5, strokeColors: PAL.surface, strokeWidth: 2, hover: { size: 7 },
-                        discrete: netByDay.map((v, i) => (v === null ? null : { seriesIndex: 0, dataPointIndex: i, fillColor: v > 5 ? PAL.pos : v < -5 ? PAL.neg : PAL.neu, strokeColor: PAL.surface, size: 5 })).filter(Boolean) },
-                    annotations: { yaxis: [{ y: 0, borderColor: PAL.neu, strokeDashArray: 4 }] },
-                    grid: quietGrid, legend: { show: false },
+                    plotOptions: { bar: { columnWidth: '56%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
+                    stroke: { width: 2, colors: [PAL.surface] }, dataLabels: { enabled: false },
+                    colors: [PAL.pos, PAL.neu, PAL.neg], fill: { opacity: 1 }, grid: quietGrid,
+                    legend: { position: 'top', horizontalAlign: 'left', fontSize: '12px', labels: { colors: axisColor }, markers: { size: 5, shape: 'circle' }, itemMargin: { horizontal: 8 } },
                     xaxis: { categories: axisDays.map(label), ...quietAxis, ...axisStyle },
-                    yaxis: { min: -100, max: 100, tickAmount: 2, labels: { ...axisStyle.labels, ...gutter, formatter: (v: number) => (v > 0 ? '+' : '') + Math.round(v) } },
-                    tooltip: { y: { formatter: (v: number | null) => (v === null ? 'no tagged coverage' : `${v > 0 ? '+' : ''}${v}`) } },
+                    yaxis: { min: 0, forceNiceScale: true, tickAmount: 4, labels: { ...axisStyle.labels, ...gutter, formatter: wholeNumber } },
+                    tooltip: { shared: true, intersect: false, y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
                 });
-            } else emptyNote('#dash-net-chart', 'No tagged coverage yet.');
+            } else emptyNote('#dash-trend-chart', 'No tagged coverage in the last 7 days yet.');
 
             // RAG query
             document.getElementById('rag-ask')?.addEventListener('click', async () => {
@@ -6715,21 +6707,41 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             if (appState.charts.dashMix) { appState.charts.dashMix.destroy(); delete appState.charts.dashMix; } // the donut was replaced by the bar in the lead figure
 
-            if (namedSectors.length) {
+            // "Where is it worst?": one bar per sector, net sentiment from -100 to +100, vermilion to the left of zero and teal to the right.
+            // A sector's tone only means something with enough articles behind it, so those under MIN_SECTOR_SAMPLE are left out, and the count
+            // is in each label so a bar of +100 on five articles is never mistaken for one on five hundred.
+            const sectorNet = namedSectors.filter((r) => r.total >= MIN_SECTOR_SAMPLE)
+                .map((r) => ({ name: r.name, total: r.total, net: DASH_NS(r.pos, r.neg, r.total) as number }))
+                .sort((a, b) => a.net - b.net);
+            if (sectorNet.length) {
                 make('dashSector', '#dash-sector-chart', {
-                    series: [{ name: 'Positive', data: namedSectors.map(r => r.pos) }, { name: 'Neutral', data: namedSectors.map(r => r.neu) }, { name: 'Negative', data: namedSectors.map(r => r.neg) }],
-                    chart: { ...baseChart, type: 'bar', height: Math.max(200, namedSectors.length * 34 + 70), stacked: true },
-                    // a 2px gap in the card's own colour between segments, and rounded ends on the last segment only
-                    plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
-                    stroke: { width: 2, colors: [PAL.surface] }, dataLabels: { enabled: false },
-                    colors: [PAL.pos, PAL.neu, PAL.neg], fill: { opacity: 1 },
-                    grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
-                    xaxis: { categories: namedSectors.map(r => r.name), ...quietAxis, tickAmount: 4, labels: { ...axisStyle.labels, formatter: (v: any) => String(Math.round(Number(v))) } },
-                    yaxis: { labels: { style: { colors: axisColor, fontSize: '12px' }, maxWidth: 140 } },
-                    legend: { position: 'top', horizontalAlign: 'left', fontSize: '12px', labels: { colors: axisColor }, markers: { size: 5, shape: 'circle' }, itemMargin: { horizontal: 8 } },
-                    tooltip: { shared: true, intersect: false, y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
+                    series: [{ name: 'Net sentiment', data: sectorNet.map((r) => r.net) }],
+                    chart: { ...baseChart, type: 'bar', height: Math.max(220, sectorNet.length * 38 + 60) },
+                    plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, colors: { ranges: [{ from: -100, to: -1, color: PAL.neg }, { from: 0, to: 0, color: PAL.neu }, { from: 1, to: 100, color: PAL.pos }] } } },
+                    dataLabels: { enabled: true, formatter: (v: number) => (v > 0 ? '+' : '') + v, style: { fontSize: '11px', colors: [PAL.ink] }, offsetX: 18 },
+                    stroke: { width: 0 }, fill: { opacity: 1 }, grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
+                    annotations: { xaxis: [{ x: 0, borderColor: PAL.neu, strokeDashArray: 0 }] },
+                    xaxis: { categories: sectorNet.map((r) => `${r.name} (${r.total})`), min: -100, max: 100, tickAmount: 4, ...quietAxis, labels: { ...axisStyle.labels, formatter: (v: any) => { const n = Math.round(Number(v)); return (n > 0 ? '+' : '') + n; } } },
+                    yaxis: { labels: { style: { colors: axisColor, fontSize: '12px' }, maxWidth: 150 } },
+                    legend: { show: false },
+                    tooltip: { y: { formatter: (v: number) => `net ${v > 0 ? '+' : ''}${v}` } },
                 });
-            } else emptyNote('#dash-sector-chart', otherCount ? 'Only general news (“Other”) so far this week.' : 'No sector data yet.');
+            } else emptyNote('#dash-sector-chart', namedSectors.length ? `No sector has ${MIN_SECTOR_SAMPLE} tagged articles yet.` : (otherCount ? 'Only general news (“Other”) so far this week.' : 'No sector data yet.'));
+
+            // "Who is writing": articles by outlet, one hue, longest bar first. Counts every stored article, tagged or not.
+            const outlets = (d.sources || []).slice(0, 8);
+            if (outlets.length) {
+                make('dashOutlets', '#dash-outlet-chart', {
+                    series: [{ name: 'Articles', data: outlets.map((o: any) => o.n) }],
+                    chart: { ...baseChart, type: 'bar', height: Math.max(180, outlets.length * 34 + 40) },
+                    plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, borderRadiusApplication: 'end' } },
+                    dataLabels: { enabled: true, style: { fontSize: '11px', colors: [PAL.ink] }, offsetX: 4 }, stroke: { width: 0 },
+                    colors: [PAL.volume], grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
+                    xaxis: { categories: outlets.map((o: any) => o.source), ...quietAxis, labels: { show: false } },
+                    yaxis: { labels: { style: { colors: axisColor, fontSize: '12px' }, maxWidth: 140 } }, legend: { show: false },
+                    tooltip: { y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
+                });
+            } else emptyNote('#dash-outlet-chart', 'No outlet data yet.');
 
             // Auto-refresh (off by default): if switched on and data is stale, pull once per visit. Otherwise it stays manual.
             document.getElementById('auto-pull-toggle')?.addEventListener('change', (e) => {

@@ -11,9 +11,11 @@
 // Dark mode follows the app's own switch (html[data-theme="dark"]) through the app-dark: variant in src/tailwind.css, not the
 // computer's setting, which is what the landing page's dark: utilities follow.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { GetStarted, type StartStep } from './GetStarted';
+import type { Action, Level } from '../../dashboard-actions';
+import { loadLayout, moveTo, saveLayout, sameOrder } from '../../dashboard-order';
 
 export type Tone = 'good' | 'bad' | '';
 /** Which coverage a number stands on: the filter that opens it, and what the link says. */
@@ -22,11 +24,15 @@ export interface BriefingKpi { label: string; value: string; sub: string; detail
 export interface BriefingProps {
     orgName: string; updatedAgo: string;
     canPull: boolean; autoToggleHtml: string;
-    staleNote: string; noData: boolean; alertHtml: string; startHtml: string;
+    staleNote: string; noData: boolean; alertHtml: string;
     status: { k: string; label: string }; heroLine: string; stamp: string;
     /** The lines that slide past in the ticker: how coverage stands, then the day's headlines. `icon` is the outlet's own favicon,
      *  served from the article's own domain, and `source` is its name, shown instead when that icon does not load. */
     ticker: TickerLine[];
+    /** What needs a decision, ranked and cut to four (dashboard-actions.ts). */
+    actions: Action[];
+    /** Runs a line's button: open the coverage behind it, open a screen, or pull the latest news. */
+    onAction: (a: Action) => void;
     lead: { value: string; tone: Tone; sub: string; sparkHtml: string; mix: { label: string; key: 'pos' | 'neu' | 'neg'; n: number; pct: number }[]; tagged: number; evidence?: Evidence };
     kpis: BriefingKpi[];
     // The rule-based "this week" lines are not on the page any more (share of voice took that place); they still open the PDF report.
@@ -86,8 +92,8 @@ function evidenceProps(label: string, ev: Evidence | undefined, open: (e: Eviden
 function EvidenceLink({ ev }: { ev?: Evidence }) {
     if (!ev) return null;
     return (
-        <span aria-hidden="true" className="mt-auto inline-flex items-center gap-1 pt-2 text-xs font-medium text-amber-700 group-hover:underline app-dark:text-amber-400">
-            {ev.label}
+        <span aria-hidden="true" className="mt-auto inline-flex min-w-0 items-center gap-1 pt-2 text-xs font-medium text-amber-700 group-hover:underline app-dark:text-amber-400">
+            <span className="min-w-0 truncate @max-[11rem]:hidden">{ev.label}</span>
             <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M12 5l7 7-7 7" /></svg>
         </span>
     );
@@ -96,21 +102,21 @@ function EvidenceLink({ ev }: { ev?: Evidence }) {
 function KpiTile({ k, onEvidence }: { k: BriefingKpi; onEvidence: (e: Evidence) => void }) {
     return (
         <div {...evidenceProps(k.label, k.evidence, onEvidence)} title={k.detail}
-            className="kpi--alive group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
+            className="kpi--alive @container group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-[clamp(0.5rem,1.3vw,1rem)] text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
             <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-500 app-dark:text-slate-400">{k.label}</span>
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-slate-400 app-dark:text-slate-500" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[k.icon]} /></svg>
+                <span className="min-w-0 truncate text-xs font-medium text-slate-500 app-dark:text-slate-400" title={k.label}>{k.label}</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-slate-400 app-dark:text-slate-500 @max-[9rem]:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[k.icon]} /></svg>
             </div>
             <div className="flex items-end justify-between gap-3">
-                <span className={`${k.text ? 'text-xl leading-tight' : 'text-[2rem] leading-none'} font-semibold tracking-tight tabular-nums ${toneText(k.tone)}`}>{k.value}</span>
-                {k.sparkHtml && <span className="shrink-0 opacity-80" dangerouslySetInnerHTML={html(k.sparkHtml)} />}
+                <span className={`${k.text ? 'line-clamp-2 break-words leading-tight [font-size:clamp(0.85rem,9cqi,1.25rem)]' : 'leading-none [font-size:clamp(1.15rem,13cqi,2rem)]'} min-w-0 font-semibold tracking-tight tabular-nums ${toneText(k.tone)}`}>{k.value}</span>
+                {k.sparkHtml && <span className="shrink-0 opacity-80 @max-[13rem]:hidden" dangerouslySetInnerHTML={html(k.sparkHtml)} />}
             </div>
-            <span className="text-xs text-slate-500 app-dark:text-slate-400">{k.sub}</span>
+            <span className="text-xs leading-snug text-slate-500 @max-[9.5rem]:hidden app-dark:text-slate-400">{k.sub}</span>
             {k.attentionHtml === undefined && <EvidenceLink ev={k.evidence} />}
             {k.attentionHtml !== undefined && (
                 // Needs attention lives in the Negative share tile: the share, then the negative headlines to open. data-goto marks it as its
                 // own thing, so opening a headline does not also open the tile's evidence.
-                <div className="dash-attention mt-2 border-t border-slate-100 pt-2.5 app-dark:border-slate-800" data-goto="">
+                <div className="dash-attention mt-2 @max-[12rem]:hidden border-t border-slate-100 pt-2.5 app-dark:border-slate-800" data-goto="">
                     <div className="mb-1.5 text-xs font-semibold text-slate-700 app-dark:text-slate-300">Needs attention</div>
                     <div id="dash-live-alerts" className="live-alerts" hidden aria-live="polite" />
                     <ul className="dash-list m-0 flex max-h-40 list-none flex-col gap-2 overflow-y-auto p-0 pr-1 text-xs leading-snug" dangerouslySetInnerHTML={html(k.attentionHtml)} />
@@ -127,23 +133,23 @@ function LeadTile({ lead, onEvidence }: { lead: BriefingProps['lead']; onEvidenc
     return (
         <div {...evidenceProps('Net sentiment, last 7 days', lead.evidence, onEvidence)}
             title="Net sentiment is positive minus negative, as a share of tagged articles, from −100 to +100."
-            className="kpi--alive group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
+            className="kpi--alive @container group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-[clamp(0.5rem,1.3vw,1rem)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
             <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-500 app-dark:text-slate-400">Net sentiment, last 7 days</span>
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS.pulse} /></svg>
+                <span className="min-w-0 truncate text-xs font-medium text-slate-500 app-dark:text-slate-400" title="Net sentiment, last 7 days">Net sentiment, last 7 days</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-slate-400 @max-[9rem]:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS.pulse} /></svg>
             </div>
             <div className="flex items-end justify-between gap-3">
-                <span className={`text-[2rem] leading-none font-semibold tracking-tight tabular-nums ${toneText(lead.tone)}`}>{lead.value}</span>
-                {lead.sparkHtml && <span className="shrink-0 opacity-80" dangerouslySetInnerHTML={html(lead.sparkHtml)} />}
+                <span className={`leading-none [font-size:clamp(1.15rem,13cqi,2rem)] font-semibold tracking-tight tabular-nums ${toneText(lead.tone)}`}>{lead.value}</span>
+                {lead.sparkHtml && <span className="shrink-0 opacity-80 @max-[13rem]:hidden" dangerouslySetInnerHTML={html(lead.sparkHtml)} />}
             </div>
-            <span className="text-xs text-slate-500 app-dark:text-slate-400">{lead.sub}</span>
+            <span className="text-xs leading-snug text-slate-500 @max-[9.5rem]:hidden app-dark:text-slate-400">{lead.sub}</span>
             {lead.tagged > 0 && (
                 <>
                     <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={lead.mix.map((m) => `${m.label} ${m.pct}%`).join(', ')}>
                         {lead.mix.filter((m) => m.n > 0).map((m) => <span key={m.key} className={SENT_BG[m.key]} style={{ width: `${m.pct}%` }} title={`${m.label}: ${m.n}`} />)}
                     </div>
                     {/* each part of the mix opens its own coverage, so "20% negative" is one click from the articles it counts */}
-                    <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-0.5 p-0 text-[11px] text-slate-600 app-dark:text-slate-300" data-goto="">
+                    <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-0.5 p-0 text-[11px] text-slate-600 @max-[11rem]:hidden app-dark:text-slate-300" data-goto="">
                         {lead.mix.map((m) => (
                             <li key={m.key}>
                                 <button type="button" onClick={() => onEvidence({ label: `See the ${m.label.toLowerCase()} coverage`, sentiment: m.label })}
@@ -186,6 +192,41 @@ function TickerItem({ line }: { line: TickerLine }) {
     );
 }
 
+// One row of up to four lines, most urgent first. The level is a word as well as a colour — "Act now", "Watch", "Note", "All clear" — so the
+// order never depends on telling vermilion from amber. Each line says what it stands on and has one button that opens the evidence.
+const LEVEL_STYLE: Record<Level, { word: string; bar: string; tag: string }> = {
+    act: { word: 'Act now', bar: 'bg-orange-600', tag: 'text-orange-800 app-dark:text-orange-300' },
+    watch: { word: 'Watch', bar: 'bg-amber-500', tag: 'text-amber-800 app-dark:text-amber-300' },
+    note: { word: 'Note', bar: 'bg-slate-400', tag: 'text-slate-600 app-dark:text-slate-300' },
+    clear: { word: 'All clear', bar: 'bg-teal-600', tag: 'text-teal-800 app-dark:text-teal-300' },
+};
+
+// as many columns as there are lines, so one line is a banner and four are a row, never a lone card in a quarter of the width
+const COLS: Record<number, string> = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 xl:grid-cols-3', 4: 'sm:grid-cols-2 xl:grid-cols-4' };
+
+function ActionQueue({ actions, onAction }: { actions: Action[]; onAction: (a: Action) => void }) {
+    return (
+        <section aria-labelledby="dash-actions-title" data-no-pdf>
+            <h3 id="dash-actions-title" className="m-0! mb-2! text-sm! font-semibold! text-slate-700! app-dark:text-slate-300!">What needs you</h3>
+            <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 ${COLS[Math.min(actions.length, 4)]}`}>
+                {actions.map((a, i) => {
+                    const st = LEVEL_STYLE[a.level];
+                    return (
+                        <li key={i} className="relative flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-2xl border border-slate-200 bg-white py-3.5 pr-4 pl-5 app-dark:border-slate-800 app-dark:bg-slate-900">
+                            <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${st.bar}`} />
+                            <span className={`text-[11px] font-bold tracking-wider uppercase ${st.tag}`}>{st.word}</span>
+                            <strong className="text-sm leading-snug text-slate-900 app-dark:text-slate-100">{a.title}</strong>
+                            <span className="text-xs leading-snug text-slate-600 app-dark:text-slate-400">{a.why}</span>
+                            <button type="button" onClick={() => onAction(a)} data-action={a.target.kind}
+                                className="mt-auto self-start pt-1 text-xs font-semibold text-amber-700! underline underline-offset-2 app-dark:text-amber-400!">{a.cta} →</button>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+}
+
 const btn = 'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500';
 // The app's older stylesheet (unlayered) colours every button, and unlayered rules beat Tailwind's layered utilities, so the colours that
 // must hold are marked important (the ! suffix).
@@ -193,10 +234,105 @@ const btnQuiet = `${btn} border-slate-200! bg-white! text-slate-700! hover:bg-sl
 const btnMain = `${btn} border-slate-900! bg-slate-900! text-white! hover:bg-slate-700! app-dark:border-amber-400! app-dark:bg-amber-400! app-dark:text-slate-950! app-dark:hover:bg-amber-300!`;
 const label = 'text-xs font-semibold text-slate-700 app-dark:text-slate-300';
 
+// ---- Arranging ----
+// Every section of the briefing, and each of the four key numbers, can be moved by the person using it. The page stays as it was until
+// they choose "Arrange"; then each piece shows a handle. Three ways to move one, so nobody is left out: drag the handle with a pointer,
+// use the arrow buttons from the keyboard or a touch screen (drag and drop does not work on touch), or reset to the default order.
+// The order is kept in this browser only (see dashboard-order.ts).
+export const BLOCK_IDS = ['actions', 'kpis', 'social', 'map', 'charts', 'insights', 'headlines'] as const;
+export const KPI_IDS = ['net', 'articles', 'negative', 'sector'] as const;
+const BLOCK_LABEL: Record<string, string> = {
+    actions: 'What needs you', kpis: 'Key numbers', social: 'Social buzz', map: 'Where the coverage is',
+    charts: 'Tone and sectors', insights: 'Share of voice and summary', headlines: 'Headlines',
+};
+const KPI_LABEL: Record<string, string> = { net: 'Net sentiment', articles: 'Articles', negative: 'Negative share', sector: 'Top sector' };
+
+type Drag = { kind: 'block' | 'kpi'; id: string } | null;
+
+function Slot({ kind, id, label, pos, count, horizontal, editing, drag, onMove, children }: {
+    kind: 'block' | 'kpi'; id: string; label: string; pos: number; count: number; horizontal?: boolean; editing: boolean;
+    drag: { current: Drag }; onMove: (id: string, to: number) => void; children: ReactNode;
+}) {
+    const [over, setOver] = useState(false);
+    const ref = useRef<HTMLDivElement>(null);
+    const [prev, next] = horizontal ? ['left', 'right'] : ['up', 'down'];
+    const arrow = 'grid size-7 place-items-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-35 app-dark:border-slate-600 app-dark:bg-slate-800 app-dark:text-slate-200';
+    // ONE structure in both modes: the wrapper is always the same element and `children` always sits at the same position inside it. When
+    // the handle appears or goes, React then keeps the section's own DOM, and the chart or map drawn into it is not thrown away. (A
+    // different shape per mode would remount the children and leave an empty box where the chart was.)
+    return (
+        <div ref={ref} data-slot={id} {...(editing ? { 'data-no-pdf': true } : {})}
+            onDragOver={editing ? (e) => { if (drag.current && drag.current.kind === kind && drag.current.id !== id) { e.preventDefault(); setOver(true); } } : undefined}
+            onDragLeave={editing ? () => setOver(false) : undefined}
+            onDrop={editing ? (e) => { e.preventDefault(); setOver(false); if (drag.current && drag.current.kind === kind) onMove(drag.current.id, pos); drag.current = null; } : undefined}
+            className={`flex min-w-0 flex-col ${kind === 'kpi' ? '[&>*:last-child]:flex-1' : ''} ${editing ? `gap-1 rounded-2xl outline-2 outline-dashed outline-offset-2 ${over ? 'outline-amber-500 bg-amber-50/60 app-dark:bg-amber-950/30' : 'outline-slate-300 app-dark:outline-slate-600'}` : ''}`}>
+            {editing ? (
+                <div className="flex items-center gap-1 text-xs text-slate-600 app-dark:text-slate-300">
+                    <span draggable aria-hidden="true" title={`Drag to move ${label}`}
+                        onDragStart={(e) => { drag.current = { kind, id }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); if (ref.current) e.dataTransfer.setDragImage(ref.current, 16, 16); }}
+                        onDragEnd={() => { drag.current = null; setOver(false); }}
+                        className="grid h-7 cursor-grab place-items-center rounded-md border border-slate-300 bg-white px-1.5 font-bold tracking-tighter select-none active:cursor-grabbing app-dark:border-slate-600 app-dark:bg-slate-800">⋮⋮</span>
+                    <span className="min-w-0 flex-1 truncate font-semibold">{label}</span>
+                    <button type="button" className={arrow} disabled={pos === 0} onClick={() => onMove(id, pos - 1)} aria-label={`Move ${label} ${prev}`}>{horizontal ? '‹' : '↑'}</button>
+                    <button type="button" className={arrow} disabled={pos === count - 1} onClick={() => onMove(id, pos + 1)} aria-label={`Move ${label} ${next}`}>{horizontal ? '›' : '↓'}</button>
+                </div>
+            ) : null}
+            {children}
+        </div>
+    );
+}
+
+// The four key numbers by id. A tile with nothing behind it (fewer than three KPIs supplied) is simply absent.
+function tiles_for(p: BriefingProps, onEvidence: (e: Evidence) => void = () => {}): Record<string, ReactNode> {
+    const out: Record<string, ReactNode> = { net: <LeadTile lead={p.lead} onEvidence={onEvidence} /> };
+    (['articles', 'negative', 'sector'] as const).forEach((id, i) => { if (p.kpis[i]) out[id] = <KpiTile k={p.kpis[i]} onEvidence={onEvidence} />; });
+    return out;
+}
+
 export function BriefingDashboard(p: BriefingProps) {
     const st = STATUS_STYLE[p.status.k] || STATUS_STYLE.stable;
-    return (
-        <div id="dash-export-content" className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 text-slate-900 app-dark:text-slate-100">
+
+    // ---- the person's arrangement ----
+    const defaultBlocks = BLOCK_IDS as readonly string[], defaultKpis = KPI_IDS as readonly string[];
+    const store = (() => { try { return window.localStorage; } catch { return null; } })();
+    const [layout, setLayout] = useState(() => loadLayout(defaultBlocks, defaultKpis, store));
+    const [editing, setEditing] = useState(false);
+    const [said, setSaid] = useState('');
+    const drag = useRef<Drag>(null);
+    const firstRun = useRef(true);
+
+    const visibleBlocks = defaultBlocks;
+    const kpiIds = layout.kpis.filter((id) => !!tiles_for(p)[id]);
+    const tiles = tiles_for(p, p.onEvidence);
+
+    const commit = (next: typeof layout, said: string) => {
+        setLayout(next);
+        setSaid(saveLayout(next, defaultBlocks, defaultKpis, store) ? said : `${said} This browser would not keep the order, so it will be lost when you leave.`);
+    };
+    const moveBlock = (id: string, to: number) => {
+        const next = moveTo(layout.blocks, visibleBlocks, id, to);
+        if (!sameOrder(next, layout.blocks)) commit({ ...layout, blocks: next }, `${BLOCK_LABEL[id]} moved to position ${to + 1} of ${visibleBlocks.length}.`);
+    };
+    const moveKpi = (id: string, to: number) => {
+        const next = moveTo(layout.kpis, kpiIds, id, to);
+        if (!sameOrder(next, layout.kpis)) commit({ ...layout, kpis: next }, `${KPI_LABEL[id]} moved to position ${to + 1} of ${kpiIds.length}.`);
+    };
+    const isDefault = sameOrder(layout.blocks, defaultBlocks) && sameOrder(layout.kpis, defaultKpis);
+    const reset = () => commit({ blocks: [...defaultBlocks], kpis: [...defaultKpis] }, 'Layout reset to the default order.');
+
+    // A moved section keeps its own DOM node, so its chart or map is not rebuilt, but a map needs telling its box has changed place and the
+    // charts re-measure on a resize event.
+    useEffect(() => {
+        if (firstRun.current) { firstRun.current = false; return; }
+        const t = setTimeout(() => {
+            ((window as any).__dashMaps || []).forEach((m: any) => { try { m.invalidateSize(); } catch { /* gone */ } });
+            window.dispatchEvent(new Event('resize'));
+        }, 60);
+        return () => clearTimeout(t);
+    }, [layout]);
+
+    const top = (
+        <>
             {/* header */}
             <div className="flex flex-wrap items-end justify-between gap-3 pb-1">
                 <div className="min-w-0">
@@ -205,6 +341,10 @@ export function BriefingDashboard(p: BriefingProps) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2" data-no-pdf>
                     <span dangerouslySetInnerHTML={html(p.autoToggleHtml)} />
+                    {/* Arrange is where the layout can be changed; it only shows handles, it never moves anything by itself */}
+                    {editing && <button type="button" className={btnQuiet} onClick={reset} disabled={isDefault}>Reset layout</button>}
+                    <button type="button" className={`${btnQuiet} ${editing ? 'border-amber-500! bg-amber-50!' : ''}`} aria-pressed={editing} onClick={() => setEditing(!editing)}
+                        title="Move the sections and the four numbers into the order you prefer. Kept in this browser only.">{editing ? 'Done arranging' : 'Arrange'}</button>
                     <button id="dash-export-pdf" type="button" className={btnQuiet}>Export PDF</button>
                     <button id="dash-pull-button" type="button" className={btnMain}
                         title={p.canPull ? 'Collect the latest news now' : 'Show the newest stored coverage. News is collected automatically every 30 minutes.'}>
@@ -238,13 +378,32 @@ export function BriefingDashboard(p: BriefingProps) {
                 <p role="status" className="sr-only">{p.status.label}. {p.heroLine}</p>
                 <time className="hidden shrink-0 text-xs tabular-nums text-slate-400 sm:block">{p.stamp}</time>
             </div>
+            {/* first visit only: the remaining steps one at a time, as a dialog. The persistent "Get started" card was removed. */}
+            <GetStarted steps={p.startSteps} onGo={p.onStartGo} onDone={() => { /* nothing else to update */ }} />
+        </>
+    );
 
-            {/* the four headline numbers */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <LeadTile lead={p.lead} onEvidence={p.onEvidence} />
-                {p.kpis.map((k) => <KpiTile key={k.label} k={k} onEvidence={p.onEvidence} />)}
+    const blocks: Record<string, ReactNode> = {
+        actions: (
+            <>
+            {/* what needs a decision, before any number */}
+            <ActionQueue actions={p.actions} onAction={p.onAction} />
+            </>
+        ),
+        kpis: (
+            <>
+            {/* the four headline numbers, as four slots: one row at every width, in the order the person chose */}
+            <div className="grid grid-cols-4 gap-[clamp(0.4rem,1.2vw,1rem)]" data-kpi-row>
+                {kpiIds.map((id, i) => (
+                    <Slot key={id} kind="kpi" id={id} label={KPI_LABEL[id]} pos={i} count={kpiIds.length} horizontal editing={editing} drag={drag} onMove={moveKpi}>
+                        {tiles[id]}
+                    </Slot>
+                ))}
             </div>
-
+            </>
+        ),
+        social: (
+            <>
             {/* Social buzz, in the place the briefing's own figures leave off: the news above is Malaysian and stored; this is worldwide
                 social, checked only when asked because each check costs a credit. */}
             <Card noPdf
@@ -262,7 +421,10 @@ export function BriefingDashboard(p: BriefingProps) {
                         : <p className="m-0 text-slate-500">Choose a client in the header to see its social buzz.</p>}
                 </div>
             </Card>
-
+            </>
+        ),
+        map: (
+            <>
             {/* where the coverage is: the full width under the numbers, the map with the chosen region's headlines beside it */}
             <Card className="overflow-hidden" bodyClass="p-0!" title="Where the coverage is"
                 sub="Each circle is a region: bigger means more articles in the last 7 days; teal leans positive, vermilion leans negative." noPdf>
@@ -285,28 +447,25 @@ export function BriefingDashboard(p: BriefingProps) {
                     </aside>
                 </div>
             </Card>
-
-            {/* first visit only: the remaining steps one at a time. The same steps stay on the page below for everyone else. */}
-            <GetStarted steps={p.startSteps} onGo={p.onStartGo} onDone={() => { /* the card below carries on from here */ }} />
-            {/* half the width: it is a short checklist, not a section of the briefing */}
-            {/* half the width: it is a short checklist, not a section of the briefing. A one-column grid row, because the app's own
-                stylesheet sets the width of a .card and would win against a width utility here. */}
-            {p.startHtml && (
-                <div className="grid grid-cols-1 lg:grid-cols-2">
-                    <div className="min-w-0" dangerouslySetInnerHTML={html(p.startHtml)} />
-                </div>
-            )}
-
-            {/* the trend, the full width, with unusual days flagged */}
-            <Card title="Coverage and net sentiment by day" sub="Two charts on the same dates: how much was written, and how it leaned."
-                aside={p.spike ? <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 app-dark:bg-amber-950 app-dark:text-amber-300" title="A day with at least twice the usual number of articles">Spike: {p.spike.label}</span> : undefined}>
-                {p.spike && <p className="mt-0 mb-2 text-xs text-slate-600 app-dark:text-slate-300">{p.spike.label} had {p.spike.n} articles, {p.spike.ratio}× the usual day this week. Open the headlines from that day to see what drove it.</p>}
-                <div className={label}>Articles per day</div>
-                <div id="dash-trend-chart" className="-mx-1" />
-                <div className={`${label} mt-2 border-t border-slate-100 pt-3 app-dark:border-slate-800`}>Net sentiment per day <span className="font-normal text-slate-500">(positive minus negative, −100 to +100)</span></div>
-                <div id="dash-net-chart" className="-mx-1" />
-            </Card>
-
+            </>
+        ),
+        charts: (
+            <>
+            {/* two questions, one row: is the tone shifting, and where is it worst */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+                <Card className="lg:col-span-3" title="Is the tone shifting?" sub="Tagged articles per day, split by how they lean. Column height is the volume."
+                    aside={p.spike ? <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 app-dark:bg-amber-950 app-dark:text-amber-300" title="A day with at least twice the usual number of articles">Spike: {p.spike.label}</span> : undefined}>
+                    <div id="dash-trend-chart" className="-mx-1" />
+                </Card>
+                <Card className="lg:col-span-2" title="Where is it worst?" sub="Net sentiment by sector: left of the line is negative, right is positive.">
+                    <div id="dash-sector-chart" className="-mx-1" />
+                    <p className="mt-1 mb-0 text-xs text-slate-500 app-dark:text-slate-400">The number in brackets is the tagged articles it rests on. Sectors with fewer than 5 are left out.{p.otherCount > 0 ? ` Not shown either: ${p.otherCount} general-news article${p.otherCount === 1 ? '' : 's'} tagged “Other”.` : ''}</p>
+                </Card>
+            </div>
+            </>
+        ),
+        insights: (
+            <>
             {/* where the client stands against its competitors, what the week says, and by sector */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <Card title="Share of voice" sub={p.sovClientName ? `${p.sovClientName} against the competitors in its watchlist, last 7 days.` : 'A client against its competitors, last 7 days.'}>
@@ -317,12 +476,14 @@ export function BriefingDashboard(p: BriefingProps) {
                 <Card title={<>AI summary of the week <span dangerouslySetInnerHTML={html(p.estimateBadgeHtml)} /></>} sub="Written by an AI model from the stored headlines. Check the sources before acting.">
                     <div id="dash-ai-summary" className="text-sm leading-relaxed text-slate-700 app-dark:text-slate-300"><p className="m-0 text-slate-500">Loading…</p></div>
                 </Card>
-                <Card className="md:col-span-2 xl:col-span-1" title="Most covered sectors" sub="Tagged articles this week, split by tone.">
-                    <div id="dash-sector-chart" className="-mx-1" />
-                    {p.otherCount > 0 && <p className="mt-1 mb-0 text-xs text-slate-500 app-dark:text-slate-400">Not shown: {p.otherCount} general-news article{p.otherCount === 1 ? '' : 's'} tagged “Other”.</p>}
+                <Card className="md:col-span-2 xl:col-span-1" title="Who is writing" sub="Every stored article by outlet, last 7 days.">
+                    <div id="dash-outlet-chart" className="-mx-1" />
                 </Card>
             </div>
-
+            </>
+        ),
+        headlines: (
+            <>
             {/* the headlines, with who is writing, social buzz and how the numbers are made beside them */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 <Card className="dash-headlines lg:col-span-2" title="Latest headlines"
@@ -346,6 +507,19 @@ export function BriefingDashboard(p: BriefingProps) {
                     </Card>
                 </div>
             </div>
+            </>
+        ),
+    };
+
+    return (
+        <div id="dash-export-content" className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 text-slate-900 app-dark:text-slate-100">
+            {top}
+            {layout.blocks.filter((id) => visibleBlocks.includes(id)).map((id, i, all) => (
+                <Slot key={id} kind="block" id={id} label={BLOCK_LABEL[id]} pos={i} count={all.length} editing={editing} drag={drag} onMove={moveBlock}>
+                    {blocks[id]}
+                </Slot>
+            ))}
+            <div className="sr-only" aria-live="polite" data-no-pdf>{said}</div>
         </div>
     );
 }

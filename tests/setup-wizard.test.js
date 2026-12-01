@@ -21,7 +21,6 @@ test('guided setup: three steps (client, search names, first coverage), an own-c
 
 test('guided setup opens once for a new workspace with no clients, can be reopened, and can be skipped', () => {
     assert.match(tsx, /if \(!appState\.clients\.length && !wizardSeen && \(authState\.role === 'owner' \|\| authState\.role === 'admin'\)\) setTimeout\(openSetupWizard, 600\)/);
-    assert.match(tsx, /id="dash-start-wizard">Guided setup/);
     assert.match(wiz, /id="wz-skip">Not now/);
     assert.match(wiz, /localStorage\.setItem\('prvail\.wizard\.done', '1'\)/);
     assert.match(css, /dialog\.wizard \{ border: 0;/);
