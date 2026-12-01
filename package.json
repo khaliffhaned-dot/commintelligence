@@ -24,6 +24,7 @@
     "@contentauth/c2pa-web": "0.17.2",
     "@types/react-dom": "^19.3.0",
     "html2canvas": "^1.4.1",
+    "maplibre-gl": "^6.20.0",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {

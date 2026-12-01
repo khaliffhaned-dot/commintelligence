@@ -5195,3 +5195,30 @@ html[data-theme] body #app-container .sub-nav-item:focus-visible { outline: 2px 
 html[data-theme] body #landing-page #measurement .pr--ave { order: -1; padding-block: 2rem 2.25rem; border-bottom: 1px solid rgba(226, 232, 240, 0.12); margin-bottom: 0.5rem; }
 html[data-theme] body #landing-page #measurement .pr--ave span:not(.ave-mark) { font-size: clamp(1.6rem, 3.6vw, 2.6rem); }
 html[data-theme] body #landing-page #measurement .pr--ave .ave-mark { font-size: clamp(2.2rem, 4vw, 3rem); }
+
+/* ---- Side navigation: black, and no icons ----
+   Pure black with neutral grey washes, no navy and no colour. The section icons are gone: the names carry the navigation. The small
+   chevrons stay, because they say a section opens. The collapsed rail has no icons to show, so it shows each section's first letter
+   (taken from its accessible name) and nothing else. */
+html[data-theme] body #app-container .sidebar { background: #000000; border-right: 1px solid #1f1f1f; }
+html[data-theme] body #app-container .sidebar__header { border-bottom: 1px solid #1f1f1f; }
+html[data-theme] body #app-container .sidebar__tagline { color: #a3a3a3; }
+html[data-theme] body #app-container .nav-pillar > .nav-item:hover { background: rgba(255, 255, 255, 0.08); }
+html[data-theme] body #app-container .nav-pillar > .nav-item.active-parent { background: rgba(255, 255, 255, 0.12); }
+html[data-theme] body #app-container .sub-nav-list { border-left-color: #2a2a2a; }
+html[data-theme] body #app-container .sub-nav-item { color: #b3b3b3; }
+html[data-theme] body #app-container .sidebar .sub-nav-item.active { background: rgba(255, 255, 255, 0.14); }
+html[data-theme] body #app-container .sidebar__account { background: #0a0a0a; border-top: 1px solid #1f1f1f; }
+html[data-theme] body #app-container .sidebar__account .btn { border-color: #3a3a3a; }
+html[data-theme] body #app-container .sidebar__nav { scrollbar-color: #3a3a3a transparent; }
+html[data-theme] body #app-container .sidebar__nav::-webkit-scrollbar-thumb { background: #3a3a3a; }
+html[data-theme] body #app-container .nav-item__arrow { color: #737373; }
+
+html[data-theme] body #app-container .sidebar .nav-item__content > svg { display: none; }
+html[data-theme] body #app-container .sidebar .nav-item__content { gap: 0; }
+@media (min-width: 769px) {
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar .nav-pillar > .nav-item::before {
+    content: attr(aria-label); display: block; width: 1.15em; overflow: hidden; white-space: nowrap; text-align: left; letter-spacing: 1.2em;
+    font-weight: 800; font-size: 1rem; line-height: 1.2; color: #ffffff; padding-left: 0.3rem;
+  }
+}

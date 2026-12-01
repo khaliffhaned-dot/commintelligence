@@ -32,7 +32,9 @@ test('the logos start once, and every screen that names an outlet uses them', ()
 
 test('the redesigned side navigation and the glitter hero are in the stylesheet, with motion that can be stopped', () => {
     const css = read('../index.css');
-    assert.match(css, /html\[data-theme\] body #app-container \.sidebar \{ background: #0b1220;/);
+    assert.match(css, /Side navigation: black, and no icons[^]*?\.sidebar \{ background: #000000;/, 'pure black');
+    assert.match(css, /\.sidebar \.nav-item__content > svg \{ display: none; \}/, 'no section icons');
+    assert.match(css, /body\.sidebar-collapsed #app-container \.sidebar \.nav-pillar > \.nav-item::before \{\s*content: attr\(aria-label\);/, 'the collapsed rail shows first letters instead');
     assert.match(css, /Side navigation: no colour[^]*?\.nav-pillar > \.nav-item\.active-parent \{ background: rgba\(255, 255, 255, 0\.1\); box-shadow: inset 3px 0 0 #ffffff; \}/, 'the open section carries a white edge, not an amber one');
     assert.match(css, /\.sidebar \.sub-nav-item\.active \{ color: #ffffff; background: rgba\(255, 255, 255, 0\.12\); \}/);
     assert.ok(!/fdf1f6|f472b6|f9a8d4|fbcfe8/i.test(css), 'no pink anywhere in the hero');
