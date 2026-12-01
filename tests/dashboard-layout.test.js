@@ -21,7 +21,7 @@ test('the Executive Briefing is a React 19 component styled with Tailwind, rende
 });
 
 test('reads top to bottom: status, the four KPIs, the map with keywords, the trend, share of voice and sectors, then the headlines', () => {
-    const order = ['role="status"', '<LeadTile', 'id="dash-region-map"', 'id="dash-topics-body"', '<GetStarted', 'p.startHtml && <div',
+    const order = ['role="status"', '<LeadTile', 'id="dash-region-map"', 'id="dash-topics-body"', '<GetStarted', 'p.startHtml && (',
         'id="dash-trend-chart"', 'id="dash-net-chart"', 'id="dash-sov-body"', 'id="dash-ai-summary"', 'id="dash-sector-chart"',
         'className="dash-headlines', 'id="dash-voices-body"', 'id="dash-social-body"', 'title="Coverage & trust"'];
     const pos = order.map(at);
@@ -138,4 +138,31 @@ test('the sidebar is slim, with the groups spaced and long names kept on one lin
     assert.match(css, /#app-container \.sidebar__nav \{ display: flex; flex-direction: column; gap: 0\.5rem; \}/);
     assert.match(css, /#app-container \.sub-nav-item \{ padding-left: 1\.5rem; font-size: 0\.84rem; \}/);
     assert.match(css, /white-space: nowrap; overflow: hidden; text-overflow: ellipsis;/);
+});
+
+test('the status line is a ticker: one row, coloured by how much attention the week wants', () => {
+    const strip = page.slice(page.indexOf('role="status"'), page.indexOf('{/* the four headline numbers'));
+    assert.match(strip, /flex items-center gap-3 overflow-hidden rounded-xl border/, 'one row, not a card');
+    assert.match(strip, /truncate text-sm/, 'the line stays on one line');
+    assert.match(comp, /watch: \{ strip: 'border-orange-300[^}]*urgent: true \}/, 'the colour follows the urgency');
+    assert.match(strip, /\$\{st\.urgent \? 'motion-safe:animate-pulse' : ''\}/, 'only the urgent one pulses, and not when motion is reduced');
+    assert.match(strip, /title="A rule over the stored coverage, not an AI opinion/, 'the caveat is kept, out of the way');
+});
+
+test('headlines carry the clock time as well as how long ago, with the full stamp on hover', () => {
+    assert.match(app, /const clockOf = \(unixSeconds: number\) =>/);
+    assert.match(app, /timeZone: 'Asia\/Kuala_Lumpur'/);
+    assert.match(app, /<time datetime="\$\{new Date\(i\.publishedAt \* 1000\)\.toISOString\(\)\}" title="\$\{escapeHtml\(stampOf\(i\.publishedAt\)\)\}">\$\{timeAgo\(i\.publishedAt\)\} · \$\{escapeHtml\(clockOf\(i\.publishedAt\)\)\}<\/time>/);
+});
+
+test('the Barcelona Principles section is the loud one on the landing page, and beats the panel default', () => {
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    // an earlier rule paints every landing panel; these carry `body` so they win on specificity rather than on !important alone
+    assert.match(css, /html\[data-theme\] body #landing-page #measurement \{[^}]*linear-gradient\(160deg, #0f172a/);
+    assert.match(css, /#measurement \.features-headline \{[^}]*clamp\(2\.4rem, 5vw, 3\.9rem\)/);
+    assert.match(css, /#measurement \.pr--ave \{ grid-column: 1 \/ -1; order: 9;/, 'the AVE promise closes the list');
+});
+
+test('the start checklist takes half the row', () => {
+    assert.match(page, /\{p\.startHtml && \(\s*<div className="grid grid-cols-1 lg:grid-cols-2">/);
 });

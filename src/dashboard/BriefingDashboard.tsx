@@ -202,7 +202,13 @@ export function BriefingDashboard(p: BriefingProps) {
             {/* first visit only: the remaining steps one at a time. The same steps stay on the page below for everyone else. */}
             <GetStarted steps={p.startSteps} onGo={p.onStartGo} onDone={() => { /* the card below carries on from here */ }} />
             {/* half the width: it is a short checklist, not a section of the briefing */}
-            {p.startHtml && <div className="w-full lg:w-1/2" dangerouslySetInnerHTML={html(p.startHtml)} />}
+            {/* half the width: it is a short checklist, not a section of the briefing. A one-column grid row, because the app's own
+                stylesheet sets the width of a .card and would win against a width utility here. */}
+            {p.startHtml && (
+                <div className="grid grid-cols-1 lg:grid-cols-2">
+                    <div className="min-w-0" dangerouslySetInnerHTML={html(p.startHtml)} />
+                </div>
+            )}
 
             {/* the trend, the full width, with unusual days flagged */}
             <Card title="Coverage and net sentiment by day" sub="Two charts on the same dates: how much was written, and how it leaned."
