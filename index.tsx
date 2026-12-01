@@ -42,7 +42,6 @@ function renderReact(container: HTMLElement, node: ReactNode) {
     flushSync(() => root.render(node));
 }
 import { coverageInsights, deltaText, pointsText, portfolioFlags, portfolioSummary, sortPortfolio, sparkPath, type PortfolioSort } from './coverage-insights';
-import { volumeAndTone, risingTopics, type Change } from './dashboard-changes';
 
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
@@ -6378,39 +6377,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
             };
             renderReact(container, <BriefingDashboard {...briefing} />);
 
-            // What changed: volume and tone from the trend already on the page, then the rising topics once their second count arrives.
-            // Each line opens the coverage behind it, so a reader can check the claim rather than take it on trust.
-            (async () => {
-                const box = document.getElementById('dash-changes-body');
-                if (!box) return;
-                const todayYmd = new Date().toISOString().slice(0, 10);
-                const base: Change[] = volumeAndTone(d.trend || [], todayYmd);
-                const TONE: Record<string, string> = { up: 'text-teal-700 app-dark:text-teal-400', down: 'text-orange-700 app-dark:text-orange-400', flat: 'text-slate-500' };
-                const mark = (t: string) => (t === 'down' ? '▼' : t === 'up' ? '▲' : '•');
-                const paint = (all: Change[], working: boolean) => {
-                    box.innerHTML = all.length
-                        ? `<ul class="m-0 flex list-none flex-col gap-3 p-0">${all.map((l, i) => `<li class="flex gap-2.5">`
-                            + `<span aria-hidden="true" class="mt-0.5 shrink-0 ${TONE[l.tone]}">${mark(l.tone)}</span>`
-                            + `<span class="min-w-0"><span class="text-slate-800 app-dark:text-slate-200">${escapeHtml(l.text)}</span>`
-                            + `<span class="mt-0.5 block text-xs text-slate-500 app-dark:text-slate-400">${escapeHtml(l.detail)} `
-                            + `<button type="button" class="font-medium text-amber-700 underline underline-offset-2 app-dark:text-amber-400" data-change="${i}">See the coverage</button></span></span></li>`).join('')}</ul>`
-                            + (working ? '<p class="mt-2 mb-0 text-xs text-slate-400">Checking today&rsquo;s topics…</p>' : '')
-                        : `<p class="m-0 text-slate-500 app-dark:text-slate-400">${working ? 'Working it out…' : 'Nothing has moved enough to report. A change is only called out when there is enough coverage behind it to mean something.'}</p>`;
-                    box.querySelectorAll<HTMLElement>('[data-change]').forEach((b) => b.addEventListener('click', () => {
-                        const e = all[Number(b.dataset.change)].evidence;
-                        if (e.kind === 'term') { entitySearchPrefill = e.term; switchView('duediligence-vetting-view'); }
-                        else switchView('signal-feed-view');
-                    }));
-                };
-                paint(base, true);
-                try {
-                    // the last 24 hours, and the last 48, so the day before is what is left when the first is taken away
-                    const [a, b] = await Promise.all([readApiJson(await apiFetch('/api/topics?hours=24')), readApiJson(await apiFetch('/api/topics?hours=48'))]);
-                    const capped = !a || !b || a.error || b.error || (b.articles || 0) >= 3000;
-                    paint([...base, ...risingTopics(a && a.topics ? a.topics : [], b && b.topics ? b.topics : [], !!capped)], false);
-                } catch { paint(base, false); }
-            })();
-
             // Share of voice: the selected client against the competitors in its watchlist, from the same route as Client Coverage.
             (async () => {
                 const box = document.getElementById('dash-sov-body');
@@ -6683,45 +6649,60 @@ const AUDIT_LABELS: { [k: string]: string } = {
             }
 
             // Regional map (from Monitor: Regional Map data)
-            const mapEl = document.getElementById('dash-region-map') as HTMLElement | null;
-            if (mapEl && typeof L !== 'undefined') {
-              if ((window as any).__dashMap) {
-                try { (window as any).__dashMap.remove(); } catch (e) {}
-                (window as any).__dashMap = null;
-              }
-              mapEl.style.height = '460px';
-              mapEl.style.width = '100%';
-              const MY_BOUNDS: [[number, number], [number, number]] = [[0.8, 99.5], [7.5, 119.5]]; // Peninsular Malaysia and Borneo, whatever the card width
-              // Malaysia only, and clean: no world tiles, just the states drawn quietly (public/data/malaysia-states.geojson, as on the Regional
-              // Map), the coverage circles on top, and panning held to Malaysia.
+            // Where the coverage is, over satellite imagery, in two panes.
+            //
+            // Peninsular Malaysia and Borneo are about 700 km apart, so one map of both spends a third of the card on the South China Sea.
+            // They are drawn as two panes side by side instead, the way an atlas insets Alaska: each pane fits its own half, so both are
+            // large enough to read. Choosing a circle flies that pane to the region and opens its headlines.
+            const mapPanes: [string, [[number, number], [number, number]], (lng: number) => boolean][] = [
+                ['dash-region-map', [[0.8, 99.3], [6.9, 104.8]], (lng) => lng < 105],   // Peninsular Malaysia
+                ['dash-region-map-east', [[0.6, 109.0], [7.6, 119.5]], (lng) => lng >= 105], // Sabah, Sarawak and Labuan
+            ];
+            if (typeof L !== 'undefined' && document.getElementById('dash-region-map')) {
               const dashDark = document.documentElement.getAttribute('data-theme') === 'dark';
-              mapEl.style.background = dashDark ? '#0f172a' : '#ffffff';
-              const map = L.map(mapEl, { zoomControl: true, attributionControl: false, minZoom: 5, maxZoom: 9, scrollWheelZoom: false, zoomSnap: 0.25,
-                  maxBounds: [[-1.5, 97.5], [9.5, 121.5]], maxBoundsViscosity: 1 }).fitBounds(MY_BOUNDS, { padding: [12, 12] });
-              (window as any).__dashMap = map;
-              fetch('/data/malaysia-states.geojson').then((res) => (res.ok ? res.json() : null)).then((geo) => {
-                  if (!geo) return;
-                  const states = L.geoJSON(geo, { interactive: false, style: () => ({ fillColor: dashDark ? '#1e293b' : '#e2e8f0', fillOpacity: 1, color: dashDark ? '#0f172a' : '#ffffff', weight: 1.2 }) }).addTo(map);
-                  states.bringToBack();
-                  map.fitBounds(states.getBounds(), { padding: [14, 14] });
-              }).catch(() => { /* without the outlines the circles still show where the coverage is */ });
+              const made = (window as any).__dashMaps as any[] | undefined;
+              if (made) { made.forEach((m) => { try { m.remove(); } catch { /* already gone */ } }); }
+              const maps: any[] = [];
+              (window as any).__dashMaps = maps;
+              mapPanes.forEach(([id, bounds]) => {
+                const el = document.getElementById(id) as HTMLElement | null;
+                if (!el) return;
+                el.style.background = dashDark ? '#0b1220' : '#dbeafe';
+                const map = L.map(el, { zoomControl: id === 'dash-region-map', attributionControl: false, minZoom: 5, maxZoom: 12, scrollWheelZoom: false, zoomSnap: 0.25 })
+                  .fitBounds(bounds, { padding: [10, 10] });
+                // Satellite imagery (Esri World Imagery), with the state outlines drawn over it so a region is still easy to pick out.
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 17, crossOrigin: true }).addTo(map);
+                map.createPane('outlines');
+                fetch('/data/malaysia-states.geojson').then((res) => (res.ok ? res.json() : null)).then((geo) => {
+                    if (!geo) return;
+                    L.geoJSON(geo, { pane: 'outlines', interactive: false, style: () => ({ fill: false, color: '#ffffff', weight: 1, opacity: 0.55 }) }).addTo(map);
+                }).catch(() => { /* the circles still show where the coverage is */ });
+                maps.push(map);
+              });
 
-              // Load real regional coverage
               apiFetch('/api/regions?days=7').then(r => r.json()).then((reg: any) => {
                 if (!reg || reg.error || !reg.regions) return;
-                const maxTotal = Math.max(1, ...reg.regions.map((r: any) => r.total || 0));
-                reg.regions.filter((r: any) => r.total && r.lat && r.lng).forEach((r: any) => {
-                  const net = r.tagged ? Math.round(((r.pos - r.neg) / r.tagged) * 100) : null;
-                  const col = sentimentColor(net);
-                  const radius = 6 + Math.sqrt(r.total / maxTotal) * 14;
-                  L.circleMarker([r.lat, r.lng], {
-                    // a ring in the card's own colour keeps each circle visible on the map tiles and where circles overlap
-                    radius, color: document.documentElement.getAttribute('data-theme') === 'dark' ? '#0f172a' : '#ffffff', weight: 1.5, fillColor: col, fillOpacity: 0.88
-                  }).addTo(map).bindPopup(regionSpotHtml(r, net), { maxWidth: 300, className: 'map-spot' });
+                const rows = reg.regions.filter((r: any) => r.total && r.lat && r.lng);
+                const maxTotal = Math.max(1, ...rows.map((r: any) => r.total || 0));
+                mapPanes.forEach(([id, bounds, belongs], i) => {
+                  const map = maps[i];
+                  if (!map) return;
+                  rows.filter((r: any) => belongs(r.lng)).forEach((r: any) => {
+                    const net = r.tagged ? Math.round(((r.pos - r.neg) / r.tagged) * 100) : null;
+                    const col = sentimentColor(net);
+                    const radius = 7 + Math.sqrt(r.total / maxTotal) * 15;
+                    const marker = L.circleMarker([r.lat, r.lng], {
+                      // a white ring keeps each circle readable over the imagery and where circles overlap
+                      radius, color: '#ffffff', weight: 2, fillColor: col, fillOpacity: 0.9,
+                    }).addTo(map).bindPopup(regionSpotHtml(r, net), { maxWidth: 300, className: 'map-spot', autoPan: false });
+                    // choosing a region flies to it, so its own coverage fills the pane; the zoom control takes the pane back out
+                    marker.on('click', () => map.flyTo([r.lat, r.lng], Math.min(9, map.getZoom() + 2), { duration: 0.6 }));
+                    marker.on('popupclose', () => map.flyToBounds(bounds, { padding: [10, 10], duration: 0.6 }));
+                  });
+                  requestAnimationFrame(() => map.invalidateSize());
                 });
-                requestAnimationFrame(() => map.invalidateSize());
               }).catch(() => {});
-              setTimeout(() => { map.invalidateSize(); }, 300);
+              setTimeout(() => maps.forEach((m, i) => { m.invalidateSize(); m.fitBounds(mapPanes[i][1], { padding: [10, 10] }); }), 300);
             }
 
             if (appState.charts.dashMix) { appState.charts.dashMix.destroy(); delete appState.charts.dashMix; } // the donut was replaced by the bar in the lead figure
@@ -8270,6 +8251,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
         
         // Initial setup for the landing page
         initLanding();
+        // The hero's living background: drifting points joined into a network, with packets travelling the links (landing-bg.ts). It sits
+        // behind the glass panel, so the headline reads against frosted glass while the network moves underneath. It is one still picture
+        // for anyone who asks for reduced motion, and it pauses when the page is hidden or scrolled away.
+        (() => {
+            const hero = document.querySelector('#landing-page .hero-light') as HTMLElement | null;
+            if (!hero || hero.querySelector('.hero-bg')) return;
+            const canvas = document.createElement('canvas');
+            canvas.className = 'hero-bg';
+            canvas.setAttribute('aria-hidden', 'true');
+            hero.prepend(canvas);
+            // the hero is a light panel, where the module's own alphas (chosen for a dark page) would be invisible
+            const strength = () => (document.documentElement.getAttribute('data-theme') === 'dark' ? 1.6 : 4.5);
+            try { initLandingBackground(canvas, hero, strength()); } catch (e) { canvas.remove(); console.error('hero background', e); }
+        })();
         setupEventListeners();
         initInstall((m) => showToast(m));
         initAccess(document.getElementById('landing-page') || document);

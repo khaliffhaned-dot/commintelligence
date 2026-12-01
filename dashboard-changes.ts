@@ -1,5 +1,8 @@
 // "What changed": the few things that are different about this week, worked out by fixed rules from the stored coverage.
 //
+// NOT ON THE PAGE at the moment: the briefing shows Social buzz in this place instead. The rules and their tests are kept because
+// docs/DASHBOARD-INTELLIGENCE-UPGRADE.md still asks for a "What changed" panel, and they are what it would be built from.
+//
 // Three rules, in the order a comms team reads them: how much was written, how it leaned, and which topics are rising. Each line carries
 // its own denominator, because a change out of five articles is not the same as a change out of five hundred, and each one says which
 // coverage to open to check it. Nothing here is written or rated by a model: the sentiment tags behind the second rule are AI estimates,

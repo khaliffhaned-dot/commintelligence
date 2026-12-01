@@ -44,9 +44,14 @@ export function links(ps: Particle[], maxDist: number): { a: number; b: number; 
 
 const TEAL = '45, 212, 191', RED = '229, 62, 62';
 
-export function initLandingBackground(canvas: HTMLCanvasElement, host: HTMLElement) {
+/**
+ * @param gain how strongly to draw. The alphas below were chosen for a dark page, where a faint teal glows; on a light one the same
+ *   values are invisible, so the hero passes a larger gain. `a(x)` is every alpha in this file, scaled and kept within range.
+ */
+export function initLandingBackground(canvas: HTMLCanvasElement, host: HTMLElement, gain = 1) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    const alpha = (v: number) => Math.min(1, v * gain).toFixed(3);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let w = 0, h = 0, dpr = 1, ps: Particle[] = [], hexes: Hex[] = [], raf = 0, last = 0, running = false, onScreen = true, t = 0;
     const pointer = { x: -9999, y: -9999 };
@@ -74,7 +79,7 @@ export function initLandingBackground(canvas: HTMLCanvasElement, host: HTMLEleme
         ctx!.clearRect(0, 0, w, h);
         // a faint grid that slowly slides, like a circuit board
         const g = 64, off = reduced ? 0 : (t * 6) % g;
-        ctx!.strokeStyle = `rgba(${TEAL}, 0.025)`; ctx!.lineWidth = 1; ctx!.beginPath();
+        ctx!.strokeStyle = `rgba(${TEAL}, ${alpha(0.025)})`; ctx!.lineWidth = 1; ctx!.beginPath();
         for (let x = -off; x < w; x += g) { ctx!.moveTo(x, 0); ctx!.lineTo(x, h); }
         for (let y = -off; y < h; y += g) { ctx!.moveTo(0, y); ctx!.lineTo(w, y); }
         ctx!.stroke();
@@ -82,14 +87,14 @@ export function initLandingBackground(canvas: HTMLCanvasElement, host: HTMLEleme
         for (const hx of hexes) {
             if (!reduced && dt) { hx.rot += hx.spin * dt; hx.y += hx.vy * dt; if (hx.y < -hx.size) hx.y = h + hx.size; }
             hexPath(hx.x, hx.y, hx.size, hx.rot);
-            ctx!.strokeStyle = `rgba(${TEAL}, 0.05)`; ctx!.lineWidth = 1.2; ctx!.stroke();
+            ctx!.strokeStyle = `rgba(${TEAL}, ${alpha(0.05)})`; ctx!.lineWidth = 1.2; ctx!.stroke();
             hexPath(hx.x, hx.y, hx.size * 0.55, -hx.rot);
-            ctx!.strokeStyle = `rgba(${TEAL}, 0.03)`; ctx!.stroke();
+            ctx!.strokeStyle = `rgba(${TEAL}, ${alpha(0.03)})`; ctx!.stroke();
         }
         // the network
         const ls = links(ps, Math.min(150, Math.max(110, w / 9)));
         for (const l of ls) {
-            ctx!.strokeStyle = `rgba(${TEAL}, ${(l.k * 0.12).toFixed(3)})`; ctx!.lineWidth = 1;
+            ctx!.strokeStyle = `rgba(${TEAL}, ${alpha(l.k * 0.12)})`; ctx!.lineWidth = 1;
             ctx!.beginPath(); ctx!.moveTo(ps[l.a].x, ps[l.a].y); ctx!.lineTo(ps[l.b].x, ps[l.b].y); ctx!.stroke();
         }
         // data packets travelling along some links
@@ -99,15 +104,15 @@ export function initLandingBackground(canvas: HTMLCanvasElement, host: HTMLEleme
                 const k = packets[i]; k.p += k.speed * dt;
                 if (k.p >= 1) { packets.splice(i, 1); continue; }
                 const a = ps[k.a], b = ps[k.b], x = a.x + (b.x - a.x) * k.p, y = a.y + (b.y - a.y) * k.p;
-                ctx!.fillStyle = `rgba(${TEAL}, 0.55)`; ctx!.beginPath(); ctx!.arc(x, y, 1.8, 0, 6.2832); ctx!.fill();
+                ctx!.fillStyle = `rgba(${TEAL}, ${alpha(0.55)})`; ctx!.beginPath(); ctx!.arc(x, y, 1.8, 0, 6.2832); ctx!.fill();
             }
         }
         // the nodes, and lines from near particles to the pointer
         for (const p of ps) {
             const c = p.hue === 'red' ? RED : TEAL;
             const dx = p.x - pointer.x, dy = p.y - pointer.y, d = Math.sqrt(dx * dx + dy * dy);
-            if (d < 160) { ctx!.strokeStyle = `rgba(${c}, ${((1 - d / 160) * 0.25).toFixed(3)})`; ctx!.beginPath(); ctx!.moveTo(p.x, p.y); ctx!.lineTo(pointer.x, pointer.y); ctx!.stroke(); }
-            ctx!.fillStyle = `rgba(${c}, 0.45)`; ctx!.beginPath(); ctx!.arc(p.x, p.y, p.r * 0.85, 0, 6.2832); ctx!.fill();
+            if (d < 160) { ctx!.strokeStyle = `rgba(${c}, ${alpha((1 - d / 160) * 0.25)})`; ctx!.beginPath(); ctx!.moveTo(p.x, p.y); ctx!.lineTo(pointer.x, pointer.y); ctx!.stroke(); }
+            ctx!.fillStyle = `rgba(${c}, ${alpha(0.45)})`; ctx!.beginPath(); ctx!.arc(p.x, p.y, p.r * 0.85, 0, 6.2832); ctx!.fill();
         }
     }
 

@@ -215,18 +215,35 @@ export function BriefingDashboard(p: BriefingProps) {
                 {p.kpis.map((k) => <KpiTile key={k.label} k={k} onEvidence={p.onEvidence} />)}
             </div>
 
-            {/* what is different about this week: fixed rules over the stored coverage, each line with its own denominator and its evidence.
-                index.tsx fills #dash-changes-body, because the topic half of it needs a second call. */}
-            <Card title="What changed" sub="Worked out from the stored coverage by fixed rules, with the numbers behind each line. No AI model is involved.">
-                <div id="dash-changes-body" className="text-sm"><p className="m-0 text-slate-500">Working it out…</p></div>
+            {/* Social buzz, in the place the briefing's own figures leave off: the news above is Malaysian and stored; this is worldwide
+                social, checked only when asked because each check costs a credit. */}
+            <Card noPdf
+                title={<span className="inline-flex items-center gap-2">Social buzz
+                    <span className="text-[11px] font-normal text-slate-400">by</span>
+                    <img src="/logos/lunarcrush-dark.svg" alt="LunarCrush" className="inline h-3.5 w-auto app-dark:hidden" width={60} height={14} />
+                    <img src="/logos/lunarcrush-white.svg" alt="LunarCrush" className="hidden h-3.5 w-auto app-dark:inline" width={60} height={14} /></span>}
+                sub={p.socialClientName
+                    ? `Worldwide posts that mention “${p.socialClientName}” on X, TikTok, YouTube, Reddit and news. Worldwide data, so check it is really about this client.`
+                    : 'Worldwide posts about a client, across X, TikTok, YouTube, Reddit and news.'}
+                aside={p.socialClientName ? <button id="dash-social-go" type="button" className={`${btnQuiet} shrink-0`} data-no-pdf>Check social buzz</button> : undefined}>
+                <div id="dash-social-body" className="text-sm">
+                    {p.socialClientName
+                        ? <p className="m-0 text-slate-500 app-dark:text-slate-400">Each check uses one credit and is reused for 30 minutes, so it runs when you ask for it.</p>
+                        : <p className="m-0 text-slate-500">Choose a client in the header to see its social buzz.</p>}
+                </div>
             </Card>
 
             {/* where the coverage is: the full width under the numbers, the map with the chosen region's headlines beside it */}
             <Card className="overflow-hidden" bodyClass="p-0!" title="Where the coverage is"
                 sub="Each circle is a region: bigger means more articles in the last 7 days; teal leans positive, vermilion leans negative." noPdf>
                 <div className="mt-3 grid grid-cols-1 border-t border-slate-100 lg:grid-cols-[minmax(0,1fr)_22rem] app-dark:border-slate-800">
-                    {/* a region's numbers and headlines open in the map's own popup, so the card stays the map */}
-                    <div id="dash-region-map" className="h-[460px] w-full min-w-0" />
+                    {/* Two panes, because the two halves of the country are 700 km apart and one map of both is mostly sea. A region's
+                        numbers and headlines open in the map's own popup, so the card stays the map. */}
+                    <div className="relative grid min-w-0 grid-cols-1 sm:grid-cols-[1fr_1.35fr]">
+                        <div id="dash-region-map" className="h-[230px] w-full min-w-0 sm:h-[460px]" />
+                        <div id="dash-region-map-east" className="h-[230px] w-full min-w-0 border-t border-white/40 sm:h-[460px] sm:border-t-0 sm:border-l" />
+                        <span className="pointer-events-none absolute bottom-1 left-2 text-[10px] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">Peninsular Malaysia · Sabah, Sarawak &amp; Labuan — imagery: Esri</span>
+                    </div>
                     {/* keywords of the day, beside the map */}
                     <aside className="flex min-w-0 flex-col border-t border-slate-100 px-5 py-4 lg:max-h-[460px] lg:border-t-0 lg:border-l app-dark:border-slate-800" aria-labelledby="dash-keywords-title">
                         <div className="flex items-center gap-2">
@@ -285,16 +302,6 @@ export function BriefingDashboard(p: BriefingProps) {
                 <div className="flex min-w-0 flex-col gap-4 self-start">
                     <Card title="Top voices this week" sub="The outlets writing most, by sector.">
                         <div id="dash-voices-body" className="text-sm"><p className="m-0 text-slate-500">Loading…</p></div>
-                    </Card>
-                    <Card title={<span className="inline-flex items-center gap-2">Social buzz
-                        <span className="text-[11px] font-normal text-slate-400">by</span>
-                        <img src="/logos/lunarcrush-dark.svg" alt="LunarCrush" className="inline h-3.5 w-auto app-dark:hidden" width={60} height={14} />
-                        <img src="/logos/lunarcrush-white.svg" alt="LunarCrush" className="hidden h-3.5 w-auto app-dark:inline" width={60} height={14} /></span>} noPdf>
-                        <div id="dash-social-body" className="text-sm">
-                            {p.socialClientName
-                                ? <><p className="mt-0 mb-3 text-slate-600 app-dark:text-slate-300">Worldwide posts that mention “{p.socialClientName}” on X, TikTok, YouTube, Reddit and news. Each check uses a credit, so it runs when you ask.</p><button id="dash-social-go" type="button" className={btnQuiet} data-no-pdf>Check social buzz</button></>
-                                : <p className="m-0 text-slate-500">Choose a client in the header to see its social buzz.</p>}
-                        </div>
                     </Card>
                     <Card title="Coverage & trust">
                         <dl className="m-0 grid gap-2.5 text-sm">
