@@ -161,13 +161,13 @@ function LeadTile({ lead, onEvidence }: { lead: BriefingProps['lead']; onEvidenc
 }
 
 // The strap is dark whatever the week is doing, the way a broadcast ticker is; the colour that changes is the marker on the left,
-// and how fast it beats. Vermilion beating hard means something needs looking at, amber means there is not enough yet to judge, teal and
+// and how fast it beats. The word wears its colour with a ! because the app's older, unlayered stylesheet would otherwise win. Vermilion beating hard means something needs looking at, amber means there is not enough yet to judge, teal and
 // slate are at rest — the slow beat only says the page is live. Nothing is said by colour alone: the word beside it carries the same thing.
 const STATUS_STYLE: Record<string, { accent: string; word: string; pulse: string }> = {
-    good: { accent: 'bg-teal-400', word: 'text-teal-300', pulse: 'dash-pulse dash-pulse--calm' },
-    stable: { accent: 'bg-slate-400', word: 'text-slate-300', pulse: 'dash-pulse dash-pulse--calm' },
-    collecting: { accent: 'bg-amber-400', word: 'text-amber-300', pulse: 'dash-pulse dash-pulse--soon' },
-    watch: { accent: 'bg-orange-500', word: 'text-orange-300', pulse: 'dash-pulse dash-pulse--urgent' },
+    good: { accent: 'bg-teal-400', word: 'text-teal-300!', pulse: 'dash-pulse dash-pulse--calm' },
+    stable: { accent: 'bg-slate-400', word: 'text-slate-300!', pulse: 'dash-pulse dash-pulse--calm' },
+    collecting: { accent: 'bg-amber-400', word: 'text-amber-300!', pulse: 'dash-pulse dash-pulse--soon' },
+    watch: { accent: 'bg-orange-500', word: 'text-orange-300!', pulse: 'dash-pulse dash-pulse--urgent' },
 };
 
 export interface TickerLine { text: string; source?: string; icon?: string }
@@ -223,7 +223,7 @@ export function BriefingDashboard(p: BriefingProps) {
                 as still text for screen readers; it pauses under the pointer or keyboard focus, and prefers-reduced-motion stops both the
                 slide and the beat. Ten seconds a line, about fifty pixels a second, which is a reading pace rather than a news-channel one. */}
             <div title="A rule over the stored coverage, not an AI opinion. Tags are AI-made and can be wrong."
-                className="relative flex items-center gap-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900 py-2.5 pr-4 pl-5 text-slate-100 app-dark:border-slate-700 app-dark:bg-slate-950">
+                className="dash-strap relative flex items-center gap-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900 py-2.5 pr-4 pl-5 text-slate-100 app-dark:border-slate-700 app-dark:bg-slate-950">
                 <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${st.accent}`} />
                 <span className="flex shrink-0 items-center gap-2">
                     <span aria-hidden="true" className={`size-2 rounded-full ${st.accent} ${st.pulse}`} />

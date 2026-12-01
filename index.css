@@ -5026,3 +5026,11 @@ html[data-theme] body #landing-page #measurement .pr--ave .ave-mark { color: #fb
 /* The sidebar reads down one left edge: the mark and its tagline start where the navigation icons start, instead of sitting a few pixels
    to their left. Left out when the sidebar is collapsed, where the mark is centred on purpose. */
 html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar__header { padding-left: 1.875rem; }
+
+/* The strap's own colours. The app's older stylesheet colours text inside the shell slate, which left the headlines grey on the dark
+   band; here they are white, which is 16:1 against it, and the timestamp a light slate at 7:1. */
+html[data-theme] #app-container .dash-ticker,
+html[data-theme] #app-container .dash-ticker__item,
+html[data-theme] #app-container .dash-ticker__item span { color: #ffffff; }
+html[data-theme] #app-container .dash-ticker__src { color: #e2e8f0; }
+html[data-theme] #app-container .dash-strap time { color: #cbd5e1; }

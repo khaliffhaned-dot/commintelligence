@@ -159,6 +159,10 @@ test('the status line is a ticker: one row that moves, coloured by how much atte
     assert.match(strip, /flex items-center gap-3 overflow-hidden rounded-xl border/, 'one row, not a card');
     assert.match(strip, /bg-slate-900/, 'a dark band, like a broadcast strap');
     assert.match(strip, /<TickerItem key=/, 'each line carries its outlet');
+    // the app's older stylesheet colours text inside the shell slate, which on this band would be unreadable
+    assert.match(css, /#app-container \.dash-ticker__item span { color: #ffffff; }/, 'the headlines are white on the band');
+    assert.match(css, /#app-container \.dash-strap time { color: #cbd5e1; }/);
+    assert.match(comp, /word: 'text-slate-300!'/, "and the state's own colour holds too");
     assert.match(strip, /className="dash-ticker__track"/, 'the lines slide past');
     assert.match(strip, /\[0, 1\]\.map/, 'the lines are laid twice so the loop has no seam');
     assert.match(strip, /aria-hidden="true"/, 'the moving strip is decorative');
