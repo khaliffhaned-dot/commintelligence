@@ -9,6 +9,7 @@ let lastVisual: { description: string; objects: string[]; brandSafety: string; i
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initNewsTicker } from './news-ticker';
+import { outletMark, initOutletMarks } from './outlet-mark';
 import { initAccess } from './access';
 import { initInstall } from './install-app';
 import { initVoice } from './voice-input';
@@ -1209,7 +1210,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="card signal-mention-card">
                             <div class="mention-card-body pb-0">
                                 <div>
-                                    <div class="mention-card__source">${escapeHtml(it.source)} ${riskBadge(it)}</div>
+                                    <div class="mention-card__source">${outletMark(it.source)} ${riskBadge(it)}</div>
                                     <div class="mention-card__timestamp">${timeAgo(it.publishedAt)}</div>
                                 </div>
                             </div>
@@ -5299,7 +5300,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const periodLabel = coverageRange ? `${coverageRange.from} to ${coverageRange.to}` : (COVERAGE_PERIODS.find(([d]) => d === r.days) || [0, `Last ${r.days} days`])[1] as string;
             const mentionLi = (m: any) => `
                 <li class="mention-card"><div class="mention-card-body">
-                    <div class="mention-card__source"><span class="badge badge-ghost">${m.kind === 'social' ? 'Social' : 'News'}</span> ${escapeHtml(m.source)} <span class="text-secondary">· ${new Date(m.publishedAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+                    <div class="mention-card__source"><span class="badge badge-ghost">${m.kind === 'social' ? 'Social' : 'News'}</span> ${outletMark(m.source)} <span class="text-secondary">· ${new Date(m.publishedAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
                     <p class="mention-card__content"><a href="${escapeHtml(httpUrl(m.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.title)}</a></p>
                     <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(String(m.sentiment).toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
                     ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}${reviewControl(m)}</div>
@@ -5376,7 +5377,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card dash-wide"><div class="card-body pb-0"><h3>Mentions per ${cov.granularity === 'month' ? 'month' : 'day'}</h3></div><div class="card-body"><div id="cc-daily-chart"></div></div></div>
                     <div class="card"><div class="card-body pb-0"><h3>Sentiment</h3></div><div class="card-body"><div id="cc-sentiment-chart"></div></div></div>
                     ${hasRivals ? '<div class="card"><div class="card-body pb-0"><h3>Share of voice</h3></div><div class="card-body"><div id="cc-voice-chart"></div></div></div>' : ''}
-                    ${cov.topSources.length > 1 ? `<div class="card"><div class="card-body pb-0"><h3>Top sources</h3></div><div class="card-body"><ul class="dash-list">${cov.topSources.map((s: any) => `<li>${escapeHtml(s.source)} <span class="text-secondary">· ${s.n} mention${s.n === 1 ? '' : 's'}</span></li>`).join('')}</ul></div></div>` : ''}
+                    ${cov.topSources.length > 1 ? `<div class="card"><div class="card-body pb-0"><h3>Top sources</h3></div><div class="card-body"><ul class="dash-list">${cov.topSources.map((s: any) => `<li>${outletMark(s.source)} <span class="text-secondary">· ${s.n} mention${s.n === 1 ? '' : 's'}</span></li>`).join('')}</ul></div></div>` : ''}
                     <div class="card dash-wide"><div class="card-body pb-0"><h3>Mentions, newest first</h3></div><div class="card-body"><ul id="cc-mentions" class="mention-list" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
                         <p id="cc-count" class="text-secondary" style="margin-top:0.75rem;">Showing ${cov.latest.length} of ${cov.mentions}</p>
                         ${cov.mentions > cov.latest.length ? '<button id="cc-more" class="btn btn-outline" type="button">Show more</button>' : ''}</div></div>
@@ -5512,7 +5513,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     if (p.error) { out.innerHTML = ''; msg(p.error); return; }
                     const c = p.coverage;
                     out.innerHTML = `<p><strong>${c.mentions} mention${c.mentions === 1 ? '' : 's'}</strong> in the last 30 days${c.mentions ? ' (' + c.news + ' news, ' + c.social + ' social)' : ''}. ${c.mentions === 0 ? 'Try other spellings or aliases.' : 'Check these look right before saving:'}</p>
-                        <ul class="dash-list">${c.latest.map((m: any) => `<li>${escapeHtml(m.title)} <span class="text-secondary">· ${escapeHtml(m.source)}${m.matchedTerm ? ' · matched “' + escapeHtml(m.matchedTerm) + '”' : ''}</span></li>`).join('')}</ul>`;
+                        <ul class="dash-list">${c.latest.map((m: any) => `<li>${escapeHtml(m.title)} <span class="text-secondary">· ${outletMark(m.source)}${m.matchedTerm ? ' · matched “' + escapeHtml(m.matchedTerm) + '”' : ''}</span></li>`).join('')}</ul>`;
                 } catch { out.innerHTML = ''; msg('Could not preview. Try again.'); } finally { btn.disabled = false; }
             });
             document.getElementById('wl-save')?.addEventListener('click', async (e) => {
@@ -6273,7 +6274,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${i.imageUrl ? `<img src="${escapeHtml(i.imageUrl)}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:4px;flex-shrink:0;" loading="lazy" />` : ''}
                     <div style="flex:1;min-width:0;">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
-                    <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, <time datetime="${new Date(i.publishedAt * 1000).toISOString()}" title="${escapeHtml(stampOf(i.publishedAt))}">${timeAgo(i.publishedAt)} · ${escapeHtml(clockOf(i.publishedAt))}</time>${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
+                    <div class="dash-headline__meta text-secondary">${outletMark(i.source)} <time datetime="${new Date(i.publishedAt * 1000).toISOString()}" title="${escapeHtml(stampOf(i.publishedAt))}">${timeAgo(i.publishedAt)} · ${escapeHtml(clockOf(i.publishedAt))}</time>${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
                     ${headlineActions(i.title, i.url)}</div>
                 </li>`).join('');
 
@@ -6290,7 +6291,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const watchHtml = watch.length ? watch.map((i: any) => `
                 <li class="dash-headline">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
-                    <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}</div>
+                    <div class="dash-headline__meta text-secondary">${outletMark(i.source)} ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}</div>
                     ${headlineActions(i.title, i.url)}</li>`).join('') : '<li class="text-secondary">No negative headlines among the latest articles.</li>';
             // An alert when today's coverage turns negative: a rule over today's tagged articles, compared with the days before. It is shown on this
             // page only (the webhook event "sentiment.alert" is the way to send it out of the app). Hidden for the rest of the day once dismissed.
@@ -6635,7 +6636,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div style="margin-bottom:0.75rem;">
                   <div style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.25rem;">${escapeHtml(s)}</div>
                   <ul style="margin:0;padding:0;list-style:none;font-size:0.85rem;">
-                    ${bySector[s].slice(0, 3).map(v => `<li style="display:flex;justify-content:space-between;padding:0.2rem 0;border-bottom:1px solid #f1f5f9;"><span>${escapeHtml(v.source)}</span><span class="text-secondary">${v.n}</span></li>`).join('')}
+                    ${bySector[s].slice(0, 3).map(v => `<li style="display:flex;justify-content:space-between;padding:0.2rem 0;border-bottom:1px solid #f1f5f9;"><span>${outletMark(v.source)}</span><span class="text-secondary">${v.n}</span></li>`).join('')}
                   </ul>
                 </div>`).join('') || '<p class="text-secondary">No outlet data yet.</p>';
             } else if (voicesEl) {
@@ -7149,7 +7150,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const tagged = d.tally.Positive + d.tally.Neutral + d.tally.Negative;
             const oldest = d.corpus.oldest ? new Date(d.corpus.oldest * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'n/a';
             const newsHtml = d.news.map((n: any) => `<li class="dash-headline"><a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)}</a>
-                <div class="text-secondary">${escapeHtml(n.source)} · ${timeAgo(n.publishedAt)}${n.sector ? ' · ' + escapeHtml(n.sector) : ''}${n.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(n.sentiment.toLowerCase())}">${escapeHtml(n.sentiment)}</span>` : ''}</div></li>`).join('');
+                <div class="text-secondary">${outletMark(n.source)} · ${timeAgo(n.publishedAt)}${n.sector ? ' · ' + escapeHtml(n.sector) : ''}${n.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(n.sentiment.toLowerCase())}">${escapeHtml(n.sentiment)}</span>` : ''}</div></li>`).join('');
             const socialHtml = d.social.map((s: any) => `<li class="dash-headline"><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.text)}</a>
                 <div class="text-secondary">${escapeHtml(s.channel)} · ${escapeHtml(s.label || '')} · ${timeAgo(s.publishedAt)}</div></li>`).join('');
 
@@ -7232,7 +7233,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         function mentionLi(i: any) {
             return `<li class="dash-headline"><a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
-                <div class="text-secondary">${riskBadge(i)} ${escapeHtml(i.source)} · ${fullDate(i.publishedAt)}${i.sector ? ' · ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(String(i.sentiment).toLowerCase())}">${escapeHtml(i.sentiment)}${i.reviewed ? ' (reviewed)' : ''}</span>` : ' · <span class="text-secondary">not yet tagged</span>'}</div></li>`;
+                <div class="text-secondary">${riskBadge(i)} ${outletMark(i.source)} · ${fullDate(i.publishedAt)}${i.sector ? ' · ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(String(i.sentiment).toLowerCase())}">${escapeHtml(i.sentiment)}${i.reviewed ? ' (reviewed)' : ''}</span>` : ' · <span class="text-secondary">not yet tagged</span>'}</div></li>`;
         }
 
         function renderTimeline(out: HTMLElement, d: any) {
@@ -8266,6 +8267,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         // Initial setup for the landing page
         initLanding();
         initNewsTicker(document.getElementById('landing-page') || document);
+        initOutletMarks();
         setupEventListeners();
         initInstall((m) => showToast(m));
         initAccess(document.getElementById('landing-page') || document);

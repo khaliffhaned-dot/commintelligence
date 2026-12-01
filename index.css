@@ -5032,3 +5032,93 @@ html[data-theme] #landing-page .news-strap .news-strap__ago,
 html[data-theme] #landing-page .news-strap .news-strap__time { color: #cbd5e1; }
 html[data-theme] #landing-page .news-strap .news-strap__live,
 html[data-theme] #landing-page .news-strap .news-strap__pause { color: #ffffff; }
+
+/* ---- An outlet shown as its own logo (outlet-mark.ts) ----
+   The logo sits on a small white pad with a hairline so a dark or transparent mark reads on any surface. The outlet's name is still in the
+   markup: visually hidden while the logo shows (a screen reader still hears it), and shown in the logo's place when there is none. */
+.outlet { position: relative; display: inline-flex; align-items: center; gap: 0.35rem; vertical-align: middle; max-width: 100%; }
+.outlet__logo { flex: none; width: 20px; height: 20px; border-radius: 5px; background: #ffffff; padding: 1px; object-fit: contain; border: 1px solid rgba(100, 116, 139, 0.28); }
+.outlet.has-logo .outlet__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---- Side navigation, redesigned ----
+   A deep navy rail, the same ink as the news strip, so the two read as one family. Sections are rounded rows; the open section carries an
+   amber edge and a warm wash; its screens hang off a thin guide line, and the current one is lit. Text is light on navy (never below 7:1),
+   and the collapsed icon rail keeps the same colours. */
+html[data-theme] body #app-container .sidebar { background: #0b1220; border-right: 1px solid #1e293b; color: #e2e8f0; }
+html[data-theme] body #app-container .sidebar__header { border-bottom: 1px solid #1e293b; }
+html[data-theme] body #app-container .sidebar__title { color: #ffffff; letter-spacing: 0.04em; }
+html[data-theme] body #app-container .sidebar__title-v { color: #f59e0b; }
+html[data-theme] body #app-container .sidebar__tagline { color: #94a3b8; opacity: 1; }
+
+html[data-theme] body #app-container .nav-pillar > .nav-item { color: #cbd5e1; background: transparent; border-left: 0; border-radius: 10px; font-weight: 600; transition: background-color 0.15s ease, color 0.15s ease; }
+html[data-theme] body #app-container .nav-pillar > .nav-item:hover { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
+html[data-theme] body #app-container .nav-pillar > .nav-item.active-parent { color: #ffffff; background: linear-gradient(90deg, rgba(245, 158, 11, 0.24), rgba(245, 158, 11, 0.06)); box-shadow: inset 3px 0 0 #f59e0b; }
+html[data-theme] body #app-container .nav-pillar > .nav-item.active-parent .nav-item__content > svg { color: #fbbf24; }
+html[data-theme] body #app-container .nav-item__arrow { color: #64748b; }
+html[data-theme] body #app-container .nav-pillar > .nav-item:focus-visible { outline: 2px solid #f59e0b; outline-offset: 1px; }
+
+html[data-theme] body #app-container .sub-nav-list { margin-left: 1.55rem; padding-left: 0.4rem; border-left: 1px solid #243047; }
+html[data-theme] body #app-container .sub-nav-item { color: #a8b4c6; border-radius: 8px; border-left: 0; font-weight: 500; transition: background-color 0.15s ease, color 0.15s ease; }
+html[data-theme] body #app-container .sub-nav-item:hover { color: #ffffff; background: rgba(255, 255, 255, 0.06); }
+html[data-theme] body #app-container .sub-nav-item.active { color: #fde68a; background: rgba(245, 158, 11, 0.16); font-weight: 700; }
+html[data-theme] body #app-container .sub-nav-item:focus-visible { outline: 2px solid #f59e0b; outline-offset: 1px; }
+
+html[data-theme] body #app-container .sidebar__account { background: #111b2e; border-top: 1px solid #1e293b; color: #e2e8f0; }
+html[data-theme] body #app-container .sidebar__account :is(strong, span, div, p) { color: inherit; }
+html[data-theme] body #app-container .sidebar__account .btn { background: transparent; border: 1px solid #334155; color: #ffffff; }
+html[data-theme] body #app-container .sidebar__account .btn:hover { background: rgba(255, 255, 255, 0.08); }
+html[data-theme] body #app-container .sidebar__nav { scrollbar-color: #334155 transparent; }
+html[data-theme] body #app-container .sidebar__nav::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; }
+
+/* ---- Landing hero: glitter ----
+   The hero keeps its plain grey. Over it, a scatter of small gold and silver glints twinkle at different strengths. They sit behind the
+   content, take no clicks, and hold still for anyone who has asked for less motion. */
+html[data-theme] body #landing-page .hero-light { position: relative; isolation: isolate; overflow: hidden; }
+html[data-theme] body #landing-page .hero-light > * { position: relative; z-index: 1; }
+html[data-theme] body #landing-page .hero-light::after {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-repeat: no-repeat;
+  background-image:
+    radial-gradient(circle, rgba(245,158,11, 0.95) 0 2px, rgba(245,158,11, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(148,163,184, 0.95) 0 2px, rgba(148,163,184, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(251,191,36, 0.95) 0 2px, rgba(251,191,36, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(100,116,139, 0.8) 0 2px, rgba(100,116,139, 0.36) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(217,119,6, 0.85) 0 2px, rgba(217,119,6, 0.38) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(148,163,184, 0.95) 0 2px, rgba(148,163,184, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(245,158,11, 0.95) 0 2px, rgba(245,158,11, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(148,163,184, 0.95) 0 2px, rgba(148,163,184, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(251,191,36, 0.95) 0 2px, rgba(251,191,36, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(100,116,139, 0.8) 0 2px, rgba(100,116,139, 0.36) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(217,119,6, 0.85) 0 2px, rgba(217,119,6, 0.38) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(148,163,184, 0.95) 0 2px, rgba(148,163,184, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(245,158,11, 0.95) 0 2px, rgba(245,158,11, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(148,163,184, 0.95) 0 2px, rgba(148,163,184, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(251,191,36, 0.95) 0 2px, rgba(251,191,36, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(100,116,139, 0.8) 0 2px, rgba(100,116,139, 0.36) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(217,119,6, 0.85) 0 2px, rgba(217,119,6, 0.38) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(148,163,184, 0.95) 0 2px, rgba(148,163,184, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(245,158,11, 0.95) 0 2px, rgba(245,158,11, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(148,163,184, 0.95) 0 2px, rgba(148,163,184, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(251,191,36, 0.95) 0 2px, rgba(251,191,36, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(100,116,139, 0.8) 0 2px, rgba(100,116,139, 0.36) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(217,119,6, 0.85) 0 2px, rgba(217,119,6, 0.38) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(148,163,184, 0.95) 0 2px, rgba(148,163,184, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(245,158,11, 0.95) 0 2px, rgba(245,158,11, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(148,163,184, 0.95) 0 2px, rgba(148,163,184, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(251,191,36, 0.95) 0 2px, rgba(251,191,36, 0.43) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(100,116,139, 0.8) 0 2px, rgba(100,116,139, 0.36) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(217,119,6, 0.85) 0 2px, rgba(217,119,6, 0.38) 3.2px, transparent 6px),
+    radial-gradient(circle, rgba(148,163,184, 0.95) 0 2px, rgba(148,163,184, 0.43) 3.2px, transparent 6px);
+  background-size: 10px 10px, 11px 11px, 14px 14px, 11px 11px, 10px 10px, 13px 13px, 11px 11px, 16px 16px, 12px 12px, 10px 10px, 13px 13px, 14px 14px, 15px 15px, 14px 14px, 11px 11px, 12px 12px, 13px 13px, 12px 12px, 11px 11px, 15px 15px, 10px 10px, 12px 12px, 15px 15px, 12px 12px, 10px 10px, 13px 13px, 12px 12px, 16px 16px, 12px 12px, 11px 11px;
+  background-position: 58% 22%, 75% 33%, 76% 81%, 61% 89%, 65% 15%, 14% 93%, 75% 9%, 29% 56%, 71% 16%, 34% 7%, 88% 17%, 75% 52%, 79% 16%, 27% 4%, 89% 44%, 49% 34%, 45% 57%, 31% 7%, 20% 9%, 36% 91%, 15% 86%, 19% 52%, 22% 11%, 52% 28%, 70% 63%, 81% 70%, 16% 69%, 77% 11%, 69% 30%, 6% 76%;
+  animation: hero-glint 3.4s ease-in-out infinite;
+}
+@keyframes hero-glint { 0%, 100% { opacity: 0.3; } 35% { opacity: 1; } 70% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { html[data-theme] body #landing-page .hero-light::after { animation: none; opacity: 0.8; } }
+
+html[data-theme] body #app-container .sidebar .nav-item__text { color: inherit; }
+html[data-theme] body #app-container .sidebar .nav-item__content { color: inherit; }
+html[data-theme] body #app-container .sidebar .nav-item__content > svg { color: inherit; }
+html[data-theme] body #app-container .sidebar .sub-nav-item { color: #a8b4c6; }
+html[data-theme] body #app-container .sidebar .sub-nav-item:hover { color: #ffffff; }
+html[data-theme] body #app-container .sidebar .sub-nav-item.active { color: #fde68a; }

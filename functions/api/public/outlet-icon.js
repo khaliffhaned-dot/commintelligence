@@ -1,17 +1,17 @@
 import { json } from '../../_lib/intel.js';
 import { isPublicHost, fetchSite, extractLogoCandidates, fetchLogo } from '../../_lib/site.js';
 
-// GET /api/outlet-icon?host=www.nst.com.my
+// GET /api/public/outlet-icon?host=www.nst.com.my   or   ?name=New%20Straits%20Times
 //
-// The outlet's own mark, for the briefing's ticker. The browser asks this app, never a favicon service, so nobody outside learns which
+// The outlet's own mark, for the landing strip and for every place the app names an outlet. The browser asks this app, never a favicon service, so nobody outside learns which
 // outlets a customer is reading. Three things keep it from being a way to make this worker fetch anything:
-//   1. it needs a session, like every /api route;
+//   1. it is public (the landing page uses it), so the checks below are what keep it from being a way to make this worker fetch anything;
 //   2. the host must be one that already published coverage we stored, so it is a Malaysian newsroom and not an address of someone's choosing;
 //   3. isPublicHost blocks internal and numeric addresses, and only an image of a known type under 100 KB is returned.
 // Found icons are kept in KV for a month and misses for a day, so a run of the ticker costs at most one fetch per outlet per month.
 
 const HIT_TTL = 60 * 60 * 24 * 30;
-const MISS_TTL = 60 * 60 * 24;
+const MISS_TTL = 60 * 60 * 6; // a miss is remembered for hours, not a day: a passing network failure must not hide a logo for long
 
 /** True when this host published at least one article we have stored. */
 async function knownOutlet(env, host) {
@@ -29,8 +29,23 @@ async function findIcon(host) {
     return (await fetchLogo(extractLogoCandidates(site.html, `https://${host}`))) || null;
 }
 
+/** The host of the newest stored article from an outlet of this name, or ''. Kept for a month, so a name costs one query a month. */
+async function hostForName(env, name) {
+    const key = `outlethost:${name}`;
+    const kept = env.CACHE ? await env.CACHE.get(key) : null;
+    if (kept !== null) return kept === 'none' ? '' : kept;
+    const row = env.DB ? await env.DB.prepare('SELECT url FROM items WHERE source = ?1 ORDER BY published_at DESC LIMIT 1').bind(name).first() : null;
+    let host = '';
+    try { host = row ? new URL(row.url).hostname.toLowerCase() : ''; } catch { host = ''; }
+    if (env.CACHE) await env.CACHE.put(key, host || 'none', { expirationTtl: host ? 60 * 60 * 24 * 30 : 60 * 60 * 24 });
+    return host;
+}
+
 export async function onRequestGet({ request, env }) {
-    const host = String(new URL(request.url).searchParams.get('host') || '').toLowerCase().trim();
+    const q = new URL(request.url).searchParams;
+    const name = String(q.get('name') || '').trim();
+    const host = (name && !q.get('host') ? (name.length <= 80 ? await hostForName(env, name) : '') : String(q.get('host') || '')).toLowerCase().trim();
+    if (!host && name) return json({ error: 'Not an outlet we store coverage from.' }, 404);
     if (!isPublicHost(host)) return json({ error: 'Not an outlet address.' }, 400);
 
     const key = `outleticon:${host}`;
@@ -53,7 +68,7 @@ export async function onRequestGet({ request, env }) {
             'Content-Type': m[1],
             'X-Content-Type-Options': 'nosniff',
             'Content-Security-Policy': "default-src 'none'; sandbox",
-            'Cache-Control': 'private, max-age=86400',
+            'Cache-Control': 'public, max-age=86400',
         },
     });
 }
