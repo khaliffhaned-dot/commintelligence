@@ -1465,7 +1465,7 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .cov__list li { font-size: 0.85rem; font-weight: 600; padding: 3px 11px; border-radius: 12px; border: 1px solid var(--border-color); }
 .cov__list--yes li { background: var(--success-bg); border-color: var(--success); color: var(--success); }
 .cov__list--yes li::before { content: "\2713\00a0"; }
-.cov__list--no li { color: var(--text-secondary); background: var(--surface-light); text-decoration: line-through; text-decoration-color: var(--text-secondary); }
+.cov__list--no li { color: var(--text-secondary); background: var(--surface-light); }
 .cov__note { grid-column: 1 / -1; margin: 0; font-size: 0.82rem; color: var(--text-secondary); }
 @media (min-width: 760px) { .tt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cov { grid-template-columns: 1fr 1fr; } }
 
@@ -3643,8 +3643,8 @@ html[data-theme] #app-container .card-body.pb-0 { padding-bottom: 0; }
 html[data-theme] #app-container .card h3 { font-size: 0.95rem; margin: 0 0 0.3rem; }
 html[data-theme] #app-container .dash-grid { gap: 0.9rem; }
 html[data-theme] #app-container .dash-below-map { gap: 0.9rem; }
-html[data-theme] #app-container #dash-region-map { height: 260px !important; }
-@media (min-width: 1001px) { html[data-theme] #app-container #dash-region-map { height: 420px !important; } }
+html[data-theme] #app-container :is(#dash-region-map, #dash-region-map-east) { height: 260px !important; }
+@media (min-width: 1001px) { html[data-theme] #app-container :is(#dash-region-map, #dash-region-map-east) { height: 460px !important; } }
 html[data-theme] #app-container .dash-time { margin: 0.25rem 0 0.6rem !important; }
 html[data-theme] #app-container .card { margin-bottom: 0.9rem; }
 html[data-theme] #app-container .header { padding-top: 0.5rem; padding-bottom: 0.5rem; }
@@ -3887,9 +3887,9 @@ html[data-theme] #landing-page .pr span:last-child { font-size: 1.05rem; }
 html[data-theme] #landing-page .pr--ave .ave-mark { flex: none; padding: 0.5rem 0.65rem; border-radius: 14px; background: var(--lp-accent); color: var(--lp-accent-text) !important; font-size: 0.95rem; font-weight: 800; line-height: 1; text-decoration: line-through; text-decoration-thickness: 2px; }
 html[data-theme] #landing-page .tt { gap: 0.9rem; }
 html[data-theme] #landing-page .tt__big { color: var(--lp-ink); }
-html[data-theme="light"] #landing-page .cov__list--no li { background: #fff1f2; border-color: #fda4af; color: #9f1239; text-decoration: none; }
-html[data-theme="dark"] #landing-page .cov__list--no li { background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.45); color: #fecdd3; text-decoration: none; }
-html[data-theme] #landing-page .cov__list--no li::before { content: "\2715\00a0"; }
+html[data-theme="light"] #landing-page .cov__list--no li { background: #fffbeb; border-color: #fcd34d; color: #92400e; text-decoration: none; }
+html[data-theme="dark"] #landing-page .cov__list--no li { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; text-decoration: none; }
+html[data-theme] #landing-page .cov__list--no li::before { content: "\2026\00a0"; }
 @media (prefers-reduced-motion: reduce) { html[data-theme] #landing-page .pr { transition: none; } html[data-theme] #landing-page .pr:hover { transform: none; } }
 
 /* Ticker: the logos scroll across in a loop (the second list is a copy so there is no gap) and stop while the pointer or keyboard focus is on them. */
@@ -3971,8 +3971,8 @@ html[data-theme] #landing-page .tt__badge { background: transparent; border: 0; 
 html[data-theme] #landing-page .cov { max-width: 900px; margin-top: 3rem; padding: 0 !important; border-top: 1px solid var(--lp-line) !important; padding-top: 1.5rem !important; }
 html[data-theme] #landing-page .cov__list { flex-direction: column; flex-wrap: nowrap; gap: 0.45rem; }
 html[data-theme] #landing-page .cov__list li { padding: 0 !important; border: 0 !important; background: transparent !important; font-size: 0.95rem; font-weight: 500; color: var(--lp-text); }
-html[data-theme="light"] #landing-page .cov__list--no li { color: #9f1239 !important; }
-html[data-theme="dark"] #landing-page .cov__list--no li { color: #fda4af !important; }
+html[data-theme="light"] #landing-page .cov__list--no li { color: #92400e !important; }
+html[data-theme="dark"] #landing-page .cov__list--no li { color: #fcd34d !important; }
 html[data-theme] #landing-page .cov__list--yes li { color: var(--lp-text) !important; }
 html[data-theme] #landing-page .cov__list--yes li::before { color: #15803d; }
 html[data-theme="dark"] #landing-page .cov__list--yes li::before { color: #4ade80; }
@@ -4997,7 +4997,10 @@ html[data-theme] body #landing-page #measurement .pr--ave .ave-mark { color: #fb
    who has asked for less motion — the same words are already on the page as still text for screen readers. */
 .dash-ticker { position: relative; overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1.5rem, #000 calc(100% - 2.5rem), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 1.5rem, #000 calc(100% - 2.5rem), transparent 100%); }
 .dash-ticker__track { display: flex; width: max-content; align-items: center; white-space: nowrap; will-change: transform; animation: dash-ticker-run var(--ticker-dur, 48s) linear infinite; }
-.dash-ticker__item { padding-inline: 1.5rem; position: relative; }
+.dash-ticker__item { display: inline-flex; align-items: center; gap: 0.45rem; padding-inline: 1.5rem; position: relative; }
+/* The outlet's own favicon, on a small light pad so dark marks read against the dark strap. */
+.dash-ticker__logo { width: 16px; height: 16px; flex: none; border-radius: 3px; background: #ffffff; padding: 1px; object-fit: contain; }
+.dash-ticker__src { flex: none; font-weight: 600; opacity: 0.75; }
 .dash-ticker__item + .dash-ticker__item::before { content: ""; position: absolute; left: -0.2rem; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: currentColor; opacity: 0.35; }
 .dash-ticker:hover .dash-ticker__track, .dash-ticker:focus-within .dash-ticker__track { animation-play-state: paused; }
 @keyframes dash-ticker-run { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
@@ -5006,3 +5009,20 @@ html[data-theme] body #landing-page #measurement .pr--ave .ave-mark { color: #fb
   .dash-ticker__item { padding-left: 0; }
   .dash-ticker__item ~ .dash-ticker__item { display: none; }
 }
+
+/* The strap's marker beats at the speed of how much attention the week wants: hard for "needs attention", a softer beat while there is
+   not enough to judge, and a slow one at rest that only says the page is live. It is never the only signal — the word beside it says the
+   same thing — and it holds still for anyone who has asked for less motion. */
+.dash-pulse { animation: dash-pulse-beat 3.6s ease-in-out infinite; }
+.dash-pulse--calm { animation-duration: 3.6s; }
+.dash-pulse--soon { animation-duration: 2.2s; }
+.dash-pulse--urgent { animation-duration: 1.1s; }
+@keyframes dash-pulse-beat {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 currentColor; }
+  50% { opacity: 0.55; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08); }
+}
+@media (prefers-reduced-motion: reduce) { .dash-pulse { animation: none; } }
+
+/* The sidebar reads down one left edge: the mark and its tagline start where the navigation icons start, instead of sitting a few pixels
+   to their left. Left out when the sidebar is collapsed, where the mark is centred on purpose. */
+html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar__header { padding-left: 1.875rem; }

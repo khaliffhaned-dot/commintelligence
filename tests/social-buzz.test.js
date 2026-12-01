@@ -172,12 +172,13 @@ test('trial accounts: 5 social lookups a day that spend a credit (numbers and po
     } finally { globalThis.fetch = realFetch; }
 });
 
-test('the landing page says what is covered now: social buzz and clips are in, live capture and Facebook are not', () => {
+test('the landing page says what is covered now: social buzz and clips are in, live capture and Facebook are still to come', () => {
     const html = read('../index.html');
     const cov = html.slice(html.indexOf('<div class="cov"'), html.indexOf('</section>', html.indexOf('<div class="cov"')));
     assert.match(cov, /Social buzz: X, TikTok, YouTube, Reddit, Instagram†/);
     assert.match(cov, /Broadcast, podcast and video clips you add‡/);
-    assert.match(cov, /<h3>Not covered<\/h3><ul class="cov__list cov__list--no"><li>Facebook<\/li><li>WhatsApp<\/li><li>Live broadcast capture<\/li><\/ul>/);
+    assert.match(cov, /<h3>Coming soon<\/h3><ul class="cov__list cov__list--no"><li>Facebook<\/li><li>WhatsApp<\/li><li>Live broadcast capture<\/li><\/ul>/);
+    assert.match(cov, /Anything under <em>Coming soon<\/em> is being built and is not monitored today\./, '"soon" never reads as "today"');
     assert.match(cov, /a small local brand may show little or nothing/);
     assert.match(cov, /PRVAIL does not record live broadcasts/);
     assert.doesNotMatch(cov, /<li>TikTok<\/li>|<li>X<\/li>/, 'TikTok and X are no longer listed as not covered');

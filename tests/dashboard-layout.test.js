@@ -157,14 +157,20 @@ test('the status line is a ticker: one row that moves, coloured by how much atte
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     const strip = page.slice(page.indexOf('{/* status ticker'), page.indexOf('{/* the four headline numbers'));
     assert.match(strip, /flex items-center gap-3 overflow-hidden rounded-xl border/, 'one row, not a card');
+    assert.match(strip, /bg-slate-900/, 'a dark band, like a broadcast strap');
+    assert.match(strip, /<TickerItem key=/, 'each line carries its outlet');
     assert.match(strip, /className="dash-ticker__track"/, 'the lines slide past');
     assert.match(strip, /\[0, 1\]\.map/, 'the lines are laid twice so the loop has no seam');
     assert.match(strip, /aria-hidden="true"/, 'the moving strip is decorative');
     assert.match(strip, /<p role="status" className="sr-only">/, 'and the same words are still text for screen readers');
     assert.match(css, /\.dash-ticker__track \{ animation: none; \}/, 'it stops for anyone who asked for less motion');
     assert.match(css, /\.dash-ticker:hover \.dash-ticker__track/, 'and pauses under the pointer');
-    assert.match(comp, /watch: \{ strip: 'border-orange-300[^}]*urgent: true \}/, 'the colour follows the urgency');
-    assert.match(strip, /\$\{st\.urgent \? 'motion-safe:animate-pulse' : ''\}/, 'only the urgent one pulses, and not when motion is reduced');
+    assert.match(comp, /watch: \{ accent: 'bg-orange-500'[^}]*dash-pulse--urgent' \}/, 'the colour follows the urgency');
+    assert.match(comp, /collecting: \{[^}]*dash-pulse--soon' \}/);
+    assert.match(comp, /stable: \{[^}]*dash-pulse--calm' \}/);
+    assert.match(css, /\.dash-pulse--urgent \{ animation-duration: 1\.1s; \}/, 'and so does how fast the marker beats');
+    assert.match(css, /\.dash-pulse--soon \{ animation-duration: 2\.2s; \}/);
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.dash-pulse \{ animation: none; \} \}/);
     assert.match(strip, /title="A rule over the stored coverage, not an AI opinion/, 'the caveat is kept, out of the way');
 });
 

@@ -6321,6 +6321,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const headlines = headlineHtml(hideOther);
             // Every number on this page stands on coverage a person can read. `openEvidence` opens the feed showing exactly that coverage:
             // the dashboard counts national news, so the client's home state is cleared, and the channel is set back to news.
+            // The outlet's mark for the strap. The browser asks this app, not the outlet and not a favicon service, so no one outside learns
+            // which outlets are being read; the route only serves marks for outlets we already store coverage from, and an outlet with no
+            // usable mark answers 404, which leaves its name in the strap instead.
+            const faviconOf = (url: string) => { try { return '/api/outlet-icon?host=' + encodeURIComponent(new URL(url).hostname); } catch { return ''; } };
             const openEvidence = (e: { sentiment?: string; sector?: string }) => {
                 feedChannel = 'news';
                 feedFilters.sector = e.sector || '';
@@ -6347,9 +6351,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 staleNote: stale && d.quality.total ? `The newest articles are more than an hour old.${!canPullNews() ? ' News is collected automatically every 30 minutes.' : autoPullOn() ? '' : ' Select Pull latest to fetch more.'}` : '',
                 noData: !d.quality.total, alertHtml, startHtml,
                 status: { k: status.k, label: status.label }, heroLine,
-                // What slides past in the ticker: how the week stands, then the newest headlines with the outlet that ran them, the way a
-                // news channel runs its strap. Stored coverage only, so nothing here is written by a model.
-                ticker: [heroLine, ...d.latest.slice(0, 12).map((i: any) => `${i.source}: ${i.title}`)],
+                // What slides past in the strap: how the week stands, then the newest headlines, each under its outlet's own mark. The mark
+                // is the favicon from the article's own domain, so no third party is asked who is reading what; where it does not load, the
+                // outlet's name takes its place. Stored coverage only, so nothing here is written by a model.
+                ticker: [{ text: heroLine }, ...d.latest.slice(0, 12).map((i: any) => ({ text: String(i.title), source: String(i.source || ''), icon: faviconOf(i.url) }))],
                 stamp: `${new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT`,
                 lead: {
                     value: net === null ? '—' : (net > 0 ? '+' : '') + net, tone: net === null ? '' : net > 5 ? 'good' : net < -5 ? 'bad' : '',

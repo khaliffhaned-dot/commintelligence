@@ -210,13 +210,13 @@ Then social posts are deleted. No author names stored.
 - Social buzz: X, TikTok, YouTube, Reddit, Instagram†
 - Broadcast, podcast and video clips you add‡
 
-### Not covered
+### Coming soon
 
 - Facebook
 - WhatsApp
 - Live broadcast capture
 
-* When connected. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation.
+* When connected. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
 
 ### Infrastructure and AI models
 

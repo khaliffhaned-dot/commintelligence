@@ -11,6 +11,7 @@
 // Dark mode follows the app's own switch (html[data-theme="dark"]) through the app-dark: variant in src/tailwind.css, not the
 // computer's setting, which is what the landing page's dark: utilities follow.
 
+import { useState } from 'react';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { GetStarted, type StartStep } from './GetStarted';
 
@@ -23,8 +24,9 @@ export interface BriefingProps {
     canPull: boolean; autoToggleHtml: string;
     staleNote: string; noData: boolean; alertHtml: string; startHtml: string;
     status: { k: string; label: string }; heroLine: string; stamp: string;
-    /** The lines that slide past in the ticker: how coverage stands, then the day's headlines. Plain text; the strip is decorative. */
-    ticker: string[];
+    /** The lines that slide past in the ticker: how coverage stands, then the day's headlines. `icon` is the outlet's own favicon,
+     *  served from the article's own domain, and `source` is its name, shown instead when that icon does not load. */
+    ticker: TickerLine[];
     lead: { value: string; tone: Tone; sub: string; sparkHtml: string; mix: { label: string; key: 'pos' | 'neu' | 'neg'; n: number; pct: number }[]; tagged: number; evidence?: Evidence };
     kpis: BriefingKpi[];
     // The rule-based "this week" lines are not on the page any more (share of voice took that place); they still open the PDF report.
@@ -158,14 +160,31 @@ function LeadTile({ lead, onEvidence }: { lead: BriefingProps['lead']; onEvidenc
     );
 }
 
-// The status ticker's colour says how much attention the week wants: teal when it is going well, slate when it is steady, amber while
-// there is not enough to judge, vermilion when something needs looking at. The dot only pulses for that last one.
-const STATUS_STYLE: Record<string, { strip: string; dot: string; word: string; urgent?: boolean }> = {
-    good: { strip: 'border-teal-200 bg-teal-50/70 app-dark:border-teal-900 app-dark:bg-teal-950/40', dot: 'bg-teal-600', word: 'text-teal-800 app-dark:text-teal-300' },
-    stable: { strip: 'border-slate-200 bg-slate-50 app-dark:border-slate-800 app-dark:bg-slate-900', dot: 'bg-slate-400', word: 'text-slate-700 app-dark:text-slate-300' },
-    collecting: { strip: 'border-amber-200 bg-amber-50/70 app-dark:border-amber-900 app-dark:bg-amber-950/40', dot: 'bg-amber-500', word: 'text-amber-800 app-dark:text-amber-300' },
-    watch: { strip: 'border-orange-300 bg-orange-50 app-dark:border-orange-900 app-dark:bg-orange-950/50', dot: 'bg-orange-600', word: 'text-orange-800 app-dark:text-orange-300', urgent: true },
+// The strap is dark whatever the week is doing, the way a broadcast ticker is; the colour that changes is the marker on the left,
+// and how fast it beats. Vermilion beating hard means something needs looking at, amber means there is not enough yet to judge, teal and
+// slate are at rest — the slow beat only says the page is live. Nothing is said by colour alone: the word beside it carries the same thing.
+const STATUS_STYLE: Record<string, { accent: string; word: string; pulse: string }> = {
+    good: { accent: 'bg-teal-400', word: 'text-teal-300', pulse: 'dash-pulse dash-pulse--calm' },
+    stable: { accent: 'bg-slate-400', word: 'text-slate-300', pulse: 'dash-pulse dash-pulse--calm' },
+    collecting: { accent: 'bg-amber-400', word: 'text-amber-300', pulse: 'dash-pulse dash-pulse--soon' },
+    watch: { accent: 'bg-orange-500', word: 'text-orange-300', pulse: 'dash-pulse dash-pulse--urgent' },
 };
+
+export interface TickerLine { text: string; source?: string; icon?: string }
+
+// One line of the strap. The outlet is its own favicon, fetched from the outlet's domain and nowhere else; when it does not load the
+// outlet's name takes its place, so the line never loses where it came from.
+function TickerItem({ line }: { line: TickerLine }) {
+    const [broken, setBroken] = useState(false);
+    return (
+        <span className="dash-ticker__item">
+            {line.icon && !broken
+                ? <img className="dash-ticker__logo" src={line.icon} alt={line.source || ''} title={line.source} width={16} height={16} onError={() => setBroken(true)} />
+                : line.source ? <span className="dash-ticker__src">{line.source}</span> : null}
+            <span>{line.text}</span>
+        </span>
+    );
+}
 
 const btn = 'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500';
 // The app's older stylesheet (unlayered) colours every button, and unlayered rules beat Tailwind's layered utilities, so the colours that
@@ -199,26 +218,25 @@ export function BriefingDashboard(p: BriefingProps) {
             {p.alertHtml && <div dangerouslySetInnerHTML={html(p.alertHtml)} />}
 
             {/* status ticker */}
-            {/* A newsroom ticker: the state of the week on the left, in the colour of how much attention it wants, and the day's lines
-                sliding past it. The moving strip is decorative (aria-hidden) and the same words are given to screen readers as still text
-                below it; it pauses on hover or keyboard focus, and prefers-reduced-motion stops it altogether. The run takes about seven
-                seconds for every line, roughly the 70 pixels a second a news strap reads at, so a quiet day is not slower to read than a busy one. */}
+            {/* A newsroom strap: the state of the week on the left, its marker beating at the speed of how much attention it wants, and
+                the day's lines sliding past on a dark band. The moving strip is decorative (aria-hidden) and the same words sit beside it
+                as still text for screen readers; it pauses under the pointer or keyboard focus, and prefers-reduced-motion stops both the
+                slide and the beat. Ten seconds a line, about fifty pixels a second, which is a reading pace rather than a news-channel one. */}
             <div title="A rule over the stored coverage, not an AI opinion. Tags are AI-made and can be wrong."
-                className={`flex items-center gap-3 overflow-hidden rounded-xl border px-4 py-2.5 ${st.strip}`}>
+                className="relative flex items-center gap-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900 py-2.5 pr-4 pl-5 text-slate-100 app-dark:border-slate-700 app-dark:bg-slate-950">
+                <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${st.accent}`} />
                 <span className="flex shrink-0 items-center gap-2">
-                    <span aria-hidden="true" className={`size-2 rounded-full ${st.dot} ${st.urgent ? 'motion-safe:animate-pulse' : ''}`} />
+                    <span aria-hidden="true" className={`size-2 rounded-full ${st.accent} ${st.pulse}`} />
                     <span className={`text-[11px] font-bold tracking-wider uppercase ${st.word}`}>{p.status.label}</span>
                 </span>
-                <span aria-hidden="true" className="h-4 w-px shrink-0 bg-current opacity-20" />
-                <div className="dash-ticker min-w-0 flex-1 text-sm text-slate-800 app-dark:text-slate-200" aria-hidden="true">
-                    <div className="dash-ticker__track" style={{ '--ticker-dur': `${Math.max(36, p.ticker.length * 7)}s` } as CSSProperties}>
-                        {[0, 1].map((copy) => p.ticker.map((line, i) => (
-                            <span key={`${copy}-${i}`} className="dash-ticker__item">{line}</span>
-                        )))}
+                <span aria-hidden="true" className="h-4 w-px shrink-0 bg-slate-100 opacity-25" />
+                <div className="dash-ticker min-w-0 flex-1 text-sm text-slate-100" aria-hidden="true">
+                    <div className="dash-ticker__track" style={{ '--ticker-dur': `${Math.max(40, p.ticker.length * 10)}s` } as CSSProperties}>
+                        {[0, 1].map((copy) => p.ticker.map((line, i) => <TickerItem key={`${copy}-${i}`} line={line} />))}
                     </div>
                 </div>
                 <p role="status" className="sr-only">{p.status.label}. {p.heroLine}</p>
-                <time className="hidden shrink-0 text-xs tabular-nums text-slate-500 sm:block app-dark:text-slate-400">{p.stamp}</time>
+                <time className="hidden shrink-0 text-xs tabular-nums text-slate-400 sm:block">{p.stamp}</time>
             </div>
 
             {/* the four headline numbers */}
