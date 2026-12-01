@@ -6347,6 +6347,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 staleNote: stale && d.quality.total ? `The newest articles are more than an hour old.${!canPullNews() ? ' News is collected automatically every 30 minutes.' : autoPullOn() ? '' : ' Select Pull latest to fetch more.'}` : '',
                 noData: !d.quality.total, alertHtml, startHtml,
                 status: { k: status.k, label: status.label }, heroLine,
+                // What slides past in the ticker: how the week stands, then the newest headlines with the outlet that ran them, the way a
+                // news channel runs its strap. Stored coverage only, so nothing here is written by a model.
+                ticker: [heroLine, ...d.latest.slice(0, 12).map((i: any) => `${i.source}: ${i.title}`)],
                 stamp: `${new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT`,
                 lead: {
                     value: net === null ? '—' : (net > 0 ? '+' : '') + net, tone: net === null ? '' : net > 5 ? 'good' : net < -5 ? 'bad' : '',

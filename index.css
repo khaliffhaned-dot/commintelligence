@@ -4939,11 +4939,11 @@ html[data-theme] #landing-page .landing-hero {
   box-shadow: 0 20px 60px -32px rgba(15, 23, 42, 0.45);
 }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  html[data-theme] #landing-page .landing-hero { background: rgba(255, 255, 255, 0.55); -webkit-backdrop-filter: saturate(150%) blur(18px); backdrop-filter: saturate(150%) blur(18px); }
+  html[data-theme] #landing-page .landing-hero { background: linear-gradient(145deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.3)); -webkit-backdrop-filter: saturate(165%) blur(26px); backdrop-filter: saturate(165%) blur(26px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 20px 60px -32px rgba(15, 23, 42, 0.45); }
 }
 html[data-theme="dark"] #landing-page .hero-light { background: linear-gradient(180deg, #0b1220 0%, #0f172a 100%) !important; }
 html[data-theme="dark"] #landing-page .hero-light::after { background-image: linear-gradient(to right, rgba(226, 232, 240, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(226, 232, 240, 0.06) 1px, transparent 1px); }
-html[data-theme="dark"] #landing-page .landing-hero { background: rgba(15, 23, 42, 0.62); border-color: rgba(226, 232, 240, 0.14); }
+html[data-theme="dark"] #landing-page .landing-hero { background: linear-gradient(145deg, rgba(15, 23, 42, 0.5), rgba(15, 23, 42, 0.36)); border-color: rgba(226, 232, 240, 0.18); box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.12), 0 20px 60px -32px rgba(0, 0, 0, 0.7); }
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] #landing-page .hero-light::before, html[data-theme] #landing-page .hero-light::after { animation: none; }
 }
@@ -4989,3 +4989,20 @@ html[data-theme] body #landing-page #measurement .pr--ave span:not(.ave-mark) { 
 html[data-theme] body #landing-page #measurement .pr--ave .ave-mark { color: #fbbf24 !important; font-size: 2rem; }
 @media (min-width: 760px) { html[data-theme] body #landing-page #measurement .pr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; } }
 @media (max-width: 759px) { html[data-theme] body #landing-page #measurement { padding-block: 3.5rem; } }
+
+/* ---- The briefing's status ticker ----
+   A newsroom ticker: one long line of the day's items, repeated twice inside the track so that sliding the track half its width lands
+   exactly where it started and the loop is seamless. The run is timed per item (set inline as --ticker-dur) so the speed is the same
+   whether there are three lines or fifteen. It pauses when the pointer or keyboard focus is on it, and does not move at all for anyone
+   who has asked for less motion — the same words are already on the page as still text for screen readers. */
+.dash-ticker { position: relative; overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1.5rem, #000 calc(100% - 2.5rem), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 1.5rem, #000 calc(100% - 2.5rem), transparent 100%); }
+.dash-ticker__track { display: flex; width: max-content; align-items: center; white-space: nowrap; will-change: transform; animation: dash-ticker-run var(--ticker-dur, 48s) linear infinite; }
+.dash-ticker__item { padding-inline: 1.5rem; position: relative; }
+.dash-ticker__item + .dash-ticker__item::before { content: ""; position: absolute; left: -0.2rem; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: currentColor; opacity: 0.35; }
+.dash-ticker:hover .dash-ticker__track, .dash-ticker:focus-within .dash-ticker__track { animation-play-state: paused; }
+@keyframes dash-ticker-run { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .dash-ticker__track { animation: none; }
+  .dash-ticker__item { padding-left: 0; }
+  .dash-ticker__item ~ .dash-ticker__item { display: none; }
+}

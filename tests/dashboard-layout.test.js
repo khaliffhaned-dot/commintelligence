@@ -129,6 +129,9 @@ test('the landing hero is a glass panel over a slow background, with an opaque f
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     assert.match(css, /#landing-page \.landing-hero \{[^}]*background: rgba\(255, 255, 255, 0\.72\)/, 'readable without backdrop-filter');
     assert.match(css, /@supports \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)/);
+    // Thinner than the fallback on purpose: where the browser can blur, more of the moving network shows through the panel.
+    assert.match(css, /rgba\(255, 255, 255, 0\.42\), rgba\(255, 255, 255, 0\.3\)/, 'the glass is barely tinted where it can blur');
+    assert.match(css, /backdrop-filter: saturate\(165%\) blur\(26px\)/);
     assert.match(css, /border: 1px solid rgba\(15, 23, 42, 0\.1\)/, 'a real edge, not a floating blur');
     assert.match(css, /@keyframes hero-drift/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*html\[data-theme\] #landing-page \.hero-light::before[^}]*animation: none;/);
@@ -150,10 +153,16 @@ test('the sidebar is slim, with the groups spaced and long names kept on one lin
     assert.match(css, /white-space: nowrap; overflow: hidden; text-overflow: ellipsis;/);
 });
 
-test('the status line is a ticker: one row, coloured by how much attention the week wants', () => {
-    const strip = page.slice(page.indexOf('role="status"'), page.indexOf('{/* the four headline numbers'));
+test('the status line is a ticker: one row that moves, coloured by how much attention the week wants', () => {
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    const strip = page.slice(page.indexOf('{/* status ticker'), page.indexOf('{/* the four headline numbers'));
     assert.match(strip, /flex items-center gap-3 overflow-hidden rounded-xl border/, 'one row, not a card');
-    assert.match(strip, /truncate text-sm/, 'the line stays on one line');
+    assert.match(strip, /className="dash-ticker__track"/, 'the lines slide past');
+    assert.match(strip, /\[0, 1\]\.map/, 'the lines are laid twice so the loop has no seam');
+    assert.match(strip, /aria-hidden="true"/, 'the moving strip is decorative');
+    assert.match(strip, /<p role="status" className="sr-only">/, 'and the same words are still text for screen readers');
+    assert.match(css, /\.dash-ticker__track \{ animation: none; \}/, 'it stops for anyone who asked for less motion');
+    assert.match(css, /\.dash-ticker:hover \.dash-ticker__track/, 'and pauses under the pointer');
     assert.match(comp, /watch: \{ strip: 'border-orange-300[^}]*urgent: true \}/, 'the colour follows the urgency');
     assert.match(strip, /\$\{st\.urgent \? 'motion-safe:animate-pulse' : ''\}/, 'only the urgent one pulses, and not when motion is reduced');
     assert.match(strip, /title="A rule over the stored coverage, not an AI opinion/, 'the caveat is kept, out of the way');
@@ -187,10 +196,9 @@ test('Social buzz sits under the numbers, and only checks when asked because eac
     assert.ok(!page.includes('dash-changes-body'), 'the "What changed" panel gave this place to social buzz');
 });
 
-test('the "What changed" rules are kept and tested, with the file saying they are not on the page', () => {
-    const mod = fs.readFileSync(new URL('../dashboard-changes.ts', import.meta.url), 'utf8');
-    assert.match(mod, /NOT ON THE PAGE at the moment/);
-    assert.ok(!app.includes("from './dashboard-changes'"), 'and nothing imports it, so there is no dead wiring');
+test('the "What changed" rules are gone, file and wiring alike', () => {
+    assert.ok(!fs.existsSync(new URL('../dashboard-changes.ts', import.meta.url)), 'the module was deleted, not left unused');
+    assert.ok(!app.includes('dashboard-changes'), 'and nothing refers to it');
 });
 
 test('every KPI tile opens the coverage behind its number, filtered the way the tile says', () => {

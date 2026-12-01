@@ -11,7 +11,7 @@
 // Dark mode follows the app's own switch (html[data-theme="dark"]) through the app-dark: variant in src/tailwind.css, not the
 // computer's setting, which is what the landing page's dark: utilities follow.
 
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { GetStarted, type StartStep } from './GetStarted';
 
 export type Tone = 'good' | 'bad' | '';
@@ -23,6 +23,8 @@ export interface BriefingProps {
     canPull: boolean; autoToggleHtml: string;
     staleNote: string; noData: boolean; alertHtml: string; startHtml: string;
     status: { k: string; label: string }; heroLine: string; stamp: string;
+    /** The lines that slide past in the ticker: how coverage stands, then the day's headlines. Plain text; the strip is decorative. */
+    ticker: string[];
     lead: { value: string; tone: Tone; sub: string; sparkHtml: string; mix: { label: string; key: 'pos' | 'neu' | 'neg'; n: number; pct: number }[]; tagged: number; evidence?: Evidence };
     kpis: BriefingKpi[];
     // The rule-based "this week" lines are not on the page any more (share of voice took that place); they still open the PDF report.
@@ -196,16 +198,26 @@ export function BriefingDashboard(p: BriefingProps) {
             {p.noData && <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm app-dark:border-slate-800 app-dark:bg-slate-900"><strong>No coverage collected yet.</strong> Select <em>Pull latest</em> to fetch Malaysian news.</div>}
             {p.alertHtml && <div dangerouslySetInnerHTML={html(p.alertHtml)} />}
 
-            {/* status line */}
-            {/* one line, like a newsroom ticker: how things stand, in the colour of how much attention it wants */}
-            <div role="status" title="A rule over the stored coverage, not an AI opinion. Tags are AI-made and can be wrong."
+            {/* status ticker */}
+            {/* A newsroom ticker: the state of the week on the left, in the colour of how much attention it wants, and the day's lines
+                sliding past it. The moving strip is decorative (aria-hidden) and the same words are given to screen readers as still text
+                below it; it pauses on hover or keyboard focus, and prefers-reduced-motion stops it altogether. The run takes about seven
+                seconds for every line, roughly the 70 pixels a second a news strap reads at, so a quiet day is not slower to read than a busy one. */}
+            <div title="A rule over the stored coverage, not an AI opinion. Tags are AI-made and can be wrong."
                 className={`flex items-center gap-3 overflow-hidden rounded-xl border px-4 py-2.5 ${st.strip}`}>
                 <span className="flex shrink-0 items-center gap-2">
                     <span aria-hidden="true" className={`size-2 rounded-full ${st.dot} ${st.urgent ? 'motion-safe:animate-pulse' : ''}`} />
                     <span className={`text-[11px] font-bold tracking-wider uppercase ${st.word}`}>{p.status.label}</span>
                 </span>
                 <span aria-hidden="true" className="h-4 w-px shrink-0 bg-current opacity-20" />
-                <p className="m-0 min-w-0 flex-1 truncate text-sm text-slate-800 app-dark:text-slate-200" title={p.heroLine}>{p.heroLine}</p>
+                <div className="dash-ticker min-w-0 flex-1 text-sm text-slate-800 app-dark:text-slate-200" aria-hidden="true">
+                    <div className="dash-ticker__track" style={{ '--ticker-dur': `${Math.max(36, p.ticker.length * 7)}s` } as CSSProperties}>
+                        {[0, 1].map((copy) => p.ticker.map((line, i) => (
+                            <span key={`${copy}-${i}`} className="dash-ticker__item">{line}</span>
+                        )))}
+                    </div>
+                </div>
+                <p role="status" className="sr-only">{p.status.label}. {p.heroLine}</p>
                 <time className="hidden shrink-0 text-xs tabular-nums text-slate-500 sm:block app-dark:text-slate-400">{p.stamp}</time>
             </div>
 
