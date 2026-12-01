@@ -4572,6 +4572,99 @@ html[data-theme] body #landing-page .hero-light { background: #eceef0 !important
 html[data-theme] body #landing-page .hero-light :is(.hero-proof, .stats-strip .stat, .stats-strip .stat:first-child) { background: #ffffff !important; border: 1px solid #dfe2e6 !important; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-theme] body #landing-page .hero-light .lang-toggle { background: #ffffff; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
+html[data-theme] body #landing-page .hero-light .hero-proof {
+  padding: 1.5rem !important;
+  border-radius: 20px !important;
+  box-shadow: 0 14px 32px -24px rgba(15, 23, 42, 0.38), 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+html[data-theme] body #landing-page .hero-proof__label { font-size: 0.84rem; font-weight: 650; letter-spacing: 0.01em; }
+html[data-theme] body #landing-page .hero-proof__figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.7rem;
+  row-gap: 0.4rem;
+  margin: 0.55rem 0 1.15rem;
+  font-size: clamp(2.6rem, 4vw, 3.1rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+html[data-theme] body #landing-page .hero-proof__figure span {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--e-line);
+  border-radius: 999px;
+  background: var(--e-panel);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+html[data-theme] body #landing-page .hero-proof__rows li {
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  column-gap: 0.8rem;
+  row-gap: 0.2rem;
+  padding: 0.9rem 0;
+}
+html[data-theme] body #landing-page .hero-proof__tone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 1.5rem;
+  padding: 0.18rem 0.45rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+html[data-theme] body #landing-page .hero-proof__tone::before {
+  width: 0.38rem;
+  height: 0.38rem;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+html[data-theme] body #landing-page .hero-proof__title { font-size: 0.92rem; font-weight: 600; line-height: 1.4; letter-spacing: -0.005em; }
+html[data-theme] body #landing-page .hero-proof__src { font-size: 0.78rem; line-height: 1.4; }
+html[data-theme] body #landing-page .hero-proof__note {
+  margin: 1rem 0 0;
+  padding: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+@media (max-width: 560px) {
+  html[data-theme] body #landing-page .hero-light .hero-proof { padding: 1.2rem !important; }
+  html[data-theme] body #landing-page .hero-proof__rows li { grid-template-columns: 4.75rem minmax(0, 1fr); column-gap: 0.65rem; }
+  html[data-theme] body #landing-page .hero-proof__figure { font-size: 2.55rem; }
+}
+@media (max-width: 360px) {
+  html[data-theme] body #landing-page .hero-proof__rows li { grid-template-columns: 4.35rem minmax(0, 1fr); column-gap: 0.55rem; }
+  html[data-theme] body #landing-page .hero-proof__tone { gap: 0.25rem; padding-inline: 0.3rem; font-size: 0.7rem; }
+}
+
+html[data-theme] body #landing-page .hero-light .hero-headline,
+html[data-theme] body #landing-page :is(#tour, #modules, #measurement, #plans) .features-headline {
+  text-wrap: balance;
+}
+html[data-theme] body #landing-page :is(#tour, #modules, #measurement, #plans) .features-headline { max-width: 68rem; }
+html[data-theme] body #landing-page .hero-light {
+  padding-top: clamp(3rem, 5.5vw, 4.5rem);
+  padding-bottom: clamp(1.75rem, 4vw, 2.5rem);
+}
+html[data-theme] body #landing-page :is(#tour, #modules, #measurement, #plans) {
+  padding: clamp(3rem, 6vw, 5rem) clamp(1.25rem, 4vw, 2rem);
+}
+@media (min-width: 760px) {
+  html[data-theme] body #landing-page .cov__col + .cov__col {
+    padding-left: 2rem;
+    border-left: 1px solid var(--lp-line);
+  }
+}
+html[data-theme] body #landing-page #plans .trust-card p { margin: 0.55rem 0 0; line-height: 1.55; }
+html[data-theme] body #landing-page #plans .trust-card p strong { color: var(--lp-text); font-weight: 750; }
+
 /* Landing header: a solid, full-width bar pinned to the top. No glass: nothing shows through it, so the text on it always reads clearly.
    It keeps one row at every width: section links drop out as the screen narrows, then the buttons tighten, and below 360px the
    early-access button shows its short label. */
@@ -4623,6 +4716,14 @@ html[data-theme="dark"] #app-container .topic:nth-child(5n+5) { background: rgba
 html[data-theme="dark"] #app-container .topic.topic--pos { background: rgba(74, 222, 128, 0.16); color: #86efac; border-color: rgba(74, 222, 128, 0.35); }
 html[data-theme="dark"] #app-container .topic.topic--neg { background: rgba(251, 113, 133, 0.16); color: #fda4af; border-color: rgba(251, 113, 133, 0.35); }
 @media (prefers-reduced-motion: reduce) { html[data-theme] #app-container .topic { transition: none; } html[data-theme] #app-container .topic:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] #app-container .kpi--alive,
+  html[data-theme] #app-container .kpi--alive:hover,
+  html[data-theme] #app-container .kpi--alive:active {
+    animation: none;
+    transform: none;
+  }
+}
 
 .nr-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .nr-settings { display: grid; gap: 0.25rem; max-width: 40rem; }
