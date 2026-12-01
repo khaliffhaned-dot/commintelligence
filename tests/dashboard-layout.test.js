@@ -166,3 +166,17 @@ test('the Barcelona Principles section is the loud one on the landing page, and 
 test('the start checklist takes half the row', () => {
     assert.match(page, /\{p\.startHtml && \(\s*<div className="grid grid-cols-1 lg:grid-cols-2">/);
 });
+
+test('"What changed" sits under the numbers, is filled by fixed rules, and every line opens its evidence', () => {
+    const i = page.indexOf('title="What changed"');
+    assert.ok(i > page.indexOf('<LeadTile') && i < page.indexOf('id="dash-region-map"'), 'under the numbers, above the map');
+    assert.match(page, /id="dash-changes-body"/);
+    assert.match(page, /No AI model is involved/);
+    assert.match(app, /import \{ volumeAndTone, risingTopics, type Change \} from '\.\/dashboard-changes';/);
+    // the two counts the topic rule needs, and the guard that keeps it quiet when the counting hit its limit
+    assert.match(app, /apiFetch\('\/api\/topics\?hours=24'\)/);
+    assert.match(app, /apiFetch\('\/api\/topics\?hours=48'\)/);
+    assert.match(app, /\(b\.articles \|\| 0\) >= 3000/);
+    assert.match(app, /if \(e\.kind === 'term'\) \{ entitySearchPrefill = e\.term; switchView\('duediligence-vetting-view'\); \}/);
+    assert.match(app, /else switchView\('signal-feed-view'\)/);
+});

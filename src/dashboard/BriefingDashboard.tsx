@@ -181,6 +181,12 @@ export function BriefingDashboard(p: BriefingProps) {
                 {p.kpis.map((k) => <KpiTile key={k.label} k={k} />)}
             </div>
 
+            {/* what is different about this week: fixed rules over the stored coverage, each line with its own denominator and its evidence.
+                index.tsx fills #dash-changes-body, because the topic half of it needs a second call. */}
+            <Card title="What changed" sub="Worked out from the stored coverage by fixed rules, with the numbers behind each line. No AI model is involved.">
+                <div id="dash-changes-body" className="text-sm"><p className="m-0 text-slate-500">Working it out…</p></div>
+            </Card>
+
             {/* where the coverage is: the full width under the numbers, the map with the chosen region's headlines beside it */}
             <Card className="overflow-hidden" bodyClass="p-0!" title="Where the coverage is"
                 sub="Each circle is a region: bigger means more articles in the last 7 days; teal leans positive, vermilion leans negative." noPdf>

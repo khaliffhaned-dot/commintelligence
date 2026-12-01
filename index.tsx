@@ -42,6 +42,7 @@ function renderReact(container: HTMLElement, node: ReactNode) {
     flushSync(() => root.render(node));
 }
 import { coverageInsights, deltaText, pointsText, portfolioFlags, portfolioSummary, sortPortfolio, sparkPath, type PortfolioSort } from './coverage-insights';
+import { volumeAndTone, risingTopics, type Change } from './dashboard-changes';
 
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
@@ -6363,6 +6364,39 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 startSteps, onStartGo: (view: string) => { if (view) switchView(view); else (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click(); },
             };
             renderReact(container, <BriefingDashboard {...briefing} />);
+
+            // What changed: volume and tone from the trend already on the page, then the rising topics once their second count arrives.
+            // Each line opens the coverage behind it, so a reader can check the claim rather than take it on trust.
+            (async () => {
+                const box = document.getElementById('dash-changes-body');
+                if (!box) return;
+                const todayYmd = new Date().toISOString().slice(0, 10);
+                const base: Change[] = volumeAndTone(d.trend || [], todayYmd);
+                const TONE: Record<string, string> = { up: 'text-teal-700 app-dark:text-teal-400', down: 'text-orange-700 app-dark:text-orange-400', flat: 'text-slate-500' };
+                const mark = (t: string) => (t === 'down' ? '▼' : t === 'up' ? '▲' : '•');
+                const paint = (all: Change[], working: boolean) => {
+                    box.innerHTML = all.length
+                        ? `<ul class="m-0 flex list-none flex-col gap-3 p-0">${all.map((l, i) => `<li class="flex gap-2.5">`
+                            + `<span aria-hidden="true" class="mt-0.5 shrink-0 ${TONE[l.tone]}">${mark(l.tone)}</span>`
+                            + `<span class="min-w-0"><span class="text-slate-800 app-dark:text-slate-200">${escapeHtml(l.text)}</span>`
+                            + `<span class="mt-0.5 block text-xs text-slate-500 app-dark:text-slate-400">${escapeHtml(l.detail)} `
+                            + `<button type="button" class="font-medium text-amber-700 underline underline-offset-2 app-dark:text-amber-400" data-change="${i}">See the coverage</button></span></span></li>`).join('')}</ul>`
+                            + (working ? '<p class="mt-2 mb-0 text-xs text-slate-400">Checking today&rsquo;s topics…</p>' : '')
+                        : `<p class="m-0 text-slate-500 app-dark:text-slate-400">${working ? 'Working it out…' : 'Nothing has moved enough to report. A change is only called out when there is enough coverage behind it to mean something.'}</p>`;
+                    box.querySelectorAll<HTMLElement>('[data-change]').forEach((b) => b.addEventListener('click', () => {
+                        const e = all[Number(b.dataset.change)].evidence;
+                        if (e.kind === 'term') { entitySearchPrefill = e.term; switchView('duediligence-vetting-view'); }
+                        else switchView('signal-feed-view');
+                    }));
+                };
+                paint(base, true);
+                try {
+                    // the last 24 hours, and the last 48, so the day before is what is left when the first is taken away
+                    const [a, b] = await Promise.all([readApiJson(await apiFetch('/api/topics?hours=24')), readApiJson(await apiFetch('/api/topics?hours=48'))]);
+                    const capped = !a || !b || a.error || b.error || (b.articles || 0) >= 3000;
+                    paint([...base, ...risingTopics(a && a.topics ? a.topics : [], b && b.topics ? b.topics : [], !!capped)], false);
+                } catch { paint(base, false); }
+            })();
 
             // Share of voice: the selected client against the competitors in its watchlist, from the same route as Client Coverage.
             (async () => {
