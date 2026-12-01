@@ -1190,7 +1190,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 ${it.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(it.sentiment.toLowerCase())}">${escapeHtml(it.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
                                 <div class="mention-card__author">${escapeHtml([it.sector, it.audience].filter(Boolean).join(' · '))}</div>
                             </div>
-                            ${headlineActions(it.title)}
+                            ${headlineActions(it.title, it.url)}
                         </div>`).join('');
                     wireHeadlineActions(list);
                 }
@@ -1234,10 +1234,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     const r = await readApiJson(await apiFetch('/api/nl-search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, clientId: appState.currentClientId || undefined }) }));
                     if (r.error) throw new Error(r.error);
                     status.textContent = '';
-                    const items = (r.results || []).map((x: any) => `<li><a href="${escapeHtml(httpUrl(x.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(x.title)}</a><div class="text-secondary">${escapeHtml(x.source || '')} · ${escapeHtml(x.sentiment || 'Untagged')} · ${escapeHtml(({ en: 'English', ms: 'Bahasa Melayu', zh: 'Chinese', ta: 'Tamil' } as any)[x.language] || '')}</div></li>`).join('');
+                    const items = (r.results || []).map((x: any) => `<li><a href="${escapeHtml(httpUrl(x.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(x.title)}</a><div class="text-secondary">${escapeHtml(x.source || '')} · ${escapeHtml(x.sentiment || 'Untagged')} · ${escapeHtml(({ en: 'English', ms: 'Bahasa Melayu', zh: 'Chinese', ta: 'Tamil' } as any)[x.language] || '')}</div>${headlineActions(x.title, x.url)}</li>`).join('');
                     out.innerHTML = `<p><strong>Understood as:</strong> ${escapeHtml(r.understood)}.${r.readBy === 'rules' ? ' <span class="text-secondary">(read by simple rules: the AI was unavailable)</span>' : ''}</p>` +
                         (items ? `<p class="text-secondary">${r.total} found${r.truncated ? ' (the newest are searched)' : ''}${r.total > (r.results || []).length ? ', showing the newest ' + r.results.length : ''}.</p><ul class="dash-list">${items}</ul>` : '<p class="text-secondary">Nothing matched. Try fewer topic words, a longer period, or remove the language.</p>') +
                         `<p class="text-secondary" style="font-size:0.8rem;">${escapeHtml(r.note || '')}</p>`;
+                    wireHeadlineActions(out);
                 } catch (e: any) { status.textContent = ''; out.innerHTML = `<p class="error-message">${escapeHtml(e.message || 'The search could not be run.')}</p>`; }
                 run.disabled = false;
             };
@@ -5273,7 +5274,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <p class="mention-card__content"><a href="${escapeHtml(httpUrl(m.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.title)}</a></p>
                     <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(String(m.sentiment).toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
                     ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}${reviewControl(m)}</div>
-                    ${headlineActions(m.title)}
+                    ${headlineActions(m.title, m.url)}
                 </div></li>`;
             const mentionsHtml = !cov ? '' : (cov.latest.map(mentionLi).join('') || '<li class="text-secondary">No mentions in this period.</li>');
 
@@ -6240,7 +6241,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div style="flex:1;min-width:0;">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
                     <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
-                    ${headlineActions(i.title)}</div>
+                    ${headlineActions(i.title, i.url)}</div>
                 </li>`).join('');
 
             // The status line is rules over the numbers on this page, not an AI opinion: favourable, stable or needs attention.
@@ -6257,7 +6258,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <li class="dash-headline">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
                     <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}</div>
-                    ${headlineActions(i.title)}</li>`).join('') : '<li class="text-secondary">No negative headlines among the latest articles.</li>';
+                    ${headlineActions(i.title, i.url)}</li>`).join('') : '<li class="text-secondary">No negative headlines among the latest articles.</li>';
             // An alert when today's coverage turns negative: a rule over today's tagged articles, compared with the days before. It is shown on this
             // page only (the webhook event "sentiment.alert" is the way to send it out of the app). Hidden for the rest of the day once dismissed.
             const alertToday = dayKeys[dayKeys.length - 1];
@@ -6842,17 +6843,17 @@ const AUDIT_LABELS: { [k: string]: string } = {
         let entitySearchPrefill: string | null = null;
         let pitchSubjectPrefill: string | null = null;
         let scenarioPrefill: string | null = null;
-        /** A small row of actions for a headline, each jumping to the module that acts on it, prefilled:
-         *  check it as a claim (→ Verify), find all coverage (→ Verify Entity Search),
-         *  draft a pitch about it (→ Engage), or plan a response to it (→ Protect). */
-        function headlineActions(title: string): string {
+        /** A small row of actions for a headline, jumping to the module that acts on it, prefilled. */
+        function headlineActions(title: string, url = ''): string {
             const t = escapeHtml(String(title || '').slice(0, 500));
-            // One quiet "Actions" control per headline; the four actions appear when it is opened, so the feed reads as headlines first.
+            const sourceUrl = /^https?:\/\//i.test(String(url || '')) ? escapeHtml(String(url)) : '';
+            // One quiet "Actions" control per headline, so the feed reads as headlines first.
             return `<details class="headline-menu"><summary>Actions</summary><span class="headline-actions">`
                 + `<button type="button" class="link-button" data-action-claim="${t}">Check as claim</button>`
                 + `<button type="button" class="link-button" data-action-search="${t}">Find coverage</button>`
                 + `<button type="button" class="link-button" data-action-pitch="${t}">Draft a pitch</button>`
                 + `<button type="button" class="link-button" data-action-risk="${t}">Plan a response</button>`
+                + (sourceUrl ? `<button type="button" class="link-button" data-action-task-title="${t}" data-action-task-url="${sourceUrl}" aria-label="Create follow-up task: ${t}">Create follow-up task</button>` : '')
                 + `</span></details>`;
         }
         /** Wires the headline action buttons inside a container so they jump to the right module, prefilled. */
@@ -6876,6 +6877,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 e.preventDefault(); e.stopPropagation();
                 scenarioPrefill = b.dataset.actionRisk || '';
                 switchView('aegis-scenario-view');
+            }));
+            container.querySelectorAll<HTMLButtonElement>('[data-action-task-title][data-action-task-url]').forEach(b => b.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                const title = b.dataset.actionTaskTitle || '';
+                const url = b.dataset.actionTaskUrl || '';
+                goToAndFill('workspace-workflow-view', () => {
+                    const taskTitle = document.getElementById('wf-t-title') as HTMLInputElement | null;
+                    const taskLink = document.getElementById('wf-t-link') as HTMLInputElement | null;
+                    if (!taskTitle || !taskLink) return false;
+                    taskTitle.value = `Review coverage: ${title}`.slice(0, 200);
+                    taskLink.value = url;
+                    taskTitle.focus();
+                    return true;
+                });
             }));
         }
 

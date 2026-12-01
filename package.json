@@ -28,7 +28,9 @@
     "@playwright/test": "^1.49.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.14.0",
+    "@types/react": "^19.3.3",
     "daisyui": "^5.8.2",
+    "react": "^19.3.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"

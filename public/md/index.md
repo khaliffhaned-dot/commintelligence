@@ -238,19 +238,19 @@ Every plan is a private, secure workspace: invite your team with owner, member a
 
 ### Free
 
-Up to 3 clients. Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end.
+**Up to 3 clients.** Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end.
 
 ### Pro
 
-Up to 25 clients. For in-house teams scaling their coverage, with the full module set and reporting across every account.
+**Up to 25 clients.** For in-house teams scaling their coverage, with the full module set and reporting across every account.
 
 ### Business
 
-Up to 100 clients. For agencies running many accounts at once, with room to grow the team and the client roster.
+**Up to 100 clients.** For agencies running many accounts at once, with room to grow the team and the client roster.
 
 ### Enterprise
 
-Custom. Unlimited clients, SSO, contractual SLA, API access, dedicated support, and custom data retention. Pricing confirmed after a scoping call.
+**Custom.** Unlimited clients, SSO, contractual SLA, API access, dedicated support, and custom data retention. Pricing confirmed after a scoping call.
 
 PRVAIL is in early access, by invitation. Have an invite code? Get started on the free plan — talk to us when you're ready to move up.
 
