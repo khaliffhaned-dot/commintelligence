@@ -4471,9 +4471,32 @@ html[data-theme] body #landing-page .faq__filters { justify-content: center; }
    ========================================================================== */
 html[data-theme] #app-container #main-content { background: var(--ps-canvas) !important; background-image: none !important; }
 html[data-theme] #app-container .main-wrapper { background: var(--ps-canvas) !important; background-image: none !important; }
+html[data-theme] #app-container .header {
+    background: var(--ps-card);
+    background-image: none;
+    border-bottom: 1px solid var(--ps-line);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+html[data-theme] #app-container .sidebar {
+    background: var(--ps-card);
+    border-right: 1px solid var(--ps-line);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+html[data-theme] #app-container .main-content { background: var(--ps-canvas); padding: 1.25rem clamp(1rem, 2vw, 1.75rem); }
+html[data-theme] #app-container .card:not(.dash-hero):hover { transform: none; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07) !important; }
 html[data-theme] #app-container .card:not(.dash-hero) { background: var(--ps-card) !important; background-image: none !important; border: 1px solid var(--ps-line) !important; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html[data-theme="dark"] #app-container .card:not(.dash-hero) { box-shadow: none !important; }
 html[data-theme] #app-container .card.kpi:hover, html[data-theme] #app-container .card.kpi--link:hover { border-color: color-mix(in srgb, var(--ps-amber) 55%, var(--ps-line)) !important; }
+html[data-theme] #app-container :is(.nav-item, .sub-nav-item, .btn, a):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ps-amber) 65%, transparent);
+    outline-offset: 2px;
+}
+@media (max-width: 768px) {
+    html[data-theme] #app-container .main-content { padding: 0.9rem 0.75rem; }
+}
 
 /* Headings: one scale. */
 html[data-theme] #app-container .view-header h2 { font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.85rem); line-height: 1.2; font-weight: 650; letter-spacing: -0.015em; margin: 0 0 0.35rem; }

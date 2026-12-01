@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const shell = css.slice(css.lastIndexOf('App shell, Apple-style.'));
+const editorial = css.slice(css.lastIndexOf('Editorial Institutional app layer'));
 
 test('the header can never push the theme switch off the screen: it gives up labels first, and the switch is fixed-size and last', () => {
     assert.ok(shell.includes('#theme-toggle-button { order: 99; width: 36px; height: 36px;'));
@@ -13,9 +14,13 @@ test('the header can never push the theme switch off the screen: it gives up lab
     assert.match(shell, /@media \(max-width: 1120px\) \{[\s\S]*\.palette-button > span \{ display: none; \}[\s\S]*\.client-switcher__info/, 'then the labels collapse to icons');
 });
 
-test('the shell is Apple-style: frosted toolbar and sidebar, tinted rounded selection, large titles, rounded cards, inset fields, segmented switch', () => {
-    for (const must of ['backdrop-filter: saturate(180%) blur(22px)', 'border-radius: 10px', 'color-mix(in srgb, var(--app-accent) 14%, transparent)', 'clamp(1.7rem, 3vw, 2.2rem)', '--shell-radius: 20px', 'border-radius: 12px; background: var(--surface-light)', '.toggle-group { display: inline-flex', 'border-radius: 24px']) assert.ok(shell.includes(must), must);
-    assert.match(shell, /prefers-reduced-motion: reduce/, 'motion stops for people who ask');
+test('the final app shell uses solid editorial surfaces, responsive spacing and visible keyboard focus', () => {
+    assert.match(editorial, /#app-container \.header \{[^}]*background: var\(--ps-card\)[^}]*backdrop-filter: none/s, 'the toolbar is solid rather than blurred');
+    assert.match(editorial, /#app-container \.sidebar \{[^}]*background: var\(--ps-card\)[^}]*backdrop-filter: none/s, 'the navigation matches the toolbar');
+    assert.match(editorial, /#app-container \.main-content \{[^}]*padding: 1\.25rem clamp\(/);
+    assert.match(editorial, /@media \(max-width: 768px\)[\s\S]*#app-container \.main-content \{ padding:/);
+    assert.match(editorial, /:is\(\.nav-item, \.sub-nav-item, \.btn, a\):focus-visible/);
+    assert.match(editorial, /prefers-reduced-motion: reduce/, 'motion stops for people who ask');
 });
 
 test('the "Ask your documents" box takes the width of its row', () => {
