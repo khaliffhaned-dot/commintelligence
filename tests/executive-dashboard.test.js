@@ -12,7 +12,7 @@ test('the executive briefing opens with a rule-based status, needs-attention ite
     assert.match(comp, /Executive Briefing<\/h2>/);
     assert.match(body, /status: \{ k: status\.k, label: status\.label \}/);
     for (const label of ["'Collecting data'", "'Needs attention'", "'Favourable'", "'Stable'"]) assert.ok(body.includes(label), label);
-    assert.match(comp, /Rule-based reading of stored coverage/, 'says it is a rule, not an AI opinion');
+    assert.match(comp, /A rule over the stored coverage, not an AI opinion/, 'says it is a rule, not an AI opinion');
     assert.ok(comp.includes('>Needs attention</div>'), 'in the Negative share tile');
     assert.match(comp, /Social buzz\s*\n\s*<span className="text-\[11px\] font-normal text-slate-400">by<\/span>/, 'credited to LunarCrush by its own logo');
 });

@@ -978,6 +978,15 @@ document.addEventListener('DOMContentLoaded', () => {
             if (diff < 86400) return `${Math.floor(diff / 3600)} h ago`;
             return `${Math.floor(diff / 86400)} d ago`;
         }
+        /** The clock time an article was published, Malaysian time: "4:42 pm", or "28 Nov, 4:42 pm" once it is not today. */
+        const clockOf = (unixSeconds: number) => {
+            const d = new Date(unixSeconds * 1000), MY = 'Asia/Kuala_Lumpur';
+            const today = new Date().toLocaleDateString('en-GB', { timeZone: MY }) === d.toLocaleDateString('en-GB', { timeZone: MY });
+            const clock = d.toLocaleTimeString('en-GB', { timeZone: MY, hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?([ap])m/i, (_, x) => ' ' + x.toLowerCase() + 'm');
+            return today ? clock : `${d.toLocaleDateString('en-GB', { timeZone: MY, day: 'numeric', month: 'short' })}, ${clock}`;
+        };
+        /** The full stamp for a tooltip: "28 Nov 2026, 4:42 pm MYT". */
+        const stampOf = (unixSeconds: number) => `${new Date(unixSeconds * 1000).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT`;
 
         const feedFilters = { sector: '', sentiment: '', audience: '', risk: '', state: '' };
         let feedStateTouched = false; // until the user picks a state, the feed opens on the current client's home state
@@ -6140,12 +6149,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
             </div></div>`;
 
         /** The headlines for one region on the dashboard map, shown under the map when its circle is chosen. Only what the regions service returned: up to 4 stored headlines. */
-        function showRegionSpot(r: any, net: number | null) {
-            const spot = document.getElementById('dash-map-spot');
-            if (!spot) return;
+        /** What a region's circle says when it is chosen: its numbers and its latest stored headlines, inside the map's own popup. */
+        function regionSpotHtml(r: any, net: number | null) {
             const items: any[] = Array.isArray(r.latest) ? r.latest : [];
-            spot.innerHTML = `<strong>${escapeHtml(r.name)}</strong> <span class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'} in the last 7 days${net !== null ? `, net sentiment ${net > 0 ? '+' : ''}${net}` : ''}</span>
-                <ul class="dash-list">${items.map((i) => `<li>${httpUrl(i.url) !== '#' ? `<a href="${escapeHtml(httpUrl(i.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>` : escapeHtml(i.title)}<div class="text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No stored headlines for this region.</li>'}</ul>`;
+            return `<strong>${escapeHtml(r.name)}</strong> <span class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'} in the last 7 days${net !== null ? `, net sentiment ${net > 0 ? '+' : ''}${net}` : ''}</span>
+                <ul class="dash-list map-spot__list">${items.slice(0, 4).map((i) => `<li>${httpUrl(i.url) !== '#' ? `<a href="${escapeHtml(httpUrl(i.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>` : escapeHtml(i.title)}<div class="text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No stored headlines for this region.</li>'}</ul>`;
         }
 
         /** Made-up sample text for screens that open on an empty box. Clearly labelled as an example, and about no real person or event. */
@@ -6262,7 +6270,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${i.imageUrl ? `<img src="${escapeHtml(i.imageUrl)}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:4px;flex-shrink:0;" loading="lazy" />` : ''}
                     <div style="flex:1;min-width:0;">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
-                    <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
+                    <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, <time datetime="${new Date(i.publishedAt * 1000).toISOString()}" title="${escapeHtml(stampOf(i.publishedAt))}">${timeAgo(i.publishedAt)} · ${escapeHtml(clockOf(i.publishedAt))}</time>${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
                     ${headlineActions(i.title, i.url)}</div>
                 </li>`).join('');
 
@@ -6632,7 +6640,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 try { (window as any).__dashMap.remove(); } catch (e) {}
                 (window as any).__dashMap = null;
               }
-              mapEl.style.height = '420px';
+              mapEl.style.height = '460px';
               mapEl.style.width = '100%';
               const MY_BOUNDS: [[number, number], [number, number]] = [[0.8, 99.5], [7.5, 119.5]]; // Peninsular Malaysia and Borneo, whatever the card width
               // Malaysia only, and clean: no world tiles, just the states drawn quietly (public/data/malaysia-states.geojson, as on the Regional
@@ -6660,7 +6668,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                   L.circleMarker([r.lat, r.lng], {
                     // a ring in the card's own colour keeps each circle visible on the map tiles and where circles overlap
                     radius, color: document.documentElement.getAttribute('data-theme') === 'dark' ? '#0f172a' : '#ffffff', weight: 1.5, fillColor: col, fillOpacity: 0.88
-                  }).addTo(map).on('click', () => showRegionSpot(r, net)).bindPopup(`<strong>${escapeHtml(r.name)}</strong><br>${r.total} article${r.total === 1 ? '' : 's'}${net !== null ? ', net ' + (net > 0 ? '+' : '') + net : ''}`);
+                  }).addTo(map).bindPopup(regionSpotHtml(r, net), { maxWidth: 300, className: 'map-spot' });
                 });
                 requestAnimationFrame(() => map.invalidateSize());
               }).catch(() => {});

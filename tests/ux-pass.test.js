@@ -13,9 +13,10 @@ test('the dashboard alert is a labelled rule over tagged articles, with a minimu
 });
 
 test('choosing a map circle lists that region\'s headlines, with web links only', () => {
-    assert.match(tsx, /\.on\('click', \(\) => showRegionSpot\(r, net\)\)/);
+    // the region's numbers and headlines open in the map's own popup, so the card stays the map
+    assert.match(tsx, /\.bindPopup\(regionSpotHtml\(r, net\), \{ maxWidth: 300, className: 'map-spot' \}\)/);
+    assert.match(tsx, /function regionSpotHtml\(r: any, net: number \| null\)/);
     assert.match(tsx, /httpUrl\(i\.url\) !== '#'/, 'a non-web link is shown as text, not a link');
-    assert.match(fs.readFileSync(new URL('../src/dashboard/BriefingDashboard.tsx', import.meta.url), 'utf8'), /id="dash-map-spot" aria-live="polite"/);
 });
 
 test('example chips exist for Claim Check, Narrative Integrity and Entity Search, and say the text is made up', () => {

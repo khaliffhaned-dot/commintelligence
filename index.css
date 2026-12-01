@@ -4956,3 +4956,35 @@ html[data-theme] #landing-page .landing-logo .wm-v { display: inline-block; font
 html[data-theme] #app-container .sidebar { width: 224px; }
 html[data-theme] #app-container .sub-nav-item { padding-left: 1.5rem; font-size: 0.84rem; }
 @media (max-width: 1280px) { html[data-theme] #app-container .sidebar { width: 210px; } }
+
+/* ---- "Aligned to the Barcelona Principles 4.0": the claim the product rests on, so it is the loud section on the page ----
+   Dark panel, oversized heading, the six principles as plain rows, and "No AVEs, ever" given the width and the accent. */
+html[data-theme] #landing-page #measurement {
+  position: relative; overflow: hidden;
+  background: linear-gradient(160deg, #0f172a 0%, #111f3a 55%, #0b1220 100%) !important;
+  border: 1px solid rgba(226, 232, 240, 0.08);
+  padding-block: 5.5rem;
+}
+html[data-theme] #landing-page #measurement::before {
+  content: ''; position: absolute; inset: -30% -10% auto; height: 60%; pointer-events: none;
+  background: radial-gradient(40rem 20rem at 50% 0%, rgba(245, 158, 11, 0.16), transparent 70%);
+}
+html[data-theme] #landing-page #measurement > * { position: relative; }
+html[data-theme] #landing-page #measurement .section-kicker { color: #fbbf24 !important; letter-spacing: 0.14em; }
+html[data-theme] #landing-page #measurement .features-headline {
+  color: #f8fafc !important; font-size: clamp(2.4rem, 5vw, 3.9rem); line-height: 1.05; letter-spacing: -0.03em; max-width: 20ch; margin-inline: auto;
+}
+html[data-theme] #landing-page #measurement .features-subheadline { color: #cbd5e1 !important; font-size: 1.05rem; }
+html[data-theme] #landing-page #measurement .pr-grid { gap: 0; margin-top: 3rem; border-top: 1px solid rgba(226, 232, 240, 0.12); }
+html[data-theme] #landing-page #measurement .pr {
+  flex-direction: row; align-items: center; gap: 1rem; min-height: 0; padding: 1.35rem 0.25rem;
+  background: transparent; border: 0; border-bottom: 1px solid rgba(226, 232, 240, 0.12); border-radius: 0;
+}
+html[data-theme] #landing-page #measurement .pr span { color: #e2e8f0 !important; font-size: 1.05rem; font-weight: 600; }
+html[data-theme] #landing-page #measurement .pr .vic { color: #fbbf24; width: 26px; height: 26px; flex: 0 0 auto; }
+/* The promise the rest of the industry will not make: its own row, in the accent. */
+html[data-theme] #landing-page #measurement .pr--ave { grid-column: 1 / -1; padding-block: 1.75rem; }
+html[data-theme] #landing-page #measurement .pr--ave span:not(.ave-mark) { color: #fbbf24 !important; font-size: clamp(1.3rem, 2.6vw, 1.9rem); font-weight: 800; letter-spacing: -0.02em; }
+html[data-theme] #landing-page #measurement .pr--ave .ave-mark { color: #fbbf24 !important; font-size: 2rem; }
+@media (min-width: 760px) { html[data-theme] #landing-page #measurement .pr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; } }
+@media (max-width: 759px) { html[data-theme] #landing-page #measurement { padding-block: 3.5rem; } }

@@ -21,7 +21,7 @@ test('the Executive Briefing is a React 19 component styled with Tailwind, rende
 });
 
 test('reads top to bottom: status, the four KPIs, the map with keywords, the trend, share of voice and sectors, then the headlines', () => {
-    const order = ['role="status"', '<LeadTile', 'id="dash-region-map"', 'id="dash-map-spot"', 'id="dash-topics-body"', '<GetStarted', 'p.startHtml && <div',
+    const order = ['role="status"', '<LeadTile', 'id="dash-region-map"', 'id="dash-topics-body"', '<GetStarted', 'p.startHtml && <div',
         'id="dash-trend-chart"', 'id="dash-net-chart"', 'id="dash-sov-body"', 'id="dash-ai-summary"', 'id="dash-sector-chart"',
         'className="dash-headlines', 'id="dash-voices-body"', 'id="dash-social-body"', 'title="Coverage & trust"'];
     const pos = order.map(at);
@@ -90,7 +90,7 @@ test('sentiment colours are the validated diverging pair (teal, grey, vermilion)
 });
 
 test('every element the chart, map and button code looks up is still on the page', () => {
-    for (const id of ['dash-export-pdf', 'dash-pull-button', 'dash-live-alerts', 'dash-trend-chart', 'dash-net-chart', 'dash-ai-summary', 'dash-sector-chart', 'dash-region-map', 'dash-map-spot',
+    for (const id of ['dash-export-pdf', 'dash-pull-button', 'dash-live-alerts', 'dash-trend-chart', 'dash-net-chart', 'dash-ai-summary', 'dash-sector-chart', 'dash-region-map',
         'dash-topics-body', 'dash-voices-body', 'dash-hide-other', 'dash-social-body', 'dash-social-go', 'dash-sov-body', 'dash-export-content'])
         assert.ok(comp.includes(`id="${id}"`), id);
     for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive', 'kpi__detail']) assert.ok(comp.includes(cls), cls);
