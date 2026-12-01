@@ -5122,3 +5122,35 @@ html[data-theme] body #app-container .sidebar .nav-item__content > svg { color: 
 html[data-theme] body #app-container .sidebar .sub-nav-item { color: #a8b4c6; }
 html[data-theme] body #app-container .sidebar .sub-nav-item:hover { color: #ffffff; }
 html[data-theme] body #app-container .sidebar .sub-nav-item.active { color: #fde68a; }
+
+/* ---- The headline's key word as a rubber stamp ----
+   "validate" is stamped on: upper-case, heavy, in stamp red inside a double rule, tilted a few degrees, with a few worn spots where the ink
+   did not take. It lands once when the page loads (a short slam) and then stays put; for anyone who has asked for less motion it is simply
+   there. The red on this grey is 5.6:1, and the word is large type, so it reads comfortably. The older rules above colour this word
+   several ways and mark themselves important, so this one carries the same selector and comes last. */
+html[data-theme] body #landing-page .hero-headline .ai-highlight {
+  position: relative; display: inline-block; vertical-align: 0.1em; margin: 0 0.14em; padding: 0.16em 0.42em 0.1em;
+  font-family: inherit; font-style: normal !important; font-weight: 800 !important; font-size: 0.6em; line-height: 1;
+  text-transform: uppercase; letter-spacing: 0.07em;
+  color: #b91c1c !important; -webkit-text-fill-color: #b91c1c !important;
+  background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important;
+  border: 0.075em solid #b91c1c; border-radius: 0.16em;
+  box-shadow: 0 0 0 0.05em #eceef0, 0 0 0 0.1em rgba(185, 28, 28, 0.6);
+  text-shadow: 0.02em 0.02em 0 rgba(185, 28, 28, 0.3);
+  transform: rotate(-5deg); opacity: 0.93; mix-blend-mode: multiply;
+  animation: stamp-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) 0.35s both;
+}
+html[data-theme] body #landing-page .hero-headline .ai-highlight::after {
+  content: ''; position: absolute; inset: -0.12em; pointer-events: none; border-radius: 0.2em;
+  background-image:
+    radial-gradient(circle at 12% 30%, #eceef0 0 0.04em, transparent 0.07em), radial-gradient(circle at 31% 78%, #eceef0 0 0.05em, transparent 0.08em),
+    radial-gradient(circle at 47% 18%, #eceef0 0 0.035em, transparent 0.06em), radial-gradient(circle at 63% 66%, #eceef0 0 0.06em, transparent 0.09em),
+    radial-gradient(circle at 78% 24%, #eceef0 0 0.04em, transparent 0.07em), radial-gradient(circle at 90% 82%, #eceef0 0 0.05em, transparent 0.08em),
+    radial-gradient(circle at 22% 52%, #eceef0 0 0.03em, transparent 0.055em), radial-gradient(circle at 71% 44%, #eceef0 0 0.035em, transparent 0.06em);
+}
+@keyframes stamp-in {
+  0% { transform: rotate(-5deg) scale(1.7); opacity: 0; }
+  55% { transform: rotate(-5deg) scale(0.94); opacity: 1; }
+  100% { transform: rotate(-5deg) scale(1); opacity: 0.93; }
+}
+@media (prefers-reduced-motion: reduce) { html[data-theme] body #landing-page .hero-headline .ai-highlight { animation: none; } }
