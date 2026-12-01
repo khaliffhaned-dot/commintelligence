@@ -56,11 +56,11 @@ test('the map takes the full width under the KPI cards, with the chosen region b
 });
 
 test('exactly four KPI tiles: net sentiment, articles in 24 hours, negative share, top named sector', () => {
-    assert.match(page, /<LeadTile lead=\{p\.lead\} \/>\s*\{p\.kpis\.map/);
+    assert.match(page, /<LeadTile lead=\{p\.lead\} onEvidence=\{p\.onEvidence\} \/>\s*\{p\.kpis\.map/);
     const i = app.indexOf('const briefing: BriefingProps');
     const kpis = app.slice(app.indexOf('kpis: [', i), app.indexOf('watchHtml, otherCount,', i));
     assert.ok(kpis.length > 100 && kpis.length < 3000, 'the KPI list, and nothing after it');
-    assert.equal((kpis.match(/\{ label: '/g) || []).length, 3);
+    assert.equal((kpis.match(/\{ label: '[^']+', value: /g) || []).length, 3, 'three tiles beside the lead one');
     for (const t of ['Articles in the last 24 hours', 'Negative share', 'Top sector']) assert.ok(kpis.includes(`label: '${t}'`), t);
     assert.ok(!kpis.includes('Objectives met'));
     assert.match(kpis, /value: namedSectors\[0\] \? namedSectors\[0\]\.name/, 'the tile skips general news tagged Other');
@@ -93,7 +93,7 @@ test('every element the chart, map and button code looks up is still on the page
     for (const id of ['dash-export-pdf', 'dash-pull-button', 'dash-live-alerts', 'dash-trend-chart', 'dash-net-chart', 'dash-ai-summary', 'dash-sector-chart', 'dash-region-map',
         'dash-topics-body', 'dash-voices-body', 'dash-hide-other', 'dash-social-body', 'dash-social-go', 'dash-sov-body', 'dash-export-content'])
         assert.ok(comp.includes(`id="${id}"`), id);
-    for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive', 'kpi__detail']) assert.ok(comp.includes(cls), cls);
+    for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive']) assert.ok(comp.includes(cls), cls);
 });
 
 test('the map shows Malaysia only: the state outlines, no world tiles, and panning held to the country', () => {
@@ -179,4 +179,27 @@ test('"What changed" sits under the numbers, is filled by fixed rules, and every
     assert.match(app, /\(b\.articles \|\| 0\) >= 3000/);
     assert.match(app, /if \(e\.kind === 'term'\) \{ entitySearchPrefill = e\.term; switchView\('duediligence-vetting-view'\); \}/);
     assert.match(app, /else switchView\('signal-feed-view'\)/);
+});
+
+test('every KPI tile opens the coverage behind its number, filtered the way the tile says', () => {
+    // the four targets, in the order the tiles are built
+    assert.match(app, /evidence: \{ label: 'See the tagged coverage' \}/);
+    assert.match(app, /evidence: \{ label: 'See the newest coverage' \}/);
+    assert.match(app, /evidence: \{ label: 'See the negative coverage', sentiment: 'Negative' \}/);
+    assert.match(app, /evidence: namedSectors\[0\] \? \{ label: `See \$\{namedSectors\[0\]\.name\} coverage`, sector: namedSectors\[0\]\.name \} : undefined/);
+    // the evidence must match the figure: the dashboard counts national news, so no client home state and no other filter is left behind
+    const open = app.slice(app.indexOf('const openEvidence ='), app.indexOf("switchView('signal-feed-view');", app.indexOf('const openEvidence =')));
+    assert.match(open, /feedChannel = 'news';/);
+    assert.match(open, /feedFilters\.audience = ''; feedFilters\.risk = '';/);
+    assert.match(open, /feedFilters\.state = ''; feedStateTouched = true;/);
+    assert.match(app, /onEvidence: openEvidence,/);
+});
+
+test('a tile is reachable by keyboard and says where it goes; a headline inside one does not trigger it', () => {
+    assert.match(comp, /role: 'button', tabIndex: 0, 'data-evidence': ev\.label, 'aria-label': `\$\{label\}\. \$\{ev\.label\}`/);
+    assert.match(comp, /if \(e\.key === 'Enter' \|\| e\.key === ' '\) \{ e\.preventDefault\(\); go\(e\); \}/);
+    assert.match(comp, /if \(!\(e\.target as HTMLElement\)\?\.closest\('\[data-goto\]'\)\) open\(ev\)/, 'Needs attention and the mix are their own things');
+    assert.match(page, /<LeadTile lead=\{p\.lead\} onEvidence=\{p\.onEvidence\} \/>/);
+    // each part of the sentiment mix opens its own coverage
+    assert.match(comp, /onEvidence\(\{ label: `See the \$\{m\.label\.toLowerCase\(\)\} coverage`, sentiment: m\.label \}\)/);
 });

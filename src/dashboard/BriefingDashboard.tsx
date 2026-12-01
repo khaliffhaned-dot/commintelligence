@@ -11,17 +11,19 @@
 // Dark mode follows the app's own switch (html[data-theme="dark"]) through the app-dark: variant in src/tailwind.css, not the
 // computer's setting, which is what the landing page's dark: utilities follow.
 
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { GetStarted, type StartStep } from './GetStarted';
 
 export type Tone = 'good' | 'bad' | '';
-export interface BriefingKpi { label: string; value: string; sub: string; detail: string; tone?: Tone; text?: boolean; sparkHtml?: string; icon: 'pulse' | 'stack' | 'alert' | 'bars'; attentionHtml?: string }
+/** Which coverage a number stands on: the filter that opens it, and what the link says. */
+export interface Evidence { label: string; sentiment?: string; sector?: string }
+export interface BriefingKpi { label: string; value: string; sub: string; detail: string; tone?: Tone; text?: boolean; sparkHtml?: string; icon: 'pulse' | 'stack' | 'alert' | 'bars'; attentionHtml?: string; evidence?: Evidence }
 export interface BriefingProps {
     orgName: string; updatedAgo: string;
     canPull: boolean; autoToggleHtml: string;
     staleNote: string; noData: boolean; alertHtml: string; startHtml: string;
     status: { k: string; label: string }; heroLine: string; stamp: string;
-    lead: { value: string; tone: Tone; sub: string; sparkHtml: string; mix: { label: string; key: 'pos' | 'neu' | 'neg'; n: number; pct: number }[]; tagged: number };
+    lead: { value: string; tone: Tone; sub: string; sparkHtml: string; mix: { label: string; key: 'pos' | 'neu' | 'neg'; n: number; pct: number }[]; tagged: number; evidence?: Evidence };
     kpis: BriefingKpi[];
     // The rule-based "this week" lines are not on the page any more (share of voice took that place); they still open the PDF report.
     watchHtml: string; otherCount: number;
@@ -30,6 +32,8 @@ export interface BriefingProps {
     socialClientName: string | null; taggedPct: number; sourcesText: string;
     /** The setting-up steps, for the first-run walkthrough. `onStartGo` opens the view a step points at ('' means pull the news). */
     startSteps: StartStep[]; onStartGo: (view: string) => void;
+    /** Opens the coverage a number stands on, filtered the way the tile says. */
+    onEvidence: (e: Evidence) => void;
     /** The busiest day of the week when it had at least twice the usual (median) number of articles; null when no day stands out. */
     spike: { label: string; n: number; ratio: number } | null;
     /** The client whose share of voice is shown; index.tsx fills #dash-sov-body after the page is drawn. */
@@ -65,9 +69,29 @@ const ICONS: Record<BriefingKpi['icon'], string> = {
 };
 const toneText = (t?: Tone) => (t === 'good' ? 'text-teal-700 app-dark:text-teal-400' : t === 'bad' ? 'text-orange-700 app-dark:text-orange-400' : 'text-slate-900 app-dark:text-slate-50');
 
-function KpiTile({ k }: { k: BriefingKpi }) {
+/** A tile is a way into the coverage behind its number: the whole tile opens it, and the link at the foot says so in words. */
+function evidenceProps(label: string, ev: Evidence | undefined, open: (e: Evidence) => void) {
+    if (!ev) return {};
+    const go = (e: { target: EventTarget | null }) => { if (!(e.target as HTMLElement)?.closest('[data-goto]')) open(ev); };
+    return {
+        role: 'button', tabIndex: 0, 'data-evidence': ev.label, 'aria-label': `${label}. ${ev.label}`,
+        onClick: go,
+        onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } },
+    } as const;
+}
+function EvidenceLink({ ev }: { ev?: Evidence }) {
+    if (!ev) return null;
     return (
-        <div role="button" tabIndex={0} data-detail={k.detail} title={k.detail}
+        <span aria-hidden="true" className="mt-auto inline-flex items-center gap-1 pt-2 text-xs font-medium text-amber-700 group-hover:underline app-dark:text-amber-400">
+            {ev.label}
+            <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M12 5l7 7-7 7" /></svg>
+        </span>
+    );
+}
+
+function KpiTile({ k, onEvidence }: { k: BriefingKpi; onEvidence: (e: Evidence) => void }) {
+    return (
+        <div {...evidenceProps(k.label, k.evidence, onEvidence)} title={k.detail}
             className="kpi--alive group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
             <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-500 app-dark:text-slate-400">{k.label}</span>
@@ -78,26 +102,28 @@ function KpiTile({ k }: { k: BriefingKpi }) {
                 {k.sparkHtml && <span className="shrink-0 opacity-80" dangerouslySetInnerHTML={html(k.sparkHtml)} />}
             </div>
             <span className="text-xs text-slate-500 app-dark:text-slate-400">{k.sub}</span>
-            <div className="kpi__detail mt-1 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600 app-dark:bg-slate-800 app-dark:text-slate-300" hidden>{k.detail}</div>
+            {k.attentionHtml === undefined && <EvidenceLink ev={k.evidence} />}
             {k.attentionHtml !== undefined && (
-                // Needs attention lives in the Negative share tile: the share, then the negative headlines to open. data-goto stops a click on a
-                // headline from also toggling the tile's detail line (index.tsx skips the toggle for anything inside [data-goto]).
+                // Needs attention lives in the Negative share tile: the share, then the negative headlines to open. data-goto marks it as its
+                // own thing, so opening a headline does not also open the tile's evidence.
                 <div className="dash-attention mt-2 border-t border-slate-100 pt-2.5 app-dark:border-slate-800" data-goto="">
                     <div className="mb-1.5 text-xs font-semibold text-slate-700 app-dark:text-slate-300">Needs attention</div>
                     <div id="dash-live-alerts" className="live-alerts" hidden aria-live="polite" />
                     <ul className="dash-list m-0 flex max-h-40 list-none flex-col gap-2 overflow-y-auto p-0 pr-1 text-xs leading-snug" dangerouslySetInnerHTML={html(k.attentionHtml)} />
                 </div>
             )}
+            {k.attentionHtml !== undefined && <EvidenceLink ev={k.evidence} />}
         </div>
     );
 }
 
 const SENT_BG = { pos: 'bg-[#0d9488] app-dark:bg-[#0f9f92]', neu: 'bg-[#a3acb9] app-dark:bg-[#64748b]', neg: 'bg-[#e4572e] app-dark:bg-[#e8603a]' } as const;
 
-function LeadTile({ lead }: { lead: BriefingProps['lead'] }) {
+function LeadTile({ lead, onEvidence }: { lead: BriefingProps['lead']; onEvidence: (e: Evidence) => void }) {
     return (
-        <div role="button" tabIndex={0} title="Net sentiment is positive minus negative, as a share of tagged articles, from −100 to +100."
-            className="kpi--alive flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
+        <div {...evidenceProps('Net sentiment, last 7 days', lead.evidence, onEvidence)}
+            title="Net sentiment is positive minus negative, as a share of tagged articles, from −100 to +100."
+            className="kpi--alive group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
             <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-500 app-dark:text-slate-400">Net sentiment, last 7 days</span>
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS.pulse} /></svg>
@@ -112,12 +138,20 @@ function LeadTile({ lead }: { lead: BriefingProps['lead'] }) {
                     <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={lead.mix.map((m) => `${m.label} ${m.pct}%`).join(', ')}>
                         {lead.mix.filter((m) => m.n > 0).map((m) => <span key={m.key} className={SENT_BG[m.key]} style={{ width: `${m.pct}%` }} title={`${m.label}: ${m.n}`} />)}
                     </div>
-                    <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-0.5 p-0 text-[11px] text-slate-600 app-dark:text-slate-300">
-                        {lead.mix.map((m) => <li key={m.key} className="flex items-center gap-1"><span className={`size-2 rounded-full ${SENT_BG[m.key]}`} />{m.label} {m.pct}% <span className="text-slate-400">({m.n})</span></li>)}
+                    {/* each part of the mix opens its own coverage, so "20% negative" is one click from the articles it counts */}
+                    <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-0.5 p-0 text-[11px] text-slate-600 app-dark:text-slate-300" data-goto="">
+                        {lead.mix.map((m) => (
+                            <li key={m.key}>
+                                <button type="button" onClick={() => onEvidence({ label: `See the ${m.label.toLowerCase()} coverage`, sentiment: m.label })}
+                                    className="flex items-center gap-1 rounded px-0.5 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">
+                                    <span className={`size-2 rounded-full ${SENT_BG[m.key]}`} />{m.label} {m.pct}% <span className="text-slate-400">({m.n})</span>
+                                </button>
+                            </li>
+                        ))}
                     </ul>
                 </>
             )}
-            <div className="kpi__detail mt-1 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600 app-dark:bg-slate-800 app-dark:text-slate-300" hidden>Positive minus negative, as a share of tagged articles. Tags are AI estimates from headlines.</div>
+            <EvidenceLink ev={lead.evidence} />
         </div>
     );
 }
@@ -177,8 +211,8 @@ export function BriefingDashboard(p: BriefingProps) {
 
             {/* the four headline numbers */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <LeadTile lead={p.lead} />
-                {p.kpis.map((k) => <KpiTile key={k.label} k={k} />)}
+                <LeadTile lead={p.lead} onEvidence={p.onEvidence} />
+                {p.kpis.map((k) => <KpiTile key={k.label} k={k} onEvidence={p.onEvidence} />)}
             </div>
 
             {/* what is different about this week: fixed rules over the stored coverage, each line with its own denominator and its evidence.
