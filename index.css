@@ -5154,3 +5154,20 @@ html[data-theme] body #landing-page .hero-headline .ai-highlight::after {
   100% { transform: rotate(-5deg) scale(1); opacity: 0.93; }
 }
 @media (prefers-reduced-motion: reduce) { html[data-theme] body #landing-page .hero-headline .ai-highlight { animation: none; } }
+
+/* ---- Real platform logos in "What coverage includes" ----
+   Each logo is the platform's own mark (public/logos/, Simple Icons, CC0), drawn as a mask in the brand's colour so it stays sharp at any
+   size. They are decoration beside the name or hidden names (aria-hidden); the words stay in the page for screen readers. */
+.brand { display: inline-block; flex: none; width: 1.15em; height: 1.15em; margin-right: 0.4em; vertical-align: -0.2em; background-color: var(--brand, #0f172a);
+  -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+.brands { display: inline-flex; align-items: center; gap: 0.55em; vertical-align: middle; }
+.brands .brand { margin-right: 0; width: 1.3em; height: 1.3em; vertical-align: middle; }
+.brand--facebook { --logo: url('/logos/facebook.svg'); --brand: #0866ff; }
+.brand--whatsapp { --logo: url('/logos/whatsapp.svg'); --brand: #25d366; }
+.brand--x { --logo: url('/logos/x.svg'); --brand: #000000; }
+.brand--tiktok { --logo: url('/logos/tiktok.svg'); --brand: #000000; }
+.brand--youtube { --logo: url('/logos/youtube.svg'); --brand: #ff0000; }
+.brand--reddit { --logo: url('/logos/reddit.svg'); --brand: #ff4500; }
+.brand--instagram { --logo: url('/logos/instagram.svg'); --brand: #e4405f; }
+.brand--googlenews { --logo: url('/logos/googlenews.svg'); --brand: #4285f4; }
+html[data-theme="dark"] #landing-page :is(.brand--x, .brand--tiktok) { --brand: #f1f5f9; }
