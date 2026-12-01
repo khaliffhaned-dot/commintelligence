@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { onRequestGet } from '../functions/api/outlet-icon.js';
+import { onRequestGet } from '../functions/api/public/outlet-icon.js';
 
 const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3]);
 const B64 = 'data:image/png;base64,' + Buffer.from(PNG).toString('base64');

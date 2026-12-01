@@ -1,5 +1,5 @@
-import { json } from '../_lib/intel.js';
-import { isPublicHost, fetchSite, extractLogoCandidates, fetchLogo } from '../_lib/site.js';
+import { json } from '../../_lib/intel.js';
+import { isPublicHost, fetchSite, extractLogoCandidates, fetchLogo } from '../../_lib/site.js';
 
 // GET /api/outlet-icon?host=www.nst.com.my
 //

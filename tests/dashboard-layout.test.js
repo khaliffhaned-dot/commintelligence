@@ -166,22 +166,17 @@ test('the sidebar is slim, with the groups spaced and long names kept on one lin
     assert.match(css, /white-space: nowrap; overflow: hidden; text-overflow: ellipsis;/);
 });
 
-test('the status line is a ticker: one row that moves, coloured by how much attention the week wants', () => {
+test('the dashboard status strap is still: the state, its sentence and the time, coloured by how much attention the week wants; the scrolling headlines moved to the landing page', () => {
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
-    const strip = page.slice(page.indexOf('{/* status ticker'), page.indexOf('{/* the four headline numbers'));
+    const strip = page.slice(page.indexOf('{/* the state of the week'), page.indexOf('{/* first visit only'));
     assert.match(strip, /flex items-center gap-3 overflow-hidden rounded-xl border/, 'one row, not a card');
-    assert.match(strip, /bg-slate-900/, 'a dark band, like a broadcast strap');
-    assert.match(strip, /<TickerItem key=/, 'each line carries its outlet');
-    // the app's older stylesheet colours text inside the shell slate, which on this band would be unreadable
-    assert.match(css, /#app-container \.dash-ticker__item span { color: #ffffff; }/, 'the headlines are white on the band');
-    assert.match(css, /#app-container \.dash-strap time { color: #cbd5e1; }/);
+    assert.match(strip, /bg-slate-900/, 'a dark band');
+    assert.ok(!comp.includes('dash-ticker') && !comp.includes('TickerItem') && !comp.includes('p.ticker'), 'nothing slides on the dashboard any more');
+    assert.ok(!app.includes('faviconOf') && !/ticker: \[/.test(app), 'and the app no longer builds ticker lines for it');
+    assert.ok(!css.includes('dash-ticker'), 'and its CSS is gone');
+    assert.match(strip, /<p role="status" className="m-0 min-w-0 flex-1 truncate text-sm text-white"/, 'the sentence is plain, readable text');
+    assert.match(css, /#app-container \.dash-strap p { color: #ffffff; }/, 'white on the band, against the older stylesheet');
     assert.match(comp, /word: 'text-slate-300!'/, "and the state's own colour holds too");
-    assert.match(strip, /className="dash-ticker__track"/, 'the lines slide past');
-    assert.match(strip, /\[0, 1\]\.map/, 'the lines are laid twice so the loop has no seam');
-    assert.match(strip, /aria-hidden="true"/, 'the moving strip is decorative');
-    assert.match(strip, /<p role="status" className="sr-only">/, 'and the same words are still text for screen readers');
-    assert.match(css, /\.dash-ticker__track \{ animation: none; \}/, 'it stops for anyone who asked for less motion');
-    assert.match(css, /\.dash-ticker:hover \.dash-ticker__track/, 'and pauses under the pointer');
     assert.match(comp, /watch: \{ accent: 'bg-orange-500'[^}]*dash-pulse--urgent' \}/, 'the colour follows the urgency');
     assert.match(comp, /collecting: \{[^}]*dash-pulse--soon' \}/);
     assert.match(comp, /stable: \{[^}]*dash-pulse--calm' \}/);

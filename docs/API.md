@@ -64,10 +64,11 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/objectives` | GET, POST, DELETE, PATCH | signed in; owner for some actions | blocked | automatic | - | - |
 | `/api/org-data` | GET, DELETE | signed in; owner for some actions | blocked | exempt (see middleware) | yes | - |
 | `/api/org` | GET, PATCH | signed in; owner for some actions | blocked | specific entries | - | - |
-| `/api/outlet-icon` | GET | signed in | - | - | - | - |
 | `/api/overview` | GET | signed in | - | - | - | - |
 | `/api/pitches` | GET, POST, PATCH, DELETE | signed in | blocked | automatic | - | - |
 | `/api/plan` | GET | signed in | - | - | - | - |
+| `/api/public/outlet-icon` | GET | anyone | - | - | - | - |
+| `/api/public/ticker` | GET | anyone | - | - | - | - |
 | `/api/pull-social` | POST | signed in; owner for some actions | blocked | automatic | - | - |
 | `/api/pull` | POST | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/rag` | POST, PUT | signed in | blocked | automatic | - | - |

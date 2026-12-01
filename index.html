@@ -55,6 +55,17 @@
             </nav>
         </header>
 
+        <!-- The latest real headlines from Malaysian outlets (news-ticker.ts). Hidden until the list arrives, and left hidden if there is nothing recent. -->
+        <section class="news-strap" id="news-strap" aria-label="Latest Malaysian headlines" hidden>
+            <div class="news-strap__label">
+                <span class="news-strap__dot" aria-hidden="true"></span>
+                <span class="news-strap__live">Latest</span>
+                <span class="news-strap__time"></span>
+            </div>
+            <div class="news-strap__viewport"><ul class="news-strap__track" id="news-strap-track"></ul></div>
+            <button type="button" class="news-strap__pause" aria-pressed="false" aria-label="Pause the headlines">Pause</button>
+        </section>
+
         <div class="hero-light">
         <main class="landing-hero">
             <p class="section-kicker text-sm font-semibold tracking-widest uppercase text-red-700 dark:text-red-400 mb-3">The communications intelligence platform for Malaysia</p>

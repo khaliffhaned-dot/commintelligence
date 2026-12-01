@@ -52,7 +52,7 @@ function withRequestId(res, requestId) {
 //  0. Every request gets an id (returned as X-Request-Id and written to logs). Any unexpected error becomes a JSON 500 that quotes that id,
 //     never a bare error page, so a customer can give support one reference and we can find the exact failure.
 //  1. CSRF: state-changing requests must carry a custom header, which a cross-site form or image cannot send.
-//  2. /api/auth/* is open (sign-in, sign-up, reset). /api/cron/* needs the cron secret; /api/vision/* needs it as a Bearer token.
+//  2. /api/auth/* is open (sign-in, sign-up, reset); /api/public/* is open for plain reads (the landing page's news strip). /api/cron/* needs the cron secret; /api/vision/* needs it as a Bearer token.
 //     Everything else needs a session.
 //  3. Viewers are read-only; with email configured, unverified accounts cannot use cost-bearing features; trials are limited.
 //  4. State-changing requests are rate-limited per organisation and, when they succeed, audited.
@@ -89,6 +89,10 @@ async function handle(context, requestId) {
     if (!env.DB) return json({ error: 'Missing D1 (DB) binding.' }, 500);
 
     if (path.startsWith('/api/auth/')) return next();
+
+    // Public, read-only, session-less: the landing page's news strip (functions/api/public/). Reads only the shared stored news, returns only
+    // what a news site publishes about itself, and is cached. Anything that is not a plain read is refused here, before any route sees it.
+    if (path.startsWith('/api/public/')) return isRead(request.method) ? next() : json({ error: 'Not found.' }, 404);
 
     if (path.startsWith('/api/cron/')) {
         if (!(await cronAuthorized(request, env))) return json({ error: 'Not found.' }, 404);

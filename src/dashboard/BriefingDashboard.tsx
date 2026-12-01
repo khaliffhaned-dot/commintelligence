@@ -12,7 +12,7 @@
 // computer's setting, which is what the landing page's dark: utilities follow.
 
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { GetStarted, type StartStep } from './GetStarted';
 import type { Action, Level } from '../../dashboard-actions';
 import { loadLayout, moveTo, saveLayout, sameOrder } from '../../dashboard-order';
@@ -26,9 +26,6 @@ export interface BriefingProps {
     canPull: boolean; autoToggleHtml: string;
     staleNote: string; noData: boolean; alertHtml: string;
     status: { k: string; label: string }; heroLine: string; stamp: string;
-    /** The lines that slide past in the ticker: how coverage stands, then the day's headlines. `icon` is the outlet's own favicon,
-     *  served from the article's own domain, and `source` is its name, shown instead when that icon does not load. */
-    ticker: TickerLine[];
     /** What needs a decision, ranked and cut to four (dashboard-actions.ts). */
     actions: Action[];
     /** Runs a line's button: open the coverage behind it, open a screen, or pull the latest news. */
@@ -175,22 +172,6 @@ const STATUS_STYLE: Record<string, { accent: string; word: string; pulse: string
     collecting: { accent: 'bg-amber-400', word: 'text-amber-300!', pulse: 'dash-pulse dash-pulse--soon' },
     watch: { accent: 'bg-orange-500', word: 'text-orange-300!', pulse: 'dash-pulse dash-pulse--urgent' },
 };
-
-export interface TickerLine { text: string; source?: string; icon?: string }
-
-// One line of the strap. The outlet is its own favicon, fetched from the outlet's domain and nowhere else; when it does not load the
-// outlet's name takes its place, so the line never loses where it came from.
-function TickerItem({ line }: { line: TickerLine }) {
-    const [broken, setBroken] = useState(false);
-    return (
-        <span className="dash-ticker__item">
-            {line.icon && !broken
-                ? <img className="dash-ticker__logo" src={line.icon} alt={line.source || ''} title={line.source} width={16} height={16} onError={() => setBroken(true)} />
-                : line.source ? <span className="dash-ticker__src">{line.source}</span> : null}
-            <span>{line.text}</span>
-        </span>
-    );
-}
 
 // One row of up to four lines, most urgent first. The level is a word as well as a colour — "Act now", "Watch", "Note", "All clear" — so the
 // order never depends on telling vermilion from amber. Each line says what it stands on and has one button that opens the evidence.
@@ -357,11 +338,8 @@ export function BriefingDashboard(p: BriefingProps) {
             {p.noData && <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm app-dark:border-slate-800 app-dark:bg-slate-900"><strong>No coverage collected yet.</strong> Select <em>Pull latest</em> to fetch Malaysian news.</div>}
             {p.alertHtml && <div dangerouslySetInnerHTML={html(p.alertHtml)} />}
 
-            {/* status ticker */}
-            {/* A newsroom strap: the state of the week on the left, its marker beating at the speed of how much attention it wants, and
-                the day's lines sliding past on a dark band. The moving strip is decorative (aria-hidden) and the same words sit beside it
-                as still text for screen readers; it pauses under the pointer or keyboard focus, and prefers-reduced-motion stops both the
-                slide and the beat. Ten seconds a line, about fifty pixels a second, which is a reading pace rather than a news-channel one. */}
+            {/* the state of the week, in the colour of how much attention it wants: a rule over the stored coverage. The scrolling headlines
+                moved to the landing page, where they are real links to the outlets' articles. */}
             <div title="A rule over the stored coverage, not an AI opinion. Tags are AI-made and can be wrong."
                 className="dash-strap relative flex items-center gap-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900 py-2.5 pr-4 pl-5 text-slate-100 app-dark:border-slate-700 app-dark:bg-slate-950">
                 <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${st.accent}`} />
@@ -370,14 +348,10 @@ export function BriefingDashboard(p: BriefingProps) {
                     <span className={`text-[11px] font-bold tracking-wider uppercase ${st.word}`}>{p.status.label}</span>
                 </span>
                 <span aria-hidden="true" className="h-4 w-px shrink-0 bg-slate-100 opacity-25" />
-                <div className="dash-ticker min-w-0 flex-1 text-sm text-slate-100" aria-hidden="true">
-                    <div className="dash-ticker__track" style={{ '--ticker-dur': `${Math.max(40, p.ticker.length * 10)}s` } as CSSProperties}>
-                        {[0, 1].map((copy) => p.ticker.map((line, i) => <TickerItem key={`${copy}-${i}`} line={line} />))}
-                    </div>
-                </div>
-                <p role="status" className="sr-only">{p.status.label}. {p.heroLine}</p>
-                <time className="hidden shrink-0 text-xs tabular-nums text-slate-400 sm:block">{p.stamp}</time>
+                <p role="status" className="m-0 min-w-0 flex-1 truncate text-sm text-white" title={p.heroLine}>{p.heroLine}</p>
+                <time className="hidden shrink-0 text-xs tabular-nums text-slate-300 sm:block">{p.stamp}</time>
             </div>
+
             {/* first visit only: the remaining steps one at a time, as a dialog. The persistent "Get started" card was removed. */}
             <GetStarted steps={p.startSteps} onGo={p.onStartGo} onDone={() => { /* nothing else to update */ }} />
         </>

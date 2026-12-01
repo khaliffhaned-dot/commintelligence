@@ -4943,26 +4943,6 @@ html[data-theme] body #landing-page #measurement .pr--ave .ave-mark { color: #fb
 @media (min-width: 760px) { html[data-theme] body #landing-page #measurement .pr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; } }
 @media (max-width: 759px) { html[data-theme] body #landing-page #measurement { padding-block: 3.5rem; } }
 
-/* ---- The briefing's status ticker ----
-   A newsroom ticker: one long line of the day's items, repeated twice inside the track so that sliding the track half its width lands
-   exactly where it started and the loop is seamless. The run is timed per item (set inline as --ticker-dur) so the speed is the same
-   whether there are three lines or fifteen. It pauses when the pointer or keyboard focus is on it, and does not move at all for anyone
-   who has asked for less motion — the same words are already on the page as still text for screen readers. */
-.dash-ticker { position: relative; overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1.5rem, #000 calc(100% - 2.5rem), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 1.5rem, #000 calc(100% - 2.5rem), transparent 100%); }
-.dash-ticker__track { display: flex; width: max-content; align-items: center; white-space: nowrap; will-change: transform; animation: dash-ticker-run var(--ticker-dur, 48s) linear infinite; }
-.dash-ticker__item { display: inline-flex; align-items: center; gap: 0.45rem; padding-inline: 1.5rem; position: relative; }
-/* The outlet's own favicon, on a small light pad so dark marks read against the dark strap. */
-.dash-ticker__logo { width: 16px; height: 16px; flex: none; border-radius: 3px; background: #ffffff; padding: 1px; object-fit: contain; }
-.dash-ticker__src { flex: none; font-weight: 600; opacity: 0.75; }
-.dash-ticker__item + .dash-ticker__item::before { content: ""; position: absolute; left: -0.2rem; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: currentColor; opacity: 0.35; }
-.dash-ticker:hover .dash-ticker__track, .dash-ticker:focus-within .dash-ticker__track { animation-play-state: paused; }
-@keyframes dash-ticker-run { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
-@media (prefers-reduced-motion: reduce) {
-  .dash-ticker__track { animation: none; }
-  .dash-ticker__item { padding-left: 0; }
-  .dash-ticker__item ~ .dash-ticker__item { display: none; }
-}
-
 /* The strap's marker beats at the speed of how much attention the week wants: hard for "needs attention", a softer beat while there is
    not enough to judge, and a slow one at rest that only says the page is live. It is never the only signal — the word beside it says the
    same thing — and it holds still for anyone who has asked for less motion. */
@@ -4980,12 +4960,8 @@ html[data-theme] body #landing-page #measurement .pr--ave .ave-mark { color: #fb
    to their left. Left out when the sidebar is collapsed, where the mark is centred on purpose. */
 html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar__header { padding-left: 1.875rem; }
 
-/* The strap's own colours. The app's older stylesheet colours text inside the shell slate, which left the headlines grey on the dark
-   band; here they are white, which is 16:1 against it, and the timestamp a light slate at 7:1. */
-html[data-theme] #app-container .dash-ticker,
-html[data-theme] #app-container .dash-ticker__item,
-html[data-theme] #app-container .dash-ticker__item span { color: #ffffff; }
-html[data-theme] #app-container .dash-ticker__src { color: #e2e8f0; }
+/* The status strap's own colours. The app's older stylesheet colours text inside the shell slate, which left it grey on the dark band. */
+html[data-theme] #app-container .dash-strap p { color: #ffffff; }
 html[data-theme] #app-container .dash-strap time { color: #cbd5e1; }
 
 /* ---- Side navigation ----
@@ -5009,3 +4985,50 @@ html[data-theme] #app-container .dash-strap time { color: #cbd5e1; }
 @media (min-width: 769px) and (max-width: 1280px) {
   html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar { width: 236px; }
 }
+
+/* ---- The landing page's news strip ----
+   A broadcast-style strap under the header: a fixed label on the left (the state, and how fresh), the headlines sliding past, a Pause
+   button on the right. The headlines are real links to the outlets' own articles (news-ticker.ts). The band is always dark, as a strap is,
+   and the text is white on it (16:1). The track is laid twice so that sliding it half its width loops without a seam. */
+.news-strap { display: flex; align-items: stretch; background: #0b1220; color: #ffffff; border-bottom: 1px solid #1e293b; font-size: 0.875rem; min-height: 2.5rem; }
+.news-strap[hidden] { display: none; }
+.news-strap__label { display: flex; align-items: center; gap: 0.5rem; flex: none; padding: 0 1rem 0 1.1rem; background: #1e293b; border-right: 3px solid #f59e0b; }
+.news-strap__live { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: #ffffff; }
+.news-strap__time { font-size: 0.72rem; color: #cbd5e1; white-space: nowrap; }
+.news-strap__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #94a3b8; flex: none; }
+.news-strap.is-live .news-strap__dot { background: #ef4444; animation: news-dot 1.6s ease-in-out infinite; }
+@keyframes news-dot { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); } 50% { opacity: 0.7; box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); } }
+.news-strap__viewport { position: relative; flex: 1; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1.25rem, #000 calc(100% - 2rem), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 1.25rem, #000 calc(100% - 2rem), transparent 100%); }
+.news-strap__track { display: flex; align-items: center; width: max-content; height: 100%; margin: 0; padding: 0; list-style: none; will-change: transform; animation: news-run var(--strap-dur, 80s) linear infinite; }
+.news-strap__item { display: flex; align-items: center; flex: none; }
+.news-strap__item + .news-strap__item::before, .news-strap__item:first-child::before { content: ""; width: 0.38rem; height: 0.38rem; margin-inline: 0.2rem; background: #f59e0b; transform: rotate(45deg); flex: none; }
+.news-strap__item a { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.1rem; color: #ffffff; text-decoration: none; white-space: nowrap; }
+.news-strap__item a:hover .news-strap__title, .news-strap__item a:focus-visible .news-strap__title { text-decoration: underline; text-underline-offset: 3px; }
+.news-strap__item a:focus-visible { outline: 2px solid #f59e0b; outline-offset: -2px; border-radius: 4px; }
+.news-strap__logo { width: 18px; height: 18px; flex: none; border-radius: 4px; background: #ffffff; padding: 1px; object-fit: contain; }
+.news-strap__src { flex: none; font-weight: 700; color: #e2e8f0; }
+.is-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.news-strap__ago { flex: none; font-size: 0.75rem; color: #cbd5e1; }
+.news-strap__pause { flex: none; padding: 0 1rem; background: #1e293b; color: #ffffff; border: 0; border-left: 1px solid #334155; font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.news-strap__pause:hover { background: #334155; }
+.news-strap__pause:focus-visible { outline: 2px solid #f59e0b; outline-offset: -2px; }
+.news-strap:hover .news-strap__track, .news-strap:focus-within .news-strap__track, .news-strap.is-paused .news-strap__track { animation-play-state: paused; }
+@keyframes news-run { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  /* no sliding: the headlines sit in a row that can be scrolled by hand, and only one copy of the list is shown */
+  .news-strap__viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .news-strap__track { animation: none; }
+  .news-strap__item.is-copy { display: none; }
+  .news-strap__pause, .news-strap.is-live .news-strap__dot { display: none; animation: none; }
+}
+@media (max-width: 640px) { .news-strap__time { display: none; } .news-strap__label { padding: 0 0.75rem; } }
+
+/* The landing page colours every link in its own ink, which on this dark band left the headlines dark on dark. These rules carry the
+   page's own selector so the strip's white wins on specificity instead of on !important. */
+html[data-theme] #landing-page .news-strap a,
+html[data-theme] #landing-page .news-strap .news-strap__title { color: #ffffff; }
+html[data-theme] #landing-page .news-strap .news-strap__src { color: #e2e8f0; }
+html[data-theme] #landing-page .news-strap .news-strap__ago,
+html[data-theme] #landing-page .news-strap .news-strap__time { color: #cbd5e1; }
+html[data-theme] #landing-page .news-strap .news-strap__live,
+html[data-theme] #landing-page .news-strap .news-strap__pause { color: #ffffff; }
