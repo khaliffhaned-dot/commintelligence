@@ -22,7 +22,9 @@
   },
   "dependencies": {
     "@contentauth/c2pa-web": "0.17.2",
-    "html2canvas": "^1.4.1"
+    "@types/react-dom": "^19.3.0",
+    "html2canvas": "^1.4.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

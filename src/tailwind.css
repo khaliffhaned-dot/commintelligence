@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The app has its own light/dark switch (html[data-theme]). app-dark: follows it; dark: keeps following the computer, which the landing page uses. */
+@custom-variant app-dark (&:where([data-theme=dark], [data-theme=dark] *));
 @plugin "daisyui" {
   themes: light --default, dark --prefersdark;
 }

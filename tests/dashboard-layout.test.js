@@ -1,0 +1,141 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const app = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+const tw = fs.readFileSync(new URL('../src/tailwind.css', import.meta.url), 'utf8');
+const comp = fs.readFileSync(new URL('../src/dashboard/BriefingDashboard.tsx', import.meta.url), 'utf8');
+const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const page = comp.slice(comp.indexOf('export function BriefingDashboard'));
+const at = (s) => { const i = page.indexOf(s); assert.ok(i > 0, `has ${s}`); return i; };
+const dep = (n) => (pkg.dependencies || {})[n] || (pkg.devDependencies || {})[n] || '';
+
+test('the Executive Briefing is a React 19 component styled with Tailwind, rendered synchronously so the charts find their elements', () => {
+    assert.match(dep('react'), /19\./);
+    assert.match(dep('react-dom'), /19\./);
+    assert.match(app, /import \{ createRoot, type Root \} from 'react-dom\/client';/);
+    assert.match(app, /flushSync\(\(\) => root\.render\(node\)\)/, 'synchronous, so the chart code that follows finds #dash-trend-chart');
+    assert.match(app, /renderReact\(container, <BriefingDashboard \{\.\.\.briefing\} \/>\);/);
+    assert.ok(!app.includes('container.innerHTML = `<div id="dash-export-content">'), 'the old HTML template is gone');
+    assert.match(tw, /@custom-variant app-dark \(&:where\(\[data-theme=dark\], \[data-theme=dark\] \*\)\);/, 'dark follows the app switch');
+});
+
+test('reads top to bottom: status, the four KPIs, the map with keywords, the trend, share of voice and sectors, then the headlines', () => {
+    const order = ['role="status"', '<LeadTile', 'id="dash-region-map"', 'id="dash-map-spot"', 'id="dash-topics-body"', '<GetStarted', 'p.startHtml && <div',
+        'id="dash-trend-chart"', 'id="dash-net-chart"', 'id="dash-sov-body"', 'id="dash-ai-summary"', 'id="dash-sector-chart"',
+        'className="dash-headlines', 'id="dash-voices-body"', 'id="dash-social-body"', 'title="Coverage & trust"'];
+    const pos = order.map(at);
+    pos.forEach((p, i) => i && assert.ok(p > pos[i - 1], `${order[i]} comes after ${order[i - 1]}`));
+    assert.ok(!page.includes('id="rag-query"'), 'document questions moved off the briefing: Ask PRVAiL is its own view');
+});
+
+test('the measures media teams expect: a spike flag on the trend, and share of voice against the watchlist competitors', () => {
+    assert.match(app, /const spikeIdx = \(\(\) => \{/);
+    assert.match(app, /median > 0 && max >= 20 && max >= 2 \* median/, 'a spike needs a real baseline, not one quiet day');
+    assert.match(page, /Spike: \{p\.spike\.label\}/);
+    assert.match(app, /\/api\/client-coverage\?clientId=\$\{encodeURIComponent\(socialClient\.id\)\}&days=7/);
+    assert.match(app, /Add competitors to this client’s watchlist to compare share of voice\./);
+    assert.match(app, /Reach is not counted: audience figures for Malaysian outlets are not available\./, 'no invented reach or AVE');
+});
+
+test('the first-run walkthrough opens once, for a new workspace only, and the checklist stays on the page', () => {
+    const gs = fs.readFileSync(new URL('../src/dashboard/GetStarted.tsx', import.meta.url), 'utf8');
+    assert.match(gs, /const TOUR_KEY = 'prvail\.dash\.start\.tour';/);
+    assert.match(gs, /useState\(\(\) => todo\.length > 0 && !seen\(\)\)/, 'only when something is left to do and it has not been seen');
+    assert.match(gs, /return localStorage\.getItem\(TOUR_KEY\) === '1'; \} catch \{ return true; \}/, 'storage blocked: never nag');
+    assert.match(gs, /onCancel=\{\(e\) => \{ e\.preventDefault\(\); close\(\); \}\}/, 'Escape closes it for good');
+    assert.match(page, /<GetStarted steps=\{p\.startSteps\} onGo=\{p\.onStartGo\}/);
+    assert.match(app, /startSteps, onStartGo: \(view: string\) =>/);
+});
+
+test('the map takes the full width under the KPI cards, with the chosen region beside it', () => {
+    const i = page.indexOf('title="Where the coverage is"');
+    const card = page.slice(page.lastIndexOf('<Card', i), page.indexOf('</Card>', i));
+    assert.ok(!/col-span|grid-cols-3/.test(card.slice(0, card.indexOf('title='))), 'a card of its own, not part of a split row');
+    assert.match(card, /lg:grid-cols-\[minmax\(0,1fr\)_22rem\]/, 'keywords of the day beside the map');
+});
+
+test('exactly four KPI tiles: net sentiment, articles in 24 hours, negative share, top named sector', () => {
+    assert.match(page, /<LeadTile lead=\{p\.lead\} \/>\s*\{p\.kpis\.map/);
+    const i = app.indexOf('const briefing: BriefingProps');
+    const kpis = app.slice(app.indexOf('kpis: [', i), app.indexOf('watchHtml, otherCount,', i));
+    assert.ok(kpis.length > 100 && kpis.length < 3000, 'the KPI list, and nothing after it');
+    assert.equal((kpis.match(/\{ label: '/g) || []).length, 3);
+    for (const t of ['Articles in the last 24 hours', 'Negative share', 'Top sector']) assert.ok(kpis.includes(`label: '${t}'`), t);
+    assert.ok(!kpis.includes('Objectives met'));
+    assert.match(kpis, /value: namedSectors\[0\] \? namedSectors\[0\]\.name/, 'the tile skips general news tagged Other');
+    assert.match(page, /grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4/);
+});
+
+test('one title per idea: no card repeats another card’s name', () => {
+    const titles = [...page.matchAll(/title="([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(titles.length >= 5);
+    assert.equal(new Set(titles).size, titles.length, `repeated card titles: ${titles.join(', ')}`);
+    assert.match(page, /AI summary of the week/, 'the AI card says it is the AI one');
+    assert.equal((page.match(/This week at a glance/g) || []).length, 0, 'the rules card gave its place to share of voice');
+});
+
+test('no dual-axis chart: volume and net sentiment are two charts on the same dates, one y-axis each', () => {
+    const fn = app.slice(app.indexOf("make('dashTrend'"), app.indexOf("} else emptyNote('#dash-net-chart'"));
+    assert.ok(fn.length > 100);
+    assert.ok(!/opposite: true/.test(fn), 'no second y-axis');
+    assert.equal((fn.match(/group: 'dashTrendDays'/g) || []).length, 2, 'synced tooltips across both');
+});
+
+test('sentiment colours are the validated diverging pair (teal, grey, vermilion), on the charts, the lead tile and the map', () => {
+    assert.match(app, /pos: isDark \? '#0f9f92' : '#0d9488', neu: isDark \? '#64748b' : '#a3acb9', neg: isDark \? '#e8603a' : '#e4572e'/);
+    assert.match(comp, /pos: 'bg-\[#0d9488\] app-dark:bg-\[#0f9f92\]', neu: 'bg-\[#a3acb9\] app-dark:bg-\[#64748b\]', neg: 'bg-\[#e4572e\] app-dark:bg-\[#e8603a\]'/);
+    assert.match(app, /return net > 5 \? \(dark \? '#0f9f92' : '#0d9488'\) : net < -5 \? \(dark \? '#e8603a' : '#e4572e'\)/);
+    assert.match(page, /Not shown: \{p\.otherCount\} general-news article/);
+});
+
+test('every element the chart, map and button code looks up is still on the page', () => {
+    for (const id of ['dash-export-pdf', 'dash-pull-button', 'dash-live-alerts', 'dash-trend-chart', 'dash-net-chart', 'dash-ai-summary', 'dash-sector-chart', 'dash-region-map', 'dash-map-spot',
+        'dash-topics-body', 'dash-voices-body', 'dash-hide-other', 'dash-social-body', 'dash-social-go', 'dash-sov-body', 'dash-export-content'])
+        assert.ok(comp.includes(`id="${id}"`), id);
+    for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive', 'kpi__detail']) assert.ok(comp.includes(cls), cls);
+});
+
+test('the map shows Malaysia only: the state outlines, no world tiles, and panning held to the country', () => {
+    const map = app.slice(app.indexOf('const MY_BOUNDS'), app.indexOf("if (appState.charts.dashMix)"));
+    assert.ok(!/tile\.openstreetmap\.org/.test(map), 'no world tile layer on the briefing map');
+    assert.match(map, /fetch\('\/data\/malaysia-states\.geojson'\)/);
+    assert.match(map, /maxBounds: \[\[-1\.5, 97\.5\], \[9\.5, 121\.5\]\], maxBoundsViscosity: 1/);
+    assert.match(map, /scrollWheelZoom: false/, 'the page scrolls past the map instead of zooming it');
+});
+
+test('the LunarCrush credit is its own logo, kept with its source and terms', () => {
+    assert.match(comp, /src="\/logos\/lunarcrush-dark\.svg" alt="LunarCrush"/);
+    assert.match(comp, /src="\/logos\/lunarcrush-white\.svg" alt="LunarCrush"/);
+    for (const f of ['lunarcrush-dark.svg', 'lunarcrush-white.svg']) {
+        const svg = fs.readFileSync(new URL('../public/logos/' + f, import.meta.url), 'utf8');
+        assert.ok(svg.startsWith('<svg'), f);
+        assert.ok(!/<script|onload=|javascript:/i.test(svg), `${f} carries no script`);
+    }
+    assert.match(fs.readFileSync(new URL('../public/logos/README.txt', import.meta.url), 'utf8'), /lunarcrush-dark\.svg and lunarcrush-white\.svg/);
+});
+
+test('the landing hero is a glass panel over a slow background, with an opaque fallback and no motion when motion is reduced', () => {
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    assert.match(css, /#landing-page \.landing-hero \{[^}]*background: rgba\(255, 255, 255, 0\.72\)/, 'readable without backdrop-filter');
+    assert.match(css, /@supports \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)/);
+    assert.match(css, /border: 1px solid rgba\(15, 23, 42, 0\.1\)/, 'a real edge, not a floating blur');
+    assert.match(css, /@keyframes hero-drift/);
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*html\[data-theme\] #landing-page \.hero-light::before[^}]*animation: none;/);
+});
+
+test('the landing mark is the V alone, with PRVAiL kept as its name', () => {
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    assert.match(html, /<div class="landing-logo" aria-label="PRVAiL">/, 'screen readers still hear the full name');
+    assert.match(css, /#landing-page \.landing-logo \{[^}]*font-size: 0;/);
+    assert.match(css, /#landing-page \.landing-logo \.wm-v \{[^}]*font-size: 2rem/);
+});
+
+test('the sidebar is slim, with the groups spaced and long names kept on one line', () => {
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    assert.match(css, /#app-container \.sidebar \{ width: 224px; \}/, 'slimmer than the 248px it was, and wide enough for "Client Coverage"');
+    assert.match(css, /#app-container \.sidebar__nav \{ display: flex; flex-direction: column; gap: 0\.5rem; \}/);
+    assert.match(css, /#app-container \.sub-nav-item \{ padding-left: 1\.5rem; font-size: 0\.84rem; \}/);
+    assert.match(css, /white-space: nowrap; overflow: hidden; text-overflow: ellipsis;/);
+});

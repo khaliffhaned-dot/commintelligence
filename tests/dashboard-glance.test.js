@@ -74,9 +74,13 @@ test('glanceLines: every number in the text comes from the data (nothing invente
     assert.equal(DASH_NS(190, 90, 412), 24);
 });
 
-test('the Overview uses the helpers: sparklines in the figures, the glance card with its "no AI" note, shown only when there is coverage', () => {
-    assert.match(src, /\$\{kpi\('Articles in the last 24 hours'[^\n]*sparkArticles\)\}/);
-    assert.match(src, /<div class="kpi__row"><div class="kpi__value \$\{netTone\}">[^\n]*\$\{sparkNet\}<\/div>/);
-    assert.match(src, /\$\{d\.quality\.total \? `<div class="card dash-glance">/);
-    assert.match(src, /No AI model is involved and nothing is estimated/);
+test('the Overview uses the helpers: sparklines in the figures, and the rule-based lines open the PDF report', () => {
+    // the figures are props of the React component (src/dashboard/BriefingDashboard.tsx)
+    const comp = fs.readFileSync(new URL('../src/dashboard/BriefingDashboard.tsx', import.meta.url), 'utf8');
+    assert.match(src, /label: 'Articles in the last 24 hours', value: String\(d\.articles24h\), icon: 'stack', sparkHtml: sparkArticles/);
+    assert.match(src, /sparkHtml: sparkNet, tagged/);
+    // The card gave its place to share of voice; the same lines still lead the exported briefing, where they are labelled as rule-based.
+    assert.match(src, /glance: glanceLines\(d, nowTs, timeAgo\)/, 'the PDF carries them');
+    assert.ok(!comp.includes('p.glance'), 'and the page no longer repeats them beside the AI summary');
+    assert.match(fs.readFileSync(new URL('../report-briefing.ts', import.meta.url), 'utf8'), /No AI model is involved/, 'the report says the lines are rule-based');
 });

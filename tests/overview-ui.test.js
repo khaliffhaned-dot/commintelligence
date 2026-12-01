@@ -32,15 +32,15 @@ test('headline task handoff pre-fills Workspace but leaves task submission to th
     assert.doesNotMatch(wiring, /wf-t-add|\/api\/tasks/, 'the handoff does not submit the task');
 });
 
-test('dashboard: trend and sectors come first, then the summary, headlines, and a sticky trust card, with a remembered "Hide Other" filter', () => {
-    const grid = cut('<div class="dash-below-map">', "document.getElementById('dash-hide-other')");
-    const order = ['Coverage and net sentiment by day', 'Most covered sectors', 'Latest headlines', 'Coverage &amp; trust'].map((t) => grid.indexOf(t));
+test('dashboard: trend and sectors come first, then the headlines beside voices and the trust card, with a remembered "Hide Other" filter', () => {
+    // the page is a React component now (src/dashboard/BriefingDashboard.tsx)
+    const comp = fs.readFileSync(new URL('../src/dashboard/BriefingDashboard.tsx', import.meta.url), 'utf8');
+    const page = comp.slice(comp.indexOf('export function BriefingDashboard'));
+    const order = ['Coverage and net sentiment by day', 'Most covered sectors', 'Latest headlines', 'Coverage & trust'].map((t) => page.indexOf(t));
     assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || v > order[i - 1]), 'trend, sectors, headlines, trust');
-    assert.match(grid, /class="card dash-headlines dash-full"/);
-    assert.match(grid, /class="card dash-sticky"/);
-    assert.match(grid, /id="dash-hide-other"/);
+    assert.match(page, /className="dash-headlines lg:col-span-2"/);
+    assert.match(page, /id="dash-hide-other" defaultChecked=\{p\.hideOther\}/);
     assert.match(src, /localStorage\.setItem\('prvail\.dash\.hideOther'/);
-    assert.match(css, /\.dash-sticky \{ position: sticky; top: 1rem; \}/);
 });
 
 test('dashboard: chart axis text uses a resolved colour (ApexCharts does not read CSS variables) and whole-number ticks', () => {
@@ -51,7 +51,7 @@ test('dashboard: chart axis text uses a resolved colour (ApexCharts does not rea
     assert.match(fn, /formatter: wholeNumber/);
 });
 
-test('dashboard: the objectives card invites setting one, and the theme button is framed like the other header buttons', () => {
-    assert.match(src, /Set your first objective/);
+test('dashboard: the start checklist invites setting an objective, and the theme button is framed like the other header buttons', () => {
+    assert.match(src, /Set a measurable objective/);
     assert.match(css, /\.header__actions \.btn--icon \{ border: 1px solid var\(--border-color\)/);
 });

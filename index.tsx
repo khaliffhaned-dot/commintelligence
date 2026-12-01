@@ -24,6 +24,23 @@ import { COMPOSER_LANGUAGES, COMPOSER_FORMATS, COMPOSER_QUALITIES, langAttr, var
 import { estimateBadge, verifiedBadge, unverifiedBadge } from './badges';
 import { changePct, sectorTotal, sortSectors, type SectorRow, type SectorSort } from './sector-table';
 import { archiveTrendSlot, mountArchiveTrend } from './archive-trend'; // the All-time trend card (coverage archive)
+import { createRoot, type Root } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import type { ReactNode } from 'react';
+import { BriefingDashboard, type BriefingProps } from './src/dashboard/BriefingDashboard';
+
+/** Renders a React tree into a view container, synchronously, replacing whatever the view showed before (a spinner, an older render).
+ *  A fresh root each time, so charts and maps that the view code mounts by id always start from clean elements. */
+const reactRoots = new WeakMap<Element, Root>();
+function renderReact(container: HTMLElement, node: ReactNode) {
+    reactRoots.get(container)?.unmount();
+    container.innerHTML = '';
+    const host = document.createElement('div');
+    container.appendChild(host);
+    const root = createRoot(host);
+    reactRoots.set(container, root);
+    flushSync(() => root.render(node));
+}
 import { coverageInsights, deltaText, pointsText, portfolioFlags, portfolioSummary, sortPortfolio, sparkPath, type PortfolioSort } from './coverage-insights';
 
 // --- Auth-aware API client ---
@@ -6213,6 +6230,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
             });
             const sectorRows = Object.keys(sectorMap).map(name => ({ name, ...sectorMap[name], total: sectorMap[name].pos + sectorMap[name].neu + sectorMap[name].neg }))
                 .sort((a, b) => b.total - a.total).slice(0, 8);
+            // "Other" is general news (crime, sport, weather). It usually outnumbers every named sector and squashes their bars, so the chart
+            // and the Top sector tile show named sectors only and say how many "Other" articles were left out.
+            const namedSectors = Object.keys(sectorMap).filter((n) => n !== 'Other').map(name => ({ name, ...sectorMap[name], total: sectorMap[name].pos + sectorMap[name].neu + sectorMap[name].neg }))
+                .sort((a, b) => b.total - a.total).slice(0, 8);
+            const otherCount = sectorMap.Other ? sectorMap.Other.pos + sectorMap.Other.neu + sectorMap.Other.neg : 0;
 
             const kpi = (label: string, value: string, sub: string, tone = '', goto = '', spark = '', detail = '') =>
                 `<div class="card kpi kpi--alive${goto ? ' kpi--link' : ''}"${goto ? ` role="button" tabindex="0" data-goto="${goto}"` : ' role="button" tabindex="0"'} data-detail="${escapeHtml(detail || sub)}"><div class="kpi__label">${label}</div><div class="kpi__row"><div class="kpi__value ${tone}">${value}</div>${spark}</div><div class="kpi__sub">${sub}</div><div class="kpi__detail" hidden>${detail || sub}</div></div>`;
@@ -6289,85 +6311,72 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <ol class="dash-start__steps">${startSteps.map((x) => `<li class="${x.done ? 'is-done' : ''}"><span class="dash-start__tick" aria-hidden="true">${x.done ? '✓' : ''}</span><span><strong>${x.text}</strong><br><span class="text-secondary">${x.hint}</span></span>${x.done ? '<span class="sr-only">Done</span>' : `<button type="button" class="btn btn-outline" ${x.go ? `data-start-go="${x.go}"` : 'data-start-pull'}>${x.cta}</button>`}</li>`).join('')}</ol>
             </div></div>`;
             const headlines = headlineHtml(hideOther);
-            container.innerHTML = `<div id="dash-export-content">
-                <div class="view-header">
-                    <div>
-                        <h2>Executive Briefing</h2>
-                        <p class="text-secondary">${authState.org ? escapeHtml(authState.org.name) + '. ' : ''}News coverage from the last 7 days${d.lastPull ? `, updated ${timeAgo(d.lastPull)}` : ''}.</p>
-                    </div>
-                    <div class="header-actions">
-                        ${autoToggleHtml()}
-                        <button id="dash-export-pdf" class="btn btn-outline">Export PDF</button>
-                        <button id="dash-pull-button" class="btn btn-outline" title="${canPullNews() ? 'Collect the latest news now' : 'Show the newest stored coverage. News is collected automatically every 30 minutes.'}">${canPullNews() ? 'Pull latest' : 'Refresh'}</button>
-                    </div>
-                </div>
+            // The page itself is a React 19 component (src/dashboard/BriefingDashboard.tsx, Tailwind classes). It is rendered synchronously, so
+            // the charts, map and buttons below find their elements by id straight after this line, as they did with the old HTML template.
+            // Values are passed raw: React escapes text itself. Only the *Html props are ready-made HTML, built above with escapeHtml.
+            // A spike: the busiest day of the window, when it had at least twice the median day and 20 or more articles. With no history yet
+            // (a median of 0) nothing is called a spike, because there is no "usual" to compare with.
+            const spikeIdx = (() => {
+                const sorted = [...dailyArticles].sort((a, b) => a - b), median = sorted[Math.floor(sorted.length / 2)];
+                const max = Math.max(...dailyArticles), i = dailyArticles.indexOf(max);
+                return median > 0 && max >= 20 && max >= 2 * median ? i : -1;
+            })();
+            const spikeMedian = [...dailyArticles].sort((a, b) => a - b)[Math.floor(dailyArticles.length / 2)];
+            const spikeLabel = (ymd: string) => new Date(ymd + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+            const briefing: BriefingProps = {
+                orgName: authState.org ? authState.org.name : '', updatedAgo: d.lastPull ? timeAgo(d.lastPull) : '',
+                canPull: canPullNews(), autoToggleHtml: autoToggleHtml(),
+                staleNote: stale && d.quality.total ? `The newest articles are more than an hour old.${!canPullNews() ? ' News is collected automatically every 30 minutes.' : autoPullOn() ? '' : ' Select Pull latest to fetch more.'}` : '',
+                noData: !d.quality.total, alertHtml, startHtml,
+                status: { k: status.k, label: status.label }, heroLine,
+                stamp: `${new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT`,
+                lead: {
+                    value: net === null ? '—' : (net > 0 ? '+' : '') + net, tone: net === null ? '' : net > 5 ? 'good' : net < -5 ? 'bad' : '',
+                    sub: tagged ? `Positive minus negative, across ${tagged} tagged articles` : 'No tagged articles yet', sparkHtml: sparkNet, tagged,
+                    mix: mixParts.map(([l, k, n]) => ({ label: l, key: k as 'pos' | 'neu' | 'neg', n, pct: share(n) })),
+                },
+                kpis: [
+                    { label: 'Articles in the last 24 hours', value: String(d.articles24h), icon: 'stack', sparkHtml: sparkArticles,
+                        sub: delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% against the 24 hours before`,
+                        detail: 'Articles published in the last 24 hours, compared with the 24 hours before.' },
+                    { label: 'Negative share', value: tagged ? Math.round((mix.Negative / tagged) * 100) + '%' : '—', icon: 'alert', tone: mix.Negative > mix.Positive ? 'bad' : '',
+                        sub: tagged ? `${mix.Negative} of ${tagged} tagged articles` : 'of tagged articles', detail: 'Share of tagged articles marked Negative. Tags are AI estimates from headlines.', attentionHtml: watchHtml },
+                    { label: 'Top sector', value: namedSectors[0] ? namedSectors[0].name : '—', text: true, icon: 'bars',
+                        sub: namedSectors[0] ? `${namedSectors[0].total} tagged articles` : 'No data yet',
+                        detail: namedSectors[0] ? 'Most covered named sector this week. General news tagged “Other” is left out.' : 'Pull coverage to see sector distribution.' },
+                ],
+                watchHtml, otherCount,
+                headlinesHtml: headlines, hideOther, estimateBadgeHtml: estimateBadge(), verifiedBadgeHtml: verifiedBadge(),
+                socialClientName: socialClient ? socialClient.name : null,
+                taggedPct: d.quality.total ? Math.round((d.quality.tagged / d.quality.total) * 100) : 0,
+                sourcesText: d.sources.map((s: any) => `${s.source} (${s.n})`).join(', '),
+                spike: spikeIdx >= 0 ? { label: spikeLabel(dayKeys[spikeIdx]), n: dailyArticles[spikeIdx], ratio: Math.round((dailyArticles[spikeIdx] / spikeMedian) * 10) / 10 } : null,
+                sovClientName: socialClient ? socialClient.name : null,
+                startSteps, onStartGo: (view: string) => { if (view) switchView(view); else (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click(); },
+            };
+            renderReact(container, <BriefingDashboard {...briefing} />);
 
-                ${stale && d.quality.total ? `<div class="dash-stale" role="status">The newest articles are more than an hour old.${!canPullNews() ? ' News is collected automatically every 30 minutes.' : autoPullOn() ? '' : ' Select Pull latest to fetch more.'}</div>` : ''}
-                ${d.quality.total ? '' : `<div class="card" style="margin-bottom:1.5rem;"><div class="card-body"><p style="margin:0;"><strong>No coverage collected yet.</strong> Click <em>Pull latest</em> to fetch Malaysian news.</p></div></div>`}
-
-                ${alertHtml}
-                <div class="card dash-hero dash-hero--${status.k}" role="status">
-                    <div class="dash-hero__status"><span class="dash-hero__pill">${status.label}</span><span class="dash-hero__time">${new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT</span></div>
-                    <p class="dash-hero__line">${escapeHtml(heroLine)}</p>
-                    <p class="dash-hero__note">Rule-based reading of stored coverage. Tags are AI-made and can be wrong.</p>
-                </div>
-
-                ${startHtml}
-                <div class="dash-top">
-                    ${leadCard}
-                    ${kpi('Articles in the last 24 hours', String(d.articles24h), delta === null ? 'Comparison starts after 2 days of data' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% against the 24 hours before`, '', '', sparkArticles)}
-                    ${kpi('Objectives met', d.objectives.total ? `${d.objectives.met} of ${d.objectives.total}` : '—', d.objectives.total ? (d.objectives.behind ? `${d.objectives.behind} behind target` : 'None behind target') : '<span class="link-button">Set your first objective</span>', '', 'measure-objectives-view', '', 'Open Measure to review or set objectives.')}
-                    ${kpi('Top sector', sectorRows[0] ? escapeHtml(sectorRows[0].name) : '—', sectorRows[0] ? sectorRows[0].total + ' mentions' : 'No data yet', '', '', '', sectorRows[0] ? 'Most covered sector in the current period.' : 'Pull coverage to see sector distribution.')}
-                    ${kpi('Negative share', tagged ? Math.round((mix.Negative / tagged) * 100) + '%' : '—', 'of tagged articles', mix.Negative > mix.Positive ? 'kpi__value--bad' : '', '', '', 'Share of tagged articles marked Negative. Click for the breakdown.')}
-                </div>
-
-                <div class="dash-brief">
-                    <div class="card dash-map" data-no-pdf>
-                        <div class="card-body pb-0"><h3>Where the coverage is</h3></div>
-                        <div class="card-body" style="padding:0;"><div id="dash-region-map" style="height:420px;width:100%;"></div></div>
-                        <div class="card-body dash-map__spot" id="dash-map-spot" aria-live="polite"><span class="text-secondary">Choose a circle to see that region's latest headlines.</span></div>
-                        <div class="card-body dash-map__legend text-secondary">Each circle is a region: bigger means more articles in the last 7 days; green leans positive, red leans negative. Click a circle for its numbers.</div>
-                    </div>
-                    <div class="card dash-attention"><div class="card-body pb-0"><h3>Needs attention</h3></div><div class="card-body"><div id="dash-live-alerts" class="live-alerts" hidden aria-live="polite"></div><ul class="dash-list">${watchHtml}</ul></div></div>
-                    <div class="card dash-topics" data-no-pdf><div class="card-body pb-0"><h3>Topics of the day ${verifiedBadge()}</h3></div><div class="card-body"><div id="dash-topics-body" class="dash-topics__cloud" aria-live="polite"><p class="text-secondary">Reading today's headlines…</p></div><p class="text-secondary dash-topics__note">Counted from the last 24 hours of headlines, not written by AI. Bigger means more headlines; green leans positive, red leans negative.</p></div></div>
-                    <div class="card dash-social"><div class="card-body pb-0"><h3>Social buzz <span class="badge badge-ghost">LunarCrush</span></h3></div><div class="card-body" id="dash-social-body">
-                        ${socialClient ? `<p class="text-secondary">Worldwide posts that mention “${escapeHtml(socialClient.name)}” on X, TikTok, YouTube, Reddit and news. Each check uses a credit, so it runs when you ask.</p><button id="dash-social-go" class="btn btn-outline" type="button" data-no-pdf>Check social buzz</button>` : '<p class="text-secondary">Choose a client in the header to see its social buzz.</p>'}
-                    </div></div>
-                </div>
-
-
-                ${d.quality.total ? `<div class="card dash-glance"><div class="card-body pb-0"><h3>This week at a glance</h3></div><div class="card-body"><ul class="dash-list">${glanceLines(d, nowTs, timeAgo).map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul><p class="text-secondary" style="margin:0;">Written from the numbers on this page by fixed rules. No AI model is involved and nothing is estimated.</p></div></div>` : ''}
-                <div class="dash-below-map">
-                    <div class="card dash-chart-wide"><div class="card-body pb-0"><h3>Coverage and net sentiment by day</h3></div><div class="card-body"><div id="dash-trend-chart"></div></div></div>
-                    <div class="card dash-chart-side"><div class="card-body pb-0"><h3>Most covered sectors</h3></div><div class="card-body"><div id="dash-sector-chart"></div></div></div>
-                    <div class="card dash-ai-summary dash-full" style="margin-bottom:1rem;">
-                        <div class="card-body pb-0"><h3>This week at a glance ${estimateBadge()}</h3></div>
-                        <div class="card-body" id="dash-ai-summary"><p class="text-secondary">Loading…</p></div>
-                    </div>
-                    <div class="card dash-rag dash-full" data-no-pdf style="margin-bottom:1rem;">
-                        <div class="card-body pb-0"><h3>Ask your documents <span class="badge badge-ghost">RAG</span></h3></div>
-                        <div class="card-body">
-                            <div style="display:flex;gap:0.5rem;">
-                                <input id="rag-query" class="input input-bordered w-full" placeholder="Ask about your uploaded documents…" />
-                                <button id="rag-ask" class="btn btn-primary" type="button">Ask</button>
-                            </div>
-                            <div id="rag-answer" class="text-secondary" style="margin-top:0.75rem;"></div>
-                        </div>
-                    </div>
-                    <div class="card dash-voices"><div class="card-body pb-0"><h3>Top voices this week</h3></div><div class="card-body" id="dash-voices-body"><p class="text-secondary">Loading…</p></div></div>
-                    <div class="card dash-headlines dash-full"><div class="card-body pb-0"><h3>Latest headlines</h3><label class="auto-toggle"><input type="checkbox" id="dash-hide-other"${hideOther ? ' checked' : ''}> Hide “Other”</label></div><div class="card-body"><ul class="dash-list">${headlines || '<li class="text-secondary">Nothing yet.</li>'}</ul></div></div>
-                </div>
-                <div class="dash-grid" style="margin-top:1rem;">
-                    <div class="card dash-sticky"><div class="card-body pb-0"><h3>Coverage &amp; trust</h3></div><div class="card-body">
-                        <ul class="dash-list">
-                            <li><strong>News:</strong> RSS feeds from Malaysian outlets, plus GNews headlines in English, Chinese and Tamil when it is enabled. Malay-language coverage comes from RSS only.</li>
-                            <li><strong>Social:</strong> social posts are not counted on this page.</li>
-                            <li><strong>AI-tagged:</strong> ${d.quality.total ? Math.round((d.quality.tagged / d.quality.total) * 100) : 0}% of articles</li>
-                            <li><strong>Top sources:</strong> ${d.sources.map((s: any) => `${escapeHtml(s.source)} (${s.n})`).join(', ') || 'None yet'}</li>
-                        </ul>
-                        <p class="text-secondary" style="margin-top:0.75rem;">Tags are assigned by AI from headlines. How it works is under Measure, Methodology &amp; Ethics.</p>
-                    </div></div>
-                </div></div>`;
+            // Share of voice: the selected client against the competitors in its watchlist, from the same route as Client Coverage.
+            (async () => {
+                const box = document.getElementById('dash-sov-body');
+                if (!box || !socialClient) return;
+                const goCoverage = (text: string) => { box.innerHTML = `<p class="m-0 text-slate-600 app-dark:text-slate-300">${text}</p><button type="button" class="mt-3 text-sm font-medium text-amber-700 underline underline-offset-2 app-dark:text-amber-400" data-sov-go>Open Client Coverage</button>`; box.querySelector('[data-sov-go]')?.addEventListener('click', () => switchView('client-coverage-view')); };
+                try {
+                    const r = await readApiJson(await apiFetch(`/api/client-coverage?clientId=${encodeURIComponent(socialClient.id)}&days=7`));
+                    if (r.error) throw new Error(r.error);
+                    if (!r.watchlist) return goCoverage(`Set up ${escapeHtml(socialClient.name)}'s watchlist to measure its share of voice.`);
+                    const voice: any[] = (r.coverage && r.coverage.shareOfVoice) || [];
+                    if (voice.length < 2) return goCoverage('Add competitors to this client’s watchlist to compare share of voice.');
+                    const total = voice.reduce((a, v) => a + (v.mentions || 0), 0);
+                    if (!total) { box.innerHTML = '<p class="m-0 text-slate-500">No mentions of this client or its competitors in the last 7 days.</p>'; return; }
+                    const rows = [...voice].sort((a, b) => b.mentions - a.mentions);
+                    box.innerHTML = `<ul class="m-0 flex list-none flex-col gap-2.5 p-0">${rows.map((v) => {
+                        const pct = Math.round((v.mentions / total) * 1000) / 10;
+                        return `<li><div class="flex items-baseline justify-between gap-3 text-sm"><span class="truncate ${v.isClient ? 'font-semibold text-slate-900 app-dark:text-slate-50' : 'text-slate-600 app-dark:text-slate-300'}">${escapeHtml(v.isClient ? socialClient.name : v.name)}</span><span class="shrink-0 tabular-nums text-slate-600 app-dark:text-slate-300">${pct}% <span class="text-slate-400">(${v.mentions})</span></span></div>`
+                            + `<div class="mt-1 h-2 rounded-full bg-slate-100 app-dark:bg-slate-800"><div class="h-2 rounded-full ${v.isClient ? 'bg-amber-500' : 'bg-slate-400 app-dark:bg-slate-500'}" style="width:${Math.max(2, pct)}%"></div></div></li>`;
+                    }).join('')}</ul><p class="mt-3 mb-0 text-xs text-slate-500 app-dark:text-slate-400">Share of mentions in stored news and social posts. Reach is not counted: audience figures for Malaysian outlets are not available.</p>`;
+                } catch (e: any) { box.innerHTML = `<p class="m-0 text-slate-500">Share of voice could not be loaded: ${escapeHtml(e.message || 'try again')}</p>`; }
+            })();
 
             // ---- Live alerts (LIVE_ALERTS=on; docs/LIVE-ALERTS.md) ----
             // New Negative or risk-flagged coverage of a client, recorded within minutes from the K2 stream (/api/alerts). Hidden when the
@@ -6513,10 +6522,21 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (appState.charts[key]) appState.charts[key].destroy();
                 const el = document.querySelector(sel);
                 if (!el) return;
-                appState.charts[key] = new ApexCharts(el, { ...opts, tooltip: { theme }, grid: { borderColor: 'var(--border-color)' } });
+                appState.charts[key] = new ApexCharts(el, { ...opts, tooltip: { theme, ...(opts.tooltip || {}) }, grid: { borderColor: 'var(--border-color)', ...(opts.grid || {}) } });
                 appState.charts[key].render();
             };
             const emptyNote = (sel: string, text: string) => { const el = document.querySelector(sel); if (el) el.innerHTML = `<p class="text-secondary">${text}</p>`; };
+            // One palette for the dashboard charts, checked with the dataviz validator (colour-blind separation ≥ 8, contrast ≥ 3:1) in both
+            // modes. Sentiment is diverging: teal and vermilion poles with a grey midpoint. Green against red failed for deuteranopia (ΔE 5).
+            const isDark = theme === 'dark';
+            const PAL = {
+                pos: isDark ? '#0f9f92' : '#0d9488', neu: isDark ? '#64748b' : '#a3acb9', neg: isDark ? '#e8603a' : '#e4572e',
+                volume: isDark ? '#8ea3c0' : '#475f80', ink: isDark ? '#e2e8f0' : '#1e293b',
+                grid: isDark ? 'rgba(148,163,184,0.18)' : 'rgba(15,23,42,0.08)', surface: isDark ? '#0f172a' : '#ffffff',
+            };
+            const quietGrid = { borderColor: PAL.grid, strokeDashArray: 3, xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } }, padding: { left: 4, right: 8, top: 0, bottom: 0 } };
+            const quietAxis = { axisBorder: { show: false }, axisTicks: { show: false } };
+            const baseChart = { toolbar: { show: false }, fontFamily: 'inherit', animations: { enabled: true, speed: 350, animateGradually: { enabled: false } }, zoom: { enabled: false } };
 
             // Trend: volume columns + net sentiment line, over exactly the last `trendDays` calendar days, so the axis always
             // matches the "last 7 days" label even on days with no coverage (those show as a zero bar and a gap in the line).
@@ -6528,20 +6548,39 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const todayTs = Math.floor(Date.now() / 1000);
             const axisDays: string[] = [];
             for (let i = trendDays - 1; i >= 0; i--) axisDays.push(ymdUTC(todayTs - i * 86400));
-            if (tagged) {
+            // Two aligned charts instead of one with two y-axes: volume (bars) and net sentiment (a line around zero). They share the dates,
+            // the left gutter and a synced tooltip, so a day reads straight down.
+            const volume = axisDays.map((day) => (byDay.get(day) || {}).n || 0);
+            const netByDay = axisDays.map((day) => { const r = byDay.get(day); return r && r.n ? DASH_NS(r.pos, r.neg, r.n) : null; });
+            const gutter = { minWidth: 34, maxWidth: 34 };
+            if (volume.some((n) => n > 0)) {
                 make('dashTrend', '#dash-trend-chart', {
-                    series: [
-                        { name: 'Articles', type: 'column', data: axisDays.map((day) => (byDay.get(day) || {}).n || 0) },
-                        { name: 'Net sentiment', type: 'line', data: axisDays.map((day) => { const r = byDay.get(day); return r && r.n ? DASH_NS(r.pos, r.neg, r.n) : null; }) },
-                    ],
-                    chart: { type: 'line', height: 300, toolbar: { show: false } },
-                    stroke: { width: [0, 3], curve: 'smooth' }, markers: { size: [0, 4] }, dataLabels: { enabled: false },
-                    xaxis: { categories: axisDays.map(label), ...axisStyle },
-                    yaxis: [{ min: 0, forceNiceScale: true, title: { text: 'Articles', ...axisTitle }, labels: { ...axisStyle.labels, formatter: wholeNumber } }, { opposite: true, min: -100, max: 100, tickAmount: 4, title: { text: 'Net sentiment', ...axisTitle }, labels: { ...axisStyle.labels, formatter: wholeNumber } }],
-                    colors: [themeColor('--neutral', '#7b848d'), themeColor('--text-primary', '#212529')],
-                    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: axisColor } },
+                    series: [{ name: 'Articles', data: volume }],
+                    chart: { ...baseChart, id: 'dashVolume', group: 'dashTrendDays', type: 'bar', height: 190 },
+                    // a day with at least twice the usual articles is flagged on the chart, as in the card's header
+                    ...(spikeIdx >= 0 ? { annotations: { xaxis: [{ x: label(axisDays[spikeIdx]), borderColor: '#d97706', strokeDashArray: 3, label: { text: 'Spike', orientation: 'horizontal', borderWidth: 0, style: { background: '#d97706', color: '#ffffff', fontSize: '10px', fontWeight: 600 } } }] } } : {}),
+                    plotOptions: { bar: { columnWidth: '52%', borderRadius: 4, borderRadiusApplication: 'end' } }, dataLabels: { enabled: false },
+                    colors: [PAL.volume], grid: quietGrid, legend: { show: false },
+                    xaxis: { categories: axisDays.map(label), ...quietAxis, labels: { show: false } },
+                    yaxis: { min: 0, forceNiceScale: true, tickAmount: 3, labels: { ...axisStyle.labels, ...gutter, formatter: wholeNumber } },
+                    tooltip: { y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
                 });
-            } else emptyNote('#dash-trend-chart', 'No tagged coverage yet.');
+            } else emptyNote('#dash-trend-chart', 'No coverage in the last 7 days yet.');
+            if (tagged) {
+                make('dashNet', '#dash-net-chart', {
+                    series: [{ name: 'Net sentiment', data: netByDay }],
+                    chart: { ...baseChart, id: 'dashNet', group: 'dashTrendDays', type: 'line', height: 175 },
+                    stroke: { width: 2, curve: 'straight' }, colors: [PAL.ink], dataLabels: { enabled: false },
+                    // each day's point is coloured by its sign; the line itself stays neutral ink
+                    markers: { size: 5, strokeColors: PAL.surface, strokeWidth: 2, hover: { size: 7 },
+                        discrete: netByDay.map((v, i) => (v === null ? null : { seriesIndex: 0, dataPointIndex: i, fillColor: v > 5 ? PAL.pos : v < -5 ? PAL.neg : PAL.neu, strokeColor: PAL.surface, size: 5 })).filter(Boolean) },
+                    annotations: { yaxis: [{ y: 0, borderColor: PAL.neu, strokeDashArray: 4 }] },
+                    grid: quietGrid, legend: { show: false },
+                    xaxis: { categories: axisDays.map(label), ...quietAxis, ...axisStyle },
+                    yaxis: { min: -100, max: 100, tickAmount: 2, labels: { ...axisStyle.labels, ...gutter, formatter: (v: number) => (v > 0 ? '+' : '') + Math.round(v) } },
+                    tooltip: { y: { formatter: (v: number | null) => (v === null ? 'no tagged coverage' : `${v > 0 ? '+' : ''}${v}`) } },
+                });
+            } else emptyNote('#dash-net-chart', 'No tagged coverage yet.');
 
             // RAG query
             document.getElementById('rag-ask')?.addEventListener('click', async () => {
@@ -6596,12 +6635,19 @@ const AUDIT_LABELS: { [k: string]: string } = {
               mapEl.style.height = '420px';
               mapEl.style.width = '100%';
               const MY_BOUNDS: [[number, number], [number, number]] = [[0.8, 99.5], [7.5, 119.5]]; // Peninsular Malaysia and Borneo, whatever the card width
-              const map = L.map(mapEl, { zoomControl: true, attributionControl: true, minZoom: 4, maxZoom: 10 }).fitBounds(MY_BOUNDS, { padding: [6, 6] });
-              L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 18,
-                attribution: '&copy; OpenStreetMap'
-              }).addTo(map);
+              // Malaysia only, and clean: no world tiles, just the states drawn quietly (public/data/malaysia-states.geojson, as on the Regional
+              // Map), the coverage circles on top, and panning held to Malaysia.
+              const dashDark = document.documentElement.getAttribute('data-theme') === 'dark';
+              mapEl.style.background = dashDark ? '#0f172a' : '#ffffff';
+              const map = L.map(mapEl, { zoomControl: true, attributionControl: false, minZoom: 5, maxZoom: 9, scrollWheelZoom: false, zoomSnap: 0.25,
+                  maxBounds: [[-1.5, 97.5], [9.5, 121.5]], maxBoundsViscosity: 1 }).fitBounds(MY_BOUNDS, { padding: [12, 12] });
               (window as any).__dashMap = map;
+              fetch('/data/malaysia-states.geojson').then((res) => (res.ok ? res.json() : null)).then((geo) => {
+                  if (!geo) return;
+                  const states = L.geoJSON(geo, { interactive: false, style: () => ({ fillColor: dashDark ? '#1e293b' : '#e2e8f0', fillOpacity: 1, color: dashDark ? '#0f172a' : '#ffffff', weight: 1.2 }) }).addTo(map);
+                  states.bringToBack();
+                  map.fitBounds(states.getBounds(), { padding: [14, 14] });
+              }).catch(() => { /* without the outlines the circles still show where the coverage is */ });
 
               // Load real regional coverage
               apiFetch('/api/regions?days=7').then(r => r.json()).then((reg: any) => {
@@ -6612,26 +6658,32 @@ const AUDIT_LABELS: { [k: string]: string } = {
                   const col = sentimentColor(net);
                   const radius = 6 + Math.sqrt(r.total / maxTotal) * 14;
                   L.circleMarker([r.lat, r.lng], {
-                    radius, color: col, weight: 2, fillColor: col, fillOpacity: 0.7
+                    // a ring in the card's own colour keeps each circle visible on the map tiles and where circles overlap
+                    radius, color: document.documentElement.getAttribute('data-theme') === 'dark' ? '#0f172a' : '#ffffff', weight: 1.5, fillColor: col, fillOpacity: 0.88
                   }).addTo(map).on('click', () => showRegionSpot(r, net)).bindPopup(`<strong>${escapeHtml(r.name)}</strong><br>${r.total} article${r.total === 1 ? '' : 's'}${net !== null ? ', net ' + (net > 0 ? '+' : '') + net : ''}`);
                 });
                 requestAnimationFrame(() => map.invalidateSize());
               }).catch(() => {});
-              setTimeout(() => { map.invalidateSize(); map.fitBounds(MY_BOUNDS, { padding: [6, 6] }); }, 300);
+              setTimeout(() => { map.invalidateSize(); }, 300);
             }
 
             if (appState.charts.dashMix) { appState.charts.dashMix.destroy(); delete appState.charts.dashMix; } // the donut was replaced by the bar in the lead figure
 
-            if (sectorRows.length) {
+            if (namedSectors.length) {
                 make('dashSector', '#dash-sector-chart', {
-                    series: [{ name: 'Positive', data: sectorRows.map(r => r.pos) }, { name: 'Neutral', data: sectorRows.map(r => r.neu) }, { name: 'Negative', data: sectorRows.map(r => r.neg) }],
-                    chart: { type: 'bar', height: Math.max(300, sectorRows.length * 40), stacked: true, toolbar: { show: false } },
-                    plotOptions: { bar: { horizontal: true, barHeight: '65%' } }, dataLabels: { enabled: false },
-                    xaxis: { categories: sectorRows.map(r => r.name), ...axisStyle }, yaxis: { labels: { style: { colors: axisColor }, maxWidth: 130 } },
-                    colors: [themeColor('--success', '#198754'), themeColor('--neutral', '#7b848d'), themeColor('--danger', '#dc3545')], fill: { opacity: 1 },
-                    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: axisColor } },
+                    series: [{ name: 'Positive', data: namedSectors.map(r => r.pos) }, { name: 'Neutral', data: namedSectors.map(r => r.neu) }, { name: 'Negative', data: namedSectors.map(r => r.neg) }],
+                    chart: { ...baseChart, type: 'bar', height: Math.max(200, namedSectors.length * 34 + 70), stacked: true },
+                    // a 2px gap in the card's own colour between segments, and rounded ends on the last segment only
+                    plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
+                    stroke: { width: 2, colors: [PAL.surface] }, dataLabels: { enabled: false },
+                    colors: [PAL.pos, PAL.neu, PAL.neg], fill: { opacity: 1 },
+                    grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
+                    xaxis: { categories: namedSectors.map(r => r.name), ...quietAxis, tickAmount: 4, labels: { ...axisStyle.labels, formatter: (v: any) => String(Math.round(Number(v))) } },
+                    yaxis: { labels: { style: { colors: axisColor, fontSize: '12px' }, maxWidth: 140 } },
+                    legend: { position: 'top', horizontalAlign: 'left', fontSize: '12px', labels: { colors: axisColor }, markers: { size: 5, shape: 'circle' }, itemMargin: { horizontal: 8 } },
+                    tooltip: { shared: true, intersect: false, y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
                 });
-            } else emptyNote('#dash-sector-chart', 'No sector data yet.');
+            } else emptyNote('#dash-sector-chart', otherCount ? 'Only general news (“Other”) so far this week.' : 'No sector data yet.');
 
             // Auto-refresh (off by default): if switched on and data is stale, pull once per visit. Otherwise it stays manual.
             document.getElementById('auto-pull-toggle')?.addEventListener('change', (e) => {
@@ -6651,8 +6703,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
             ? '<span class="badge badge-ghost">no tags</span>'
             : `<span class="badge ${net > 5 ? 'badge-success' : net < -5 ? 'badge-error' : 'badge-ghost'}">Net ${net > 0 ? '+' : ''}${net}</span>`;
         const themeColor = (v: string, fallback: string) => getComputedStyle(document.body).getPropertyValue(v).trim() || fallback;
-        const sentimentColor = (net: number | null) => net === null ? themeColor('--text-secondary', '#888888')
-            : net > 5 ? themeColor('--success', '#2e9e6b') : net < -5 ? themeColor('--danger', '#d64550') : themeColor('--warning', '#e0a030');
+        // Net sentiment as a colour: the validated diverging palette (teal positive, grey neutral, vermilion negative), with dark-mode steps.
+        // Green against red failed the colour-blind check, and amber for "neutral" read as a warning.
+        const sentimentColor = (net: number | null) => {
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (net === null) return dark ? '#7c8ba1' : '#94a3b8'; // no tagged articles yet: a mid grey that still shows on the map
+            return net > 5 ? (dark ? '#0f9f92' : '#0d9488') : net < -5 ? (dark ? '#e8603a' : '#e4572e') : (dark ? '#64748b' : '#a3acb9');
+        };
         const loadingHtml = (msg: string) => `<div class="empty-state"><div class="spinner"></div><p>${msg}</p></div>`;
         const errorHtml = (msg: string) => `<div class="empty-state"><p class="error-message">${escapeHtml(msg)}</p></div>`;
         const headlineLi = (h: any) => `<li class="dash-headline"><a href="${escapeHtml(h.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(h.title)}</a><div class="text-secondary">${escapeHtml(h.source)} · ${timeAgo(h.publishedAt)}</div></li>`;

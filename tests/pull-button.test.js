@@ -11,7 +11,8 @@ test('a trial cannot start a news pull (the server refuses it), so the app knows
 });
 
 test('the dashboard button says Refresh for a trial, and the auto-pull toggle is hidden', () => {
-    assert.match(app, /\$\{canPullNews\(\) \? 'Pull latest' : 'Refresh'\}<\/button>/);
+    assert.match(app, /canPull: canPullNews\(\)/);
+    assert.match(fs.readFileSync(new URL('../src/dashboard/BriefingDashboard.tsx', import.meta.url), 'utf8'), /\{p\.canPull \? 'Pull latest' : 'Refresh'\}/);
     assert.match(app, /function autoToggleHtml\(\): string \{\s*if \(!canPullNews\(\)\) return '';/);
 });
 
