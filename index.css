@@ -5910,7 +5910,7 @@ html[data-theme="light"] #app-container textarea[data-voice] { padding-bottom: 2
 /* Outcomes & Impact: the AMEC stages left to right */
 .amec-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
 @media (min-width: 768px) { .amec-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1280px) { .amec-board { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .amec-board { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .amec-board > .card { margin: 0 !important; min-width: 0; }
 .amec-add { display: inline-block; margin: 0.25rem 0 0.5rem; padding: 0.15rem 0.6rem; border: 1px dashed #708090; border-radius: 999px; background: transparent; color: #36454f; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
 .amec-add:hover { background: var(--surface-light); }
@@ -6048,3 +6048,16 @@ li.mention-card > .ws-pick { position: absolute; top: 0.75rem; right: 0.75rem; w
 .sc-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color); }
 .sc-once { display: grid; gap: 0.5rem; padding: 0.75rem; margin: 0.75rem 0; border: 1px solid #0f172a; border-radius: 12px; background: var(--surface-light, var(--surface)); }
 .sc-once code { overflow-wrap: anywhere; font-size: 0.85rem; }
+
+/* ---- Integrated Evaluation Framework layout (AMEC template) ---- */
+.ief-band { margin: 1rem 0 0.5rem; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+.ief-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin-bottom: 0.5rem; }
+@media (min-width: 768px) { .ief-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .ief-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ief-tile { display: grid; gap: 0.4rem; align-content: start; padding: 0.9rem 1rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface); }
+.ief-tile p { margin: 0; font-size: 0.85rem; }
+.ief-tile .btn { justify-self: start; }
+.ief-figure { margin: 0.5rem 0 0; font-size: 1.1rem; font-weight: 700; }
+.amec-stage--measured { border-top: 3px solid #10B981; }
+.ief-foot { margin-bottom: 1.5rem; }
+.ief-notes { margin: 0 0 0.5rem; padding-left: 1.1rem; display: grid; gap: 0.25rem; }

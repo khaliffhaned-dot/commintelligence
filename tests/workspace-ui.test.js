@@ -24,12 +24,12 @@ test('the screens are reshaped by moving what the renderers drew, never by rewri
     assert.match(read('../index.tsx'), /initWorkspaceUi\(\);/);
 });
 
-test('the workspace layout rules: light fields, 45/55 and 40/60 studios, a five-column AMEC board, scrolling columns, and a phone carousel for the pitch board', () => {
+test('the workspace layout rules: light fields, 45/55 and 40/60 studios, a six-column AMEC board, scrolling columns, and a phone carousel for the pitch board', () => {
     const css = read('../index.css');
     assert.match(css, /html\[data-theme="light"\] #app-container :is\(textarea, input:not/);
     assert.match(css, /\.ws-split--45 \{ grid-template-columns: 45fr 55fr; \}/);
     assert.match(css, /\.ws-split--40 \{ grid-template-columns: 40fr 60fr; \}/);
-    assert.match(css, /\.amec-board \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \}/);
+    assert.match(css, /\.amec-board \{ grid-template-columns: repeat\(6, minmax\(0, 1fr\)\); \}/);
     assert.match(css, /\.pcol__body \{ max-height: 620px; overflow-y: auto;/);
     assert.match(css, /scroll-snap-type: x mandatory/);
     assert.match(css, /#aegis-reputation-view \.rep-groups \{ max-height: 680px; overflow-y: auto;/);
@@ -92,4 +92,20 @@ test('Monitor gets a facet rail for sentiment, language and sectors, and Client 
     assert.match(src, /function coverageSelect[(]/);
     assert.ok(src.includes('Language (estimated)') && src.includes('Top sectors') && src.includes('Saved views'));
     assert.match(read('../index.css'), /grid-template-columns: 240px minmax\(0, 42fr\) minmax\(0, 58fr\)/);
+});
+
+test('AMEC: the framework is laid out as the AMEC template (preparation, implementation, insights), AVE names are refused, and the balance check reads the manual advice', async () => {
+    const { aveTerm } = await import('../functions/_lib/amecrules.js');
+    const { balanceCheck } = W;
+    assert.equal(aveTerm('Earned media value of the launch'), 'Earned media value');
+    assert.equal(aveTerm('Total AVE'), 'AVE');
+    assert.equal(aveTerm('EMV per article'), 'EMV');
+    assert.equal(aveTerm('PR value'), 'PR value');
+    assert.equal(aveTerm('Pace of enquiries, save the date, brand awareness'), null, 'ordinary words are not caught');
+    assert.ok(balanceCheck({}).notes[0].includes('No measures entered'));
+    assert.ok(balanceCheck({ input: 2, activity: 2 }).notes.length >= 3, 'only inputs and activities');
+    assert.deepEqual(balanceCheck({ outtake: 1, outcome: 2, impact: 1 }).notes, []);
+    assert.ok(balanceCheck({ outcome: 5, impact: 4 }).notes.some((n) => n.includes('4 to 6')));
+    const w = (await import('node:fs')).readFileSync(new URL('../workspace-ui.ts', import.meta.url), 'utf8');
+    for (const label of ['Preparation: align objectives', 'Implementation: activity, outputs', 'Measurement & insights']) assert.ok(w.includes(label), label);
 });

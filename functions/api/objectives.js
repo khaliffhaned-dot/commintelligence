@@ -1,3 +1,4 @@
+import { aveMessage, aveTerm } from '../_lib/amecrules.js';
 import { SECTORS, AUDIENCES, METRICS, json } from '../_lib/intel.js';
 import { computeObjective } from '../_lib/measure.js';
 import { ALL_TIME_DAYS } from '../_lib/watchlist.js';
@@ -29,6 +30,7 @@ export async function onRequestPost({ request, env, data }) {
     try { b = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400); }
 
     const name = String(b.name || '').trim().slice(0, 120);
+    { const bad = aveTerm(name); if (bad) return json({ error: aveMessage(bad), code: 'ave_refused' }, 400); }
     const target = Number(b.target);
     const days = Math.round(Number(b.days));
     const sector = b.sector || null, audience = b.audience || null;
@@ -86,6 +88,7 @@ export async function onRequestPatch({ request, env, data }) {
     if (!cur || !(await canAccessClientId(env, data.auth, cur.client_id))) return json({ error: 'Not found.' }, 404);
 
     const name = b.name !== undefined ? String(b.name || '').trim().slice(0, 120) : cur.name;
+    { const bad = aveTerm(name); if (bad) return json({ error: aveMessage(bad), code: 'ave_refused' }, 400); }
     const metric = b.metric !== undefined ? b.metric : cur.metric;
     const comparator = b.comparator !== undefined ? b.comparator : cur.comparator;
     const target = b.target !== undefined ? Number(b.target) : cur.target;

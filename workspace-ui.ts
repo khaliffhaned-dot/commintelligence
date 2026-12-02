@@ -12,6 +12,31 @@ export function decodeEntities(s: string): string {
     });
 }
 
+// ---- AMEC rules (Barcelona Principles V4.0; Macnamara, MEL Manual, 2024) ----
+export type Stage = 'input' | 'activity' | 'outtake' | 'outcome' | 'impact';
+
+export interface Balance { counts: Record<Stage, number>; total: number; notes: string[] }
+
+/**
+ * A plain check of the measures a client has entered, from the manual's advice: choose a few indicators (the manual suggests 4 to 6 key ones),
+ * most of them about outcomes, at least one about impact, and never only inputs and activities. Coverage itself (outputs) is measured by the
+ * platform, so it is not counted here.
+ */
+export function balanceCheck(counts: Partial<Record<Stage, number>>): Balance {
+    const c: Record<Stage, number> = { input: counts.input || 0, activity: counts.activity || 0, outtake: counts.outtake || 0, outcome: counts.outcome || 0, impact: counts.impact || 0 };
+    const total = c.input + c.activity + c.outtake + c.outcome + c.impact;
+    const notes: string[] = [];
+    if (!total) return { counts: c, total, notes: ['No measures entered yet. Coverage shows outputs only. Add at least one outcome and one impact measure so the report can say what changed and what it was worth (Principle 6).'] };
+    if (!c.outcome) notes.push('No outcome measure. Outputs and out-takes show what was published and how it was received, not what changed in attitude or behaviour.');
+    if (!c.impact) notes.push('No impact measure. Add one result for the organisation, such as a sales, enquiry or reputation figure, or say plainly that none could be measured.');
+    if (c.input + c.activity > c.outtake + c.outcome + c.impact) notes.push('Most of these measures are inputs and activities. Those give context and benchmarks; the value of the work shows in out-takes, outcomes and impact.');
+    if (total > 8) notes.push('That is a lot to track. The manual suggests about 4 to 6 key indicators, mostly outcomes, and warns against trying to measure everything.');
+    return { counts: c, total, notes };
+}
+
+/** What a result may claim. The manual advises honesty: communication usually contributes to an outcome rather than being its only cause. */
+export const CONTRIBUTION_NOTE = 'These results describe coverage and the measures your team entered. They show how communication may have contributed to an outcome, not that it alone caused it. Other things (policy, the economy, competitors) usually play a part.';
+
 const h3 = (el: Element) => (el.querySelector('h3')?.textContent || '').trim();
 const cardsOf = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('.card, details.card')];
 const byHeading = (root: ParentNode, re: RegExp) => cardsOf(root).find((c) => re.test(h3(c)));
@@ -364,6 +389,50 @@ function coverageSelect(v: HTMLElement): void {
     bulkBar(v);
 }
 
+/** The AMEC Integrated Evaluation Framework as AMEC's template lays it out: Preparation (align objectives, then audience and strategy) above Implementation
+ *  (activity, outputs, out-takes, outcomes, impact), with Measurement & insights feeding back. Outputs are measured by the platform; the other stages are entered. */
+function iefFrame(v: HTMLElement): void {
+    const board = v.querySelector<HTMLElement>('.amec-board');
+    if (!board || v.querySelector('.ief-prep')) return;
+    const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+    const go = (label: string, view: string) => { const b = el('button', 'btn btn-outline', label) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => (document.querySelector('[data-view="' + view + '"]') as HTMLElement | null)?.click()); return b; };
+    // Preparation: align objectives
+    const prep = el('section', 'ief-prep'); prep.setAttribute('aria-label', 'Preparation: align objectives');
+    prep.appendChild(el('h3', 'ief-band', 'Preparation: align objectives'));
+    const row = el('div', 'ief-row');
+    const tiles: [string, string, string, string][] = [
+        ['Organisational objectives', 'What the organisation needs to achieve. Communication has to contribute to these.', '', ''],
+        ['Communications objectives', 'Specific, measurable, with a target and a date. Set before the work starts and reviewed as it runs.', 'Open Objectives', 'measure-objectives-view'],
+        ['Target audience', 'Each article is tagged with the stakeholder audience it concerns. Enter audience research under Out-takes and Outcomes.', 'See audiences in the feed', 'signal-feed-view'],
+        ['Strategy, targets and other inputs', 'Plan, set targets and record what you put in: budget, staff time. Enter these under Inputs.', '', ''],
+    ];
+    for (const [title, text, label, view] of tiles) {
+        const t = el('div', 'ief-tile'); t.appendChild(el('strong', '', title)); t.appendChild(el('p', 'text-secondary', text)); if (label) t.appendChild(go(label, view)); row.appendChild(t);
+    }
+    prep.appendChild(row);
+    board.before(prep, el('h3', 'ief-band', 'Implementation: activity, outputs, out-takes, outcomes and impact'));
+    // Outputs: measured by the platform, never entered
+    const acts = [...board.querySelectorAll<HTMLElement>('.amec-stage')].find((c) => /did|activit/i.test(c.querySelector('h3')?.textContent || ''));
+    const out = el('div', 'card amec-stage amec-stage--measured'); const ob = el('div', 'card-body');
+    ob.appendChild(el('h3', '', 'What was published (outputs)')); ob.appendChild(el('span', 'ep-badge ep-badge--verified', 'Measured'));
+    const figure = el('p', 'ief-figure', '…'); const sub = el('p', 'text-secondary', 'Articles and posts that appeared. This is coverage, not results.');
+    ob.append(figure, sub, go('Open coverage', 'client-coverage-view')); out.appendChild(ob);
+    if (acts) acts.after(out); else board.appendChild(out);
+    fetch('/api/report?days=90', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => { figure.textContent = (d.dataQuality?.total ?? 0) + ' articles in the last 90 days'; }).catch(() => { figure.textContent = 'Not available right now'; });
+    // Balance of what has been entered, and the learning step
+    const foot = el('section', 'ief-foot'); foot.setAttribute('aria-label', 'Measurement and insights');
+    foot.appendChild(el('h3', 'ief-band', 'Measurement & insights: learn, then plan the next round'));
+    const notes = el('ul', 'ief-notes'); notes.setAttribute('role', 'status');
+    foot.append(notes, el('p', 'text-secondary', 'After each report, write down what you will change in the next plan. Measurement is only worth doing if it ends in a decision (AMEC Barcelona Principles V4.0; Macnamara, MEL Manual, 2024).'), el('p', 'text-secondary ief-contrib', CONTRIBUTION_NOTE));
+    board.after(foot);
+    const clientId = new URLSearchParams(location.search).get('clientId');
+    fetch('/api/indicators' + (clientId ? '?clientId=' + encodeURIComponent(clientId) : ''), { credentials: 'same-origin' }).then((r) => r.json()).then((d) => {
+        const counts: Record<string, number> = {}; for (const i of d.indicators || []) counts[i.stage] = (counts[i.stage] || 0) + 1;
+        for (const n of balanceCheck(counts).notes) notes.appendChild(el('li', '', n));
+        if (!notes.children.length) notes.appendChild(el('li', 'text-secondary', 'Balance looks reasonable: there are outcome and impact measures, and not too many.'));
+    }).catch(() => { /* the balance check is a hint; the board still works without it */ });
+}
+
 /** Verify: an evidence log under a claim check. Notes, sources and file hashes are added and never edited; a file's hash is worked out in the browser and the file is not uploaded. */
 async function sha256File(f: File): Promise<string> { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))].map((b) => b.toString(16).padStart(2, '0')).join(''); }
 function evidenceLog(v: HTMLElement): void {
@@ -538,7 +607,7 @@ const screens: Record<string, (v: HTMLElement) => void> = {
         contactsBar(v);
     },
     'measure-indicators-view': (v) => {
-        if (v.querySelector('.amec-board')) return;
+        if (v.querySelector('.amec-board')) { iefFrame(v); return; }
         const labels = [...(v.querySelector<HTMLSelectElement>('#ind-stage')?.options || [])].map((o) => (o.textContent || '').trim());
         const stageCards = labels.map((l) => cardsOf(v).find((c) => h3(c) === l)).filter(Boolean) as HTMLElement[];
         if (stageCards.length < 3) return;
@@ -556,6 +625,7 @@ const screens: Record<string, (v: HTMLElement) => void> = {
             });
             c.querySelector('h3')?.after(add);
         });
+        iefFrame(v);
     },
     'measure-methodology-view': (v) => {
         const c = byHeading(v, /^Data and method/);
