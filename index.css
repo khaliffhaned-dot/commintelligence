@@ -5381,3 +5381,34 @@ html[data-theme="light"] body #app-container .sidebar__nav { scrollbar-color: #c
 .footer-laws__list strong { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.01em; color: #0f172a; }
 .footer-laws__list span { font-size: 0.8125rem; line-height: 1.35; color: #475569; }
 .footer-laws__note { margin: 0.75rem 0 0; font-size: 0.75rem; color: #64748b; }
+
+/* ---- Glass KPI cards ----
+   The KPI tiles are frosted: a see-through white over a soft wash, blurred behind, with a bright hairline edge and an inner top highlight.
+   The numbers inside sit on at least 85% white, so contrast is unchanged; where blur is unsupported the fill is simply more opaque. */
+#dash-export-content .kpi--alive {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(148, 163, 184, 0.22) !important;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #dash-export-content .kpi--alive {
+    background-color: rgba(255, 255, 255, 0.55) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
+  }
+}
+#dash-export-content [data-kpi-row] { position: relative; isolation: isolate; }
+#dash-export-content [data-kpi-row]::before {
+  content: ''; position: absolute; inset: -0.5rem; z-index: -1; pointer-events: none; border-radius: 1.5rem;
+  background: radial-gradient(40% 90% at 12% 20%, rgba(13, 148, 136, 0.16), transparent 70%), radial-gradient(40% 90% at 88% 80%, rgba(217, 119, 6, 0.14), transparent 70%);
+}
+#dash-export-content .kpi--alive:hover { box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 1px rgba(148, 163, 184, 0.35) !important; }
+html[data-theme="dark"] #dash-export-content .kpi--alive {
+  background-color: rgba(15, 23, 42, 0.6) !important; border-color: rgba(148, 163, 184, 0.22) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+/* ---- The stamped word no longer changes the headline's line height ----
+   A tilted inline-block counts its whole box in the line, so the middle line grew taller than its neighbours. Its vertical margins now cancel
+   its padding, so all three lines are the same height. */
+html[data-theme] body #landing-page .hero-headline .ai-highlight { margin-block: -0.3em; vertical-align: 0.05em; }
+html[data-theme] body #landing-page .hero-headline { min-height: 0 !important; line-height: 1.08; }
