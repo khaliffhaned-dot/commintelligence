@@ -121,6 +121,9 @@ test('every element the chart, map and button code looks up is still on the page
         'dash-topics-body', 'dash-voices-body', 'dash-hide-other', 'dash-social-body', 'dash-social-go', 'dash-sov-body', 'dash-export-content'])
         assert.ok(comp.includes(`id="${id}"`), id);
     for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive']) assert.ok(comp.includes(cls), cls);
+    // Needs attention is one capped scroll area, live alerts included, so a long run of alerts cannot stretch the other three tiles
+    assert.match(comp, /className="dash-attention mt-2 max-h-40 min-h-0 overflow-y-auto overscroll-contain/);
+    assert.ok(!/dash-list m-0 flex max-h-40/.test(comp), 'the list no longer has a cap of its own beside the alerts above it');
 });
 
 test('the map is two tilted 3D panes (MapLibre, OpenFreeMap), so the two halves of the country sit together instead of either side of the sea', () => {

@@ -113,10 +113,10 @@ function KpiTile({ k, onEvidence }: { k: BriefingKpi; onEvidence: (e: Evidence) 
             {k.attentionHtml !== undefined && (
                 // Needs attention lives in the Negative share tile: the share, then the negative headlines to open. data-goto marks it as its
                 // own thing, so opening a headline does not also open the tile's evidence.
-                <div className="dash-attention mt-2 @max-[12rem]:hidden border-t border-slate-100 pt-2.5 app-dark:border-slate-800" data-goto="">
+                <div className="dash-attention mt-2 max-h-40 min-h-0 overflow-y-auto overscroll-contain @max-[12rem]:hidden border-t border-slate-100 pt-2.5 pr-1 app-dark:border-slate-800" data-goto="">
                     <div className="mb-1.5 text-xs font-semibold text-slate-700 app-dark:text-slate-300">Needs attention</div>
                     <div id="dash-live-alerts" className="live-alerts" hidden aria-live="polite" />
-                    <ul className="dash-list m-0 flex max-h-40 list-none flex-col gap-2 overflow-y-auto p-0 pr-1 text-xs leading-snug" dangerouslySetInnerHTML={html(k.attentionHtml)} />
+                    <ul className="dash-list m-0 flex list-none flex-col gap-2 p-0 text-xs leading-snug" dangerouslySetInnerHTML={html(k.attentionHtml)} />
                 </div>
             )}
             {k.attentionHtml !== undefined && <EvidenceLink ev={k.evidence} />}
