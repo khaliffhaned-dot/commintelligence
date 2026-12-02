@@ -17,7 +17,8 @@ import { renderKeysCard, renderSpikesCard } from './settings-cards';
 import { renderCasesView } from './cases-view';
 import { renderClippingsView } from './clippings-view';
 import { renderR3View } from './r3-view';
-import { openEvidence as openEvidenceDrawer } from './evidence-drawer';
+import { openEvidence as openEvidenceDrawer, openActionDrawer } from './evidence-drawer';
+import { langOf, LANG_LABEL } from './lang-guess';
 import { outletMark, initOutletMarks } from './outlet-mark';
 import { mountCityMaps } from './city-map';
 import { initAccess } from './access';
@@ -1005,6 +1006,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const feedFilters = { sector: '', sentiment: '', audience: '', risk: '', state: '' };
         let feedStateTouched = false; // until the user picks a state, the feed opens on the current client's home state
         let feedChannel: 'news' | 'social' | 'whatsapp' = 'news';
+        // The feed opens on every article (broad) with routine weather and traffic bulletins left out. Both choices are remembered on this device.
+        const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
+        const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* the choice lasts for this visit */ } };
+        let feedScope: 'client' | 'broad' = lsGet('feedScope', 'broad') === 'client' ? 'client' : 'broad';
+        let feedHideRoutine = lsGet('feedHideRoutine', '1') !== '0';
+        let feedObjectives: any[] = [];
+        const num = (n: number) => Number(n || 0).toLocaleString("en-GB");
+        /** The name of an active objective this story bears on (same sector or audience, and the same client when one is chosen), or null. */
+        const objectiveFor = (it: any): string | null => {
+            const cur = appState.currentClientId;
+            const o = feedObjectives.find((x: any) => (!x.clientId || !cur || x.clientId === cur) && ((x.sector && x.sector === it.sector) || (x.audience && x.audience === it.audience)));
+            return o ? String(o.name).slice(0, 28) : null;
+        };
 
         // --- RISK FLAGS (ONSA / fitnah / scam) ---
         // Flags are AI suggestions for a person to read. Nothing is hidden, removed or reported because of one.
@@ -1161,6 +1175,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const status = document.getElementById('intel-feed-status');
             if (!list || !status) return null;
             const qs = new URLSearchParams({ limit: '60' });
+            if (feedHideRoutine) qs.set('routine', 'hide');
+            if (feedScope === 'client' && appState.currentClientId) qs.set('clientId', appState.currentClientId);
             (Object.keys(feedFilters) as (keyof typeof feedFilters)[]).forEach(k => { if (feedFilters[k]) qs.set(k, feedFilters[k]); });
             try {
                 const res = await apiFetch(`/api/social?${qs}`);
@@ -1216,27 +1232,57 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!data.items.length) {
                     list.innerHTML = `<div class="empty-state"><p>No articles${data.total ? ' match these filters' : ' yet'}. ${data.total ? '' : 'Click <strong>Pull latest</strong> to fetch Malaysian news.'}</p></div>`;
                 } else {
-                    list.innerHTML = data.items.map((it: any) => `
-                        <div class="card signal-mention-card">
-                            <div class="mention-card-body pb-0">
-                                <div>
-                                    <div class="mention-card__source">${outletMark(it.source)} ${riskBadge(it)}</div>
-                                    <div class="mention-card__timestamp">${timeAgo(it.publishedAt)}</div>
-                                </div>
+                    list.innerHTML = data.items.map((it: any) => {
+                        const lang = langOf(it.title);
+                        const obj = objectiveFor(it);
+                        const related: any[] = it.relatedArticles || [];
+                        const t = escapeHtml(String(it.title || '').slice(0, 500));
+                        const srcUrl = /^https?:\/\//i.test(String(it.url || '')) ? escapeHtml(String(it.url)) : '';
+                        return `
+                        <div class="card signal-mention-card monitor-card${it.routine ? ' is-routine' : ''}" data-article="${escapeHtml(String(it.id || ''))}">
+                            <div class="monitor-card__meta">
+                                <span class="lang-pill lang-pill--${lang}" lang="${lang === 'zh' ? 'zh' : lang === 'ta' ? 'ta' : lang}">${LANG_LABEL[lang]}</span>
+                                <span class="mention-card__source">${outletMark(it.source)}</span>
+                                <span class="mention-card__timestamp tabular">${timeAgo(it.publishedAt)}${it.state ? ' · ' + escapeHtml(it.state) : ''}</span>
+                                <span class="monitor-card__right">
+                                    ${it.sentiment ? `<span class="sentiment-tag sentiment-tag--${escapeHtml(it.sentiment.toLowerCase())}">${escapeHtml(it.sentiment)}</span>` : '<span class="sentiment-tag">Untagged</span>'}
+                                    ${riskBadge(it)}
+                                    <details class="monitor-menu"><summary aria-label="More actions for this story">•••</summary><span class="monitor-menu__list">
+                                        <button type="button" class="link-button" data-action-pitch="${t}">Draft a pitch</button>
+                                        <button type="button" class="link-button" data-action-risk="${t}">Plan a response</button>
+                                        <button type="button" class="link-button" data-action-search="${t}">Find coverage</button>
+                                        ${srcUrl ? `<button type="button" class="link-button" data-action-task-title="${t}" data-action-task-url="${srcUrl}">Create follow-up task</button>` : ''}
+                                    </span></details>
+                                </span>
                             </div>
-                            <p class="mention-card__content"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.title)}</a></p>
-                            ${it.duplicates ? `<div class="text-secondary" style="font-size:0.85rem; margin-top:-0.25rem;">Also reported by ${(it.alsoIn || []).slice(0, 4).map((a: any) => `<a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.source)}</a>`).join(', ')}${it.duplicates > 4 ? ` and ${it.duplicates - 4} more` : ''}</div>` : ''}
-                            <div class="mention-card__footer">
-                                ${it.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(it.sentiment.toLowerCase())}">${escapeHtml(it.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
-                                <div class="mention-card__author">${escapeHtml([it.sector, it.audience].filter(Boolean).join(' · '))}</div>
+                            <div class="monitor-card__body">
+                                <p class="mention-card__content monitor-card__title"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.title)}</a></p>
                             </div>
-                            ${headlineActions(it.title, it.url)}
-                        </div>`).join('');
+                            <div class="monitor-card__tags">
+                                ${it.sector ? `<span class="tag-pill">Sector: ${escapeHtml(it.sector)}</span>` : ''}
+                                ${it.audience ? `<span class="tag-pill">Audience: ${escapeHtml(it.audience)}</span>` : ''}
+                                ${obj ? `<span class="tag-pill tag-pill--obj" title="Matches an active objective">Obj: ${escapeHtml(obj)}</span>` : ''}
+                            </div>
+                            <div class="monitor-card__actions">
+                                <button type="button" class="btn btn-outline btn-sm" data-open-claim="${escapeHtml(String(it.id || ''))}">✓ Check as claim</button>
+                                <button type="button" class="btn btn-outline btn-sm" data-open-draft="${escapeHtml(String(it.id || ''))}">✎ Draft response</button>
+                                ${related.length ? `<button type="button" class="link-button" data-related-toggle aria-expanded="false">↳ ${related.length} related ${related.length === 1 ? 'story' : 'stories'} (${[...new Set(related.map((r: any) => LANG_LABEL[langOf(r.title)]))].join(', ')})</button>` : ''}
+                            </div>
+                            ${related.length ? `<ul class="monitor-card__related" hidden>${related.map((r: any) => `<li><span class="lang-pill lang-pill--${langOf(r.title)}">${LANG_LABEL[langOf(r.title)]}</span> <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a> <span class="text-secondary">${escapeHtml(r.source)} · ${timeAgo(r.publishedAt)}</span></li>`).join('')}</ul>` : ''}
+                        </div>`;
+                    }).join('');
                     wireHeadlineActions(list);
+                    list.querySelectorAll<HTMLElement>('[data-related-toggle]').forEach((b) => b.addEventListener('click', () => { const ul = b.closest('.monitor-card')?.querySelector<HTMLElement>('.monitor-card__related'); if (!ul) return; ul.hidden = !ul.hidden; b.setAttribute('aria-expanded', String(!ul.hidden)); }));
+                    const byId = new Map<string, any>(data.items.map((x: any) => [String(x.id || ''), x]));
+                    const open = (kind: 'claim' | 'draft', id: string) => { const a = byId.get(id); if (a) void openActionDrawer(kind, { title: a.title, url: a.url, source: a.source, language: langOf(a.title), sector: a.sector, audience: a.audience, sentiment: a.sentiment }, { onOpenClaimCheck: (c: string) => { claimCheckPrefill = c; switchView('veritas-claim-view'); }, onOpenComposer: () => switchView('amplify-composer-view') }); };
+                    list.querySelectorAll<HTMLElement>('[data-open-claim]').forEach((b) => b.addEventListener('click', () => open('claim', b.dataset.openClaim || '')));
+                    list.querySelectorAll<HTMLElement>('[data-open-draft]').forEach((b) => b.addEventListener('click', () => open('draft', b.dataset.openDraft || '')));
                 }
                 status.textContent = data.lastPull
-                    ? `${data.total} articles stored · last pulled ${timeAgo(data.lastPull)}`
+                    ? `${num(data.total)} articles · ${timeAgo(data.lastPull)}`
                     : 'No pulls yet';
+                const count = document.getElementById('monitor-count');
+                if (count) count.textContent = `Showing ${num(data.items.length)} article${data.items.length === 1 ? '' : 's'}` + (data.hiddenRoutine ? ` · ${num(data.hiddenRoutine)} routine weather hidden` : '') + (data.hiddenDuplicates ? ` · ${num(data.hiddenDuplicates)} duplicate${data.hiddenDuplicates === 1 ? '' : 's'} grouped` : '');
                 return data;
             } catch (e: any) {
                 list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the feed: ${escapeHtml(e.message)}</p></div>`;
@@ -1263,7 +1309,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         /** Plain-language search on the feed screen: the request goes to /api/nl-search, and how it was understood is shown before the results. */
         function wireNlSearch(container: HTMLElement) {
-            const q = container.querySelector('#nl-query') as HTMLTextAreaElement | null, run = container.querySelector('#nl-run') as HTMLButtonElement | null;
+            const q = container.querySelector('#nl-query') as HTMLInputElement | HTMLTextAreaElement | null, run = container.querySelector('#nl-run') as HTMLButtonElement | null;
             const status = container.querySelector('#nl-status') as HTMLElement | null, out = container.querySelector('#nl-results') as HTMLElement | null;
             if (!q || !run || !status || !out) return;
             const go = async () => {
@@ -1283,7 +1329,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 run.disabled = false;
             };
             run.addEventListener('click', go);
-            q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void go(); } });
+            q.addEventListener('keydown', (ev: Event) => { const e = ev as KeyboardEvent; if (e.key === 'Enter' && (q instanceof HTMLInputElement || e.ctrlKey || e.metaKey)) { e.preventDefault(); void go(); } });
+            container.querySelector('#nl-clear')?.addEventListener('click', () => { q.value = ''; status.textContent = ''; out.innerHTML = ''; q.focus(); });
         }
 
         function renderSignalFeedView() {
@@ -1291,34 +1338,40 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!container) return;
             const opt = (items: string[], label: string) => `<option value="">${label}</option>` + items.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('');
             container.innerHTML = `
-                <div class="view-header">
-                    <div>
-                        <h2>Monitor: Live Malaysia Feed</h2>
-                        <p class="text-secondary">Real Malaysian news and social coverage, AI-tagged by sector, sentiment and stakeholder audience.</p>
-                        <p class="text-secondary" id="intel-feed-status">Loading…</p>
+                <h2 class="sr-only">Monitor: Live Malaysia Feed</h2>
+                <div class="monitor-topbar">
+                    <div class="toggle-group" id="feed-channel-toggle" role="group" aria-label="Source">
+                        <button class="toggle-btn active" data-channel="news" type="button">News</button>
+                        <button class="toggle-btn" data-channel="social" type="button">Social &amp; forums</button>
+                        <button class="toggle-btn" data-channel="whatsapp" type="button">Client WhatsApp</button>
                     </div>
-                    <div class="header-actions">
-                        ${autoToggleHtml()}
-                        <button id="intel-pull-button" class="btn btn-primary">Pull latest</button>
+                    ${appState.currentClient ? `<span class="client-chip" title="The client the feed is read for">${escapeHtml(appState.currentClient.name)}</span>` : ''}
+                    <span class="monitor-status tabular" id="intel-feed-status" role="status">Loading…</span>
+                    <span class="monitor-topbar__actions">${autoToggleHtml()}<button id="intel-pull-button" class="btn btn-primary" type="button">Pull latest</button></span>
+                </div>
+                <div class="monitor-search-row nl-search">
+                    <div class="monitor-search">
+                        <input id="nl-query" data-voice type="text" class="input input-bordered w-full" maxlength="300" placeholder="Ask in plain words across EN, BM, 中文, தமிழ்..." aria-label="Ask in plain words">
                     </div>
+                    <button id="nl-run" type="button" class="btn btn-primary">Find coverage</button>
+                    <button id="nl-clear" type="button" class="btn btn-outline">Clear</button>
+                    <span id="nl-status" class="text-secondary" role="status" aria-live="polite"></span>
                 </div>
-                <div class="toggle-group" style="margin-bottom:1rem;" id="feed-channel-toggle">
-                    <button class="toggle-btn active" data-channel="news" type="button">News</button>
-                    <button class="toggle-btn" data-channel="social" type="button">Social &amp; forums</button>
-                    <button class="toggle-btn" data-channel="whatsapp" type="button">Client WhatsApp</button>
+                <div id="nl-results" class="monitor-nl-results"></div>
+                <div class="monitor-filter-row">
+                    <div class="segmented" role="group" aria-label="Which articles">
+                        <button type="button" class="segmented__btn" data-scope="client" aria-pressed="false" title="Only articles that name the client or its watchlist terms">Direct Client Mentions</button>
+                        <button type="button" class="segmented__btn" data-scope="broad" aria-pressed="true" title="Articles matched by the state, sector and other filters">Broad Location / Topic</button>
+                    </div>
+                    <button type="button" class="gfb__chip" id="pill-routine" aria-pressed="true" title="Routine weather and traffic bulletins are hidden, not deleted">Exclude Weather/Alerts ×</button>
+                    <span class="monitor-count tabular" id="monitor-count" role="status"></span>
                 </div>
-                <div class="card nl-search" style="margin-bottom:1rem;"><div class="card-body">
-                    <label for="nl-query"><strong>Ask in plain words</strong> <span class="text-secondary">for example: positive coverage of our ESG work in Chinese media this month</span></label>
-                    <textarea id="nl-query" data-voice class="textarea textarea-bordered w-full" rows="2" maxlength="300" placeholder="What coverage do you want to find?"></textarea>
-                    <div style="display:flex; gap:0.75rem; align-items:center; margin-top:0.5rem; flex-wrap:wrap;"><button id="nl-run" type="button" class="btn btn-primary">Find coverage</button><span id="nl-status" class="text-secondary" role="status" aria-live="polite"></span></div>
-                    <div id="nl-results" style="margin-top:0.75rem;"></div>
-                </div></div>
-                <div class="form-control feed-filters" style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
-                    <select id="feed-filter-sector" aria-label="Filter by sector" class="select select-bordered w-full" style="max-width:260px;">${opt(INTEL_SECTORS, 'All sectors')}</select>
-                    <select id="feed-filter-sentiment" aria-label="Filter by sentiment" class="select select-bordered w-full" style="max-width:200px;">${opt(['Positive', 'Neutral', 'Negative'], 'Any sentiment')}</select>
-                    <select id="feed-filter-risk" aria-label="Filter by risk flag" class="select select-bordered w-full" style="max-width:220px;"><option value="">All items</option><option value="flagged">Flagged for review</option></select>
-                    <select id="feed-filter-state" aria-label="Filter news by state" class="select select-bordered w-full" style="max-width:240px;" title="Applies to news: headlines that name the state.">${stateOptionsHtml('', 'All Malaysia')}</select>
-                    <select id="feed-filter-audience" aria-label="Filter by stakeholder audience" class="select select-bordered w-full" style="max-width:240px;">${opt(INTEL_AUDIENCES, 'All stakeholder audiences')}</select>
+                <div class="feed-filters monitor-selects">
+                    <select id="feed-filter-sector" aria-label="Filter by sector" class="select select-bordered w-full">${opt(INTEL_SECTORS, 'All sectors')}</select>
+                    <select id="feed-filter-sentiment" aria-label="Filter by sentiment" class="select select-bordered w-full">${opt(['Positive', 'Neutral', 'Negative'], 'Any sentiment')}</select>
+                    <select id="feed-filter-risk" aria-label="Filter by risk flag" class="select select-bordered w-full"><option value="">All items</option><option value="flagged">Flagged for review</option></select>
+                    <select id="feed-filter-state" aria-label="Filter news by state" class="select select-bordered w-full" title="Applies to news: headlines that name the state.">${stateOptionsHtml('', 'All Malaysia')}</select>
+                    <select id="feed-filter-audience" aria-label="Filter by stakeholder audience" class="select select-bordered w-full">${opt(INTEL_AUDIENCES, 'All stakeholder audiences')}</select>
                 </div>
                 <div class="feed-split">
                     <div class="signal-feed-column" id="intel-feed-list"></div>
@@ -1366,6 +1419,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 el.value = feedFilters[k];
                 el.addEventListener('change', () => { feedFilters[k] = el.value; if (k === 'state') feedStateTouched = true; loadFeed(); });
             });
+            const syncScope = () => {
+                container.querySelectorAll<HTMLButtonElement>('[data-scope]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.scope === feedScope)); if (b.dataset.scope === 'client') { b.disabled = !appState.currentClientId; b.title = appState.currentClientId ? b.title : 'Choose a client first'; } });
+                const pill = document.getElementById('pill-routine');
+                if (pill) { pill.setAttribute('aria-pressed', String(feedHideRoutine)); pill.textContent = feedHideRoutine ? 'Exclude Weather/Alerts ×' : 'Weather/Alerts shown'; }
+            };
+            if (feedScope === 'client' && !appState.currentClientId) feedScope = 'broad';
+            syncScope();
+            container.querySelectorAll<HTMLButtonElement>('[data-scope]').forEach((b) => b.addEventListener('click', () => { feedScope = b.dataset.scope === 'client' ? 'client' : 'broad'; lsSet('feedScope', feedScope); syncScope(); loadFeed(); }));
+            document.getElementById('pill-routine')?.addEventListener('click', () => { feedHideRoutine = !feedHideRoutine; lsSet('feedHideRoutine', feedHideRoutine ? '1' : '0'); syncScope(); loadFeed(); });
+            // an ordinary click outside a story's ••• menu closes it
+            document.addEventListener('click', (e) => { container.querySelectorAll<HTMLDetailsElement>('.monitor-menu[open]').forEach((m) => { if (!m.contains(e.target as Node)) m.open = false; }); });
+            apiFetch('/api/objectives' + (appState.currentClientId ? '?clientId=' + encodeURIComponent(appState.currentClientId) : '')).then((r) => r.json()).then((j) => { feedObjectives = Array.isArray(j.objectives) ? j.objectives : []; if (feedObjectives.length) loadFeed(); }).catch(() => { /* objective badges are an extra */ });
             const syncStateFilter = () => { (document.getElementById('feed-filter-state') as HTMLSelectElement).disabled = feedChannel !== 'news'; };
             syncStateFilter();
             const pullBtn = document.getElementById('intel-pull-button') as HTMLButtonElement;

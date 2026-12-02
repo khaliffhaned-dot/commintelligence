@@ -23,8 +23,20 @@ export const METRICS = {
 // so operators can add, disable and monitor sources (English, Malay, Chinese, Tamil, specialist)
 // without a code deploy. Health is written back on every pull.
 
-const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'" };
-const decode = (s) => s.replace(/&(amp|lt|gt|quot|#39|apos);/g, (m) => ENTITIES[m]);
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', hellip: '…', laquo: '«', raquo: '»', copy: '©', reg: '®', trade: '™', eacute: 'é', egrave: 'è', agrave: 'à', ouml: 'ö', uuml: 'ü', auml: 'ä', ntilde: 'ñ' };
+/** Text with HTML entities (named, decimal and hex) turned into the characters they stand for. Some feeds encode twice, so a second pass runs when an entity is left. */
+export function decodeEntities(s) {
+    let t = String(s ?? '');
+    for (let pass = 0; pass < 2 && /&(#\d+|#x[0-9a-f]+|[a-z]+);/i.test(t); pass++) {
+        t = t.replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e) => {
+            const k = e.toLowerCase();
+            if (k[0] === '#') { const n = k[1] === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10); return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m; }
+            return NAMED[k] ?? m;
+        });
+    }
+    return t;
+}
+const decode = decodeEntities;
 const unwrap = (s) => decode(s.replace(/^<!\[CDATA\[|\]\]>$/g, '').trim());
 const tag = (block, name) => {
     const m = block.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`));
