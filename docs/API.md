@@ -76,6 +76,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/public/ticker` | GET | anyone | - | - | - | - |
 | `/api/pull-social` | POST | signed in; owner for some actions | blocked | automatic | - | - |
 | `/api/pull` | POST | signed in; owner for some actions | blocked | specific entries | - | - |
+| `/api/r3` | GET | signed in | - | - | - | - |
 | `/api/rag` | POST, PUT | signed in | blocked | automatic | - | - |
 | `/api/regions` | GET | signed in | - | - | - | - |
 | `/api/report-shares` | GET, POST, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |

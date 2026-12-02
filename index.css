@@ -6086,3 +6086,14 @@ li.mention-card > .ws-pick { position: absolute; top: 0.75rem; right: 0.75rem; w
 .cl-video { width: 100%; max-height: 22rem; margin: 0.75rem 0; background: #000; border-radius: 12px; }
 .cl-segs { max-height: 22rem; overflow-y: auto; }
 .ws-actions-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
+
+/* ---- 3R watch ---- */
+.tb-r3 { min-height: 30px; padding: 0 0.7rem; font-size: 0.8rem; font-weight: 700; border-color: #EF4444; color: #EF4444; }
+.tb-r3[hidden] { display: none; }
+.r3-strip { margin: 0 0 0.75rem; font-size: 0.9rem; }
+.r3-count { font-weight: 700; }
+.r3-count.is-hot { color: #EF4444; }
+.r3-item.is-issue { border-left: 4px solid #EF4444; padding-left: 0.75rem; }
+.r3-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.3rem; }
+.r3-tag { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; border: 1px solid var(--border-color); background: var(--surface-light, var(--surface)); }
+.r3-tag--issue { border-color: #EF4444; background: color-mix(in oklab, #EF4444 14%, transparent); }

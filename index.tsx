@@ -16,6 +16,7 @@ import { initTopbar } from './topbar';
 import { renderKeysCard, renderSpikesCard } from './settings-cards';
 import { renderCasesView } from './cases-view';
 import { renderClippingsView } from './clippings-view';
+import { renderR3View } from './r3-view';
 import { openEvidence as openEvidenceDrawer } from './evidence-drawer';
 import { outletMark, initOutletMarks } from './outlet-mark';
 import { mountCityMaps } from './city-map';
@@ -6522,7 +6523,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     const r = await apiFetch('/api/alerts');
                     const j = await r.json();
                     if (!j || !j.enabled || !Array.isArray(j.alerts) || !j.alerts.length) return;
-                    const why = (a: any) => a.reason === 'risk' ? 'Risk flag' : a.reason === 'negative+risk' ? 'Negative, risk flag' : 'Negative';
+                    const why = (a: any) => String(a.reason).split('+').map((p) => ({ negative: 'Negative', risk: 'Risk flag', '3r': '3R issue (race, religion or royalty)' } as { [k: string]: string })[p] || p).join(', ');
                     const link = (a: any) => /^https?:\/\//i.test(String(a.url || '')) ? `<a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.title)}</a>` : escapeHtml(a.title);
                     box.innerHTML = `<div class="live-alerts__head"><span class="badge badge-error">Live alerts ${j.alerts.length}</span><span class="text-secondary">last 7 days</span></div>
                         <ul class="dash-list">${j.alerts.slice(0, 5).map((a: any) => `<li class="dash-headline live-alerts__item">${link(a)}
@@ -7770,6 +7771,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'duediligence-vetting-view': renderEntitySearchView,
             'veritas-integrity-view': renderVeritasIntegrityView,
             'veritas-claim-view': renderClaimCheckView,
+            'aegis-3r-view': () => { const el = document.getElementById('aegis-3r-view'); if (el) void renderR3View(el); },
             'veritas-cases-view': () => { const el = document.getElementById('veritas-cases-view'); if (el) void renderCasesView(el); },
             'signal-feed-view': renderSignalFeedView,
             'signal-audio-view': renderAudioView,
@@ -8016,6 +8018,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                              <ul class="sub-nav-list">
+                                <li><a class="sub-nav-item" data-view="aegis-3r-view">3R Watch</a></li>
                                 <li><a class="sub-nav-item" data-view="aegis-reputation-view">Reputation Monitor</a></li>
                                 <li><a class="sub-nav-item" data-view="aegis-scenario-view">Scenario Planner</a></li>
                             </ul>
@@ -8090,6 +8093,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="dashboard-overview-view" class="view"></div>
                         <div id="nusapulse-map-view" class="view view-hidden"></div>
                         <div id="nusapulse-insights-view" class="view view-hidden"></div>
+                        <div id="aegis-3r-view" class="view view-hidden"></div>
                         <div id="aegis-reputation-view" class="view view-hidden"></div>
                         <div id="duediligence-vetting-view" class="view view-hidden"></div>
                         <div id="veritas-integrity-view" class="view view-hidden"></div>

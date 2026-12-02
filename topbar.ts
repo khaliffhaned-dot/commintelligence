@@ -30,6 +30,15 @@ export function initTopbar(root: Document = document): void {
             if (seen === null) seen = id; else if (id !== seen) pill.hidden = false;
         } catch { /* try again in 30 seconds */ }
     };
+    // 3R watch: a red badge when a story with heated wording about race, religion or royalty appeared in the last 24 hours.
+    const r3 = document.createElement('button'); r3.type = 'button'; r3.className = 'btn btn-outline tb-r3'; r3.hidden = true;
+    r3.addEventListener('click', () => (document.querySelector('[data-view="aegis-3r-view"]') as HTMLElement | null)?.click());
+    actions.prepend(r3);
+    const r3check = async () => {
+        if (document.hidden) return;
+        try { const r = await fetch('/api/r3?days=1&summary=1', { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } }); if (!r.ok) return; const n = (await r.json()).summary?.issues ?? 0; r3.hidden = n === 0; r3.textContent = '3R: ' + n; r3.title = n + ' story' + (n === 1 ? '' : 's') + ' with heated wording about race, religion or royalty in the last 24 hours. Open 3R Watch.'; } catch { /* the badge is an extra */ }
+    };
+    void r3check(); setInterval(r3check, 300000);
     void pulse();
     // A live socket tells the page the moment something is stored; if it cannot connect (or drops), the 30-second check takes over.
     let polling = setInterval(pulse, 30000), tries = 0;
