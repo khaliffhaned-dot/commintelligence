@@ -34,3 +34,16 @@ Only posts that mention a client name or watchlist term are stored. They go in `
 ## Not verified live
 
 The Jetstream connection from a Durable Object, the Threads search response shape and the Telegram public-page markup were written from their documentation and tested with sample data only. Check the first hour of logs after switching on.
+
+## Email intake
+
+Google Alerts, press-release lists, newsletters and agency clippings sent to an address you route to the cron Worker become coverage the moment they arrive. Only the **headline and link** are kept (never the email body), only from **allowed senders**, and only links that mention a watched client or term. They appear as ordinary news, with the outlet taken from the link.
+
+Switch it on (you do these):
+
+1. Cloudflare dashboard, your domain, **Email**, **Email Routing**: turn it on (it adds its DNS records).
+2. **Routing rules**, create a custom address such as `alerts@peranti.app` with the action **Send to a Worker**, choosing `commet-workflow`.
+3. In Google Alerts, set each alert's delivery to that address. Google sends a confirmation email first; if the sender is not allowed yet, set `EMAIL_ALLOWED_SENDERS` to include the sender, or confirm by temporarily allowing it.
+4. In `cron-worker/wrangler.jsonc` set `"EMAIL_INTAKE": "on"`, and list other senders in `EMAIL_ALLOWED_SENDERS` (addresses or domains, comma separated). Deploy from `cron-worker/`.
+
+Mail from any other sender is rejected at the door. If the sender checks (DKIM, SPF, DMARC) fail in the message headers, it is rejected too. Not verified live: the exact header Cloudflare adds for these checks, and Google's current alert layout.

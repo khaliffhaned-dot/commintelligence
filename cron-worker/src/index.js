@@ -9,6 +9,7 @@ import { handleBatch } from './queue.js';
 import { callCron, jobFor } from './jobs.js';
 import { drainAlerts } from './alerts.js';
 import { runLive } from './live.js';
+import { handleEmail } from './email.js';
 export { LiveStream } from './stream.js';
 
 export class NewsWorkflow extends WorkflowEntrypoint {
@@ -41,6 +42,10 @@ export default {
     // Collection jobs queued by the app. Each message is retried with a growing pause, then recorded in failed_jobs.
     async queue(batch, env) {
         await handleBatch(batch, env);
+    },
+    // Mail routed to this Worker (Cloudflare Email Routing). Off unless EMAIL_INTAKE=on; see docs/LIVE-SOURCES.md.
+    async email(message, env) {
+        try { const r = await handleEmail(message, env); console.log('email intake', JSON.stringify(r)); } catch (e) { console.error('email intake failed', e && e.message); throw e; }
     },
     // No public endpoints: the old /create route let anyone start runs and spend quota, so it is gone.
     async fetch() { return new Response('Not found.', { status: 404 }); },
