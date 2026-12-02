@@ -47,3 +47,17 @@ Switch it on (you do these):
 4. In `cron-worker/wrangler.jsonc` set `"EMAIL_INTAKE": "on"`, and list other senders in `EMAIL_ALLOWED_SENDERS` (addresses or domains, comma separated). Deploy from `cron-worker/`.
 
 Mail from any other sender is rejected at the door. If the sender checks (DKIM, SPF, DMARC) fail in the message headers, it is rejected too. Not verified live: the exact header Cloudflare adds for these checks, and Google's current alert layout.
+
+## Page reader
+
+Reads headlines from public pages that have no feed: an outlet's section page, a public forum's latest-topics page. Switch on by listing the pages in `PAGE_SOURCES` in `cron-worker/wrangler.jsonc` (https addresses, comma separated, at most 20) and `LIVE_SOURCES=on`. **Only pages on that list are ever read.** Every five minutes each is checked.
+
+Rules it keeps, and does not get around:
+- the site's `robots.txt` is read (and cached 6 hours); a path it disallows is skipped
+- requests identify themselves as `PRVAiL-PageReader`
+- a page that answers 401, 403 or 429, or shows a challenge or captcha, is left alone until the next round
+- only links on the same site, with a headline of four or more words, that mention a client name or watchlist term are stored
+
+A plain fetch is tried first (cheap). Only if it finds fewer than 3 headline links is Cloudflare Browser Run used to render the page. Browser Run is billed per browser hour and has limits by plan; check the [limits](https://developers.cloudflare.com/browser-run/limits/) before listing many JavaScript-heavy pages. Only add sites whose terms allow reading them, and respect their rate limits.
+
+Not verified live: the exact shape Browser Run's `content` action returns to a Worker (the reader accepts HTML or JSON with a `result` field), and any particular site's markup.

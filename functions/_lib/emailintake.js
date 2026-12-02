@@ -20,11 +20,13 @@ export function unwrapUrl(u) {
 export const outletOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return 'Email'; } };
 
 /** The headline links in an email: [{ title, url }]. Links to the sender's own pages, unsubscribe links and very short labels are dropped. */
-export function linksFrom({ html, text }) {
+export function linksFrom({ html, text, base = '', sameHost = '' }) {
     const out = [], seen = new Set();
     const add = (title, href) => {
-        const url = unwrapUrl(href); const t = plain(title);
-        if (!url || !/^https?:\/\//i.test(url) || t.length < 20 || t.length > 300 || SKIP.test(t) || SKIP.test(url) || seen.has(url)) return;
+        let abs = href; if (base) { try { abs = new URL(decode(href), base).href; } catch { return; } }
+        const url = unwrapUrl(abs); const t = plain(title);
+        if (sameHost) { try { if (new URL(url).host !== sameHost) return; } catch { return; } }
+        if (!url || !/^https?:\/\//i.test(url) || t.length < 20 || (sameHost && t.split(' ').length < 4) || t.length > 300 || SKIP.test(t) || SKIP.test(url) || seen.has(url)) return;
         try { if (/(^|\.)google\.[a-z.]+$/.test(new URL(url).hostname)) return; } catch { return; }
         seen.add(url); out.push({ title: t, url });
     };

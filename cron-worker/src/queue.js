@@ -9,6 +9,7 @@ import { embedPending } from '../../functions/_lib/semantic.js';
 import { gnewsConfigured, fetchGNews } from '../../functions/_lib/gnews.js';
 import { track } from '../../functions/_lib/metrics.js';
 import { archiveItems } from '../../functions/_lib/archive.js';
+import { ingestPage } from '../../functions/_lib/pagereader.js';
 import { fetchTelegramPublic, fetchThreads, matches, storeSocial, tagSocial, threadsConfigured, watchTerms } from '../../functions/_lib/livesources.js';
 
 export const MAX_ATTEMPTS = 3;
@@ -87,6 +88,13 @@ export async function processJob(env, job, { now = Math.floor(Date.now() / 1000)
         const tagged = added ? await tagSocial(env, 24) : 0;
         track(env, 'queue.job', ['telegram', job.handle, 'ok'], [added, tagged, 0, 0]);
         return { channel: job.handle, added, tagged };
+    }
+
+    if (job.type === 'page') {
+        if (!isHttp(job.url)) throw new PermanentJobError('The page job has no address.');
+        const r = await ingestPage(env, job.url, { fetchFn, now });
+        track(env, 'queue.job', ['page', new URL(job.url).host, 'ok'], [r.added || 0, r.tagged || 0, 0, 0]);
+        return r;
     }
 
     if (job.type === 'social-tag') {

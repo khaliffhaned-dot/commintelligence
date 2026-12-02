@@ -19,12 +19,16 @@
     { "name": "commet-news-workflow", "binding": "NEWS_WORKFLOW", "class_name": "NewsWorkflow" }
   ],
   // Live sources (docs/LIVE-SOURCES.md): "on" queues Telegram and Threads jobs every minute and keeps the Bluesky listener running. Comma-separated public Telegram channels go in TELEGRAM_PUBLIC_CHANNELS.
-  "vars": { "APP_URL": "https://peranti.app", "LIVE_ALERTS": "on", "LIVE_SOURCES": "off", "EMAIL_INTAKE": "off", "EMAIL_ALLOWED_SENDERS": "googlealerts-noreply@google.com", "TELEGRAM_PUBLIC_CHANNELS": "", "K2_ENDPOINT": "https://eb5ca6f3132e4b989a8982b88c10230b.k2.cloudflarestorage.com" },
+  "vars": { "APP_URL": "https://peranti.app", "LIVE_ALERTS": "on", "LIVE_SOURCES": "off", "EMAIL_INTAKE": "off", "EMAIL_ALLOWED_SENDERS": "googlealerts-noreply@google.com", "TELEGRAM_PUBLIC_CHANNELS": "",
+    // Page reader: the public pages (https) to read for headlines, comma separated. Empty reads nothing. See docs/LIVE-SOURCES.md.
+    "PAGE_SOURCES": "", "K2_ENDPOINT": "https://eb5ca6f3132e4b989a8982b88c10230b.k2.cloudflarestorage.com" },
 
   // What a queued collection job uses: the same database, models, search index and metrics as the app.
   // Optional secrets, set with `wrangler secret put`: GNEWS_API_KEY (GNews jobs are skipped without it).
   "d1_databases": [{ "binding": "DB", "database_name": "commet-intel", "database_id": "cc47c154-7607-47a5-b3b2-17ad89b26373" }],
   "ai": { "binding": "AI" },
+  // Cloudflare Browser Run: renders a page that needs JavaScript, only when a plain fetch finds too few headlines. No API token is needed.
+  "browser": { "binding": "BROWSER" },
   "vectorize": [{ "binding": "VECTORIZE", "index_name": "commet-news" }],
   "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "commet_metrics" }],
   // The same KV namespace as the app, so a circuit breaker opened here (e.g. for GNews) is seen by the app too, and the other way round.
