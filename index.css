@@ -5815,3 +5815,39 @@ html[data-theme] #app-container .main-wrapper > .header { position: sticky; top:
   .bottom-tabs__tab.is-current { color: var(--app-accent); background: color-mix(in oklab, var(--app-accent) 10%, transparent); }
   html[data-theme] #app-container .main-content { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+/* ---- Ask PRVAiL ---- */
+html[data-theme] #app-container #as-input { background: var(--surface); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 12px; min-height: 3.5rem; }
+html[data-theme] #app-container #as-input::placeholder { color: #55646f; opacity: 1; }
+html[data-theme] #app-container #as-input:focus { border-color: var(--app-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--app-accent) 22%, transparent); }
+.as-chip { display: inline-flex; align-items: center; min-height: 34px; padding: 0 0.85rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface); color: var(--text-primary); font-size: 0.85rem; font-weight: 600; text-align: left; cursor: pointer; text-decoration: none !important; }
+.as-chip:hover { background: var(--surface-light); border-color: #708090; }
+#as-suggest { gap: 0.5rem; }
+.as-log:not(:empty) + .examples + .as-form, .as-log:not(:empty) ~ .as-form { position: sticky; bottom: 0; z-index: 5; padding: 0.6rem 0 0.2rem; background: var(--surface); border-top: 1px solid var(--border-color); }
+@media (max-width: 768px) { .as-log:not(:empty) ~ .as-form { bottom: calc(68px + env(safe-area-inset-bottom)); } }
+.as-pop { position: fixed; right: 1rem; top: 5rem; z-index: 60; width: min(22rem, calc(100vw - 2rem)); display: grid; gap: 0.6rem; padding: 1.1rem; background: var(--surface); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 24px 60px -16px rgba(31, 42, 49, 0.45); }
+.as-pop p { margin: 0; color: var(--text-secondary); font-size: 0.85rem; }
+@media (max-width: 768px) { .as-pop { top: auto; right: 0.5rem; left: 0.5rem; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; } }
+
+/* ---- All Clients ---- */
+html[data-theme] #app-container .pf-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; justify-content: flex-end; }
+html[data-theme] #app-container .pf-controls :is(select, .btn) { width: auto; min-width: 0; }
+html[data-theme] #app-container .pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+@media (max-width: 480px) { html[data-theme] #app-container .pf-grid { grid-template-columns: 1fr; } }
+html[data-theme] #app-container .pf-card { display: flex; flex-direction: column; cursor: pointer; }
+html[data-theme] #app-container .pf-card:hover { border-color: #708090; }
+html[data-theme] #app-container .pf-card > .btn { margin-top: auto; align-self: flex-start; }
+
+/* ---- Client Coverage: the charts in a left column, the mentions in a bounded feed beside them ---- */
+.cc-filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+.cc-filter { min-height: 32px; padding: 0 0.8rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface); color: var(--text-primary); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.cc-filter[aria-pressed="true"] { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-text); }
+#cc-mentions[data-filter="Positive"] > li:not([data-sent="Positive"]), #cc-mentions[data-filter="Neutral"] > li:not([data-sent="Neutral"]), #cc-mentions[data-filter="Negative"] > li:not([data-sent="Negative"]) { display: none; }
+@media (min-width: 1024px) {
+  html[data-theme] #client-coverage-view .dash-grid { display: grid; grid-template-columns: 45fr 55fr; gap: 1rem; align-items: start; }
+  html[data-theme] #client-coverage-view .dash-grid > .card { grid-column: 1; }
+  html[data-theme] #client-coverage-view .dash-grid > .cc-feed { grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 4.5rem; }
+  html[data-theme] #client-coverage-view .cc-feed #cc-mentions { max-height: 680px; overflow-y: auto; overscroll-behavior: contain; }
+  html[data-theme] #client-coverage-view .cc-feed .cc-filters { position: sticky; top: 0; background: var(--surface); padding-bottom: 0.4rem; z-index: 2; }
+}
+@media (max-width: 1023px) { html[data-theme] #client-coverage-view .cc-feed #cc-mentions { max-height: 70vh; overflow-y: auto; } }

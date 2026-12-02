@@ -3070,7 +3070,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="card"><div class="card-body">
                     ${clientName ? `<p style="margin:0 0 .75rem;"><span class="client-chip" title="Questions are about this client unless you say otherwise">Client: ${escapeHtml(clientName)}</span></p>` : ''}
                     <div id="as-log" class="as-log" role="log" aria-live="polite" aria-label="Conversation"></div>
-                    <div id="as-suggest" class="examples"${assistantLog.length ? ' hidden' : ''}><span class="text-secondary">Try:</span> ${suggestions.map((s, i) => `<button type="button" class="link-button" data-as-q="${i}">${escapeHtml(s)}</button>`).join(' ')}</div>
+                    <div id="as-suggest" class="examples"${assistantLog.length ? ' hidden' : ''}><span class="text-secondary">Try:</span> ${suggestions.map((s, i) => `<button type="button" class="as-chip" data-as-q="${i}">${escapeHtml(s)}</button>`).join(' ')}</div>
                     <form id="as-form" class="as-form" novalidate>
                         <label for="as-input" class="sr-only">Your question</label>
                         <textarea id="as-input" class="textarea textarea-bordered w-full" rows="2" maxlength="2000" placeholder="e.g. Apa liputan tentang klien saya minggu ini?"></textarea>
@@ -3111,6 +3111,25 @@ document.addEventListener('DOMContentLoaded', () => {
             input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); askNow(input.value); } });
             container.querySelectorAll<HTMLElement>('[data-as-q]').forEach((b) => b.addEventListener('click', () => askNow(suggestions[Number(b.dataset.asQ)])));
             container.querySelector('#as-clear')?.addEventListener('click', () => { assistantLog.length = 0; renderAssistantView(); });
+            // A numbered citation opens a panel with the stored headline, its outlet and the link to the original, instead of leaving the page.
+            let pop: HTMLElement | null = null;
+            const closePop = () => { pop?.remove(); pop = null; };
+            log.addEventListener('click', (e) => {
+                const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.as-cite');
+                if (!a) return;
+                e.preventDefault(); closePop();
+                const li = a.closest('.as-msg')?.querySelector<HTMLElement>('.as-sources li[value="' + (a.textContent || '').replace(/\D/g, '') + '"]');
+                const link = li?.querySelector<HTMLAnchorElement>('a');
+                const p = document.createElement('div');
+                p.className = 'as-pop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Source ' + (a.textContent || ''));
+                const h = document.createElement('strong'); h.textContent = link?.textContent || a.title || 'Source';
+                const m = document.createElement('p'); m.textContent = li?.querySelector('.text-secondary')?.textContent?.trim() || '';
+                const open = document.createElement('a'); open.href = a.href; open.target = '_blank'; open.rel = 'noopener noreferrer'; open.className = 'btn btn-primary'; open.textContent = 'Open the original';
+                const x = document.createElement('button'); x.type = 'button'; x.className = 'btn btn-outline'; x.textContent = 'Close'; x.addEventListener('click', closePop);
+                p.append(h, m, open, x);
+                document.body.appendChild(p); pop = p; open.focus();
+            });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
             draw();
         }
 
@@ -5146,7 +5165,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const sp = sparkPath(r.series, 84, 28);
                 const delta = r.previous ? deltaText(r.mentions, r.previous.mentions) : '';
                 const net = r.netSentiment === null ? '—' : (r.netSentiment > 0 ? '+' : '') + r.netSentiment;
-                return `<article class="card pf-card pf-card--${tone || 'calm'}">
+                return `<article class="card pf-card pf-card--${tone || 'calm'}" data-card-client="${escapeHtml(r.id)}">
                     <div class="pf-card__head"><div><h3>${escapeHtml(r.name)}</h3>${r.industry ? `<div class="text-secondary pf-card__ind">${escapeHtml(r.industry)}</div>` : ''}</div>
                         <svg class="spark ${tone ? 'spark--' + tone : ''}" viewBox="0 0 84 28" role="img" aria-label="Mentions per day over the last ${portfolioDays} days"><path d="${sp.d}"/>${sp.last ? `<circle cx="${sp.last.x}" cy="${sp.last.y}" r="2.2"/>` : ''}</svg></div>
                     <div class="pf-card__nums">
@@ -5189,6 +5208,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 appState.currentClientId = b.dataset.openClient || null;
                 updateCurrentClient(); updateClientSwitcher();
                 switchView('client-coverage-view');
+            }));
+            container.querySelectorAll<HTMLElement>('[data-card-client]').forEach((card) => card.addEventListener('click', (e) => {
+                if ((e.target as HTMLElement).closest('a, button, select, input')) return; // links and buttons keep their own action
+                card.querySelector<HTMLElement>('[data-open-client]')?.click();
             }));
             document.getElementById('pf-export')?.addEventListener('click', async (e) => {
                 const btn = e.currentTarget as HTMLButtonElement;
@@ -5302,7 +5325,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="card-body"><ul class="cc-insights__list">${insights.map((i) => `<li class="cc-insight cc-insight--${i.tone}"><span class="cc-insight__tag">${i.tone === 'bad' ? 'Watch' : i.tone === 'good' ? 'Good' : 'Note'}</span><span>${escapeHtml(i.text)}</span></li>`).join('')}</ul></div></div>`;
             const periodLabel = coverageRange ? `${coverageRange.from} to ${coverageRange.to}` : (COVERAGE_PERIODS.find(([d]) => d === r.days) || [0, `Last ${r.days} days`])[1] as string;
             const mentionLi = (m: any) => `
-                <li class="mention-card"><div class="mention-card-body">
+                <li class="mention-card" data-sent="${escapeHtml(String(m.sentiment || ''))}"><div class="mention-card-body">
                     <div class="mention-card__source"><span class="badge badge-ghost">${m.kind === 'social' ? 'Social' : 'News'}</span> ${outletMark(m.source)} <span class="text-secondary">· ${new Date(m.publishedAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
                     <p class="mention-card__content"><a href="${escapeHtml(httpUrl(m.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.title)}</a></p>
                     <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(String(m.sentiment).toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
@@ -5381,7 +5404,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card"><div class="card-body pb-0"><h3>Sentiment</h3></div><div class="card-body"><div id="cc-sentiment-chart"></div></div></div>
                     ${hasRivals ? '<div class="card"><div class="card-body pb-0"><h3>Share of voice</h3></div><div class="card-body"><div id="cc-voice-chart"></div></div></div>' : ''}
                     ${cov.topSources.length > 1 ? `<div class="card"><div class="card-body pb-0"><h3>Top sources</h3></div><div class="card-body"><ul class="dash-list">${cov.topSources.map((s: any) => `<li>${outletMark(s.source)} <span class="text-secondary">· ${s.n} mention${s.n === 1 ? '' : 's'}</span></li>`).join('')}</ul></div></div>` : ''}
-                    <div class="card dash-wide"><div class="card-body pb-0"><h3>Mentions, newest first</h3></div><div class="card-body"><ul id="cc-mentions" class="mention-list" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
+                    <div class="card dash-wide cc-feed"><div class="card-body pb-0"><h3>Mentions, newest first</h3><div class="cc-filters" role="group" aria-label="Filter the mentions">${[['', 'All'], ['Positive', 'Positive'], ['Neutral', 'Neutral'], ['Negative', 'Negative']].map(([v, l], i) => `<button type="button" class="cc-filter" data-cc-filter="${v}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div></div><div class="card-body"><ul id="cc-mentions" class="mention-list" data-filter="" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
                         <p id="cc-count" class="text-secondary" style="margin-top:0.75rem;">Showing ${cov.latest.length} of ${cov.mentions}</p>
                         ${cov.mentions > cov.latest.length ? '<button id="cc-more" class="btn btn-outline" type="button">Show more</button>' : ''}</div></div>
                 </div>
@@ -5389,6 +5412,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${historyDetails}` : ''}
                 ${wl ? archiveTrendSlot() : ''}`;
 
+            container.querySelectorAll<HTMLElement>('[data-cc-filter]').forEach((b) => b.addEventListener('click', () => {
+                container.querySelectorAll<HTMLElement>('[data-cc-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+                document.getElementById('cc-mentions')?.setAttribute('data-filter', b.dataset.ccFilter || '');
+            }));
             // --- form behaviour ---
             const read = () => ({
                 include: splitTerms((document.getElementById('wl-include') as HTMLTextAreaElement).value),
