@@ -6463,7 +6463,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     while (bySize.length) { order.push(bySize.shift()); if (bySize.length) order.push(bySize.pop()); } // big and small alternate, so the cloud reads as scattered
                     body.innerHTML = order.map((x, i) => {
                         const size = 0.85 + 0.95 * ((x.n - lo) / Math.max(1, hi - lo));
-                        const tone = x.net === null ? '' : x.net >= 0.2 ? ' topic--pos' : x.net <= -0.2 ? ' topic--neg' : '';
+                        const tone = (x.net === null ? '' : x.net >= 0.2 ? ' topic--pos' : x.net <= -0.2 ? ' topic--neg topic--alert' : '') + (x.n >= lo + 0.6 * (hi - lo) ? ' topic--hot' : '');
                         const tip = `${x.n} headline${x.n === 1 ? '' : 's'}${x.net === null ? '' : ', average tone ' + (x.net > 0 ? '+' : '') + Math.round(x.net * 100)}`;
                         return `<button type="button" class="topic${tone}" style="font-size:${size.toFixed(2)}rem;--t:${(5 + (i % 5) * 1.3).toFixed(1)}s;--d:-${((i * 1.7) % 6).toFixed(1)}s" data-term="${escapeHtml(x.term)}" title="${escapeHtml(tip)}">${escapeHtml(x.term)}<span class="sr-only">, ${escapeHtml(tip)}</span></button>`;
                     }).join('');
@@ -6593,7 +6593,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ...(spikeIdx >= 0 ? { annotations: { xaxis: [{ x: label(axisDays[spikeIdx]), borderColor: '#d97706', strokeDashArray: 3, label: { text: 'Spike', orientation: 'horizontal', borderWidth: 0, style: { background: '#d97706', color: '#ffffff', fontSize: '10px', fontWeight: 600 } } }] } } : {}),
                     plotOptions: { bar: { columnWidth: '56%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
                     stroke: { width: 2, colors: [PAL.surface] }, dataLabels: { enabled: false },
-                    colors: [PAL.pos, PAL.neu, PAL.neg], fill: { opacity: 1 }, grid: quietGrid,
+                    colors: [PAL.pos, '#94a3b8', ({ dataPointIndex }: any) => { const t = toneByDay[dataPointIndex]; const all = t.pos + t.neu + t.neg; const share = all ? t.neg / all : 0; return share >= 0.4 ? '#b91c1c' : share >= 0.25 ? '#ea580c' : share > 0 ? '#f59e0b' : PAL.neg; }], fill: { opacity: 1 }, grid: quietGrid,
                     legend: { position: 'top', horizontalAlign: 'left', fontSize: '12px', labels: { colors: axisColor }, markers: { size: 5, shape: 'circle' }, itemMargin: { horizontal: 8 } },
                     xaxis: { categories: axisDays.map(label), ...quietAxis, ...axisStyle },
                     yaxis: { min: 0, forceNiceScale: true, tickAmount: 4, labels: { ...axisStyle.labels, ...gutter, formatter: wholeNumber } },
@@ -6684,9 +6684,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 make('dashOutlets', '#dash-outlet-chart', {
                     series: [{ name: 'Articles', data: outlets.map((o: any) => o.n) }],
                     chart: { ...baseChart, type: 'bar', height: Math.max(180, outlets.length * 34 + 40) },
-                    plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, borderRadiusApplication: 'end' } },
-                    dataLabels: { enabled: true, style: { fontSize: '11px', colors: [PAL.ink] }, offsetX: 4 }, stroke: { width: 0 },
-                    colors: [PAL.volume], grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
+                    plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, borderRadiusApplication: 'end', distributed: true } },
+                    dataLabels: { enabled: true, style: { fontSize: '11px', fontWeight: 700, colors: ['#ffffff'] }, offsetX: 0 }, stroke: { width: 0 },
+                    colors: ['#0d9488', '#2563eb', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#ea580c'], grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
                     xaxis: { categories: outlets.map((o: any) => o.source), ...quietAxis, labels: { show: false } },
                     yaxis: { labels: { style: { colors: axisColor, fontSize: '12px' }, maxWidth: 140 } }, legend: { show: false },
                     tooltip: { y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },

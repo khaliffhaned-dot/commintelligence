@@ -170,11 +170,11 @@ const STATUS_STYLE: Record<string, { accent: string; word: string; pulse: string
 // What needs a decision lives inside the key number it is about, not in a list of its own: a negative story under Negative share, the worst
 // sector under Top sector, a volume spike under Articles. The level is a word as well as a colour ("Act now", "Watch", "Note", "All clear"), each
 // line says what it stands on, and each has one button that opens the evidence. data-goto keeps a click here from also opening the tile.
-const LEVEL_STYLE: Record<Level, { word: string; bar: string; tag: string }> = {
-    act: { word: 'Act now', bar: 'bg-orange-600', tag: 'text-orange-800 app-dark:text-orange-300' },
-    watch: { word: 'Watch', bar: 'bg-amber-500', tag: 'text-amber-800 app-dark:text-amber-300' },
-    note: { word: 'Note', bar: 'bg-slate-400', tag: 'text-slate-600 app-dark:text-slate-300' },
-    clear: { word: 'All clear', bar: 'bg-teal-600', tag: 'text-teal-800 app-dark:text-teal-300' },
+const LEVEL_STYLE: Record<Level, { word: string; bar: string; tag: string; pulse: string; row: string }> = {
+    act: { word: 'Act now', bar: 'bg-orange-600 text-orange-600', tag: 'text-orange-800 app-dark:text-orange-300', pulse: 'dash-pulse dash-pulse--urgent', row: 'dash-nudge dash-nudge--act' },
+    watch: { word: 'Watch', bar: 'bg-amber-500 text-amber-500', tag: 'text-amber-800 app-dark:text-amber-300', pulse: 'dash-pulse dash-pulse--soon', row: 'dash-nudge dash-nudge--watch' },
+    note: { word: 'Note', bar: 'bg-sky-500 text-sky-500', tag: 'text-sky-800 app-dark:text-sky-300', pulse: 'dash-pulse dash-pulse--soon', row: 'dash-nudge dash-nudge--note' },
+    clear: { word: 'All clear', bar: 'bg-teal-600 text-teal-600', tag: 'text-teal-800 app-dark:text-teal-300', pulse: 'dash-pulse dash-pulse--calm', row: '' },
 };
 
 function TileActions({ actions, onAction }: { actions: Action[]; onAction: (a: Action) => void }) {
@@ -188,8 +188,8 @@ function TileActions({ actions, onAction }: { actions: Action[]; onAction: (a: A
                 return (
                     <button key={i} type="button" onClick={() => onAction(a)} data-action={a.target.kind} title={`${a.title}. ${a.why}`}
                         aria-label={`${st.word}: ${a.title}. ${a.why} ${a.cta}`}
-                        className="flex min-w-0 items-center gap-1.5 text-left text-[11px] hover:underline">
-                        <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${st.bar}`} />
+                        className={`-mx-1 flex min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[11px] hover:underline ${st.row}`}>
+                        <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${st.bar} ${st.pulse}`} />
                         <span className={`shrink-0 text-[9px] font-bold tracking-wider uppercase ${st.tag}`}>{st.word}</span>
                         <span className="min-w-0 flex-1 truncate font-medium text-slate-900 app-dark:text-slate-100">{a.title}</span>
                         <span aria-hidden="true" className="shrink-0 text-amber-700 app-dark:text-amber-400">→</span>
@@ -314,10 +314,6 @@ export function BriefingDashboard(p: BriefingProps) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2" data-no-pdf>
                     <span dangerouslySetInnerHTML={html(p.autoToggleHtml)} />
-                    {/* Arrange is where the layout can be changed; it only shows handles, it never moves anything by itself */}
-                    {editing && <button type="button" className={btnQuiet} onClick={reset} disabled={isDefault}>Reset layout</button>}
-                    <button type="button" className={`${btnQuiet} ${editing ? 'border-amber-500! bg-amber-50!' : ''}`} aria-pressed={editing} onClick={() => setEditing(!editing)}
-                        title="Move the sections and the four numbers into the order you prefer. Kept in this browser only.">{editing ? 'Done arranging' : 'Arrange'}</button>
                     <button id="dash-export-pdf" type="button" className={btnQuiet}>Export PDF</button>
                     <button id="dash-pull-button" type="button" className={btnMain}
                         title={p.canPull ? 'Collect the latest news now' : 'Show the newest stored coverage. News is collected automatically every 30 minutes.'}>
