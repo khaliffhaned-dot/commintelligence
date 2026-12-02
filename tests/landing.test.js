@@ -124,7 +124,7 @@ test('modules are a bento with a lead card, and the trust section has a five-ste
 
 test('wiring: the script is started from the app, the progress bar exists, and no inline script was added to the page', () => {
     assert.match(tsx, /import \{ initLanding \} from '\.\/landing';/);
-    assert.match(tsx, /initLanding\(\);\s*initNewsTicker\(document\.getElementById\('landing-page'\) \|\| document\);\s*initOutletMarks\(\);\s*setupEventListeners\(\);/, 'the news strip and the outlet logos start right after the landing page exists');
+    assert.match(tsx, /initLanding\(\);\s*initNewsTicker\(document\.getElementById\('landing-page'\) \|\| document\);\s*initOutletMarks\(\);\s*initModulesSelector\(document\.getElementById\('landing-page'\) \|\| document\);\s*setupEventListeners\(\);/, 'the news strip and the outlet logos start right after the landing page exists');
     assert.match(page, /<div class="scroll-progress" aria-hidden="true"><div class="scroll-progress__bar"><\/div><\/div>/);
     assert.ok(!/<script(?![^>]*\ssrc=)[^>]*>/.test(page), 'the Content-Security-Policy allows no inline scripts');
 });
