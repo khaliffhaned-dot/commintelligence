@@ -5559,3 +5559,26 @@ html[data-theme] body #landing-page .tour__frame .sentbar { height: 12px; border
 html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+1) { grid-column: span 2 !important; }
 html[data-theme] body #landing-page #modules .feature-card__header { flex-wrap: wrap; }
 @media (max-width: 640px) { html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+1) { grid-column: auto !important; } }
+
+/* ---- The call to action: red, blue and yellow, mixed ----
+   The flag drawing is gone. In its place the three colours run into each other as soft, slowly drifting blobs behind the glass panel. */
+html[data-theme] body #landing-page .cta-band { background: #010066 !important; }
+html[data-theme] body #landing-page .cta-band::before {
+  inset: -20%; z-index: -2;
+  background:
+    radial-gradient(40% 50% at 18% 25%, #cc0001, transparent 70%),
+    radial-gradient(45% 55% at 85% 20%, #ffcc00, transparent 70%),
+    radial-gradient(45% 55% at 70% 90%, #cc0001, transparent 70%),
+    radial-gradient(40% 50% at 15% 85%, #ffcc00, transparent 70%),
+    radial-gradient(50% 60% at 50% 50%, #1a1aa6, transparent 75%);
+  background: 
+    radial-gradient(40% 50% at 18% 25% in oklab, #cc0001, transparent 70%),
+    radial-gradient(45% 55% at 85% 20% in oklab, #ffcc00, transparent 70%),
+    radial-gradient(45% 55% at 70% 90% in oklab, #cc0001, transparent 70%),
+    radial-gradient(40% 50% at 15% 85% in oklab, #ffcc00, transparent 70%),
+    radial-gradient(50% 60% at 50% 50% in oklab, #1a1aa6, transparent 75%);
+  animation: cta-mix 16s ease-in-out infinite alternate;
+}
+html[data-theme] body #landing-page .cta-band::after { content: none; }
+@keyframes cta-mix { from { transform: translate3d(-3%, -2%, 0) rotate(0deg); } to { transform: translate3d(3%, 2%, 0) rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { html[data-theme] body #landing-page .cta-band::before { animation: none; } }
