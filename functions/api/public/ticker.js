@@ -8,6 +8,9 @@ import { sharedCache } from '../../_lib/cache.js';
 // the shared news table (the same stored articles every organisation sees), never anything an organisation owns, and the answer is the
 // same for everyone, so it is cached for five minutes and a visitor cannot make it do more work than one query per five minutes.
 //
+// It carries sector news only: an article the platform tagged with a sector (finance, energy, telecom, policy and so on). General news
+// tagged "Other" (crime, accidents, weather) is left out, because this strip sits above a business product's headline.
+//
 // "Real" is a rule, not a hope: every item is a stored article with a real link, the newest first, from the last 24 hours. Nothing is
 // invented, padded or sampled; if there is nothing recent the list is empty and the page hides the strip rather than show filler.
 
@@ -37,7 +40,7 @@ export function pickTicker(rows) {
 export async function onRequestGet({ env }) {
     const now = Math.floor(Date.now() / 1000);
     const items = await sharedCache(env, 'public-ticker', async () => {
-        const rows = await env.DB.prepare('SELECT title, url, source, published_at FROM items WHERE published_at >= ?1 AND published_at <= ?2 ORDER BY published_at DESC LIMIT 120')
+        const rows = await env.DB.prepare("SELECT title, url, source, published_at FROM items WHERE published_at >= ?1 AND published_at <= ?2 AND sector IS NOT NULL AND sector <> 'Other' ORDER BY published_at DESC LIMIT 120")
             .bind(now - WINDOW_SECONDS, now + 300).all().then((r) => r.results || []);
         return pickTicker(rows);
     }, TTL);

@@ -14,7 +14,7 @@ export interface TickerItem { title: string; source: string; url: string; publis
 
 export const LIVE_WITHIN_SECONDS = 90 * 60;
 export const REFRESH_MS = 5 * 60 * 1000;
-export const SECONDS_PER_ITEM = 9;
+export const SECONDS_PER_ITEM = 14; // about 35 pixels a second: slow enough to read a headline as it passes
 
 /** "5 min ago", "2 h ago", "yesterday": short, because it sits beside a headline. */
 export function agoText(publishedAt: number, now: number): string {
@@ -79,7 +79,7 @@ export function renderStrap(root: ParentNode, items: TickerItem[], now: number):
     if (!items.length) { strap.hidden = true; return false; }
     const doc = strap.ownerDocument;
     track.replaceChildren(...items.map((i) => itemNode(doc, i, now, false)), ...items.map((i) => itemNode(doc, i, now, true)));
-    track.style.setProperty('--strap-dur', `${Math.max(40, items.length * SECONDS_PER_ITEM)}s`);
+    track.style.setProperty('--strap-dur', `${Math.max(70, items.length * SECONDS_PER_ITEM)}s`);
     const label = strapLabel(items, now);
     const word = strap.querySelector('.news-strap__live'), detail = strap.querySelector('.news-strap__time');
     if (word) word.textContent = label.word;

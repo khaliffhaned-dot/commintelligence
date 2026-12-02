@@ -10,7 +10,7 @@ Free for up to 3 clients, by invitation. Every metric links to its source. AI es
 
 Net sentiment, last 7 days
 
-+0.18 from 412 articles
++24 from 412 tagged articles
 
 - PositiveState investment agency reports record approvalsBusiness desk · 2 h ago
 - NeutralMinistry publishes new fuel subsidy guidelinesNational desk · 5 h ago
@@ -60,7 +60,7 @@ Sources in the last 7 days
 
 Outlets with coverage
 
-Select a figure to see the stored articles behind it. Sample data.
+Select a figure to see the stored articles behind it.
 
 ### This week at a glance
 
@@ -148,7 +148,7 @@ A public newsroom with a media kit, a media list that finds journalists from the
 
 Campaigns, tasks and step-by-step approvals, so nothing goes out before the right people sign off, in order.
 
-In the app, these sit under seven areas: Dashboard, Monitor, Verify, Protect, Engage, Measure and Workspace. Ask PRVAiL and Client Coverage are under Dashboard; Insights is also Regional Map and Sector Analysis under Monitor; Newsroom, Media List and Pitch Board are under Engage; Campaigns & Tasks is under Workspace.
+In the app these are grouped under seven areas: Dashboard, Monitor, Verify, Protect, Engage, Measure and Workspace.
 
 Built for Malaysia
 
@@ -238,15 +238,15 @@ Every plan is a private, secure workspace: invite your team with owner, member a
 
 ### Free
 
-**Up to 3 clients.** Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end.
+**Up to 3 clients.** Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end. Each month: 10 claim checks, 50 AI requests and 3 audio clips.
 
 ### Pro
 
-**Up to 25 clients.** For in-house teams scaling their coverage, with the full module set and reporting across every account.
+**Up to 25 clients.** For in-house teams scaling their coverage, with the full module set and reporting across every account. Each month: 300 claim checks, 2,000 AI requests and 150 audio clips.
 
 ### Business
 
-**Up to 100 clients.** For agencies running many accounts at once, with room to grow the team and the client roster.
+**Up to 100 clients.** For agencies running many accounts at once, with room to grow the team and the client roster. No monthly limit on claim checks, AI requests or audio clips.
 
 ### Enterprise
 
@@ -338,7 +338,7 @@ Formal certifications (e.g. SOC 2) are on the roadmap. Current controls are avai
 
 Access is by invitation. Ask for early access, or sign in if you already have an invite code.
 
-AI results can be wrong and are not legal, financial or forensic advice. Built with the Personal Data Protection Act 2010, the Communications and Multimedia Act 1998 and the Cyber Security Act 2024 in mind. Product names and logos shown belong to their owners and appear only to say what PRVAIL is built on or with; no endorsement or partnership is implied. [Read the full notice](https://peranti.app/responsible-ai.html).
+AI results can be wrong and are not legal, financial or forensic advice. Product names and logos belong to their owners; no endorsement is implied. [Read the full notice](https://peranti.app/responsible-ai.html).
 
 © 2026 Quantum Communications. All Rights Reserved.
 

@@ -33,7 +33,7 @@ test('anything that is not a real article is dropped, never repaired: a non-web 
 
 test('the answer is public and cached: the same for everyone, for five minutes', async () => {
     let asked = 0;
-    const env = { DB: { prepare: (sql) => { asked++; assert.match(sql, /FROM items WHERE published_at >= \?1 AND published_at <= \?2 ORDER BY published_at DESC LIMIT/); return { bind: (a, b) => { assert.ok(b - a >= 86400, 'a 24-hour window'); return { all: async () => ({ results: [row(1), row(2, 'Star')] }) }; } }; } } };
+    const env = { DB: { prepare: (sql) => { asked++; assert.match(sql, /FROM items WHERE published_at >= \?1 AND published_at <= \?2 AND sector IS NOT NULL AND sector <> 'Other' ORDER BY published_at DESC LIMIT/); return { bind: (a, b) => { assert.ok(b - a >= 86400, 'a 24-hour window'); return { all: async () => ({ results: [row(1), row(2, 'Star')] }) }; } }; } } };
     const res = await onRequestGet({ env });
     assert.equal(res.status, 200);
     assert.match(res.headers.get('Cache-Control'), /public, max-age=300/);
@@ -116,4 +116,11 @@ test("the strip's text is white on its dark band even though the landing page co
     const css = read('../index.css');
     assert.match(css, /html\[data-theme\] #landing-page \.news-strap a,\s*html\[data-theme\] #landing-page \.news-strap \.news-strap__title \{ color: #ffffff; \}/);
     assert.match(css, /#landing-page \.news-strap \.news-strap__ago,[^{]*\{ color: #cbd5e1; \}/);
+});
+
+test('the strip carries sector news only, and moves at a reading pace', () => {
+    const route = read('../functions/api/public/ticker.js');
+    assert.match(route, /AND sector IS NOT NULL AND sector <> 'Other'/, 'general news tagged Other is left out');
+    assert.equal(T.SECONDS_PER_ITEM, 14);
+    assert.match(read('../news-ticker.ts'), /Math\.max\(70, items\.length \* SECONDS_PER_ITEM\)/);
 });
