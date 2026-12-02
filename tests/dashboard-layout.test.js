@@ -57,11 +57,11 @@ test('the workspace rows: 65/35 narrative, 60/40 map and live list (equal height
     assert.ok(!card.includes('dash-topics-body'), 'the keywords are not inside the map card');
     const live = page.slice(page.indexOf('<aside className="dash-live'), page.indexOf('</aside>', page.indexOf('<aside className="dash-live')));
     assert.match(live, /lg:\[contain:size\]/, 'as tall as the map, never taller');
-    assert.match(live, /min-h-0 flex-1 space-y-4 overflow-y-auto/, 'scrolls inside the card');
+    assert.match(live, /min-h-0 flex-1 overflow-y-auto overscroll-contain/, 'scrolls inside the card');
     for (const l of ["'All'", "'Negative'", "'EN'", "'BM'", "'中文'", "'தமிழ்'"]) assert.ok(live.includes(l), 'filter pill ' + l);
     assert.match(live, /Open in Monitor →/);
     assert.match(live, /sticky bottom-0/, 'the link stays in view');
-    assert.ok(live.indexOf('Needs attention') < live.indexOf('Latest headlines'), 'the alerts first, then the headlines');
+    assert.ok(live.indexOf('Pinned alerts') < live.indexOf('Latest headlines'), 'pinned alerts first, then the headline stream');
     assert.ok(live.includes('id="dash-live-alerts"') && live.includes('id="dash-hide-other"'));
     const diag = page.slice(page.indexOf('        diagnostics: ('), page.indexOf('        writers: ('));
     assert.match(diag, /grid grid-cols-1 gap-6 md:grid-cols-2/);
@@ -142,7 +142,7 @@ test('every element the chart, map and button code looks up is still on the page
         assert.ok(comp.includes(`id="${id}"`), id);
     for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive']) assert.ok(comp.includes(cls), cls);
     // Needs attention lives in the live card on the right, not in the third tile: a long list there cannot stretch the top row
-    assert.match(comp, /<section className="dash-attention" data-goto="">/);
+    assert.match(comp, /<section className="dash-attention [^"]*" data-goto="">/);
     assert.ok(!comp.slice(comp.indexOf('function KpiTile'), comp.indexOf('function LeadTile')).includes('dash-attention'), 'and the tile no longer carries it');
 });
 

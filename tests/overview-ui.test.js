@@ -38,7 +38,7 @@ test('dashboard: trend and sectors come first, then the headlines beside voices 
     const page = comp.slice(comp.indexOf('export function BriefingDashboard'));
     const order = ['Latest headlines', 'Is this escalating?', 'Who is driving it?', 'Coverage & trust'].map((t) => page.indexOf(t));
     assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || v > order[i - 1]), 'headlines beside the map, then escalation, drivers, trust');
-    assert.match(page, /className="dash-headlines border-t/);
+    assert.match(page, /className="dash-headlines p-4"/);
     assert.match(page, /id="dash-hide-other" defaultChecked=\{p\.hideOther\}/);
     assert.match(src, /localStorage\.setItem\('prvail\.dash\.hideOther'/);
 });

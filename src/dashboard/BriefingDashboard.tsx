@@ -399,25 +399,25 @@ export function BriefingDashboard(p: BriefingProps) {
 
                 <aside className="dash-live flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white shadow-sm max-lg:max-h-[520px] lg:min-h-[420px] lg:[contain:size] app-dark:border-slate-800 app-dark:bg-slate-900" aria-labelledby="dash-live-title" data-filter={liveFilter}>
                     <div className="shrink-0 border-b border-slate-100 p-4 pb-3 app-dark:border-slate-800">
-                        <h3 id="dash-live-title" className="m-0! text-sm! font-semibold! text-slate-800! app-dark:text-slate-100!">Live intelligence &amp; alerts</h3>
-                        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="Filter the alerts and headlines" data-no-pdf>
+                        <div className="flex items-center justify-between gap-3">
+                            <h3 id="dash-live-title" className="m-0! text-sm! font-semibold! text-slate-800! app-dark:text-slate-100!">Live intelligence &amp; alerts</h3>
+                            <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 app-dark:text-slate-300"><input type="checkbox" id="dash-hide-other" defaultChecked={p.hideOther} className="size-3.5 accent-slate-700" /> Hide “Other”</label>
+                        </div>
+                        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap" role="group" aria-label="Filter the alerts and headlines" data-no-pdf>
                             {([['all', 'All'], ['neg', 'Negative'], ['en', 'EN'], ['ms', 'BM'], ['zh', '中文'], ['ta', 'தமிழ்']] as const).map(([k, l]) => (
                                 <button key={k} type="button" aria-pressed={liveFilter === k} onClick={() => setLiveFilter(k)}
                                     className={'shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ' + (liveFilter === k ? 'border-slate-700 bg-slate-700 text-white' : 'border-slate-200 text-slate-600 app-dark:border-slate-700 app-dark:text-slate-300')}>{l}</button>
                             ))}
                         </div>
                     </div>
-                    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
-                        <section className="dash-attention" data-goto="">
-                            <div className="mb-1.5 text-xs font-semibold text-slate-700 app-dark:text-slate-300">Needs attention</div>
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                        <section className="dash-attention border-b border-red-100 bg-red-50/40 p-4 app-dark:border-red-950 app-dark:bg-red-950/20" data-goto="">
+                            <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-slate-700 app-dark:text-slate-300"><span aria-hidden="true" className="size-2 rounded-full bg-red-500" />Pinned alerts</div>
                             <div id="dash-live-alerts" className="live-alerts" hidden aria-live="polite" />
                             <ul className="dash-list m-0 flex list-none flex-col gap-2 p-0 text-xs leading-snug" dangerouslySetInnerHTML={html(p.watchHtml)} />
                         </section>
-                        <section className="dash-headlines border-t border-slate-100 pt-3 app-dark:border-slate-800">
-                            <div className="mb-2 flex items-center justify-between gap-2">
-                                <div className="text-xs font-semibold text-slate-700 app-dark:text-slate-300">Latest headlines</div>
-                                <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs text-slate-600 app-dark:text-slate-300"><input type="checkbox" id="dash-hide-other" defaultChecked={p.hideOther} className="size-3.5 accent-slate-700" /> Hide “Other”</label>
-                            </div>
+                        <section className="dash-headlines p-4">
+                            <div className="sticky top-0 z-[1] -mx-4 -mt-4 mb-2 border-b border-slate-100 bg-white px-4 py-2 text-xs font-semibold text-slate-700 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:text-slate-300">Latest headlines</div>
                             <ul className="dash-list m-0 flex list-none flex-col gap-3 p-0 text-sm" dangerouslySetInnerHTML={html(p.headlinesHtml || '<li class="text-secondary">Nothing yet.</li>')} />
                         </section>
                     </div>

@@ -6611,6 +6611,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const hide = (e.target as HTMLInputElement).checked;
                 try { localStorage.setItem('prvail.dash.hideOther', hide ? '1' : '0'); } catch { /* the choice just is not remembered */ }
                 const list = container.querySelector('.dash-headlines .dash-list');
+                (container as any).__paintVoices?.(hide);
                 if (list) { list.innerHTML = headlineHtml(hide) || `<li class="text-secondary">${hide && d.latest.length ? 'Every headline here is tagged Other. Turn the filter off to see them.' : 'Nothing yet.'}</li>`; wireHeadlineActions(container); }
             });
 
@@ -6697,9 +6698,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             // Top voices by sector
             const voicesEl = document.getElementById('dash-voices-body');
-            if (voicesEl && d.topVoices && d.topVoices.length) {
+            // Hide "Other" is one filter for the page: it narrows the headlines and the top voices together (the sector chart never counts "Other").
+            const paintVoices = (hide: boolean) => {
+            if (!voicesEl) return;
+            const topVoices = (d.topVoices || []).filter((v: any) => !hide || v.sector !== 'Other');
+            if (topVoices.length) {
               const bySector: { [k: string]: { source: string; n: number }[] } = {};
-              d.topVoices.forEach((v: any) => {
+              topVoices.forEach((v: any) => {
                 (bySector[v.sector] = bySector[v.sector] || []).push({ source: v.source, n: v.n });
               });
               const sectors = Object.keys(bySector).slice(0, 4);
@@ -6710,9 +6715,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${bySector[s].slice(0, 3).map(v => `<li style="display:flex;justify-content:space-between;padding:0.2rem 0;border-bottom:1px solid #f1f5f9;"><span>${outletMark(v.source)}</span><span class="text-secondary">${v.n}</span></li>`).join('')}
                   </ul>
                 </div>`).join('') || '<p class="text-secondary">No outlet data yet.</p>';
-            } else if (voicesEl) {
-              voicesEl.innerHTML = '<p class="text-secondary">Pull coverage to see top outlets by sector.</p>';
+            } else {
+              voicesEl.innerHTML = '<p class="text-secondary">' + (hide && (d.topVoices || []).length ? 'Every voice here is in Other. Turn the filter off to see them.' : 'Pull coverage to see top outlets by sector.') + '</p>';
             }
+            };
+            paintVoices(hideOther);
+            (container as any).__paintVoices = paintVoices;
 
             // Where the coverage is, in 3D (city-map.ts): two tilted panes, a circle on every region, and a flight into the region's main city
             // when one is chosen. The library loads only now, when the dashboard is open. If the regions cannot be fetched the map is still drawn,
