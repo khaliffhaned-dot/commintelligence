@@ -58,3 +58,12 @@ test('the header has a status dot fed by /api/health and a Full takeout button u
     assert.match(src, /Full takeout/);
     assert.match(read('../index.tsx'), /initTopbar\(\);/);
 });
+
+test('Monitor has filter chips with saved views, a bulk toolbar and J / K stepping', () => {
+    const src = read('../workspace-ui.ts');
+    assert.match(src, /function monitorWorkspace[(]/);
+    assert.match(src, /function bulkBar[(]/);
+    for (const label of ['Save view', 'Export CSV', 'Export Markdown', 'Clear selection', 'Set sentiment']) assert.ok(src.includes(label), label);
+    assert.match(src, /e\.key !== 'j' && e\.key !== 'k'/);
+    assert.match(read('../index.css'), /\.bulkbar \{[^}]*position: fixed/);
+});

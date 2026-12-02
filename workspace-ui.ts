@@ -212,6 +212,110 @@ function scenarioStages(v: HTMLElement): void {
     v.querySelector('#export-scenario-pdf-button')?.addEventListener('click', () => pick(0), true);
 }
 
+
+/** Monitor: filter chips with saved views, a checkbox on each story with a bulk toolbar, and J / K to step through the stream. */
+const VIEWS_KEY = 'prvail-monitor-views';
+const loadViews = (): { name: string; v: Record<string, string> }[] => { try { return JSON.parse(localStorage.getItem(VIEWS_KEY) || '[]'); } catch { return []; } };
+const saveViews = (l: { name: string; v: Record<string, string> }[]) => { try { localStorage.setItem(VIEWS_KEY, JSON.stringify(l.slice(-8))); } catch { /* views stay for this visit only */ } };
+const FEED_FILTERS = ['feed-filter-sector', 'feed-filter-sentiment', 'feed-filter-risk', 'feed-filter-state', 'feed-filter-audience'];
+let keysWired = false;
+function monitorWorkspace(v: HTMLElement): void {
+    const sels = FEED_FILTERS.map((id) => v.querySelector<HTMLSelectElement>('#' + id)).filter(Boolean) as HTMLSelectElement[];
+    const list = v.querySelector<HTMLElement>('#intel-feed-list');
+    if (!sels.length || !list) return;
+    const setSel = (s: HTMLSelectElement, value: string) => { s.value = value; s.dispatchEvent(new Event('change', { bubbles: true })); };
+    let bar = v.querySelector<HTMLElement>('.gfb');
+    if (!bar) {
+        bar = document.createElement('div'); bar.className = 'gfb'; bar.setAttribute('aria-label', 'Active filters');
+        const chips = document.createElement('div'); chips.className = 'gfb__chips';
+        const save = document.createElement('button'); save.type = 'button'; save.className = 'btn btn-outline'; save.textContent = 'Save view';
+        const tabs = document.createElement('div'); tabs.className = 'gfb__views';
+        bar.append(chips, save, tabs);
+        v.querySelector('.feed-filters')?.before(bar);
+        save.addEventListener('click', () => {
+            const state: Record<string, string> = {}; sels.forEach((s) => { if (s.value) state[s.id] = s.value; });
+            if (!Object.keys(state).length) return;
+            const name = sels.filter((s) => s.value).map((s) => s.selectedOptions[0]?.textContent || s.value).join(' · ').slice(0, 40);
+            const l = loadViews().filter((x) => x.name !== name); l.push({ name, v: state }); saveViews(l); monitorWorkspace(v);
+        });
+    }
+    const chips = bar.querySelector<HTMLElement>('.gfb__chips')!, tabs = bar.querySelector<HTMLElement>('.gfb__views')!;
+    const sig = sels.map((s) => s.value).join('|') + '#' + JSON.stringify(loadViews());
+    if (bar.dataset.sig !== sig) {
+        bar.dataset.sig = sig; chips.replaceChildren(); tabs.replaceChildren();
+        sels.forEach((s) => {
+            if (!s.value) return;
+            const label = s.selectedOptions[0]?.textContent || s.value;
+            const c = document.createElement('button'); c.type = 'button'; c.className = 'gfb__chip';
+            c.textContent = label + ' ×'; c.setAttribute('aria-label', 'Remove filter ' + label);
+            c.addEventListener('click', () => setSel(s, '')); chips.appendChild(c);
+        });
+        if (!chips.children.length) { const n = document.createElement('span'); n.className = 'text-secondary'; n.textContent = 'No filters. Showing everything.'; chips.appendChild(n); }
+        loadViews().forEach((sv, i) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'gfb__view'; b.textContent = sv.name;
+            b.addEventListener('click', () => sels.forEach((s) => setSel(s, sv.v[s.id] || '')));
+            const x = document.createElement('button'); x.type = 'button'; x.className = 'gfb__x'; x.textContent = '×'; x.setAttribute('aria-label', 'Delete saved view ' + sv.name);
+            x.addEventListener('click', () => { const l = loadViews(); l.splice(i, 1); saveViews(l); monitorWorkspace(v); });
+            const g = document.createElement('span'); g.className = 'gfb__vw'; g.append(b, x); tabs.appendChild(g);
+        });
+    }
+    sels.forEach((s) => { if (!s.dataset.gfb) { s.dataset.gfb = '1'; s.addEventListener('change', () => setTimeout(() => monitorWorkspace(v), 0)); } });
+    // a checkbox on every story
+    list.querySelectorAll<HTMLElement>('.signal-mention-card').forEach((card) => {
+        if (card.querySelector('.ws-pick') || !card.querySelector('.mention-card__content a')) return;
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'ws-pick'; cb.setAttribute('aria-label', 'Select this story');
+        cb.addEventListener('change', () => bulkBar(v));
+        card.prepend(cb);
+    });
+    bulkBar(v);
+    if (!keysWired) {
+        keysWired = true;
+        document.addEventListener('keydown', (e) => {
+            const view = document.getElementById('signal-feed-view');
+            if (!view || view.classList.contains('view-hidden') || (e.key !== 'j' && e.key !== 'k') || e.ctrlKey || e.metaKey || e.altKey) return;
+            if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+            const cards = [...view.querySelectorAll<HTMLElement>('#intel-feed-list .signal-mention-card')]; if (!cards.length) return;
+            const cur = cards.findIndex((c) => c.classList.contains('is-selected'));
+            const next = cards[Math.max(0, Math.min(cards.length - 1, cur + (e.key === 'j' ? 1 : -1)))];
+            e.preventDefault(); next.click(); next.scrollIntoView({ block: 'nearest' });
+        });
+    }
+}
+
+function bulkBar(v: HTMLElement): void {
+    const picked = () => [...v.querySelectorAll<HTMLInputElement>('.ws-pick:checked')].map((cb) => cb.closest<HTMLElement>('.signal-mention-card')!).filter(Boolean);
+    let tb = document.querySelector<HTMLElement>('.bulkbar');
+    if (!tb) {
+        tb = document.createElement('div'); tb.className = 'bulkbar'; tb.setAttribute('role', 'toolbar'); tb.setAttribute('aria-label', 'Actions for selected stories'); tb.hidden = true;
+        const n = document.createElement('strong'); n.className = 'bulkbar__n';
+        const sent = document.createElement('select'); sent.className = 'select select-bordered'; sent.setAttribute('aria-label', 'Set sentiment');
+        ['Set sentiment…', 'Positive', 'Neutral', 'Negative'].forEach((o, i) => { const op = document.createElement('option'); op.value = i ? o : ''; op.textContent = o; sent.appendChild(op); });
+        const mk = (label: string, fn: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-outline'; b.textContent = label; b.addEventListener('click', fn); return b; };
+        const rows = () => picked().map((c) => {
+            const a = c.querySelector<HTMLAnchorElement>('.mention-card__content a');
+            return { title: (a?.textContent || '').trim(), url: a?.href || '', source: (c.querySelector('.mention-card__source')?.textContent || '').replace(/\s+/g, ' ').trim(), sentiment: (c.querySelector('.sentiment-tag')?.textContent || '').trim() };
+        });
+        const download = (name: string, type: string, text: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+        const csvCell = (s: string) => '"' + s.replace(/"/g, '""') + '"';
+        const csv = mk('Export CSV', () => download('prvail-brief.csv', 'text/csv', ['Headline,Source,Sentiment,Link', ...rows().map((r) => [r.title, r.source, r.sentiment, r.url].map(csvCell).join(','))].join('\n')));
+        const md = mk('Export Markdown', () => download('prvail-brief.md', 'text/markdown', '# Coverage brief\n\n' + rows().map((r) => '- [' + r.title + '](' + r.url + ') (' + r.source + (r.sentiment ? ', ' + r.sentiment : '') + ')').join('\n') + '\n\nSentiment tags are AI estimates unless marked as checked.\n'));
+        const clear = mk('Clear selection', () => { v.querySelectorAll<HTMLInputElement>('.ws-pick:checked').forEach((cb) => { cb.checked = false; }); bulkBar(v); });
+        sent.addEventListener('change', async () => {
+            const value = sent.value; if (!value) return; sent.disabled = true;
+            for (const c of picked()) {
+                const sel = c.querySelector<HTMLSelectElement>('select[data-review]'); if (!sel) continue;
+                try { await fetch('/api/tag-reviews', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' }, body: JSON.stringify({ kind: sel.dataset.kind, itemId: sel.dataset.review, field: 'sentiment', value }) }); } catch { /* the next one is tried */ }
+            }
+            sent.value = ''; sent.disabled = false;
+            v.querySelector<HTMLSelectElement>('#feed-filter-risk')?.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        tb.append(n, sent, csv, md, clear); document.body.appendChild(tb);
+    }
+    const k = picked().length;
+    tb.hidden = !k || v.classList.contains('view-hidden');
+    const n = tb.querySelector('.bulkbar__n'); if (n) n.textContent = k + ' selected';
+}
+
 /** Reputation Monitor: All / Negative / Reviewed over the timeline. */
 let repTone: 'all' | 'neg' | 'rev' = 'all';
 function reputationTone(v: HTMLElement): void {
@@ -279,6 +383,7 @@ const screens: Record<string, (v: HTMLElement) => void> = {
     'nusapulse-insights-view': (v) => { sectorInspector(v); },
     'signal-image-analysis-view': (v) => { recentStrip(v); },
     'aegis-reputation-view': (v) => { reputationTone(v); },
+    'signal-feed-view': (v) => { monitorWorkspace(v); },
     'veritas-claim-view': (v) => {
         split(v, [v.querySelector<HTMLElement>(':scope > .card')], [v.querySelector<HTMLElement>('#claim-results')], 'ws-split--45');
     },
@@ -365,7 +470,7 @@ export function initWorkspaceUi(root: Document = document): void {
         new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(go); } }).observe(view, { childList: true, subtree: true });
         go();
     }
-    for (const id of ['nusapulse-map-view', 'signal-feed-view', 'dashboard-overview-view']) {
+    for (const id of ['nusapulse-map-view', 'dashboard-overview-view']) {
         const view = root.getElementById(id);
         if (!view || view.dataset.wsWired === '1') continue;
         view.dataset.wsWired = '1';
