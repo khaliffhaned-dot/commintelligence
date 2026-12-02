@@ -6270,9 +6270,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${tagged ? `<div class="sentbar" role="img" aria-label="${mixParts.map(([l, , n]) => `${l} ${share(n)}%`).join(', ')}">${mixParts.filter(([, , n]) => n > 0).map(([l, k, n]) => `<span class="sentbar__${k}" style="width:${(n / tagged) * 100}%" title="${l}: ${n}"></span>`).join('')}</div>
                 <ul class="sentbar__legend">${mixParts.map(([l, k, n]) => `<li><span class="sentbar__swatch sentbar__swatch--${k}"></span>${l} ${share(n)}% <span class="text-secondary">(${n})</span></li>`).join('')}</ul>` : ''}</div>`;
 
+            // the language of a headline, read from its characters and a few Malay function words, so the pills can filter by it
+            const MALAY = /\b(dan|yang|untuk|dengan|dalam|akan|tidak|kepada|oleh|pada|ini|itu|kata|kerajaan|mahkamah|polis|banjir|bagi|lebih|selepas|negara|projek|ahli)\b/gi;
+            const headlineLang = (t: string) => /[\u4e00-\u9fff]/.test(t) ? 'zh' : /[\u0B80-\u0BFF]/.test(t) ? 'ta' : ((String(t).match(MALAY) || []).length >= 2 ? 'ms' : 'en');
             const hideOther = (() => { try { return localStorage.getItem('prvail.dash.hideOther') === '1'; } catch { return false; } })();
             const headlineHtml = (hide: boolean) => d.latest.filter((i: any) => !hide || i.sector !== 'Other').slice(0, 10).map((i: any) => `
-                <li class="dash-headline" style="display:flex;gap:0.75rem;align-items:flex-start;">
+                <li class="dash-headline" data-sent="${escapeHtml(String(i.sentiment || ''))}" data-lang="${headlineLang(i.title)}" style="display:flex;gap:0.75rem;align-items:flex-start;">
                     ${i.imageUrl ? `<img src="${escapeHtml(i.imageUrl)}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:4px;flex-shrink:0;" loading="lazy" />` : ''}
                     <div style="flex:1;min-width:0;">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
@@ -6291,7 +6294,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 : `Coverage ${net > 5 ? 'leans positive' : net < -5 ? 'leans negative' : 'is balanced'} (net sentiment ${net > 0 ? '+' : ''}${net} across ${tagged} tagged articles in the last 7 days). ${d.articles24h} article${d.articles24h === 1 ? '' : 's'} in the last 24 hours${delta === null || delta === 0 ? '' : `, ${Math.abs(delta)}% ${delta > 0 ? 'more' : 'fewer'} than the 24 hours before`}.${d.objectives.total ? ` ${d.objectives.met} of ${d.objectives.total} objectives met.` : ''}`;
             const watch = d.latest.filter((i: any) => i.sentiment === 'Negative').slice(0, 4);
             const watchHtml = watch.length ? watch.map((i: any) => `
-                <li class="dash-headline">
+                <li class="dash-headline" data-sent="${escapeHtml(String(i.sentiment || ''))}" data-lang="${headlineLang(i.title)}">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
                     <div class="dash-headline__meta text-secondary">${outletMark(i.source)} ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}</div>
                     ${headlineActions(i.title, i.url)}</li>`).join('') : '<li class="text-secondary">No negative headlines among the latest articles.</li>';
@@ -6395,7 +6398,15 @@ const AUDIT_LABELS: { [k: string]: string } = {
             (async () => {
                 const box = document.getElementById('dash-sov-body');
                 if (!box || !socialClient) return;
-                const goCoverage = (text: string) => { box.innerHTML = `<p class="m-0 text-slate-600 app-dark:text-slate-300">${text}</p><button type="button" class="mt-3 text-sm font-medium text-amber-700 underline underline-offset-2 app-dark:text-amber-400" data-sov-go>Open Client Coverage</button>`; box.querySelector('[data-sov-go]')?.addEventListener('click', () => switchView('client-coverage-view')); };
+                const sovKey = 'prvail.dash.sovDismissed';
+                const card = box.closest('section') as HTMLElement | null;
+                try { if (localStorage.getItem(sovKey) === '1' && card) card.hidden = true; } catch { /* the banner just shows */ }
+                const goCoverage = (text: string) => {
+                    box.classList.add('sov-empty');
+                    box.innerHTML = `<p class="m-0 text-slate-600 app-dark:text-slate-300">${text}</p><button type="button" class="text-sm font-semibold text-slate-700 underline underline-offset-2 app-dark:text-slate-200" data-sov-go>+ Add competitors</button><button type="button" class="text-sm text-slate-500" data-sov-dismiss aria-label="Dismiss this banner">Dismiss</button>`;
+                    box.querySelector('[data-sov-go]')?.addEventListener('click', () => switchView('client-coverage-view'));
+                    box.querySelector('[data-sov-dismiss]')?.addEventListener('click', () => { if (card) card.hidden = true; try { localStorage.setItem(sovKey, '1'); } catch { /* it comes back next visit */ } });
+                };
                 try {
                     const r = await readApiJson(await apiFetch(`/api/client-coverage?clientId=${encodeURIComponent(socialClient.id)}&days=7`));
                     if (r.error) throw new Error(r.error);
@@ -6563,8 +6574,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // modes. Sentiment is diverging: teal and vermilion poles with a grey midpoint. Green against red failed for deuteranopia (ΔE 5).
             const isDark = theme === 'dark';
             const PAL = {
-                pos: isDark ? '#0f9f92' : '#0d9488', neu: isDark ? '#64748b' : '#a3acb9', neg: isDark ? '#e8603a' : '#e4572e',
-                volume: isDark ? '#8ea3c0' : '#475f80', ink: isDark ? '#e2e8f0' : '#1e293b',
+                pos: '#10B981', neu: '#94A3B8', neg: '#EF4444', // fixed meanings everywhere: emerald is positive, slate is neutral, coral is negative
+                volume: isDark ? '#94A3B8' : '#334155', // volume that is not sentiment (outlets, voices) is one deep slate
+                ai: '#6366F1', // AI-generated content: badges, the summary card, Ask PRVAiL
+                ink: isDark ? '#e2e8f0' : '#1e293b',
                 grid: isDark ? 'rgba(148,163,184,0.18)' : 'rgba(15,23,42,0.08)', surface: isDark ? '#0f172a' : '#ffffff',
             };
             const quietGrid = { borderColor: PAL.grid, strokeDashArray: 3, xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } }, padding: { left: 4, right: 8, top: 0, bottom: 0 } };
@@ -6594,7 +6607,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ...(spikeIdx >= 0 ? { annotations: { xaxis: [{ x: label(axisDays[spikeIdx]), borderColor: '#d97706', strokeDashArray: 3, label: { text: 'Spike', orientation: 'horizontal', borderWidth: 0, style: { background: '#d97706', color: '#ffffff', fontSize: '10px', fontWeight: 600 } } }] } } : {}),
                     plotOptions: { bar: { columnWidth: '56%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
                     stroke: { width: 2, colors: [PAL.surface] }, dataLabels: { enabled: false },
-                    colors: [PAL.pos, '#94a3b8', ({ dataPointIndex }: any) => { const t = toneByDay[dataPointIndex]; const all = t.pos + t.neu + t.neg; const share = all ? t.neg / all : 0; return share >= 0.4 ? '#b91c1c' : share >= 0.25 ? '#ea580c' : share > 0 ? '#f59e0b' : PAL.neg; }], fill: { opacity: 1 }, grid: quietGrid,
+                    colors: [PAL.pos, PAL.neu, PAL.neg], fill: { opacity: 1 }, grid: quietGrid,
                     legend: { position: 'top', horizontalAlign: 'left', fontSize: '12px', labels: { colors: axisColor }, markers: { size: 5, shape: 'circle' }, itemMargin: { horizontal: 8 } },
                     xaxis: { categories: axisDays.map(label), ...quietAxis, ...axisStyle },
                     yaxis: { min: 0, forceNiceScale: true, tickAmount: 4, labels: { ...axisStyle.labels, ...gutter, formatter: wholeNumber } },
@@ -6679,18 +6692,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 });
             } else emptyNote('#dash-sector-chart', namedSectors.length ? `No sector has ${MIN_SECTOR_SAMPLE} tagged articles yet.` : (otherCount ? 'Only general news (“Other”) so far this week.' : 'No sector data yet.'));
 
-            // One outlet, one colour, wherever it appears: the colour comes from the outlet's name, not its rank, so a filter or a new week never repaints it.
-            const OUTLET_HUES = ['#0d9488', '#2563eb', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#ea580c', '#4f46e5', '#be123c'];
-            const outletColour = (name: string) => { let h = 0; for (const ch of String(name).toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return OUTLET_HUES[h % OUTLET_HUES.length]; };
             // "Who is writing": articles by outlet, one hue, longest bar first. Counts every stored article, tagged or not.
             const outlets = (d.sources || []).slice(0, 8);
-            if (outlets.length) {
+            const phone = window.matchMedia('(max-width: 767px)').matches;
+            if (outlets.length && phone) {
+                const top = Math.max(...outlets.map((x: any) => x.n)) || 1;
+                const box = document.getElementById('dash-outlet-chart');
+                if (box) box.innerHTML = `<ul class="m-0 flex list-none flex-col gap-3 p-0">${outlets.map((x: any) => `<li><div class="flex items-baseline justify-between gap-3 text-sm"><span class="truncate text-slate-700 app-dark:text-slate-200">${escapeHtml(x.source)}</span><span class="tabular-nums font-semibold text-slate-900 app-dark:text-slate-50">${x.n}</span></div><div class="mt-1 h-2.5 rounded-full bg-slate-100 app-dark:bg-slate-800"><div class="h-2.5 rounded-full" style="width:${Math.max(3, Math.round((x.n / top) * 100))}%;background:${PAL.volume}"></div></div></li>`).join('')}</ul>`;
+            } else if (outlets.length) {
                 make('dashOutlets', '#dash-outlet-chart', {
                     series: [{ name: 'Articles', data: outlets.map((o: any) => o.n) }],
                     chart: { ...baseChart, type: 'bar', height: Math.max(180, outlets.length * 34 + 40) },
-                    plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, borderRadiusApplication: 'end', distributed: true } },
+                    plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, borderRadiusApplication: 'end' } },
                     dataLabels: { enabled: true, style: { fontSize: '11px', fontWeight: 700, colors: ['#ffffff'] }, offsetX: 0 }, stroke: { width: 0 },
-                    colors: outlets.map((o: any) => outletColour(o.source)), grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
+                    colors: [PAL.volume], grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
                     xaxis: { categories: outlets.map((o: any) => o.source), ...quietAxis, labels: { show: false } },
                     yaxis: { labels: { style: { colors: axisColor, fontSize: '12px' }, maxWidth: 140 } }, legend: { show: false },
                     tooltip: { y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
@@ -6720,7 +6735,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         const sentimentColor = (net: number | null) => {
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
             if (net === null) return dark ? '#7c8ba1' : '#94a3b8'; // no tagged articles yet: a mid grey that still shows on the map
-            return net > 5 ? (dark ? '#0f9f92' : '#0d9488') : net < -5 ? (dark ? '#e8603a' : '#e4572e') : (dark ? '#64748b' : '#a3acb9');
+            return net > 5 ? '#10B981' : net < -5 ? '#EF4444' : '#94A3B8';
         };
         const loadingHtml = (msg: string) => `<div class="empty-state"><div class="spinner"></div><p>${msg}</p></div>`;
         const errorHtml = (msg: string) => `<div class="empty-state"><p class="error-message">${escapeHtml(msg)}</p></div>`;

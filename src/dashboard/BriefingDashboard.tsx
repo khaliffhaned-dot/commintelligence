@@ -212,11 +212,9 @@ const label = 'text-xs font-semibold text-slate-700 app-dark:text-slate-300';
 // they choose "Arrange"; then each piece shows a handle. Three ways to move one, so nobody is left out: drag the handle with a pointer,
 // use the arrow buttons from the keyboard or a touch screen (drag and drop does not work on touch), or reset to the default order.
 // The order is kept in this browser only (see dashboard-order.ts).
-export const BLOCK_IDS = ['kpis', 'main', 'context', 'more'] as const;
+export const BLOCK_IDS = ['kpis', 'narrative', 'geo', 'diagnostics', 'writers', 'audit'] as const;
 export const KPI_IDS = ['net', 'articles', 'negative', 'sector'] as const;
-const BLOCK_LABEL: Record<string, string> = {
-    kpis: 'Key numbers', main: 'Map, charts and live feed', context: 'Topics, share of voice and AI summary', more: 'Top voices and trust',
-};
+const BLOCK_LABEL: Record<string, string> = { kpis: 'Key numbers', narrative: 'The week in words', geo: 'Map and live alerts', diagnostics: 'Escalation and drivers', writers: 'Outlets and voices', audit: 'Social buzz, share of voice and trust' };
 const KPI_LABEL: Record<string, string> = { net: 'Net sentiment', articles: 'Articles', negative: 'Negative share', sector: 'Top sector' };
 
 type Drag = { kind: 'block' | 'kpi'; id: string } | null;
@@ -275,6 +273,8 @@ export function BriefingDashboard(p: BriefingProps) {
     const firstRun = useRef(true);
 
     const visibleBlocks = defaultBlocks;
+    const [narTab, setNarTab] = useState<'ai' | 'topics'>('ai');
+    const [liveFilter, setLiveFilter] = useState<'all' | 'neg' | 'en' | 'ms' | 'zh' | 'ta'>('all');
     const kpiIds = layout.kpis.filter((id) => !!tiles_for(p)[id]);
     const tiles = tiles_for(p, p.onEvidence);
 
@@ -358,58 +358,54 @@ export function BriefingDashboard(p: BriefingProps) {
             </div>
             </>
         ),
-        main: (
+        narrative: (
             <>
-            {/* The main split: the map and the two questions it raises on the left (8 of 12 columns), and on the right (4) one live card: the
-                alerts that need attention, then the latest headlines, scrolling inside it while the rest of the page scrolls past. */}
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-                <div className="min-w-0 space-y-6 lg:col-span-8">
-                    <Card className="overflow-hidden" bodyClass="p-0!" title="Where the coverage is"
-                        sub="Each circle is a region: bigger means more articles in the last 7 days; teal leans positive, vermilion leans negative. Choose one to open its headlines and fly into its main city in 3D." noPdf>
-                        <div className="mt-3 flex flex-col border-t border-slate-100 app-dark:border-slate-800">
-                            {/* One map of the whole country. A region's numbers and headlines open in the map's own popup, over the city it flies to. */}
-                            <div className="relative min-w-0 [--dash-map-h:360px]" data-map-row>
-                                <div id="dash-region-map" className="h-[var(--dash-map-h)] w-full min-w-0" />
-                            </div>
-                        </div>
-                    </Card>
-
-                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                        <Card className="min-h-[300px]" title="Is this escalating?" sub="Tagged articles per day, split by how they lean. Column height is the volume."
-                            aside={p.spike ? <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 app-dark:bg-amber-950 app-dark:text-amber-300" title="A day with at least twice the usual number of articles">Spike: {p.spike.label}</span> : undefined}>
-                            <div id="dash-trend-chart" className="-mx-1" />
-                        </Card>
-                        <Card className="min-h-[300px]" title="Who is driving it?" sub="Net sentiment by sector: left of the line is negative, right is positive.">
-                            <div id="dash-sector-chart" className="-mx-1" />
-                            <p className="mt-1 mb-0 text-xs text-slate-500 app-dark:text-slate-400">The number in brackets is the tagged articles it rests on. Sectors with fewer than 5 are left out.{p.otherCount > 0 ? ` Not shown either: ${p.otherCount} general-news article${p.otherCount === 1 ? '' : 's'} tagged “Other”.` : ''}</p>
-                        </Card>
-                    </div>
-
-                    <Card title="Who is writing" sub="Every stored article by outlet, last 7 days.">
-                        <div id="dash-outlet-chart" className="-mx-1" />
-                    </Card>
-
-                    {/* Social buzz: worldwide social, checked only when asked because each check costs a credit. */}
-                    <Card noPdf
-                        title={<span className="inline-flex items-center gap-2">Social buzz
-                            <span className="text-[11px] font-normal text-slate-400">by</span>
-                            <img src="/logos/lunarcrush-dark.svg" alt="LunarCrush" className="inline h-3.5 w-auto app-dark:hidden" width={60} height={14} />
-                            <img src="/logos/lunarcrush-white.svg" alt="LunarCrush" className="hidden h-3.5 w-auto app-dark:inline" width={60} height={14} /></span>}
-                        sub={p.socialClientName
-                            ? `Worldwide posts that mention “${p.socialClientName}” on X, TikTok, YouTube, Reddit and news. Worldwide data, so check it is really about this client.`
-                            : 'Worldwide posts about a client, across X, TikTok, YouTube, Reddit and news.'}
-                        aside={p.socialClientName ? <button id="dash-social-go" type="button" className={`${btnQuiet} shrink-0`} data-no-pdf>Check social buzz</button> : undefined}>
-                        <div id="dash-social-body" className="text-sm">
-                            {p.socialClientName
-                                ? <p className="m-0 text-slate-500 app-dark:text-slate-400">Each check uses one credit and is reused for 30 minutes, so it runs when you ask for it.</p>
-                                : <p className="m-0 text-slate-500">Choose a client in the header to see its social buzz.</p>}
-                        </div>
+            {/* Row 2: the week in words (65%) beside the topics (35%). On a phone they share one tabbed card. */}
+            <div className="md:hidden flex gap-1 rounded-full border border-slate-200 bg-white p-1 app-dark:border-slate-800 app-dark:bg-slate-900" role="tablist" aria-label="The week in words" data-no-pdf>
+                {([['ai', 'AI summary'], ['topics', 'Topics & entities']] as const).map(([k, l]) => (
+                    <button key={k} type="button" role="tab" aria-selected={narTab === k} onClick={() => setNarTab(k)}
+                        className={'min-h-9 flex-1 rounded-full px-3 text-sm font-semibold ' + (narTab === k ? 'bg-slate-700 text-white' : 'text-slate-600 app-dark:text-slate-300')}>{l}</button>
+                ))}
+            </div>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[65fr_35fr]">
+                <div className={'min-w-0 ' + (narTab === 'ai' ? '' : 'max-md:hidden')}>
+                    <Card className="dash-ai-card h-full border-t-2! border-t-indigo-500!" title={<>AI summary of the week <span dangerouslySetInnerHTML={html(p.estimateBadgeHtml)} /></>} sub="Written by an AI model from the stored headlines. Check the sources before acting.">
+                        <div id="dash-ai-summary" className="text-sm leading-relaxed text-slate-700 app-dark:text-slate-300"><p className="m-0 text-slate-500">Loading…</p></div>
                     </Card>
                 </div>
+                <div className={'min-w-0 ' + (narTab === 'topics' ? '' : 'max-md:hidden')}>
+                    <Card className="dash-keywords h-full" noPdf
+                        title={<span className="inline-flex items-center gap-2">Topics &amp; entities <span dangerouslySetInnerHTML={html(p.verifiedBadgeHtml)} /></span>}
+                        sub="The words and names in the last 24 hours of headlines. Bigger means more headlines; choose one to search the coverage.">
+                        <div id="dash-topics-body" className="dash-topics__cloud min-h-0 flex-1" aria-live="polite"><p className="m-0 text-sm text-slate-500">Reading today's headlines…</p></div>
+                    </Card>
+                </div>
+            </div>
+            </>
+        ),
+        geo: (
+            <>
+            {/* Row 3: the map (60%) beside the live triage list (40%). The list is exactly as tall as the map and scrolls inside. */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[60fr_40fr] lg:items-stretch">
+                <Card className="h-full overflow-hidden" bodyClass="p-0!" title="Where the coverage is"
+                    sub="Each circle is a region: bigger means more articles in the last 7 days; green leans positive, red leans negative. Choose one to open its headlines and fly into its main city in 3D." noPdf>
+                    <div className="mt-3 flex flex-col border-t border-slate-100 app-dark:border-slate-800">
+                        {/* One map of the whole country. A region's numbers and headlines open in the map's own popup, over the city it flies to. */}
+                        <div className="relative min-w-0 [--dash-map-h:260px] md:[--dash-map-h:360px] lg:[--dash-map-h:460px]" data-map-row>
+                            <div id="dash-region-map" className="h-[var(--dash-map-h)] w-full min-w-0" />
+                        </div>
+                    </div>
+                </Card>
 
-                <aside className="dash-live flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-6 lg:col-span-4 lg:max-h-[680px] app-dark:border-slate-800 app-dark:bg-slate-900" aria-labelledby="dash-live-title">
-                    <div className="shrink-0 border-b border-slate-100 p-4 app-dark:border-slate-800">
+                <aside className="dash-live flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white shadow-sm max-lg:max-h-[520px] lg:min-h-[420px] lg:[contain:size] app-dark:border-slate-800 app-dark:bg-slate-900" aria-labelledby="dash-live-title" data-filter={liveFilter}>
+                    <div className="shrink-0 border-b border-slate-100 p-4 pb-3 app-dark:border-slate-800">
                         <h3 id="dash-live-title" className="m-0! text-sm! font-semibold! text-slate-800! app-dark:text-slate-100!">Live intelligence &amp; alerts</h3>
+                        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="Filter the alerts and headlines" data-no-pdf>
+                            {([['all', 'All'], ['neg', 'Negative'], ['en', 'EN'], ['ms', 'BM'], ['zh', '中文'], ['ta', 'தமிழ்']] as const).map(([k, l]) => (
+                                <button key={k} type="button" aria-pressed={liveFilter === k} onClick={() => setLiveFilter(k)}
+                                    className={'shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ' + (liveFilter === k ? 'border-slate-700 bg-slate-700 text-white' : 'border-slate-200 text-slate-600 app-dark:border-slate-700 app-dark:text-slate-300')}>{l}</button>
+                            ))}
+                        </div>
                     </div>
                     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
                         <section className="dash-attention" data-goto="">
@@ -420,46 +416,76 @@ export function BriefingDashboard(p: BriefingProps) {
                         <section className="dash-headlines border-t border-slate-100 pt-3 app-dark:border-slate-800">
                             <div className="mb-2 flex items-center justify-between gap-2">
                                 <div className="text-xs font-semibold text-slate-700 app-dark:text-slate-300">Latest headlines</div>
-                                <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs text-slate-600 app-dark:text-slate-300"><input type="checkbox" id="dash-hide-other" defaultChecked={p.hideOther} className="size-3.5 accent-slate-900" /> Hide “Other”</label>
+                                <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs text-slate-600 app-dark:text-slate-300"><input type="checkbox" id="dash-hide-other" defaultChecked={p.hideOther} className="size-3.5 accent-slate-700" /> Hide “Other”</label>
                             </div>
                             <ul className="dash-list m-0 flex list-none flex-col gap-3 p-0 text-sm" dangerouslySetInnerHTML={html(p.headlinesHtml || '<li class="text-secondary">Nothing yet.</li>')} />
                         </section>
+                    </div>
+                    <div className="sticky bottom-0 shrink-0 rounded-b-2xl border-t border-slate-100 bg-white px-4 py-2.5 app-dark:border-slate-800 app-dark:bg-slate-900" data-no-pdf>
+                        <button type="button" className="text-sm font-semibold text-slate-700 underline-offset-4 hover:underline app-dark:text-slate-200" onClick={() => p.onStartGo('signal-feed-view')}>Open in Monitor →</button>
                     </div>
                 </aside>
             </div>
             </>
         ),
-        context: (
+        diagnostics: (
             <>
-            {/* three cards of one height: the topics and names in today's headlines, where the client stands against its competitors, and the week in words */}
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                <Card className="dash-keywords h-full" noPdf
-                    title={<span className="inline-flex items-center gap-2">Topics &amp; entities <span dangerouslySetInnerHTML={html(p.verifiedBadgeHtml)} /></span>}
-                    sub="The words and names in the last 24 hours of headlines. Bigger means more headlines; choose one to search the coverage.">
-                    <div id="dash-topics-body" className="dash-topics__cloud min-h-0 flex-1" aria-live="polite"><p className="m-0 text-sm text-slate-500">Reading today's headlines…</p></div>
+            {/* Row 4: is it escalating, and who is driving it. Half and half. */}
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <Card className="min-h-[300px]" title="Is this escalating?" sub="Tagged articles per day, split by how they lean. Column height is the volume."
+                    aside={p.spike ? <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 app-dark:bg-amber-950 app-dark:text-amber-300" title="A day with at least twice the usual number of articles">Spike: {p.spike.label}</span> : undefined}>
+                    <div id="dash-trend-chart" className="-mx-1" />
                 </Card>
-                <Card className="h-full" title="Share of voice" sub={p.sovClientName ? `${p.sovClientName} against the competitors in its watchlist, last 7 days.` : 'A client against its competitors, last 7 days.'}>
-                    <div id="dash-sov-body" className="text-sm">
-                        <p className="m-0 text-slate-500 app-dark:text-slate-400">{p.sovClientName ? 'Loading…' : 'Choose a client in the header to compare it with its competitors.'}</p>
-                    </div>
-                </Card>
-                <Card className="h-full" title={<>AI summary of the week <span dangerouslySetInnerHTML={html(p.estimateBadgeHtml)} /></>} sub="Written by an AI model from the stored headlines. Check the sources before acting.">
-                    <div id="dash-ai-summary" className="text-sm leading-relaxed text-slate-700 app-dark:text-slate-300"><p className="m-0 text-slate-500">Loading…</p></div>
+                <Card className="min-h-[300px]" title="Who is driving it?" sub="Net sentiment by sector: left of the line is negative, right is positive.">
+                    <div id="dash-sector-chart" className="-mx-1" />
+                    <p className="mt-1 mb-0 text-xs text-slate-500 app-dark:text-slate-400">The number in brackets is the tagged articles it rests on. Sectors with fewer than 5 are left out.{p.otherCount > 0 ? ' Not shown either: ' + p.otherCount + ' general-news article' + (p.otherCount === 1 ? '' : 's') + ' tagged “Other”.' : ''}</p>
                 </Card>
             </div>
             </>
         ),
-        more: (
+        writers: (
             <>
+            {/* Row 5: who is writing and the top voices, half and half. */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <Card className="h-full" title="Who is writing" sub="Every stored article by outlet, last 7 days.">
+                    <div id="dash-outlet-chart" className="-mx-1" />
+                </Card>
                 <Card className="h-full" title="Top voices this week" sub="The outlets writing most, by sector.">
                     <div id="dash-voices-body" className="text-sm"><p className="m-0 text-slate-500">Loading…</p></div>
                 </Card>
+            </div>
+            </>
+        ),
+        audit: (
+            <>
+            {/* Row 6: social buzz (checked only when asked, because each check costs a credit), share of voice (a slim banner while no competitors
+                are set), and the audit of what the numbers rest on. */}
+            <div className="grid grid-cols-1 gap-6">
+                <Card noPdf
+                    title={<span className="inline-flex items-center gap-2">Social buzz
+                        <span className="text-[11px] font-normal text-slate-400">by</span>
+                        <img src="/logos/lunarcrush-dark.svg" alt="LunarCrush" className="inline h-3.5 w-auto app-dark:hidden" width={60} height={14} />
+                        <img src="/logos/lunarcrush-white.svg" alt="LunarCrush" className="hidden h-3.5 w-auto app-dark:inline" width={60} height={14} /></span>}
+                    sub={p.socialClientName
+                        ? 'Worldwide posts that mention “' + p.socialClientName + '” on X, TikTok, YouTube, Reddit and news. Worldwide data, so check it is really about this client.'
+                        : 'Worldwide posts about a client, across X, TikTok, YouTube, Reddit and news.'}
+                    aside={p.socialClientName ? <button id="dash-social-go" type="button" className={btnQuiet + ' shrink-0'} data-no-pdf>Check social buzz</button> : undefined}>
+                    <div id="dash-social-body" className="text-sm">
+                        {p.socialClientName
+                            ? <p className="m-0 text-slate-500 app-dark:text-slate-400">Each check uses one credit and is reused for 30 minutes, so it runs when you ask for it.</p>
+                            : <p className="m-0 text-slate-500">Choose a client in the header to see its social buzz.</p>}
+                    </div>
+                </Card>
+                <Card className="dash-sov h-full" title="Share of voice" sub={p.sovClientName ? p.sovClientName + ' against the competitors in its watchlist, last 7 days.' : 'A client against its competitors, last 7 days.'}>
+                    <div id="dash-sov-body" className="text-sm">
+                        <p className="m-0 text-slate-500 app-dark:text-slate-400">{p.sovClientName ? 'Loading…' : 'Choose a client in the header to compare it with its competitors.'}</p>
+                    </div>
+                </Card>
                 <Card className="h-full" title="Coverage & trust">
-                    <dl className="m-0 grid gap-2.5 text-sm">
+                    <dl className="m-0 grid gap-2.5 text-sm md:grid-cols-2">
                         {[['News', 'RSS feeds from Malaysian outlets, plus GNews headlines in English, Chinese and Tamil when it is enabled. Malay-language coverage comes from RSS only.'],
                           ['Social', 'Social posts are not counted on this page.'],
-                          ['AI-tagged', `${p.taggedPct}% of articles`],
+                          ['AI-tagged', p.taggedPct + '% of articles'],
                           ['Top sources', p.sourcesText || 'None yet']].map(([t, v]) => (
                             <div key={t}><dt className="text-xs font-semibold text-slate-500 app-dark:text-slate-400">{t}</dt><dd className="m-0 text-slate-700 app-dark:text-slate-300">{v}</dd></div>
                         ))}

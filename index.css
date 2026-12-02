@@ -5776,3 +5776,24 @@ html[data-theme] #app-container #dash-export-content > div:first-child { positio
   html[data-theme] body #landing-page .msel__panel .feature-card__title { font-size: 1.6rem; }
   html[data-theme] body #landing-page .msel__panel .feature-card__description { font-size: 1.02rem; max-width: 52ch; }
 }
+
+/* ---- Briefing workspace: the live list's filters, the AI card, the share-of-voice banner, and the phone view ----
+   The pills set data-filter on the live card and the lists are filtered here, so a list that is drawn again (for instance by Hide Other)
+   keeps its filter. The AI summary carries indigo, the one colour kept for AI-made content. On a phone the sparklines are hidden so the
+   numbers stay large, and nothing is wider than the screen. */
+.dash-live[data-filter="neg"] .dash-headline:not([data-sent="Negative"]),
+.dash-live[data-filter="en"] .dash-headline:not([data-lang="en"]),
+.dash-live[data-filter="ms"] .dash-headline:not([data-lang="ms"]),
+.dash-live[data-filter="zh"] .dash-headline:not([data-lang="zh"]),
+.dash-live[data-filter="ta"] .dash-headline:not([data-lang="ta"]) { display: none !important; }
+.dash-live .live-alerts__item { display: list-item; }
+html[data-theme] #app-container .dash-ai-card { border-top: 3px solid #6366F1; }
+html[data-theme] #app-container .dash-ai-card .ep-badge--estimate { background: color-mix(in oklab, #6366F1 12%, #ffffff); color: #4338ca; border-color: color-mix(in oklab, #6366F1 35%, #ffffff); }
+html[data-theme] #app-container .dash-sov:has(.sov-empty) { min-height: 0; }
+html[data-theme] #app-container .dash-sov:has(.sov-empty) > header { padding-top: 0.6rem; }
+html[data-theme] #app-container .dash-sov:has(.sov-empty) > header p { display: none; }
+html[data-theme] #app-container .dash-sov .sov-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding-bottom: 0.2rem; }
+@media (max-width: 767px) {
+  html[data-theme] #app-container #dash-export-content .kpi--alive span:has(> .spark) { display: none; }
+  html[data-theme] #app-container #dash-export-content { overflow-x: clip; }
+}

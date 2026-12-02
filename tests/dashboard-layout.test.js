@@ -20,12 +20,11 @@ test('the Executive Briefing is a React 19 component styled with Tailwind, rende
     assert.match(tw, /@custom-variant app-dark \(&:where\(\[data-theme=dark\], \[data-theme=dark\] \*\)\);/, 'dark follows the app switch');
 });
 
-test('reads top to bottom: status, the four KPIs, the map and its two charts with the live card beside them, then topics, share of voice, the AI summary, top voices and trust', () => {
-    const order = ['role="status"', '<GetStarted', 'data-kpi-row', 'id="dash-region-map"', 'id="dash-trend-chart"', 'id="dash-sector-chart"', 'id="dash-outlet-chart"', 'id="dash-social-body"',
-        'className="dash-live ', 'id="dash-live-alerts"', 'className="dash-headlines', 'id="dash-topics-body"', 'id="dash-sov-body"', 'id="dash-ai-summary"',
-        'id="dash-voices-body"', 'title="Coverage & trust"'];
+test('reads top to bottom: status, the four KPIs, the week in words, the map beside the live list, the two diagnostic charts, outlets and voices, then social buzz, share of voice and trust', () => {
+    const order = ['role="status"', '<GetStarted', 'data-kpi-row', 'id="dash-ai-summary"', 'id="dash-topics-body"', 'id="dash-region-map"', 'className="dash-live ', 'id="dash-live-alerts"', 'className="dash-headlines',
+        'id="dash-trend-chart"', 'id="dash-sector-chart"', 'id="dash-outlet-chart"', 'id="dash-voices-body"', 'id="dash-social-body"', 'id="dash-sov-body"', 'title="Coverage & trust"'];
     const pos = order.map(at);
-    pos.forEach((p, i) => i && assert.ok(p > pos[i - 1], `${order[i]} comes after ${order[i - 1]}`));
+    pos.forEach((p, i) => i && assert.ok(p > pos[i - 1], order[i] + ' comes after ' + order[i - 1]));
     assert.ok(!page.includes('id="rag-query"'), 'document questions moved off the briefing: Ask PRVAiL is its own view');
 });
 
@@ -48,27 +47,31 @@ test('the first-run walkthrough opens once, for a new workspace only, and the ch
     assert.match(app, /startSteps, onStartGo: \(view: string\) =>/);
 });
 
-test('the map is the top of the left column, 360px tall, with the two questions under it; the live card is a sticky, scrolling column on the right', () => {
+test('the workspace rows: 65/35 narrative, 60/40 map and live list (equal height, filters, footer link), 50/50 diagnostics, 50/50 outlets and voices', () => {
+    assert.match(page, /lg:grid-cols-\[65fr_35fr\]/, 'the AI summary takes 65% and the topics 35%');
+    assert.match(page, /role="tablist" aria-label="The week in words"/, 'one tabbed card on a phone');
+    assert.match(page, /lg:grid-cols-\[60fr_40fr\] lg:items-stretch/, 'the map and the live list');
     const mi = page.indexOf('title="Where the coverage is"');
     const card = page.slice(page.lastIndexOf('<Card', mi), page.indexOf('</Card>', mi));
-    assert.match(card, /\[--dash-map-h:360px\]/, 'a constrained height');
+    assert.match(card, /\[--dash-map-h:260px\] md:\[--dash-map-h:360px\] lg:\[--dash-map-h:460px\]/, '260px on a phone, taller as the screen grows');
     assert.ok(!card.includes('dash-topics-body'), 'the keywords are not inside the map card');
-    assert.match(page, /grid grid-cols-1 items-start gap-6 lg:grid-cols-12/, 'the 12-column split');
-    assert.match(page, /min-w-0 space-y-6 lg:col-span-8/, 'the map and charts take 8 columns');
-    assert.match(page, /grid grid-cols-1 gap-6 md:grid-cols-2/, 'the two questions side by side under the map');
-    assert.ok(page.indexOf('title="Is this escalating?"') > mi && page.indexOf('title="Who is driving it?"') > page.indexOf('title="Is this escalating?"'), 'in that order, under the map');
     const live = page.slice(page.indexOf('<aside className="dash-live'), page.indexOf('</aside>', page.indexOf('<aside className="dash-live')));
-    assert.match(live, /lg:sticky lg:top-6 lg:col-span-4 lg:max-h-\[680px\]/, 'sticky, four columns, capped at 680px');
+    assert.match(live, /lg:\[contain:size\]/, 'as tall as the map, never taller');
     assert.match(live, /min-h-0 flex-1 space-y-4 overflow-y-auto/, 'scrolls inside the card');
+    for (const l of ["'All'", "'Negative'", "'EN'", "'BM'", "'中文'", "'தமிழ்'"]) assert.ok(live.includes(l), 'filter pill ' + l);
+    assert.match(live, /Open in Monitor →/);
+    assert.match(live, /sticky bottom-0/, 'the link stays in view');
     assert.ok(live.indexOf('Needs attention') < live.indexOf('Latest headlines'), 'the alerts first, then the headlines');
     assert.ok(live.includes('id="dash-live-alerts"') && live.includes('id="dash-hide-other"'));
-    const ctx = page.slice(page.indexOf('        context: ('), page.indexOf('        more: ('));
-    assert.match(ctx, /grid grid-cols-1 gap-6 md:grid-cols-3/, 'three across');
-    assert.equal((ctx.match(/<Card className="[^"]*h-full/g) || []).length, 3, 'all three at one height');
-    assert.ok(ctx.indexOf('Topics &amp; entities') < ctx.indexOf('Share of voice') && ctx.indexOf('Share of voice') < ctx.indexOf('AI summary of the week'));
+    const diag = page.slice(page.indexOf('        diagnostics: ('), page.indexOf('        writers: ('));
+    assert.match(diag, /grid grid-cols-1 gap-6 md:grid-cols-2/);
+    assert.ok(diag.indexOf('Is this escalating?') < diag.indexOf('Who is driving it?'));
+    const wri = page.slice(page.indexOf('        writers: ('), page.indexOf('        audit: ('));
+    assert.match(wri, /md:grid-cols-2/);
+    assert.ok(wri.indexOf('Who is writing') < wri.indexOf('Top voices this week'), 'outlets beside voices');
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     assert.match(css, /#app-container #dash-region-map \{ height: var\(--dash-map-h, 260px\) !important; \}/, 'the older fixed heights no longer win');
-    assert.ok(!css.includes('dash-bob'), 'the topics card no longer floats: it is one of three equal cards');
+    assert.match(css, /\.dash-live\[data-filter="neg"\] \.dash-headline:not\(\[data-sent="Negative"\]\)/, 'the pills filter by CSS, so a redrawn list keeps its filter');
     assert.match(comp, /max-w-\[1600px\] flex-col gap-6/, 'a wide page');
 });
 
@@ -123,11 +126,14 @@ test('no dual-axis chart, and each chart answers one question: tone by day as st
     assert.match(app, /make\('dashOutlets', '#dash-outlet-chart'/);
 });
 
-test('sentiment colours are the validated diverging pair (teal, grey, vermilion), on the charts, the lead tile and the map', () => {
-    assert.match(app, /pos: isDark \? '#0f9f92' : '#0d9488', neu: isDark \? '#64748b' : '#a3acb9', neg: isDark \? '#e8603a' : '#e4572e'/);
-    assert.match(comp, /pos: 'bg-\[#0d9488\] app-dark:bg-\[#0f9f92\]', neu: 'bg-\[#a3acb9\] app-dark:bg-\[#64748b\]', neg: 'bg-\[#e4572e\] app-dark:bg-\[#e8603a\]'/);
-    assert.match(app, /return net > 5 \? \(dark \? '#0f9f92' : '#0d9488'\) : net < -5 \? \(dark \? '#e8603a' : '#e4572e'\)/);
-    assert.match(page, /Not shown either: \$\{p\.otherCount\} general-news article/);
+test('colours keep one meaning: emerald positive, slate neutral, coral negative, indigo for AI, one deep slate for volume that is not sentiment', () => {
+    assert.match(app, /pos: '#10B981', neu: '#94A3B8', neg: '#EF4444'/);
+    assert.match(app, /volume: isDark \? '#94A3B8' : '#334155'/, 'outlets and voices are one colour, not a rainbow');
+    assert.match(app, /ai: '#6366F1'/);
+    assert.ok(!app.includes('OUTLET_HUES'), 'the per-outlet rainbow is gone');
+    assert.match(app, /return net > 5 \? '#10B981' : net < -5 \? '#EF4444' : '#94A3B8';/, 'map bubbles use the same three');
+    assert.match(page, /border-t-indigo-500!/, 'the AI summary card carries the AI colour');
+    assert.match(page, /' Not shown either: ' \+ p\.otherCount/);
 });
 
 test('every element the chart, map and button code looks up is still on the page', () => {
@@ -242,9 +248,9 @@ test('the persistent "Get started" card is gone; only the first-run walkthrough,
     assert.ok(page.indexOf('<GetStarted') < page.indexOf('const blocks'), 'outside the sections a person can move');
 });
 
-test('Social buzz closes the left column, and only checks when asked because each check costs a credit', () => {
+test('Social buzz sits in the closing row, and only checks when asked because each check costs a credit', () => {
     const i = page.indexOf('Social buzz');
-    assert.ok(i > page.indexOf('id="dash-outlet-chart"') && i < page.indexOf('className="dash-live '), 'at the foot of the left column, under the charts');
+    assert.ok(i > page.indexOf('id="dash-voices-body"') && i < page.indexOf('id="dash-sov-body"'), 'after the outlets and voices, before share of voice');
     assert.match(page, /id="dash-social-body"/);
     assert.match(page, /id="dash-social-go"/, 'a button, not a call on load');
     assert.match(page, /Each check uses one credit and is reused for 30 minutes/);
