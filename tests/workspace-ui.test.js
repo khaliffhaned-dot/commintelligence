@@ -78,3 +78,10 @@ test('the evidence drawer opens from KPI tiles, sector and outlet bars and the m
     assert.equal((idx.match(/openEvidenceDrawer\(/g) || []).length >= 4, true);
     assert.match(read('../index.css'), /\.evd \{[^}]*width: 480px/);
 });
+
+test('Settings are four tabs, Campaigns & Tasks creation sits in drawers, and the top voices and phone outlet rows open the evidence drawer', () => {
+    const src = read('../workspace-ui.ts');
+    for (const label of ['General & Plan', 'Team & Access', 'Security & Sessions', 'Audit Log', '+ New Task', 'New Campaign', 'Request Approval']) assert.ok(src.includes(label), label);
+    const idx = read('../index.tsx');
+    assert.equal((idx.match(/data-evidence-source=/g) || []).length >= 2, true);
+});

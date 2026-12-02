@@ -384,6 +384,21 @@ const screens: Record<string, (v: HTMLElement) => void> = {
     'signal-image-analysis-view': (v) => { recentStrip(v); },
     'aegis-reputation-view': (v) => { reputationTone(v); },
     'signal-feed-view': (v) => { monitorWorkspace(v); },
+    'team-members-view': (v) => {
+        const q = (sel: string) => v.querySelector<HTMLElement>(sel);
+        tabs(v, [
+            { label: 'General & Plan', nodes: [q('#team-org'), q('#team-plan'), q('#team-privacy')] },
+            { label: 'Team & Access', nodes: [byHeading(v, /^Invite someone/), byHeading(v, /^Members \(/), byHeading(v, /^Pending invitations/), q('#team-access'), q('#team-trials')] },
+            { label: 'Security & Sessions', nodes: [q('#team-mfa'), q('#team-sessions')] },
+            { label: 'Audit Log', nodes: [q('#team-audit')] },
+        ]);
+    },
+    'workspace-workflow-view': (v) => {
+        const task = byHeading(v, /^New task/), camp = byHeading(v, /^New campaign/), appr = byHeading(v, /^Request approval/);
+        if (task && !task.classList.contains('ws-drawer')) drawer(v, task, '+ New Task', true);
+        if (camp && !camp.classList.contains('ws-drawer')) drawer(v, camp, 'New Campaign');
+        if (appr && !appr.classList.contains('ws-drawer')) drawer(v, appr, 'Request Approval');
+    },
     'veritas-claim-view': (v) => {
         split(v, [v.querySelector<HTMLElement>(':scope > .card')], [v.querySelector<HTMLElement>('#claim-results')], 'ws-split--45');
     },

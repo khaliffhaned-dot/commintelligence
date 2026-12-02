@@ -6223,7 +6223,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         /** The headlines for one region on the dashboard map, shown under the map when its circle is chosen. Only what the regions service returned: up to 4 stored headlines. */
         /** What a region's circle says when it is chosen: its numbers and its latest stored headlines, inside the map's own popup. */
-        if (!(window as any).__evdState) { (window as any).__evdState = true; document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-evidence-state]'); if (b) void openEvidenceDrawer({ title: b.dataset.evidenceState + ' coverage', state: b.dataset.evidenceState }); }); }
+        if (!(window as any).__evdState) { (window as any).__evdState = true;
+            const fromRow = (t: HTMLElement) => {
+                const s = t.closest<HTMLElement>('[data-evidence-state]'); if (s) { void openEvidenceDrawer({ title: s.dataset.evidenceState + ' coverage', state: s.dataset.evidenceState }); return; }
+                const r = t.closest<HTMLElement>('[data-evidence-source]'); if (r && !t.closest('a')) void openEvidenceDrawer({ title: r.dataset.evidenceSource + ': recent headlines', source: r.dataset.evidenceSource, sector: r.dataset.evidenceSector });
+            };
+            document.addEventListener('click', (e) => fromRow(e.target as HTMLElement));
+            document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).matches?.('[data-evidence-source]')) { e.preventDefault(); fromRow(e.target as HTMLElement); } });
+        }
         function regionSpotHtml(r: any, net: number | null) {
             const items: any[] = Array.isArray(r.latest) ? r.latest : [];
             return `<strong>${escapeHtml(r.name)}</strong> <button type="button" class="link-button" data-evidence-state="${escapeHtml(r.name)}">See all headlines</button> <span class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'} in the last 7 days${net !== null ? `, net sentiment ${net > 0 ? '+' : ''}${net}` : ''}</span>
@@ -6727,7 +6734,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div style="margin-bottom:0.75rem;">
                   <div style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.25rem;">${escapeHtml(s)}</div>
                   <ul style="margin:0;padding:0;list-style:none;font-size:0.85rem;">
-                    ${bySector[s].slice(0, 3).map(v => `<li style="display:flex;justify-content:space-between;padding:0.2rem 0;border-bottom:1px solid #f1f5f9;"><span>${outletMark(v.source)}</span><span class="text-secondary">${v.n}</span></li>`).join('')}
+                    ${bySector[s].slice(0, 3).map(v => `<li data-evidence-source="${escapeHtml(v.source)}" data-evidence-sector="${escapeHtml(s)}" tabindex="0" role="button" style="cursor:pointer;display:flex;justify-content:space-between;padding:0.2rem 0;border-bottom:1px solid #f1f5f9;"><span>${outletMark(v.source)}</span><span class="text-secondary">${v.n}</span></li>`).join('')}
                   </ul>
                 </div>`).join('') || '<p class="text-secondary">No outlet data yet.</p>';
             } else {
@@ -6777,7 +6784,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (outlets.length && phone) {
                 const top = Math.max(...outlets.map((x: any) => x.n)) || 1;
                 const box = document.getElementById('dash-outlet-chart');
-                if (box) box.innerHTML = `<ul class="m-0 flex list-none flex-col gap-3 p-0">${outlets.map((x: any) => `<li><div class="flex items-baseline justify-between gap-3 text-sm"><span class="truncate text-slate-700 app-dark:text-slate-200">${escapeHtml(x.source)}</span><span class="tabular-nums font-semibold text-slate-900 app-dark:text-slate-50">${x.n}</span></div><div class="mt-1 h-2.5 rounded-full bg-slate-100 app-dark:bg-slate-800"><div class="h-2.5 rounded-full" style="width:${Math.max(3, Math.round((x.n / top) * 100))}%;background:${PAL.volume}"></div></div></li>`).join('')}</ul>`;
+                if (box) box.innerHTML = `<ul class="m-0 flex list-none flex-col gap-3 p-0">${outlets.map((x: any) => `<li data-evidence-source="${escapeHtml(x.source)}" tabindex="0" role="button" class="cursor-pointer"><div class="flex items-baseline justify-between gap-3 text-sm"><span class="truncate text-slate-700 app-dark:text-slate-200">${escapeHtml(x.source)}</span><span class="tabular-nums font-semibold text-slate-900 app-dark:text-slate-50">${x.n}</span></div><div class="mt-1 h-2.5 rounded-full bg-slate-100 app-dark:bg-slate-800"><div class="h-2.5 rounded-full" style="width:${Math.max(3, Math.round((x.n / top) * 100))}%;background:${PAL.volume}"></div></div></li>`).join('')}</ul>`;
             } else if (outlets.length) {
                 make('dashOutlets', '#dash-outlet-chart', {
                     series: [{ name: 'Articles', data: outlets.map((o: any) => o.n) }],
