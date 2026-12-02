@@ -7842,6 +7842,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         </div>
                         <button type="button" id="sidebar-collapse" class="sidebar__collapse" aria-label="Collapse side navigation" aria-expanded="true" aria-controls="sidebar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
                     </div>
+                    <button type="button" class="sidebar__search" data-open-palette aria-label="Search and jump"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><span class="sidebar__search-text">Search</span><kbd>Ctrl K</kbd></button>
                     <nav class="sidebar__nav">
                         <div class="nav-pillar">
                             <div class="nav-item active-parent open" data-parent="dashboard">
@@ -7858,6 +7859,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <li><a class="sub-nav-item" data-view="client-portfolio-view">All Clients</a></li>
                             </ul>
                         </div>
+                        <div class="nav-group" role="presentation">Intelligence</div>
                         <div class="nav-pillar">
                             <div class="nav-item" data-parent="signal">
                                 <div class="nav-item__content">
@@ -7899,6 +7901,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <li><a class="sub-nav-item" data-view="aegis-scenario-view">Scenario Planner</a></li>
                             </ul>
                         </div>
+                        <div class="nav-group" role="presentation">Act &amp; measure</div>
                         <div class="nav-pillar">
                             <div class="nav-item" data-parent="amplify">
                                 <div class="nav-item__content">
@@ -7929,6 +7932,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <li><a class="sub-nav-item" data-view="measure-methodology-view">Methodology &amp; Ethics</a></li>
                             </ul>
                         </div>
+                        <div class="nav-group" role="presentation">Team</div>
                         <div class="nav-pillar">
                             <div class="nav-item" data-parent="workspace">
                                 <div class="nav-item__content">
