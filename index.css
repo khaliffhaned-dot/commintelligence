@@ -5671,3 +5671,60 @@ html[data-theme] #app-container :is(a, button, [role="button"], input, select, t
 html[data-theme="dark"] #app-container :is(a, button, [role="button"], input, select, textarea, summary):focus-visible { outline-color: #e2e8f0; }
 html[data-theme] #app-container h1, html[data-theme] #app-container h2, html[data-theme] #app-container h3 { text-wrap: balance; }
 html[data-theme] #app-container p { text-wrap: pretty; }
+
+/* ======================================================================================================================================
+   App design system: Modern Minimalist
+   One set of tokens and one look for every feature: charcoal #36454f is the single accent (buttons, active navigation, focus, links), slate
+   #708090 is for secondary text and rules, light gray #d3d3d3 for dividers, white for surfaces. Cards, tables, forms, badges, tabs, empty
+   states and modals are restyled once here, so every view changes together. The brand mark keeps its amber V, and status colours (good, watch,
+   bad) keep their own hues because they carry meaning.
+   ====================================================================================================================================== */
+html[data-theme="light"] body {
+    --background: #f3f4f5; --surface: #ffffff; --surface-light: #f3f4f5; --border-color: #d3d3d3; --text-primary: #1f2a31; --text-secondary: #55646f;
+    --primary: #36454f; --app-accent: #36454f; --app-accent-text: #ffffff; --app-ink: #36454f; --glass-edge: #d3d3d3;
+    --glass-shadow: 0 1px 1px rgba(31, 42, 49, 0.04), 0 8px 20px -10px rgba(31, 42, 49, 0.12); --glass-shadow-hover: 0 1px 1px rgba(31, 42, 49, 0.05), 0 14px 28px -12px rgba(31, 42, 49, 0.2);
+}
+html[data-theme="dark"] body {
+    --background: #161d21; --surface: #1f2a31; --surface-light: #26343c; --border-color: #3a4a54; --text-primary: #eef1f3; --text-secondary: #b6c0c7;
+    --primary: #e2e8ec; --app-accent: #e2e8ec; --app-accent-text: #1f2a31; --app-ink: #e2e8ec; --glass-edge: #3a4a54;
+}
+html[data-theme] body #app-container .sidebar__title-v { color: transparent; }
+html[data-theme] #app-container a:not(.btn):not(.sub-nav-item):not(.nav-item), html[data-theme] #app-container .link-button { color: var(--app-ink); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--app-ink) 35%, transparent); text-underline-offset: 0.2em; }
+
+/* cards */
+html[data-theme] #app-container .card { background: var(--surface); border: 1px solid var(--border-color); border-radius: 16px; box-shadow: var(--glass-shadow); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme] #app-container .card:hover { box-shadow: var(--glass-shadow-hover); transform: none; }
+html[data-theme] #app-container .card h3 { font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; }
+
+/* buttons */
+html[data-theme] #app-container .btn { border-radius: 10px; font-weight: 600; letter-spacing: 0; transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+html[data-theme] #app-container .btn-primary { background: var(--app-accent); border: 1px solid var(--app-accent); color: var(--app-accent-text); box-shadow: 0 1px 1px rgba(31, 42, 49, 0.12); }
+html[data-theme] #app-container .btn-primary:hover { background: color-mix(in oklab, var(--app-accent) 88%, #ffffff); transform: none; }
+html[data-theme] #app-container .btn-outline { background: var(--surface); border: 1px solid var(--border-color); color: var(--text-primary); }
+html[data-theme] #app-container .btn-outline:hover { background: var(--surface-light); border-color: #708090; }
+
+/* forms */
+html[data-theme] #app-container :is(.input, .select, .textarea, input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background: var(--surface); border: 1px solid var(--border-color); border-radius: 10px; color: var(--text-primary); }
+html[data-theme] #app-container :is(.input, .select, .textarea, input, select, textarea):hover { border-color: #708090; }
+html[data-theme] #app-container :is(.input, .select, .textarea, input, select, textarea):focus { border-color: var(--app-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--app-accent) 22%, transparent); }
+html[data-theme] #app-container label { font-weight: 600; color: var(--text-primary); }
+html[data-theme] #app-container input[type="checkbox"], html[data-theme] #app-container input[type="radio"] { accent-color: var(--app-accent); }
+
+/* tables */
+html[data-theme] #app-container .table { border-collapse: separate; border-spacing: 0; width: 100%; }
+html[data-theme] #app-container .table thead th { position: sticky; top: 0; background: var(--surface-light); color: #55646f; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.02em; text-align: left; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--border-color); }
+html[data-theme] #app-container .table tbody td { padding: 0.7rem 0.9rem; border-bottom: 1px solid color-mix(in oklab, var(--border-color) 60%, transparent); vertical-align: middle; }
+html[data-theme] #app-container .table tbody tr:hover td { background: color-mix(in oklab, var(--surface-light) 70%, transparent); }
+html[data-theme] #app-container .table tbody tr:last-child td { border-bottom: 0; }
+
+/* badges: one shape for all */
+html[data-theme] #app-container .badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1.4; border: 1px solid transparent; }
+html[data-theme] #app-container .badge-ghost { background: var(--surface-light); color: var(--text-secondary); border-color: var(--border-color); }
+html[data-theme] #app-container .badge-outline { background: transparent; color: var(--text-primary); border-color: #708090; }
+
+/* page headers, empty states, modals */
+html[data-theme] #app-container .view-header { padding-bottom: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); }
+html[data-theme] #app-container .view-header :is(h1, h2) { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+html[data-theme] #app-container .empty-state { padding: 2.25rem 1.25rem; text-align: center; color: var(--text-secondary); background: var(--surface); border: 1px dashed #b8bfc5; border-radius: 16px; }
+html[data-theme] .modal-overlay .modal { background: var(--surface); border: 1px solid var(--border-color); border-radius: 20px; box-shadow: 0 30px 70px -20px rgba(31, 42, 49, 0.45); }
+html[data-theme] .modal-overlay .btn-primary { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-text); }
