@@ -96,6 +96,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/waitlist` | GET, PATCH, DELETE | platform admin | blocked | automatic | - | - |
 | `/api/webhooks` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/whatsapp` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | yes | - |
-| `/webhooks/whatsapp` | GET, POST | signed by Meta | - | n/a (system) | - | - |
+| `/webhooks/telegram` | POST | signed by the sender (secret or signature) | - | n/a (system) | - | - |
+| `/webhooks/whatsapp` | GET, POST | signed by the sender (secret or signature) | - | n/a (system) | - | - |
 
 Audit values: **specific entries** = the route writes its own named audit actions; **automatic** = the middleware records `<resource>.<create|update|delete>`; **exempt** = the route keeps its own record or changes nothing of the customer's (see `AUDIT_EXEMPT` in the middleware).

@@ -6035,3 +6035,6 @@ body.evd-open { overflow: hidden; }
 .feed-rail__item[aria-pressed="true"] { background: #0f172a; color: #fff; }
 li.mention-card { position: relative; }
 li.mention-card > .ws-pick { position: absolute; top: 0.75rem; right: 0.75rem; width: 1.1rem; height: 1.1rem; accent-color: #334155; }
+
+.tb-new { min-height: 30px; padding: 0 0.75rem; font-size: 0.8rem; animation: dash-nudge 2s ease-in-out infinite; }
+.tb-new[hidden] { display: none; }

@@ -8,6 +8,8 @@ import { runPullRounds } from './rounds.js';
 import { handleBatch } from './queue.js';
 import { callCron, jobFor } from './jobs.js';
 import { drainAlerts } from './alerts.js';
+import { runLive } from './live.js';
+export { LiveStream } from './stream.js';
 
 export class NewsWorkflow extends WorkflowEntrypoint {
     async run(_event, step) {
@@ -20,6 +22,7 @@ export default {
     async scheduled(controller, env, ctx) {
         // Live crisis alerts (only when LIVE_ALERTS=on and the one-minute trigger was added; see docs/LIVE-ALERTS.md).
         if (jobFor(controller) === 'alerts') {
+            ctx.waitUntil(runLive(env).then((r) => { if (!r.skipped && (r.error || r.streamError)) console.warn('live sources', JSON.stringify(r)); }, (e) => console.error('live sources failed', e && e.message)));
             ctx.waitUntil(drainAlerts(env).then(
                 (r) => { if (!r.skipped && (r.batches || r.error)) console.log('live alerts', JSON.stringify(r).slice(0, 300)); },
                 (e) => console.error('live alerts failed', e && e.message),

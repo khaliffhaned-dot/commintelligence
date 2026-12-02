@@ -16,6 +16,22 @@ export function initTopbar(root: Document = document): void {
         } catch { say('bad', 'Could not reach the service'); }
     };
     void check(); setInterval(check, 120000);
+    // New coverage: the newest stored story is checked every 30 seconds while the tab is open. A pill appears when something newer arrived.
+    const pill = document.createElement('button'); pill.type = 'button'; pill.className = 'btn btn-primary tb-new'; pill.hidden = true; pill.textContent = 'New coverage';
+    actions.prepend(pill);
+    let seen: string | null = null;
+    const pulse = async () => {
+        if (document.hidden) return;
+        try {
+            const r = await fetch('/api/feed?limit=1', { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
+            if (!r.ok) return;
+            const top = ((await r.json()).items || [])[0]; const id = top && String(top.id);
+            if (!id) return;
+            if (seen === null) seen = id; else if (id !== seen) pill.hidden = false;
+        } catch { /* try again in 30 seconds */ }
+    };
+    void pulse(); setInterval(pulse, 30000);
+    pill.addEventListener('click', () => { pill.hidden = true; seen = null; (document.querySelector('.sub-nav-item.active, .nav-item.active') as HTMLElement | null)?.click(); void pulse(); });
     take.addEventListener('click', async () => {
         take.disabled = true; const was = take.textContent;
         try {

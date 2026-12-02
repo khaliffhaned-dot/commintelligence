@@ -1,0 +1,36 @@
+# Live sources
+
+Social posts reach the app as they are written, without waiting for a cron or a manual pull. Everything is **off until you switch it on** (`LIVE_SOURCES=on` in `cron-worker/wrangler.jsonc`). Nothing here has been deployed.
+
+## What reads what
+
+| Source | How it arrives | Needs |
+|---|---|---|
+| Telegram bot | Webhook `/webhooks/telegram` the moment a message is posted in a chat the bot was added to | A bot token (you create it with @BotFather) and a webhook secret |
+| Telegram public channels | The queue reads each channel's public page `t.me/s/<name>` every minute | `TELEGRAM_PUBLIC_CHANNELS` (comma-separated names) |
+| Threads | The queue runs one keyword search a minute (rotating through your watched terms, to stay under the daily query limit) | `THREADS_ACCESS_TOKEN`; the Meta app needs the `threads_keyword_search` permission (app review) |
+| Bluesky | A Durable Object holds the public live stream (Jetstream) open 24/7 and keeps posts that mention a watched term | Nothing: public and free |
+| News | Every 5 minutes (was 30), through the existing queue pipeline | Nothing new |
+
+Only posts that mention a client name or watchlist term are stored. They go in `social_posts` (kept 14 days), are tagged by the same classifier as the news, and appear under Monitor, Social & forums. The header shows a "New coverage" button within 30 seconds of a newer story arriving.
+
+**Not read:** LinkedIn and Facebook have no public search, and scraping them breaks their terms. Mastodon needs an access token on most servers and is not included. X and TikTok are paid or restricted and are not included.
+
+## Switch it on (you do these; I do not create or see tokens)
+
+1. Create the queue if it does not exist: `npx wrangler queues create commet-tasks`
+2. In `cron-worker/`: `npx wrangler secret put THREADS_ACCESS_TOKEN` (skip if you do not use Threads).
+3. Set `TELEGRAM_PUBLIC_CHANNELS` in `cron-worker/wrangler.jsonc` (public channel names only).
+4. On the Pages project, add the secret `TELEGRAM_WEBHOOK_SECRET` (any long random string) and, to receive bot messages, register the webhook with Telegram:
+   `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://peranti.app/webhooks/telegram&secret_token=<the same secret>`
+5. Set `"LIVE_SOURCES": "on"` in `cron-worker/wrangler.jsonc`, then `npx wrangler deploy` from `cron-worker/`.
+
+## Cost and limits
+
+- The Bluesky listener is one Durable Object that stays awake: roughly a few dollars a month of duration on the paid plan. Most Bluesky posts are not Malaysian, so a post is checked with a plain text match before it is parsed.
+- Threads allows about 2,200 searches a day; one a minute is 1,440.
+- A public Telegram page shows only the newest ~20 posts, so a channel is read every minute.
+
+## Not verified live
+
+The Jetstream connection from a Durable Object, the Threads search response shape and the Telegram public-page markup were written from their documentation and tested with sample data only. Check the first hour of logs after switching on.
