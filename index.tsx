@@ -1326,7 +1326,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!list || !pane) return;
                 list.addEventListener('click', (e) => {
                     const t = e.target as HTMLElement;
-                    if (t.closest('a, button, select, input, textarea, summary') || !window.matchMedia('(min-width: 1024px)').matches) return;
+                    if (t.closest('a, button, select, input, textarea, summary')) return;
                     const card = t.closest<HTMLElement>('.signal-mention-card');
                     if (!card) return;
                     list.querySelectorAll('.signal-mention-card.is-selected').forEach((c) => c.classList.remove('is-selected'));
@@ -1341,8 +1341,16 @@ document.addEventListener('DOMContentLoaded', () => {
                         else el.addEventListener('change', () => { (src as HTMLSelectElement).value = (el as HTMLSelectElement).value; src.dispatchEvent(new Event('change', { bubbles: true })); });
                     });
                     copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
-                    pane.replaceChildren(copy);
+                    const wide = window.matchMedia('(min-width: 1024px)').matches;
+                    if (wide) pane.replaceChildren(copy);
+                    else {
+                        // on a phone the same panel is a sheet that slides up over the list, with a Close button at its head
+                        const close = document.createElement('button'); close.type = 'button'; close.className = 'btn btn-outline feed-inspector__close'; close.textContent = 'Close';
+                        close.addEventListener('click', () => pane.classList.remove('is-open'));
+                        pane.replaceChildren(close, copy); pane.classList.add('is-open'); close.focus();
+                    }
                 });
+                document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pane.classList.remove('is-open'); });
             })();
 
             if (!feedStateTouched) feedFilters.state = appState.currentClient?.homeState || '';
