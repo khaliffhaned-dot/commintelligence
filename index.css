@@ -6061,3 +6061,17 @@ li.mention-card > .ws-pick { position: absolute; top: 0.75rem; right: 0.75rem; w
 .amec-stage--measured { border-top: 3px solid #10B981; }
 .ief-foot { margin-bottom: 1.5rem; }
 .ief-notes { margin: 0 0 0.5rem; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+
+/* ---- Verify: Case Files ---- */
+.cs-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (min-width: 1024px) { .cs-layout { grid-template-columns: 34fr 66fr; } .cs-list { position: sticky; top: 4.5rem; max-height: calc(100vh - 6rem); overflow-y: auto; } }
+.cs-detail { display: grid; gap: 1rem; min-width: 0; }
+.cs-row { display: grid; gap: 0.2rem; width: 100%; text-align: left; padding: 0.7rem 0.8rem; margin-bottom: 0.5rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface); color: var(--text-primary); cursor: pointer; }
+.cs-row:hover { border-color: #708090; }
+.cs-row.is-selected { border-color: #0f172a; box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.12); }
+.cs-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.cs-title h3 { margin: 0; }
+.cs-badge { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; border: 1px solid var(--border-color); background: var(--surface-light, var(--surface)); width: fit-content; }
+.cs-badge--corroborated { background: color-mix(in oklab, #10B981 18%, transparent); border-color: #10B981; }
+.cs-badge--disputed { background: color-mix(in oklab, #EF4444 16%, transparent); border-color: #EF4444; }
+.cs-badge--in_review { background: color-mix(in oklab, #6366F1 14%, transparent); border-color: #6366F1; }

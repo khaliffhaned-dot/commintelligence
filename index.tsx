@@ -14,6 +14,7 @@ import { initBottomTabs } from './bottom-tabs';
 import { initWorkspaceUi } from './workspace-ui';
 import { initTopbar } from './topbar';
 import { renderKeysCard, renderSpikesCard } from './settings-cards';
+import { renderCasesView } from './cases-view';
 import { openEvidence as openEvidenceDrawer } from './evidence-drawer';
 import { outletMark, initOutletMarks } from './outlet-mark';
 import { mountCityMaps } from './city-map';
@@ -7768,6 +7769,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'duediligence-vetting-view': renderEntitySearchView,
             'veritas-integrity-view': renderVeritasIntegrityView,
             'veritas-claim-view': renderClaimCheckView,
+            'veritas-cases-view': () => { const el = document.getElementById('veritas-cases-view'); if (el) void renderCasesView(el); },
             'signal-feed-view': renderSignalFeedView,
             'signal-audio-view': renderAudioView,
             'signal-image-analysis-view': renderSignalImageAnalysisView,
@@ -7999,6 +8001,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="veritas-claim-view">Claim Check</a></li>
+                                <li><a class="sub-nav-item" data-view="veritas-cases-view">Case Files</a></li>
                             </ul>
                         </div>
                          <div class="nav-pillar">
@@ -8088,6 +8091,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="duediligence-vetting-view" class="view view-hidden"></div>
                         <div id="veritas-integrity-view" class="view view-hidden"></div>
                         <div id="veritas-claim-view" class="view view-hidden"></div>
+                        <div id="veritas-cases-view" class="view view-hidden"></div>
                         <div id="signal-feed-view" class="view view-hidden"></div>
                         <div id="signal-audio-view" class="view view-hidden"></div>
                         <div id="signal-image-analysis-view" class="view view-hidden"></div>

@@ -36,6 +36,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/backfill` | GET, POST | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/brand-voice` | GET, PUT | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/campaigns` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
+| `/api/cases` | GET, POST, PATCH | signed in | blocked | specific entries | - | - |
 | `/api/claim-history` | GET, PATCH | signed in | blocked | specific entries | - | - |
 | `/api/claim` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/client-coverage` | GET, POST | signed in | blocked | exempt (see middleware) | yes | - |
