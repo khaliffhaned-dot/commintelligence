@@ -40,10 +40,10 @@ test('an outlet with no usable mark is remembered as a miss, so it is not fetche
     globalThis.fetch = async () => new Response('<html><head></head></html>', { headers: { 'Content-Type': 'text/html' } });
     try {
     const res = await get('www.nomark.com.my', envFor(['www.nomark.com.my'], kv));
-    assert.equal(res.status, 404);
+    assert.equal(res.status, 204);
     assert.equal(kv['outleticon:www.nomark.com.my'], 'none', 'the miss is stored');
     const again = await get('www.nomark.com.my', envFor([], kv));
-    assert.equal(again.status, 404, 'and answered from the store, without asking the database again');
+    assert.equal(again.status, 204, 'and answered from the store, without asking the database again');
     } finally { globalThis.fetch = realFetch; }
 });
 

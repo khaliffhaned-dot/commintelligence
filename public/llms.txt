@@ -1,0 +1,16 @@
+# PRVAiL
+
+> PRVAiL is a communications-intelligence platform for Malaysia. It monitors Malaysian news in English, Bahasa Melayu, Chinese and Tamil, checks claims against the coverage behind them, and reports AMEC-aligned outcomes without black-box metrics. Every figure links to its source and AI estimates are always labelled. Access is by invitation.
+
+## Pages
+
+- [Home (Markdown)](https://peranti.app/md/index.md): what PRVAiL does and who it is for
+- [Privacy](https://peranti.app/md/privacy.md): how data is handled
+- [Terms](https://peranti.app/md/terms.md): terms of use
+- [Responsible AI](https://peranti.app/responsible-ai.html): how AI is used and labelled
+- [Status](https://peranti.app/status.html): service status
+
+## Notes
+
+- The API under /api/ is for signed-in users and is not for crawling.
+- AI model-training crawlers are not permitted; see https://peranti.app/robots.txt.

@@ -50,13 +50,13 @@ export async function onRequestGet({ request, env }) {
 
     const key = `outleticon:${host}`;
     let stored = env.CACHE ? await env.CACHE.get(key) : null;
-    if (stored === 'none') return json({ error: 'No icon.' }, 404);
+    if (stored === 'none') return new Response(null, { status: 204, headers: { 'Cache-Control': 'public, max-age=3600' } });
 
     if (!stored) {
         if (!(await knownOutlet(env, host))) return json({ error: 'Not an outlet we store coverage from.' }, 404);
         stored = await findIcon(host);
         if (env.CACHE) await env.CACHE.put(key, stored || 'none', { expirationTtl: stored ? HIT_TTL : MISS_TTL });
-        if (!stored) return json({ error: 'No icon.' }, 404);
+        if (!stored) return new Response(null, { status: 204, headers: { 'Cache-Control': 'public, max-age=3600' } });
     }
 
     const m = /^data:([a-z/+-]+);base64,(.+)$/i.exec(stored);
