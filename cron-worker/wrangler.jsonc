@@ -19,7 +19,7 @@
     { "name": "commet-news-workflow", "binding": "NEWS_WORKFLOW", "class_name": "NewsWorkflow" }
   ],
   // Live sources (docs/LIVE-SOURCES.md): "on" queues Telegram and Threads jobs every minute and keeps the Bluesky listener running. Comma-separated public Telegram channels go in TELEGRAM_PUBLIC_CHANNELS.
-  "vars": { "APP_URL": "https://peranti.app", "LIVE_ALERTS": "on", "LIVE_SOURCES": "off", "EMAIL_INTAKE": "off", "EMAIL_ALLOWED_SENDERS": "googlealerts-noreply@google.com", "TELEGRAM_PUBLIC_CHANNELS": "",
+  "vars": { "APP_URL": "https://peranti.app", "LIVE_ALERTS": "on", "LIVE_SOURCES": "off", "EMAIL_INTAKE": "on", "EMAIL_ALLOWED_SENDERS": "googlealerts-noreply@google.com", "TELEGRAM_PUBLIC_CHANNELS": "",
     // Page reader: the public pages (https) to read for headlines, comma separated. Empty reads nothing. See docs/LIVE-SOURCES.md.
     "PAGE_SOURCES": "", "K2_ENDPOINT": "https://eb5ca6f3132e4b989a8982b88c10230b.k2.cloudflarestorage.com" },
 
