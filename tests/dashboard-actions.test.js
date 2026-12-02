@@ -80,3 +80,17 @@ test('every line stands on a count: nothing is claimed without its denominator',
     const a = run({ todayAlert: 'Negative coverage is high today: 12 of 20 tagged articles are negative.', negativeLatest: 2, sectors: [{ name: 'Energy', pos: 0, neg: 7, total: 8 }], spike: { label: '28 Nov', n: 80, ratio: 3 } });
     for (const x of a) assert.match(`${x.title} ${x.why}`, /\d/, x.title);
 });
+
+test('every line belongs under one of the four key numbers, and the right one', () => {
+    const tile = (a, re) => a.find((x) => re.test(x.title)).tile;
+    assert.equal(tile(run({ todayAlert: 'x' }), /rising today/), 'negative');
+    assert.equal(tile(run({ negativeLatest: 2 }), /negative stor/), 'negative');
+    assert.equal(tile(run({ sectors: [{ name: 'Energy', pos: 0, neg: 7, total: 8 }] }), /leans negative/), 'sector');
+    assert.equal(tile(run({ spike: { label: '28 Nov', n: 80, ratio: 3 } }), /spiked/), 'articles');
+    assert.equal(tile(run({ stale: true }), /out of date/), 'articles');
+    assert.equal(tile(run({ objectives: { total: 3, met: 1, behind: 1 } }), /objective/), 'net');
+    assert.equal(tile(run({ tagged: 10, net: 0, negShare: 0.2 }), /very few/), 'net');
+    assert.equal(run()[0].tile, 'net', 'and the all-clear line sits under the headline number');
+    const all = actionsFor({ ...calm, todayAlert: 'x', negativeLatest: 3, stale: true, tagged: 15, sectors: [{ name: 'Energy', pos: 0, neg: 7, total: 8 }], spike: { label: '28 Nov', n: 80, ratio: 3 }, objectives: { total: 4, met: 1, behind: 2 } });
+    for (const a of all) assert.ok(['net', 'articles', 'negative', 'sector'].includes(a.tile), a.title);
+});

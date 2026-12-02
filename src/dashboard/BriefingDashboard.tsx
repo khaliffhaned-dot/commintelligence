@@ -96,7 +96,7 @@ function EvidenceLink({ ev }: { ev?: Evidence }) {
     );
 }
 
-function KpiTile({ k, onEvidence }: { k: BriefingKpi; onEvidence: (e: Evidence) => void }) {
+function KpiTile({ k, onEvidence, actions, onAction }: { k: BriefingKpi; onEvidence: (e: Evidence) => void; actions: Action[]; onAction: (a: Action) => void }) {
     return (
         <div {...evidenceProps(k.label, k.evidence, onEvidence)} title={k.detail}
             className="kpi--alive @container group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-[clamp(0.5rem,1.3vw,1rem)] text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
@@ -109,6 +109,7 @@ function KpiTile({ k, onEvidence }: { k: BriefingKpi; onEvidence: (e: Evidence) 
                 {k.sparkHtml && <span className="shrink-0 opacity-80 @max-[13rem]:hidden" dangerouslySetInnerHTML={html(k.sparkHtml)} />}
             </div>
             <span className="text-xs leading-snug text-slate-500 @max-[9.5rem]:hidden app-dark:text-slate-400">{k.sub}</span>
+            <TileActions actions={actions} onAction={onAction} />
             {k.attentionHtml === undefined && <EvidenceLink ev={k.evidence} />}
             {k.attentionHtml !== undefined && (
                 // Needs attention lives in the Negative share tile: the share, then the negative headlines to open. data-goto marks it as its
@@ -126,7 +127,7 @@ function KpiTile({ k, onEvidence }: { k: BriefingKpi; onEvidence: (e: Evidence) 
 
 const SENT_BG = { pos: 'bg-[#0d9488] app-dark:bg-[#0f9f92]', neu: 'bg-[#a3acb9] app-dark:bg-[#64748b]', neg: 'bg-[#e4572e] app-dark:bg-[#e8603a]' } as const;
 
-function LeadTile({ lead, onEvidence }: { lead: BriefingProps['lead']; onEvidence: (e: Evidence) => void }) {
+function LeadTile({ lead, onEvidence, actions, onAction }: { lead: BriefingProps['lead']; onEvidence: (e: Evidence) => void; actions: Action[]; onAction: (a: Action) => void }) {
     return (
         <div {...evidenceProps('Net sentiment, last 7 days', lead.evidence, onEvidence)}
             title="Net sentiment is positive minus negative, as a share of tagged articles, from −100 to +100."
@@ -158,6 +159,7 @@ function LeadTile({ lead, onEvidence }: { lead: BriefingProps['lead']; onEvidenc
                     </ul>
                 </>
             )}
+            <TileActions actions={actions} onAction={onAction} />
             <EvidenceLink ev={lead.evidence} />
         </div>
     );
@@ -174,8 +176,9 @@ const STATUS_STYLE: Record<string, { accent: string; word: string; pulse: string
     watch: { accent: 'bg-red-600 text-red-600 app-dark:bg-orange-500 app-dark:text-orange-500', word: 'text-red-800! app-dark:text-orange-300!', pulse: 'dash-pulse dash-pulse--urgent' },
 };
 
-// One row of up to four lines, most urgent first. The level is a word as well as a colour — "Act now", "Watch", "Note", "All clear" — so the
-// order never depends on telling vermilion from amber. Each line says what it stands on and has one button that opens the evidence.
+// What needs a decision lives inside the key number it is about, not in a list of its own: a negative story under Negative share, the worst
+// sector under Top sector, a volume spike under Articles. The level is a word as well as a colour ("Act now", "Watch", "Note", "All clear"), each
+// line says what it stands on, and each has one button that opens the evidence. data-goto keeps a click here from also opening the tile.
 const LEVEL_STYLE: Record<Level, { word: string; bar: string; tag: string }> = {
     act: { word: 'Act now', bar: 'bg-orange-600', tag: 'text-orange-800 app-dark:text-orange-300' },
     watch: { word: 'Watch', bar: 'bg-amber-500', tag: 'text-amber-800 app-dark:text-amber-300' },
@@ -183,29 +186,24 @@ const LEVEL_STYLE: Record<Level, { word: string; bar: string; tag: string }> = {
     clear: { word: 'All clear', bar: 'bg-teal-600', tag: 'text-teal-800 app-dark:text-teal-300' },
 };
 
-// as many columns as there are lines, so one line is a banner and four are a row, never a lone card in a quarter of the width
-const COLS: Record<number, string> = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 xl:grid-cols-3', 4: 'sm:grid-cols-2 xl:grid-cols-4' };
-
-function ActionQueue({ actions, onAction }: { actions: Action[]; onAction: (a: Action) => void }) {
+function TileActions({ actions, onAction }: { actions: Action[]; onAction: (a: Action) => void }) {
+    if (!actions.length) return null;
     return (
-        <section aria-labelledby="dash-actions-title" data-no-pdf>
-            <h3 id="dash-actions-title" className="m-0! mb-2! text-sm! font-semibold! text-slate-700! app-dark:text-slate-300!">What needs you</h3>
-            <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 ${COLS[Math.min(actions.length, 4)]}`}>
-                {actions.map((a, i) => {
-                    const st = LEVEL_STYLE[a.level];
-                    return (
-                        <li key={i} className="relative flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-2xl border border-slate-200 bg-white py-3.5 pr-4 pl-5 app-dark:border-slate-800 app-dark:bg-slate-900">
-                            <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${st.bar}`} />
-                            <span className={`text-[11px] font-bold tracking-wider uppercase ${st.tag}`}>{st.word}</span>
-                            <strong className="text-sm leading-snug text-slate-900 app-dark:text-slate-100">{a.title}</strong>
-                            <span className="text-xs leading-snug text-slate-600 app-dark:text-slate-400">{a.why}</span>
-                            <button type="button" onClick={() => onAction(a)} data-action={a.target.kind}
-                                className="mt-auto self-start pt-1 text-xs font-semibold text-amber-700! underline underline-offset-2 app-dark:text-amber-400!">{a.cta} →</button>
-                        </li>
-                    );
-                })}
-            </ul>
-        </section>
+        <div className="mt-2 flex flex-col gap-2.5 border-t border-slate-100 pt-2.5 @max-[12rem]:hidden app-dark:border-slate-800" data-goto="" data-no-pdf aria-label="Needs you">
+            {actions.map((a, i) => {
+                const st = LEVEL_STYLE[a.level];
+                return (
+                    <div key={i} className="relative flex flex-col gap-0.5 pl-2.5">
+                        <span aria-hidden="true" className={`absolute inset-y-0.5 left-0 w-0.5 rounded-full ${st.bar}`} />
+                        <span className={`text-[10px] font-bold tracking-wider uppercase ${st.tag}`}>{st.word}</span>
+                        <strong className="text-xs leading-snug text-slate-900 app-dark:text-slate-100">{a.title}</strong>
+                        <span className="text-[11px] leading-snug text-slate-600 app-dark:text-slate-400">{a.why}</span>
+                        <button type="button" onClick={() => onAction(a)} data-action={a.target.kind}
+                            className="self-start text-[11px] font-semibold text-amber-700! underline underline-offset-2 app-dark:text-amber-400!">{a.cta} →</button>
+                    </div>
+                );
+            })}
+        </div>
     );
 }
 
@@ -221,10 +219,10 @@ const label = 'text-xs font-semibold text-slate-700 app-dark:text-slate-300';
 // they choose "Arrange"; then each piece shows a handle. Three ways to move one, so nobody is left out: drag the handle with a pointer,
 // use the arrow buttons from the keyboard or a touch screen (drag and drop does not work on touch), or reset to the default order.
 // The order is kept in this browser only (see dashboard-order.ts).
-export const BLOCK_IDS = ['actions', 'kpis', 'map', 'social', 'charts', 'insights', 'headlines'] as const;
+export const BLOCK_IDS = ['kpis', 'map', 'social', 'charts', 'insights', 'headlines'] as const;
 export const KPI_IDS = ['net', 'articles', 'negative', 'sector'] as const;
 const BLOCK_LABEL: Record<string, string> = {
-    actions: 'What needs you', kpis: 'Key numbers', social: 'Keywords and social buzz', map: 'Where the coverage is',
+    kpis: 'Key numbers', social: 'Keywords and social buzz', map: 'Where the coverage is',
     charts: 'Tone and sectors', insights: 'Share of voice and summary', headlines: 'Headlines',
 };
 const KPI_LABEL: Record<string, string> = { net: 'Net sentiment', articles: 'Articles', negative: 'Negative share', sector: 'Top sector' };
@@ -266,8 +264,9 @@ function Slot({ kind, id, label, pos, count, horizontal, editing, drag, onMove, 
 
 // The four key numbers by id. A tile with nothing behind it (fewer than three KPIs supplied) is simply absent.
 function tiles_for(p: BriefingProps, onEvidence: (e: Evidence) => void = () => {}): Record<string, ReactNode> {
-    const out: Record<string, ReactNode> = { net: <LeadTile lead={p.lead} onEvidence={onEvidence} /> };
-    (['articles', 'negative', 'sector'] as const).forEach((id, i) => { if (p.kpis[i]) out[id] = <KpiTile k={p.kpis[i]} onEvidence={onEvidence} />; });
+    const mine = (id: string) => p.actions.filter((a) => a.tile === id);
+    const out: Record<string, ReactNode> = { net: <LeadTile lead={p.lead} onEvidence={onEvidence} actions={mine('net')} onAction={p.onAction} /> };
+    (['articles', 'negative', 'sector'] as const).forEach((id, i) => { if (p.kpis[i]) out[id] = <KpiTile k={p.kpis[i]} onEvidence={onEvidence} actions={mine(id)} onAction={p.onAction} />; });
     return out;
 }
 
@@ -359,12 +358,6 @@ export function BriefingDashboard(p: BriefingProps) {
     );
 
     const blocks: Record<string, ReactNode> = {
-        actions: (
-            <>
-            {/* what needs a decision, before any number */}
-            <ActionQueue actions={p.actions} onAction={p.onAction} />
-            </>
-        ),
         kpis: (
             <>
             {/* the four headline numbers, as four slots: one row at every width, in the order the person chose */}

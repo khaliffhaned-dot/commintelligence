@@ -20,8 +20,8 @@ test('the Executive Briefing is a React 19 component styled with Tailwind, rende
     assert.match(tw, /@custom-variant app-dark \(&:where\(\[data-theme=dark\], \[data-theme=dark\] \*\)\);/, 'dark follows the app switch');
 });
 
-test('reads top to bottom: status, what needs you, the four KPIs, the map with keywords under it, social buzz, the two charts, share of voice and outlets, then the headlines', () => {
-    const order = ['role="status"', '<GetStarted', '<ActionQueue', 'data-kpi-row', 'id="dash-region-map"', 'id="dash-topics-body"', 'id="dash-social-body"',
+test('reads top to bottom: status, the four KPIs (what needs you is inside them), the map with keywords under it, social buzz, the two charts, share of voice and outlets, then the headlines', () => {
+    const order = ['role="status"', '<GetStarted', 'data-kpi-row', 'id="dash-region-map"', 'id="dash-topics-body"', 'id="dash-social-body"',
         'id="dash-trend-chart"', 'id="dash-sector-chart"', 'id="dash-sov-body"', 'id="dash-ai-summary"', 'id="dash-outlet-chart"',
         'className="dash-headlines', 'id="dash-voices-body"', 'title="Coverage & trust"'];
     const pos = order.map(at);
@@ -70,8 +70,19 @@ test('the map takes the full width directly under the KPI cards, flexible in hei
     assert.match(css, /prefers-reduced-motion: reduce\) \{ \.dash-keywords \{ animation: none; \} \}/, 'and holds still when motion is reduced');
 });
 
+test('what needs a decision is inside the key numbers it is about, not in a list of its own', () => {
+    assert.ok(!comp.includes('ActionQueue') && !comp.includes('What needs you'), 'no separate section');
+    assert.ok(!/BLOCK_IDS = \['actions'/.test(comp), 'and it is not a block a person can move');
+    assert.match(comp, /function TileActions\(\{ actions, onAction \}: \{ actions: Action\[\]; onAction: \(a: Action\) => void \}\)/);
+    assert.match(comp, /\<TileActions actions=\{actions\} onAction=\{onAction\} \/>/);
+    assert.equal((comp.match(/<TileActions /g) || []).length, 2, 'in both kinds of tile');
+    assert.match(comp, /data-goto="" data-no-pdf aria-label="Needs you"/, 'a click on a line does not also open the tile, and the lines stay out of the PDF');
+    assert.match(comp, /const mine = \(id: string\) => p\.actions\.filter\(\(a\) => a\.tile === id\)/, 'each tile shows its own lines');
+    for (const id of ['articles', 'negative', 'sector']) assert.match(comp, /actions=\{mine\(id\)\}/, id);
+});
+
 test('exactly four KPI tiles: net sentiment, articles in 24 hours, negative share, top named sector', () => {
-    assert.match(comp, /<LeadTile lead=\{p\.lead\} onEvidence=\{onEvidence\} \/>/);
+    assert.match(comp, /<LeadTile lead=\{p\.lead\} onEvidence=\{onEvidence\} actions=\{mine\('net'\)\} onAction=\{p\.onAction\} \/>/);
     assert.match(comp, /\(\['articles', 'negative', 'sector'\] as const\)/, 'three more tiles, so four');
     const i = app.indexOf('const briefing: BriefingProps');
     const kpis = app.slice(app.indexOf('kpis: [', i), app.indexOf('watchHtml, otherCount,', i));
@@ -225,7 +236,7 @@ test('the persistent "Get started" card is gone; only the first-run walkthrough,
     assert.ok(!comp.includes('startHtml'), 'no card on the page');
     assert.ok(!app.includes('dash-start-dismiss') && !app.includes('data-start-pull'), 'and none of its wiring');
     assert.match(page, /<GetStarted steps=\{p\.startSteps\}/, 'the walkthrough is kept');
-    assert.ok(page.indexOf('<GetStarted') < page.indexOf('<ActionQueue'), 'outside the sections a person can move');
+    assert.ok(page.indexOf('<GetStarted') < page.indexOf('const blocks'), 'outside the sections a person can move');
 });
 
 test('Social buzz sits under the map, and only checks when asked because each check costs a credit', () => {
@@ -261,7 +272,7 @@ test('a tile is reachable by keyboard and says where it goes; a headline inside 
     assert.match(comp, /role: 'button', tabIndex: 0, 'data-evidence': ev\.label, 'aria-label': `\$\{label\}\. \$\{ev\.label\}`/);
     assert.match(comp, /if \(e\.key === 'Enter' \|\| e\.key === ' '\) \{ e\.preventDefault\(\); go\(e\); \}/);
     assert.match(comp, /if \(!\(e\.target as HTMLElement\)\?\.closest\('\[data-goto\]'\)\) open\(ev\)/, 'Needs attention and the mix are their own things');
-    assert.match(comp, /<LeadTile lead=\{p\.lead\} onEvidence=\{onEvidence\} \/>/);
+    assert.match(comp, /<LeadTile lead=\{p\.lead\} onEvidence=\{onEvidence\} actions=\{mine\('net'\)\} onAction=\{p\.onAction\} \/>/);
     // each part of the sentiment mix opens its own coverage
     assert.match(comp, /onEvidence\(\{ label: `See the \$\{m\.label\.toLowerCase\(\)\} coverage`, sentiment: m\.label \}\)/);
 });
