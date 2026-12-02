@@ -5488,3 +5488,74 @@ html[data-theme] body #landing-page .cta-band h2 { color: #0b0a4a !important; }
 html[data-theme] body #landing-page .cta-band p { color: #1e2150 !important; }
 html[data-theme] body #landing-page .cta-band .btn-primary { background: #ffcc00 !important; color: #010066 !important; box-shadow: 0 6px 16px rgba(1, 0, 102, 0.25); }
 html[data-theme] body #landing-page .cta-band .btn-primary:hover { background: #f5c000 !important; }
+
+/* ---- Hero: an abstract colour field ----
+   Soft blobs of teal, violet, rose, amber and blue drift behind the headline (the glints sit on top). They are pale, so the dark headline and the
+   grey body text keep their contrast everywhere; each gradient has a plain fallback first for older browsers. */
+html[data-theme] body #landing-page .hero-light::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(38% 46% at 12% 18%, rgba(45, 212, 191, 0.38), transparent 70%),
+    radial-gradient(34% 44% at 88% 14%, rgba(167, 139, 250, 0.36), transparent 70%),
+    radial-gradient(40% 40% at 78% 82%, rgba(251, 113, 133, 0.30), transparent 70%),
+    radial-gradient(36% 42% at 18% 86%, rgba(251, 191, 36, 0.34), transparent 70%),
+    radial-gradient(30% 36% at 50% 48%, rgba(96, 165, 250, 0.22), transparent 70%);
+  background:
+    radial-gradient(38% 46% at 12% 18% in oklab, rgba(45, 212, 191, 0.38), transparent 70%),
+    radial-gradient(34% 44% at 88% 14% in oklab, rgba(167, 139, 250, 0.36), transparent 70%),
+    radial-gradient(40% 40% at 78% 82% in oklab, rgba(251, 113, 133, 0.30), transparent 70%),
+    radial-gradient(36% 42% at 18% 86% in oklab, rgba(251, 191, 36, 0.34), transparent 70%),
+    radial-gradient(30% 36% at 50% 48% in oklab, rgba(96, 165, 250, 0.22), transparent 70%);
+  background-size: 130% 130%; background-position: 0% 0%;
+  animation: hero-field 18s ease-in-out infinite alternate;
+}
+@keyframes hero-field { to { background-position: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { html[data-theme] body #landing-page .hero-light::before { animation: none; } }
+
+/* ---- Modules, revamped ----
+   A bento of colour-keyed cards. Each card is its own size container: when it is wide enough the icon sits beside the title, and the first card
+   spans two columns and is set larger. Every card carries a hue on its icon, its tag and its top edge, so the stages read at a glance. */
+html[data-theme] body #landing-page #modules .features-grid { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)) !important; gap: 1rem !important; }
+html[data-theme] body #landing-page #modules .feature-card {
+  --h: #0d9488; container-type: inline-size; position: relative; overflow: hidden; display: flex !important; flex-direction: column; gap: 0.35rem;
+  padding: 1.35rem !important; border: 1px solid color-mix(in oklab, var(--h) 18%, #ffffff) !important; border-top: 4px solid var(--h) !important; border-radius: 18px !important;
+  background: linear-gradient(160deg, color-mix(in oklab, var(--h) 9%, #ffffff), #ffffff 62%) !important; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+html[data-theme] body #landing-page #modules .feature-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(15, 23, 42, 0.11) !important; }
+html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+1) { --h: #0d9488; grid-column: span 2; }
+html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+2) { --h: #2563eb; }
+html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+3) { --h: #7c3aed; }
+html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+4) { --h: #db2777; }
+html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+5) { --h: #ea580c; }
+html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+6) { --h: #0891b2; }
+html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+7) { --h: #65a30d; }
+html[data-theme] body #landing-page #modules .feature-card__header { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+html[data-theme] body #landing-page #modules .feature-card__icon { display: grid !important; place-items: center; width: 2.75rem !important; height: 2.75rem !important; border-radius: 14px !important; background: var(--h) !important; color: #ffffff !important; }
+html[data-theme] body #landing-page #modules .feature-card__icon svg { width: 22px; height: 22px; }
+html[data-theme] body #landing-page #modules .feature-card__tag { color: color-mix(in oklab, var(--h) 70%, #0f172a) !important; font-weight: 700; }
+html[data-theme] body #landing-page #modules .feature-card__title { font-size: 1.2rem; margin-top: 0.5rem; }
+@container (min-width: 30rem) {
+  html[data-theme] body #landing-page #modules .feature-card__title { font-size: 1.55rem; }
+  html[data-theme] body #landing-page #modules .feature-card__description { font-size: 1rem; max-width: 40ch; }
+}
+@media (max-width: 640px) { html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+1) { grid-column: auto; } }
+
+/* ---- Product tour, revamped ----
+   The tour is a framed window: a deep colour-wash border, glass tabs as a segmented control, and KPI cards with a coloured top edge and a
+   heavier figure. The sentiment bar gets thicker and rounder. */
+html[data-theme] body #landing-page .tour__frame {
+  padding: 1.25rem; border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 26px;
+  background: linear-gradient(135deg, rgba(45, 212, 191, 0.16), rgba(167, 139, 250, 0.16) 50%, rgba(251, 113, 133, 0.14)), #ffffff;
+  box-shadow: 0 30px 70px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(148, 163, 184, 0.25), inset 0 1px 0 #ffffff;
+}
+html[data-theme] body #landing-page .tour__tabs { display: inline-flex; gap: 0.25rem; padding: 0.3rem; border-radius: 999px; background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(148, 163, 184, 0.3); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); }
+html[data-theme] body #landing-page .tour__tabs button { border: 0 !important; background: transparent; }
+html[data-theme] body #landing-page .tour__frame .kpi { border: 0 !important; border-top: 4px solid #0d9488 !important; border-radius: 16px; background: rgba(255, 255, 255, 0.86); box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07); }
+html[data-theme] body #landing-page .tour__frame .kpi:nth-child(2) { border-top-color: #2563eb !important; }
+html[data-theme] body #landing-page .tour__frame .kpi:nth-child(3) { border-top-color: #ea580c !important; }
+html[data-theme] body #landing-page .tour__frame .kpi__value { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.03em; }
+html[data-theme] body #landing-page .tour__frame .sentbar { height: 12px; border-radius: 999px; overflow: hidden; }
+html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+1) { grid-column: span 2 !important; }
+html[data-theme] body #landing-page #modules .feature-card__header { flex-wrap: wrap; }
+@media (max-width: 640px) { html[data-theme] body #landing-page #modules .feature-card:nth-child(7n+1) { grid-column: auto !important; } }
