@@ -349,7 +349,7 @@ export function BriefingDashboard(p: BriefingProps) {
         kpis: (
             <>
             {/* the four headline numbers: compact tiles of one height, four across from the large breakpoint up, two on a tablet, one on a phone */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-kpi-row>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" data-kpi-row>
                 {kpiIds.map((id, i) => (
                     <Slot key={id} kind="kpi" id={id} label={KPI_LABEL[id]} pos={i} count={kpiIds.length} horizontal editing={editing} drag={drag} onMove={moveKpi}>
                         {tiles[id]}

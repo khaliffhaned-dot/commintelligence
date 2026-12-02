@@ -5747,3 +5747,14 @@ html[data-theme] #app-container .btn-outline[aria-busy="true"]::after { border-c
   html[data-theme] #app-container *, html[data-theme] #app-container *::before, html[data-theme] #app-container *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   html[data-theme] #app-container :is(.btn, button)[aria-busy="true"]::after { animation-duration: 2s; }
 }
+
+/* ---- Responsive dashboard: sticky action bar, 2x2 KPIs, tables that stay readable on a phone ----
+   The briefing's title and actions stay pinned under the app header while you scroll, the four KPI tiles reflow from a row of four to a 2x2
+   grid on a phone, and wide tables keep their first column in view while the rest scrolls sideways. */
+html[data-theme] #app-container #dash-export-content > div:first-child { position: sticky; top: 0; z-index: 20; padding-block: 0.6rem; background: color-mix(in oklab, var(--background) 92%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border-color); }
+@media (max-width: 767px) {
+  html[data-theme] #app-container #dash-export-content > div:first-child { position: static; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html[data-theme] #app-container .table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  html[data-theme] #app-container .table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--border-color); }
+  html[data-theme] #app-container .table thead th:first-child { background: var(--surface-light); z-index: 2; }
+}

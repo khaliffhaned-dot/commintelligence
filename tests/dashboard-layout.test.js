@@ -94,7 +94,7 @@ test('exactly four KPI tiles: net sentiment, articles in 24 hours, negative shar
     assert.ok(!kpis.includes('Objectives met'));
     assert.match(kpis, /value: namedSectors\[0\] \? namedSectors\[0\]\.name/, 'the tile skips general news tagged Other');
     // compact tiles of one height: four across from the large breakpoint up, two on a tablet, one on a phone
-    assert.match(page, /grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4/, 'the responsive strip');
+    assert.match(page, /grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4/, 'the responsive strip: a 2x2 grid on a phone, four across on a desktop');
     assert.match(comp, /kpi--alive @container group flex min-h-\[120px\]/, 'at least 120px, equal height from the grid');
     assert.ok(!/<div className="grid grid-cols-4/.test(page), 'no fixed four-up row any more');
     assert.equal((comp.match(/kpi--alive @container/g) || []).length, 2, 'both kinds of tile are containers');
