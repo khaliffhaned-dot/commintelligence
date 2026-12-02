@@ -5656,3 +5656,18 @@ html[data-theme] body #landing-page .enterprise__col li { position: relative; pa
 html[data-theme] body #landing-page .enterprise__col li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 0.5rem; height: 0.5rem; border-radius: 2px; background: #36454f; }
 html[data-theme] body #landing-page .enterprise__col li strong { color: #1f2a31; }
 html[data-theme] body #landing-page .enterprise__honest { margin: 1rem 0 1.25rem; padding-top: 1rem; border-top: 1px dashed #b8bfc5; font-size: 0.85rem; color: #55646f; }
+
+/* ---- The app, crisper ----
+   Type is rendered with grayscale smoothing and every figure is tabular, so numbers do not shimmer or shift width as they change. Cards get a
+   one-pixel hairline and two soft layered shadows instead of one heavy one, and they no longer lift on hover (a sub-pixel move blurs text);
+   the border and shadow change instead. Keyboard focus is a clear two-pixel ring everywhere. */
+html[data-theme] #app-container { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; font-kerning: normal; }
+html[data-theme] #app-container :is(.tabular-nums, .kpi__value, [class*="kpi"] span, .apexcharts-text, table td, table th) { font-variant-numeric: tabular-nums; }
+html[data-theme] #app-container #dash-export-content :is(section, .kpi--alive, aside) { border-color: color-mix(in oklab, #0f172a 11%, #ffffff); box-shadow: 0 1px 1px rgba(15, 23, 42, 0.04), 0 8px 20px -8px rgba(15, 23, 42, 0.10); }
+html[data-theme] #app-container #dash-export-content .kpi--alive { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+html[data-theme] #app-container #dash-export-content .kpi--alive:hover { transform: none; border-color: color-mix(in oklab, #0f172a 24%, #ffffff); box-shadow: 0 1px 1px rgba(15, 23, 42, 0.05), 0 14px 28px -10px rgba(15, 23, 42, 0.18); }
+html[data-theme="dark"] #app-container #dash-export-content :is(section, .kpi--alive, aside) { border-color: rgba(148, 163, 184, 0.2); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px -10px rgba(0, 0, 0, 0.5); }
+html[data-theme] #app-container :is(a, button, [role="button"], input, select, textarea, summary):focus-visible { outline: 2px solid #36454f; outline-offset: 2px; border-radius: 8px; }
+html[data-theme="dark"] #app-container :is(a, button, [role="button"], input, select, textarea, summary):focus-visible { outline-color: #e2e8f0; }
+html[data-theme] #app-container h1, html[data-theme] #app-container h2, html[data-theme] #app-container h3 { text-wrap: balance; }
+html[data-theme] #app-container p { text-wrap: pretty; }
