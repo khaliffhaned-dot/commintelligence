@@ -155,8 +155,7 @@ test('legal: the footer warns about AI results, names the laws, and links the fu
     const footer = html.slice(html.indexOf('<footer class="landing-footer">'), html.indexOf('</footer>'));
     assert.match(footer, /AI results can be wrong and are not legal, financial or forensic advice\./);
     assert.doesNotMatch(html, /Trial version|approvals with the relevant Malaysian authorities are in progress/, 'no trial or pending-approval wording');
-    // the statutes are named on the notice the footer links to, not in the footer line itself (a short footer next to the final call to action)
-    assert.doesNotMatch(footer, /Personal Data Protection Act 2010/);
+    assert.match(footer, /Personal Data Protection Act 2010[\s\S]*Communications and Multimedia Act 1998[\s\S]*Cyber Security Act 2024/, 'the three laws are named in the footer');
     assert.match(footer, /href="\/responsible-ai\.html"/);
     assert.match(footer, /Responsible AI and Legal Notice/);
     assert.match(tsx, /disclaimer-link'\)\?\.addEventListener\('click', \(e\) => \{\s*e\.preventDefault\(\);\s*window\.open\('\/responsible-ai\.html'/);

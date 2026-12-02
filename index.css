@@ -5370,3 +5370,14 @@ html[data-theme="light"] body #app-container .sidebar__nav { scrollbar-color: #c
   html[data-theme="light"] body.sidebar-collapsed #app-container .sidebar .nav-pillar > .nav-item.active-parent { background: #0f172a; color: #ffffff; }
   html[data-theme="light"] body.sidebar-collapsed #app-container .sidebar .nav-pillar > .nav-item:hover { background: #f1f5f9; color: #0f172a; }
 }
+
+/* ---- The footer's laws ----
+   Three plain tiles naming the Malaysian laws the product is designed around, above the one-line AI notice. The note under them says what this
+   is and is not: a statement of what it is built with in mind, never a claim of compliance or approval. */
+.footer-laws { max-width: 62rem; margin: 0 auto 1.5rem; padding: 0 1rem; text-align: center; }
+.footer-laws__title { margin: 0 0 0.9rem; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; color: #0f172a; }
+.footer-laws__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.footer-laws__list li { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.85rem 1rem; border: 1px solid #e2e8f0; border-radius: 0.9rem; background: #ffffff; text-align: left; }
+.footer-laws__list strong { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.01em; color: #0f172a; }
+.footer-laws__list span { font-size: 0.8125rem; line-height: 1.35; color: #475569; }
+.footer-laws__note { margin: 0.75rem 0 0; font-size: 0.75rem; color: #64748b; }

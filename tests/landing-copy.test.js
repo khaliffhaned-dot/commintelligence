@@ -26,13 +26,19 @@ test('the plan cards state each plan\'s monthly allowances, and they are the rea
     assert.match(cards.Business, /No monthly limit on claim checks, AI requests or audio clips\./);
 });
 
-test('the footer keeps one clear line and the logo notice; the statutes live in the full notice', () => {
+test('the footer names the three laws as tiles, says plainly what that is not, and keeps the AI notice to one line', () => {
+    const laws = html.slice(html.indexOf('<section class="footer-laws"'), html.indexOf('</section>', html.indexOf('<section class="footer-laws"')));
+    assert.deepEqual([...laws.matchAll(/<li><strong>([^<]+)<\/strong><span>([^<]+)<\/span><\/li>/g)].map((m) => m.slice(1)), [
+        ['PDPA 2010', 'Personal Data Protection Act 2010'], ['CMA 1998', 'Communications and Multimedia Act 1998'], ['CSA 2024', 'Cyber Security Act 2024'],
+    ]);
+    assert.match(text(laws), /Not a certification or a statement of compliance, and not legal advice\./, 'in the same words, so it never reads as a claim of compliance');
+    assert.match(laws, /aria-labelledby="footer-laws-title"/);
     const foot = text(html.slice(html.indexOf('<p class="footer-trial">'), html.indexOf('</p>', html.indexOf('<p class="footer-trial">'))));
     assert.match(foot, /AI results can be wrong and are not legal, financial or forensic advice\./);
     assert.match(foot, /Product names and logos belong to their owners; no endorsement is implied\./);
-    assert.ok(!/Personal Data Protection Act/.test(foot));
-    assert.match(read('../public/responsible-ai.html'), /Personal Data Protection Act/, 'and it is on the page the footer links to');
+    assert.ok(!/Personal Data Protection Act/.test(foot), 'the AI notice itself stays one short line');
     assert.ok(foot.length < 260);
+    assert.match(read('../public/responsible-ai.html'), /Personal Data Protection Act/, 'and the full notice covers each law');
 });
 
 test('the module note is one short line, with no menu map', () => {

@@ -338,6 +338,14 @@ Formal certifications (e.g. SOC 2) are on the roadmap. Current controls are avai
 
 Access is by invitation. Ask for early access, or sign in if you already have an invite code.
 
+## Built for Malaysia, with the law in mind
+
+- **PDPA 2010**Personal Data Protection Act 2010
+- **CMA 1998**Communications and Multimedia Act 1998
+- **CSA 2024**Cyber Security Act 2024
+
+The laws we design around. Not a certification or a statement of compliance, and not legal advice.
+
 AI results can be wrong and are not legal, financial or forensic advice. Product names and logos belong to their owners; no endorsement is implied. [Read the full notice](https://peranti.app/responsible-ai.html).
 
 © 2026 Quantum Communications. All Rights Reserved.
