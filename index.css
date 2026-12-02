@@ -5981,3 +5981,10 @@ html[data-theme] #aegis-reputation-view .rep-tone { position: sticky; top: 56px;
 #app-container textarea + .voice .voice__btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #app-container textarea + .voice .voice__btn { min-width: 2.25rem; padding: 0.35rem 0.5rem; }
 #app-container textarea[data-voice-ready] { padding-bottom: 2.8rem !important; }
+
+/* ---- header: status dot and full takeout ---- */
+.tb-status { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: #94A3B8; flex: none; }
+.tb-status[data-state="ok"] { background: #10B981; box-shadow: 0 0 0 3px color-mix(in oklab, #10B981 25%, transparent); }
+.tb-status[data-state="warn"] { background: #F59E0B; }
+.tb-status[data-state="bad"] { background: #EF4444; }
+@media (max-width: 768px) { .tb-takeout { display: none; } }
