@@ -7615,7 +7615,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // On a phone the header has no room for these, so the same controls sit at the bottom of the menu drawer (see .sidebar__account).
             const acct = document.getElementById('nav-account');
             if (acct) {
-                acct.innerHTML = `<div class="nav-account__who"><strong>${escapeHtml(authState.user.name || authState.user.email)}</strong><div class="text-secondary">${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</div></div>${trialLeft() ? '<span class="badge badge-ghost">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="nav-verify-resend" class="btn btn-outline" type="button">Confirm email</button>' : ''}${'<button type="button" class="btn btn-outline" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="nav-logout-button" class="btn btn-outline" type="button">Sign out</button>`;
+                // One quiet row at the foot of the menu: who is signed in and which workspace, with a sign-out icon. Anything that needs attention (a trial,
+                // an unconfirmed email) and the install pill sit above it, and only when they apply.
+                acct.innerHTML = `${trialLeft() ? '<span class="badge badge-ghost">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="nav-verify-resend" class="nav-pill" type="button">Confirm email</button>' : ''}<button type="button" class="nav-pill nav-install" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button><div class="nav-account__row"><div class="nav-account__who"><strong>${escapeHtml(authState.user.name || authState.user.email)}</strong><div class="text-secondary">${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</div></div><button id="nav-logout-button" class="nav-account__out" type="button" aria-label="Sign out" title="Sign out"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></button></div>`;
                 document.getElementById('nav-verify-resend')?.addEventListener('click', resend);
                 document.getElementById('nav-logout-button')?.addEventListener('click', logout);
             }
@@ -7838,6 +7840,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                             <span class="sidebar__tagline">Comms Intelligence</span>
                         </div>
+                        <button type="button" id="sidebar-collapse" class="sidebar__collapse" aria-label="Collapse side navigation" aria-expanded="true" aria-controls="sidebar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
                     </div>
                     <nav class="sidebar__nav">
                         <div class="nav-pillar">

@@ -5257,3 +5257,60 @@ html[data-theme] body #app-container .sidebar .sub-nav-item.active { background:
 html[data-theme] body #app-container .sidebar .sub-nav-item.active::before { background: #ffffff; width: 2px; }
 html[data-theme] body #app-container .sidebar__account { background: transparent; padding-left: calc(17.6px + 9px); }
 html[data-theme] body #app-container .sidebar__account .btn { background: transparent; }
+
+/* ---- Side navigation: a collapsible rail, tight rhythm, one clear active state, a compact footer ----
+   Expanded it is 16rem; collapsed, 4rem. A chevron in the header folds it. The seven sections sit 4px apart in compact rows, so the whole menu
+   fits above the fold without a scrollbar. Only two things are marked: the open section (a faint fill) and the current screen (an amber edge and
+   a stronger fill). Collapsed, every section is a 40px square button, and the open one is filled, never edged. */
+@media (min-width: 769px) {
+  html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar { width: 16rem; }
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar { width: 4rem; }
+}
+html[data-theme] body #app-container .sidebar__header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.sidebar__collapse { display: none; }
+@media (min-width: 769px) {
+  .sidebar__collapse { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: 0.5rem; background: transparent; color: #a3a3a3; cursor: pointer; }
+  .sidebar__collapse:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
+  .sidebar__collapse:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
+  .sidebar__collapse svg { transition: transform 0.2s ease; }
+  body.sidebar-collapsed .sidebar__collapse svg { transform: rotate(180deg); }
+}
+
+html[data-theme] body #app-container .sidebar__nav { padding-top: 0.5rem; padding-bottom: 0.5rem; gap: 0; }
+html[data-theme] body #app-container .nav-pillar { margin: 0 0 0.25rem; }
+html[data-theme] body #app-container .nav-pillar > .nav-item { padding: 0.5rem 0.75rem; font-size: 0.875rem; border-radius: 0.5rem; }
+html[data-theme] body #app-container .sub-nav-list { margin: 0.125rem 0 0.25rem; }
+html[data-theme] body #app-container .sidebar .sub-nav-item { padding-top: 0.375rem; padding-bottom: 0.375rem; font-size: 0.8125rem; border-radius: 0 0.5rem 0.5rem 0; }
+
+/* the open section: a faint fill; the current screen: one amber edge and a stronger fill */
+html[data-theme] body #app-container .nav-pillar > .nav-item.active-parent { background: rgba(255, 255, 255, 0.05); box-shadow: none; color: #ffffff; }
+html[data-theme] body #app-container .sidebar .sub-nav-item:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+html[data-theme] body #app-container .sidebar .sub-nav-item.active { border-left: 2px solid #f59e0b; padding-left: calc(0.75rem - 2px); background: rgba(255, 255, 255, 0.1); box-shadow: none; color: #ffffff; font-weight: 500; }
+html[data-theme] body #app-container .sidebar .sub-nav-item.active::before { display: none; }
+
+/* the footer: an install pill, then one row with who is signed in and a quiet sign-out icon */
+html[data-theme] body #app-container .sidebar__account { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 0.75rem 0.75rem calc(17.6px + 9px); border-top: 1px solid #1f1f1f; background: transparent; }
+.nav-pill { align-self: flex-start; padding: 0.25rem 0.75rem; border: 1px solid #3a3a3a; border-radius: 9999px; background: transparent; color: #ffffff; font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.nav-pill:hover { background: rgba(255, 255, 255, 0.1); }
+.nav-pill[hidden] { display: none; }
+.nav-account__row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+html[data-theme] body #app-container .sidebar__account .nav-account__who { flex: 1; min-width: 0; font-size: 0.8125rem; line-height: 1.25; }
+html[data-theme] body #app-container .sidebar__account .nav-account__who strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ffffff; font-weight: 600; }
+html[data-theme] body #app-container .sidebar__account .nav-account__who .text-secondary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a3a3a3; font-size: 0.75rem; }
+.nav-account__out { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 0.5rem; background: transparent; color: #a3a3a3; cursor: pointer; }
+.nav-account__out:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
+.nav-account__out:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
+
+/* collapsed: a square logo badge, a centred chevron, every section a 40px square button, and only the sign-out icon in the footer */
+@media (min-width: 769px) {
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar__header { flex-direction: column; justify-content: center; gap: 0.5rem; padding: 0.75rem 0; }
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar__header::before { width: 2rem; height: 2rem; flex: none; border-radius: 0.5rem; }
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar__nav { padding: 0.5rem 0; }
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar .nav-pillar > .nav-item {
+    display: flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin: 0 auto; padding: 0; border: 0; border-radius: 0.5rem; box-shadow: none;
+  }
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar .nav-pillar > .nav-item.active-parent { background: rgba(255, 255, 255, 0.1); color: #fbbf24; box-shadow: none; }
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar .nav-item__content { justify-content: center; }
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar__account { align-items: center; padding: 0.75rem 0; }
+  html[data-theme] body.sidebar-collapsed #app-container .sidebar__account :is(.nav-account__who, .nav-pill, .badge) { display: none; }
+}
