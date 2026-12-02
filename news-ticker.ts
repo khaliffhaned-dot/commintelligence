@@ -76,7 +76,7 @@ export function renderStrap(root: ParentNode, items: TickerItem[], now: number):
     const strap = root.querySelector<HTMLElement>('#news-strap');
     const track = root.querySelector<HTMLElement>('#news-strap-track');
     if (!strap || !track) return false;
-    if (!items.length) { strap.hidden = true; return false; }
+    if (!items.length) { strap.hidden = true; strap.classList.add('is-empty'); return false; }
     const doc = strap.ownerDocument;
     track.replaceChildren(...items.map((i) => itemNode(doc, i, now, false)), ...items.map((i) => itemNode(doc, i, now, true)));
     track.style.setProperty('--strap-dur', `${Math.max(70, items.length * SECONDS_PER_ITEM)}s`);
@@ -86,6 +86,7 @@ export function renderStrap(root: ParentNode, items: TickerItem[], now: number):
     if (detail) detail.textContent = label.detail;
     strap.classList.toggle('is-live', label.word === 'Live');
     strap.hidden = false;
+    strap.classList.remove('is-empty');
     return true;
 }
 

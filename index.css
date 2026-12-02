@@ -4993,7 +4993,9 @@ html[data-theme="dark"] #app-container .dash-strap time { color: #cbd5e1; }
    button on the right. The headlines are real links to the outlets' own articles (news-ticker.ts). The band is always dark, as a strap is,
    and the text is white on it (16:1). The track is laid twice so that sliding it half its width loops without a seam. */
 .news-strap { display: flex; align-items: stretch; background: #0b1220; color: #ffffff; border-bottom: 1px solid #1e293b; font-size: 0.875rem; min-height: 2.5rem; }
-.news-strap[hidden] { display: none; }
+/* While the headlines load the strip keeps its place (a dark bar with nothing in it), so the hero is not pushed down when they arrive: that push was a layout shift of 0.99 in Lighthouse. It collapses only when the list is empty (is-empty). */
+.news-strap[hidden]:not(.is-empty) > * { visibility: hidden; }
+.news-strap.is-empty { display: none; }
 .news-strap__label { display: flex; align-items: center; gap: 0.5rem; flex: none; padding: 0 1rem 0 1.1rem; background: #1e293b; border-right: 3px solid #f59e0b; }
 .news-strap__live { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: #ffffff; }
 .news-strap__time { font-size: 0.72rem; color: #cbd5e1; white-space: nowrap; }

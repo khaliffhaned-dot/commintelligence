@@ -98,7 +98,7 @@ test('the strip is built from text and real links, hidden when there is nothing,
     const src = read('../news-ticker.ts'), html = read('../index.html'), css = read('../index.css'), app = read('../index.tsx');
     assert.ok(!/innerHTML/.test(src), 'headlines are set as text, never as markup');
     assert.match(src, /a\.target = '_blank'; a\.rel = 'noopener noreferrer'/, 'each one links to the outlet\'s own article');
-    assert.match(src, /if \(!items\.length\) \{ strap\.hidden = true; return false; \}/, 'no items, no strip: never filler');
+    assert.ok(src.includes("if (!items.length) { strap.hidden = true; strap.classList.add('is-empty'); return false; }"), 'no items, no strip: never filler');
     assert.match(src, /catch \{\s*return renderStrap\(root, \[\], now\(\)\)/, 'a failed request hides it too');
     assert.match(src, /'\/api\/public\/outlet-icon\?host='/, 'marks come from this site, not a favicon service');
     assert.ok(!/google\.com\/s2|favicons/.test(src));
@@ -123,4 +123,12 @@ test('the strip carries sector news only, and moves at a reading pace', () => {
     assert.match(route, /AND sector IS NOT NULL AND sector <> 'Other'/, 'general news tagged Other is left out');
     assert.equal(T.SECONDS_PER_ITEM, 14);
     assert.match(read('../news-ticker.ts'), /Math\.max\(70, items\.length \* SECONDS_PER_ITEM\)/);
+});
+
+test('the strip keeps its place while the headlines load, so the page below does not jump, and collapses only when the list is empty', async () => {
+    const fs = await import('node:fs');
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8'), ts = fs.readFileSync(new URL('../news-ticker.ts', import.meta.url), 'utf8');
+    assert.ok(css.includes('.news-strap[hidden]:not(.is-empty) > * { visibility: hidden; }'));
+    assert.ok(css.includes('.news-strap.is-empty { display: none; }'));
+    assert.ok(ts.includes("strap.classList.add('is-empty')") && ts.includes("strap.classList.remove('is-empty')"));
 });
