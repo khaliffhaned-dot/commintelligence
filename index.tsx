@@ -11,6 +11,7 @@ import { initLanding } from './landing';
 import { initNewsTicker } from './news-ticker';
 import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
+import { initWorkspaceUi } from './workspace-ui';
 import { outletMark, initOutletMarks } from './outlet-mark';
 import { mountCityMaps } from './city-map';
 import { initAccess } from './access';
@@ -8334,6 +8335,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         }, (m, isError) => showToast(m, isError ? 'error' : 'success'));
         // Ctrl+K: modules, clients and actions, read from what the menu already offers so it never drifts from it.
         initBottomTabs((view) => switchView(view));
+        initWorkspaceUi();
         initCommandPalette(() => {
             const out: Command[] = [];
             document.querySelectorAll<HTMLElement>('.sub-nav-item[data-view]').forEach((a) => {

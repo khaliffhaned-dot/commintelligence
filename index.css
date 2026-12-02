@@ -5872,3 +5872,69 @@ html[data-theme] #signal-feed-view .feed-filters { position: sticky; top: 56px; 
   html[data-theme] #signal-feed-view .signal-mention-card { cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) { html[data-theme] #signal-feed-view .feed-inspector { transition: none; } }
+
+/* ======================================================================================================================================
+   Working screens: light form fields, split studios, slide-over panels, tabs, bounded lists
+   ====================================================================================================================================== */
+/* every field in the workspace is a light surface with a dark outline on focus, so placeholders stay crisp */
+html[data-theme="light"] #app-container :is(textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select) {
+  background-color: #ffffff !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+html[data-theme="light"] #app-container :is(textarea, input, select)::placeholder { color: #94a3b8 !important; opacity: 1; }
+html[data-theme="light"] #app-container :is(textarea, input, select):focus { border-color: #0f172a !important; box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1) !important; }
+html[data-theme="light"] #app-container textarea[data-voice] { padding-bottom: 2.4rem; }
+
+/* split studios */
+.ws-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.ws-split__left, .ws-split__right { display: grid; gap: 1rem; min-width: 0; align-content: start; }
+@media (min-width: 1024px) {
+  .ws-split--45 { grid-template-columns: 45fr 55fr; }
+  .ws-split--40 { grid-template-columns: 40fr 60fr; }
+  .ws-split__left { position: sticky; top: 4.5rem; }
+}
+
+/* slide-over panels */
+.ws-backdrop { display: none; }
+.ws-drawer-open .ws-backdrop { display: block; position: fixed; inset: 0; z-index: 69; background: rgba(15, 23, 42, 0.4); }
+.card.ws-drawer { display: none; }
+.card.ws-drawer.is-open { display: block; position: fixed; top: 0; right: 0; bottom: 0; z-index: 70; width: min(34rem, 100vw); margin: 0 !important; border-radius: 0; overflow-y: auto; box-shadow: -24px 0 60px -20px rgba(15, 23, 42, 0.45); }
+.ws-drawer__close { position: sticky; top: 0.5rem; float: right; margin: 0.5rem; z-index: 2; }
+.ws-flat { border: 0 !important; box-shadow: none !important; background: transparent !important; margin: 0 !important; }
+.ws-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-left: auto; }
+
+/* tabs */
+.ws-tabs { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; margin-bottom: 1rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface-light); }
+.ws-tab { min-height: 36px; padding: 0 1rem; border: 0; border-radius: 999px; background: transparent; color: var(--text-secondary); font-weight: 600; cursor: pointer; }
+.ws-tab[aria-selected="true"] { background: var(--app-accent); color: var(--app-accent-text); }
+.ws-tabpanel[hidden] { display: none; }
+
+/* Outcomes & Impact: the AMEC stages left to right */
+.amec-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+@media (min-width: 768px) { .amec-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .amec-board { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.amec-board > .card { margin: 0 !important; min-width: 0; }
+.amec-add { display: inline-block; margin: 0.25rem 0 0.5rem; padding: 0.15rem 0.6rem; border: 1px dashed #708090; border-radius: 999px; background: transparent; color: #36454f; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.amec-add:hover { background: var(--surface-light); }
+
+/* Methodology: the four audit cards reflow */
+html[data-theme] #measure-methodology-view .ws-audit { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 1rem; }
+@media (min-width: 640px) { html[data-theme] #measure-methodology-view .ws-audit { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (min-width: 1024px) { html[data-theme] #measure-methodology-view .ws-audit { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+
+/* Pitch Board: a compact strip above, and columns that scroll on their own */
+.ws-strip { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-bottom: 1rem; }
+.ws-strip > .card { margin: 0 !important; }
+@media (min-width: 768px) { .ws-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pcol { display: flex; flex-direction: column; }
+.pcol__head { position: sticky; top: 0; z-index: 1; background: var(--surface-light); padding-bottom: 0.4rem; }
+.pcol__body { max-height: 620px; overflow-y: auto; overscroll-behavior: contain; align-content: start; }
+@media (max-width: 767px) {
+  .pboard { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.75rem; }
+  .pboard > .pcol { flex: 0 0 85%; scroll-snap-align: start; }
+}
+
+/* Reputation Monitor: the timeline scrolls inside a fixed height, with its year headings pinned */
+html[data-theme] #aegis-reputation-view .rep-groups { max-height: 680px; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.25rem; }
+html[data-theme] #aegis-reputation-view .rep-year { position: sticky; top: 0; z-index: 2; margin: 0; padding: 0.4rem 0; background: var(--background); }
+
+/* Regional Map: the ranking is as tall as the map */
+html[data-theme] #nusapulse-map-view .dash-list { max-height: 540px; overflow-y: auto; }

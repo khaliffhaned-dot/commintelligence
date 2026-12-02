@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { transformSync } from 'esbuild';
+
+const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const W = await import('data:text/javascript;base64,' + Buffer.from(transformSync(read('../workspace-ui.ts'), { loader: 'ts', format: 'esm' }).code).toString('base64'));
+
+test('headline entities are turned into the characters they stand for, and nothing else is touched', () => {
+    assert.equal(W.decodeEntities('Minister&#039;s plan &#8211; explained'), "Minister's plan – explained");
+    assert.equal(W.decodeEntities('Tom &amp; Jerry &quot;live&quot;'), 'Tom & Jerry "live"');
+    assert.equal(W.decodeEntities('plain text & more'), 'plain text & more');
+    assert.equal(W.decodeEntities('&#x2019;'), '’');
+    assert.equal(W.decodeEntities('&#99999999;'), '&#99999999;', 'an impossible code point is left as written');
+});
+
+test('the screens are reshaped by moving what the renderers drew, never by rewriting it, and each step is idempotent', () => {
+    const src = read('../workspace-ui.ts');
+    assert.ok(!/innerHTML/.test(src), 'no markup is written here');
+    for (const id of ['veritas-claim-view', 'aegis-scenario-view', 'amplify-composer-view', 'engage-newsroom-view', 'outreach-contacts-view', 'measure-indicators-view', 'measure-methodology-view', 'outreach-pitches-view'])
+        assert.ok(src.includes(`'${id}'`), id);
+    assert.match(src, /if \(view\.querySelector\(':scope \.ws-split'\)\) return;/);
+    assert.match(src, /if \(view\.querySelector\(':scope \.ws-tabs'\)\) return;/);
+    assert.match(read('../index.tsx'), /initWorkspaceUi\(\);/);
+});
+
+test('the workspace layout rules: light fields, 45/55 and 40/60 studios, a five-column AMEC board, scrolling columns, and a phone carousel for the pitch board', () => {
+    const css = read('../index.css');
+    assert.match(css, /html\[data-theme="light"\] #app-container :is\(textarea, input:not/);
+    assert.match(css, /\.ws-split--45 \{ grid-template-columns: 45fr 55fr; \}/);
+    assert.match(css, /\.ws-split--40 \{ grid-template-columns: 40fr 60fr; \}/);
+    assert.match(css, /\.amec-board \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \}/);
+    assert.match(css, /\.pcol__body \{ max-height: 620px; overflow-y: auto;/);
+    assert.match(css, /scroll-snap-type: x mandatory/);
+    assert.match(css, /#aegis-reputation-view \.rep-groups \{ max-height: 680px; overflow-y: auto;/);
+});
