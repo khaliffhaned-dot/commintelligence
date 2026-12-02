@@ -99,7 +99,7 @@ function EvidenceLink({ ev }: { ev?: Evidence }) {
 function KpiTile({ k, onEvidence, actions, onAction }: { k: BriefingKpi; onEvidence: (e: Evidence) => void; actions: Action[]; onAction: (a: Action) => void }) {
     return (
         <div {...evidenceProps(k.label, k.evidence, onEvidence)} title={k.detail}
-            className="kpi--alive @container group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-[clamp(0.5rem,1.3vw,1rem)] text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
+            className="kpi--alive @container group flex min-h-[120px] min-w-0 cursor-pointer flex-col justify-between gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-[clamp(0.5rem,1.3vw,1rem)] text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
             <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-xs font-medium text-slate-500 app-dark:text-slate-400" title={k.label}>{k.label}</span>
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-slate-400 app-dark:text-slate-500 @max-[9rem]:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[k.icon]} /></svg>
@@ -110,17 +110,7 @@ function KpiTile({ k, onEvidence, actions, onAction }: { k: BriefingKpi; onEvide
             </div>
             <span className="text-xs leading-snug text-slate-500 @max-[9.5rem]:hidden app-dark:text-slate-400">{k.sub}</span>
             <TileActions actions={actions} onAction={onAction} />
-            {k.attentionHtml === undefined && <EvidenceLink ev={k.evidence} />}
-            {k.attentionHtml !== undefined && (
-                // Needs attention lives in the Negative share tile: the share, then the negative headlines to open. data-goto marks it as its
-                // own thing, so opening a headline does not also open the tile's evidence.
-                <div className="dash-attention mt-2 max-h-40 min-h-0 overflow-y-auto overscroll-contain @max-[12rem]:hidden border-t border-slate-100 pt-2.5 pr-1 app-dark:border-slate-800" data-goto="">
-                    <div className="mb-1.5 text-xs font-semibold text-slate-700 app-dark:text-slate-300">Needs attention</div>
-                    <div id="dash-live-alerts" className="live-alerts" hidden aria-live="polite" />
-                    <ul className="dash-list m-0 flex list-none flex-col gap-2 p-0 text-xs leading-snug" dangerouslySetInnerHTML={html(k.attentionHtml)} />
-                </div>
-            )}
-            {k.attentionHtml !== undefined && <EvidenceLink ev={k.evidence} />}
+            <EvidenceLink ev={k.evidence} />
         </div>
     );
 }
@@ -131,7 +121,7 @@ function LeadTile({ lead, onEvidence, actions, onAction }: { lead: BriefingProps
     return (
         <div {...evidenceProps('Net sentiment, last 7 days', lead.evidence, onEvidence)}
             title="Net sentiment is positive minus negative, as a share of tagged articles, from −100 to +100."
-            className="kpi--alive @container group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-[clamp(0.5rem,1.3vw,1rem)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
+            className="kpi--alive @container group flex min-h-[120px] min-w-0 cursor-pointer flex-col justify-between gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-[clamp(0.5rem,1.3vw,1rem)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
             <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-xs font-medium text-slate-500 app-dark:text-slate-400" title="Net sentiment, last 7 days">Net sentiment, last 7 days</span>
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-slate-400 @max-[9rem]:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS.pulse} /></svg>
@@ -151,8 +141,9 @@ function LeadTile({ lead, onEvidence, actions, onAction }: { lead: BriefingProps
                         {lead.mix.map((m) => (
                             <li key={m.key}>
                                 <button type="button" onClick={() => onEvidence({ label: `See the ${m.label.toLowerCase()} coverage`, sentiment: m.label })}
+                                    title={`${m.label}: ${m.n} article${m.n === 1 ? '' : 's'} (${m.pct}%)`}
                                     className="flex items-center gap-1 rounded px-0.5 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">
-                                    <span className={`size-2 rounded-full ${SENT_BG[m.key]}`} />{m.label} {m.pct}% <span className="text-slate-400">({m.n})</span>
+                                    <span className={`size-2 rounded-full ${SENT_BG[m.key]}`} />{m.pct}%<span className="sr-only"> {m.label}, {m.n} articles</span>
                                 </button>
                             </li>
                         ))}
@@ -188,19 +179,21 @@ const LEVEL_STYLE: Record<Level, { word: string; bar: string; tag: string }> = {
 
 function TileActions({ actions, onAction }: { actions: Action[]; onAction: (a: Action) => void }) {
     if (!actions.length) return null;
+    // One row per line so a tile stays compact: the level word, the headline of the line, an arrow. The "why" is in the tooltip and the
+    // accessible name; the click opens the evidence.
     return (
-        <div className="mt-2 flex flex-col gap-2.5 border-t border-slate-100 pt-2.5 @max-[12rem]:hidden app-dark:border-slate-800" data-goto="" data-no-pdf aria-label="Needs you">
+        <div className="mt-1 flex flex-col gap-1 border-t border-slate-100 pt-2 @max-[12rem]:hidden app-dark:border-slate-800" data-goto="" data-no-pdf aria-label="Needs you">
             {actions.map((a, i) => {
                 const st = LEVEL_STYLE[a.level];
                 return (
-                    <div key={i} className="relative flex flex-col gap-0.5 pl-2.5">
-                        <span aria-hidden="true" className={`absolute inset-y-0.5 left-0 w-0.5 rounded-full ${st.bar}`} />
-                        <span className={`text-[10px] font-bold tracking-wider uppercase ${st.tag}`}>{st.word}</span>
-                        <strong className="text-xs leading-snug text-slate-900 app-dark:text-slate-100">{a.title}</strong>
-                        <span className="text-[11px] leading-snug text-slate-600 app-dark:text-slate-400">{a.why}</span>
-                        <button type="button" onClick={() => onAction(a)} data-action={a.target.kind}
-                            className="self-start text-[11px] font-semibold text-amber-700! underline underline-offset-2 app-dark:text-amber-400!">{a.cta} →</button>
-                    </div>
+                    <button key={i} type="button" onClick={() => onAction(a)} data-action={a.target.kind} title={`${a.title}. ${a.why}`}
+                        aria-label={`${st.word}: ${a.title}. ${a.why} ${a.cta}`}
+                        className="flex min-w-0 items-center gap-1.5 text-left text-[11px] hover:underline">
+                        <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${st.bar}`} />
+                        <span className={`shrink-0 text-[9px] font-bold tracking-wider uppercase ${st.tag}`}>{st.word}</span>
+                        <span className="min-w-0 flex-1 truncate font-medium text-slate-900 app-dark:text-slate-100">{a.title}</span>
+                        <span aria-hidden="true" className="shrink-0 text-amber-700 app-dark:text-amber-400">→</span>
+                    </button>
                 );
             })}
         </div>
@@ -219,11 +212,10 @@ const label = 'text-xs font-semibold text-slate-700 app-dark:text-slate-300';
 // they choose "Arrange"; then each piece shows a handle. Three ways to move one, so nobody is left out: drag the handle with a pointer,
 // use the arrow buttons from the keyboard or a touch screen (drag and drop does not work on touch), or reset to the default order.
 // The order is kept in this browser only (see dashboard-order.ts).
-export const BLOCK_IDS = ['kpis', 'map', 'social', 'charts', 'insights', 'headlines'] as const;
+export const BLOCK_IDS = ['kpis', 'main', 'context', 'more'] as const;
 export const KPI_IDS = ['net', 'articles', 'negative', 'sector'] as const;
 const BLOCK_LABEL: Record<string, string> = {
-    kpis: 'Key numbers', social: 'Keywords and social buzz', map: 'Where the coverage is',
-    charts: 'Tone and sectors', insights: 'Share of voice and summary', headlines: 'Headlines',
+    kpis: 'Key numbers', main: 'Map, charts and live feed', context: 'Topics, share of voice and AI summary', more: 'Top voices and trust',
 };
 const KPI_LABEL: Record<string, string> = { net: 'Net sentiment', articles: 'Articles', negative: 'Negative share', sector: 'Top sector' };
 
@@ -360,8 +352,8 @@ export function BriefingDashboard(p: BriefingProps) {
     const blocks: Record<string, ReactNode> = {
         kpis: (
             <>
-            {/* the four headline numbers, as four slots: one row at every width, in the order the person chose */}
-            <div className="grid grid-cols-4 gap-[clamp(0.4rem,1.2vw,1rem)]" data-kpi-row>
+            {/* the four headline numbers: compact tiles of one height, four across from the large breakpoint up, two on a tablet, one on a phone */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-kpi-row>
                 {kpiIds.map((id, i) => (
                     <Slot key={id} kind="kpi" id={id} label={KPI_LABEL[id]} pos={i} count={kpiIds.length} horizontal editing={editing} drag={drag} onMove={moveKpi}>
                         {tiles[id]}
@@ -370,121 +362,124 @@ export function BriefingDashboard(p: BriefingProps) {
             </div>
             </>
         ),
-        map: (
+        main: (
             <>
-            {/* where the coverage is: the full width directly under the numbers; the keywords of the day sit in their own card just below */}
-            <Card className="overflow-hidden" bodyClass="p-0!" title="Where the coverage is"
-                sub="Each circle is a region: bigger means more articles in the last 7 days; teal leans positive, vermilion leans negative. Choose one to open its headlines and fly into its main city in 3D." noPdf>
-                <div className="mt-3 flex flex-col border-t border-slate-100 app-dark:border-slate-800">
-                    {/* Two panes, because the two halves of the country are 700 km apart and one map of both is mostly sea. A region's
-                        numbers and headlines open in the map's own popup, so the card stays the map. */}
-                    <div className="relative grid min-w-0 grid-cols-1 [--dash-map-h:clamp(240px,34vw,560px)] sm:grid-cols-[1fr_1.35fr]" data-map-row>
-                        <div id="dash-region-map" className="h-[var(--dash-map-h)] w-full min-w-0" />
-                        <div id="dash-region-map-east" className="h-[var(--dash-map-h)] w-full min-w-0 border-t border-white/40 sm:border-t-0 sm:border-l" />
-                        <span className="pointer-events-none absolute bottom-1 left-2 z-10 rounded bg-black/45 px-1.5 py-0.5 text-[10px] text-white">Peninsular Malaysia · Sabah, Sarawak &amp; Labuan</span>
+            {/* The main split: the map and the two questions it raises on the left (8 of 12 columns), and on the right (4) one live card: the
+                alerts that need attention, then the latest headlines, scrolling inside it while the rest of the page scrolls past. */}
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                <div className="min-w-0 space-y-6 lg:col-span-8">
+                    <Card className="overflow-hidden" bodyClass="p-0!" title="Where the coverage is"
+                        sub="Each circle is a region: bigger means more articles in the last 7 days; teal leans positive, vermilion leans negative. Choose one to open its headlines and fly into its main city in 3D." noPdf>
+                        <div className="mt-3 flex flex-col border-t border-slate-100 app-dark:border-slate-800">
+                            {/* Two panes, because the two halves of the country are 700 km apart and one map of both is mostly sea. A region's
+                                numbers and headlines open in the map's own popup, so the card stays the map. */}
+                            <div className="relative grid min-w-0 grid-cols-1 [--dash-map-h:360px] sm:grid-cols-[1fr_1.35fr]" data-map-row>
+                                <div id="dash-region-map" className="h-[var(--dash-map-h)] w-full min-w-0" />
+                                <div id="dash-region-map-east" className="h-[var(--dash-map-h)] w-full min-w-0 border-t border-white/40 sm:border-t-0 sm:border-l" />
+                                <span className="pointer-events-none absolute bottom-1 left-2 z-10 rounded bg-black/45 px-1.5 py-0.5 text-[10px] text-white">Peninsular Malaysia · Sabah, Sarawak &amp; Labuan</span>
+                            </div>
+                        </div>
+                    </Card>
+
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <Card className="min-h-[300px]" title="Is this escalating?" sub="Tagged articles per day, split by how they lean. Column height is the volume."
+                            aside={p.spike ? <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 app-dark:bg-amber-950 app-dark:text-amber-300" title="A day with at least twice the usual number of articles">Spike: {p.spike.label}</span> : undefined}>
+                            <div id="dash-trend-chart" className="-mx-1" />
+                        </Card>
+                        <Card className="min-h-[300px]" title="Who is driving it?" sub="Net sentiment by sector: left of the line is negative, right is positive.">
+                            <div id="dash-sector-chart" className="-mx-1" />
+                            <p className="mt-1 mb-0 text-xs text-slate-500 app-dark:text-slate-400">The number in brackets is the tagged articles it rests on. Sectors with fewer than 5 are left out.{p.otherCount > 0 ? ` Not shown either: ${p.otherCount} general-news article${p.otherCount === 1 ? '' : 's'} tagged “Other”.` : ''}</p>
+                        </Card>
                     </div>
+
+                    <Card title="Who is writing" sub="Every stored article by outlet, last 7 days.">
+                        <div id="dash-outlet-chart" className="-mx-1" />
+                    </Card>
+
+                    {/* Social buzz: worldwide social, checked only when asked because each check costs a credit. */}
+                    <Card noPdf
+                        title={<span className="inline-flex items-center gap-2">Social buzz
+                            <span className="text-[11px] font-normal text-slate-400">by</span>
+                            <img src="/logos/lunarcrush-dark.svg" alt="LunarCrush" className="inline h-3.5 w-auto app-dark:hidden" width={60} height={14} />
+                            <img src="/logos/lunarcrush-white.svg" alt="LunarCrush" className="hidden h-3.5 w-auto app-dark:inline" width={60} height={14} /></span>}
+                        sub={p.socialClientName
+                            ? `Worldwide posts that mention “${p.socialClientName}” on X, TikTok, YouTube, Reddit and news. Worldwide data, so check it is really about this client.`
+                            : 'Worldwide posts about a client, across X, TikTok, YouTube, Reddit and news.'}
+                        aside={p.socialClientName ? <button id="dash-social-go" type="button" className={`${btnQuiet} shrink-0`} data-no-pdf>Check social buzz</button> : undefined}>
+                        <div id="dash-social-body" className="text-sm">
+                            {p.socialClientName
+                                ? <p className="m-0 text-slate-500 app-dark:text-slate-400">Each check uses one credit and is reused for 30 minutes, so it runs when you ask for it.</p>
+                                : <p className="m-0 text-slate-500">Choose a client in the header to see its social buzz.</p>}
+                        </div>
+                    </Card>
                 </div>
-            </Card>
-            </>
-        ),
-        social: (
-            <>
-            {/* The keywords of the day, in a square card that floats: lifted off the page by a soft shadow, drifting a few pixels, with the
-                words themselves drifting inside it. Beside it, Social buzz. The card holds still, and so do the words, for anyone who has
-                asked for less motion. */}
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-            <aside className="dash-keywords relative flex aspect-square w-full max-w-[26rem] min-w-0 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_22px_44px_-20px_rgba(15,23,42,0.4),0_2px_6px_rgba(15,23,42,0.06)] app-dark:border-slate-700 app-dark:bg-slate-900" aria-labelledby="dash-keywords-title" data-no-pdf>
-                <div className="flex items-center gap-2">
-                    <h4 id="dash-keywords-title" className="m-0! text-sm! font-semibold! text-slate-900 app-dark:text-slate-100">Keywords of the day</h4>
-                    <span dangerouslySetInnerHTML={html(p.verifiedBadgeHtml)} />
-                </div>
-                <p className="mt-0.5 mb-2 text-xs text-slate-500 app-dark:text-slate-400">The words and names in the last 24 hours of headlines. Bigger means more headlines; choose one to search the coverage.</p>
-                <div id="dash-topics-body" className="dash-topics__cloud min-h-0 flex-1 overflow-y-auto" aria-live="polite"><p className="m-0 text-sm text-slate-500">Reading today's headlines…</p></div>
-            </aside>
-            {/* Social buzz, in the place the briefing's own figures leave off: the news above is Malaysian and stored; this is worldwide
-                social, checked only when asked because each check costs a credit. */}
-            <Card noPdf
-                title={<span className="inline-flex items-center gap-2">Social buzz
-                    <span className="text-[11px] font-normal text-slate-400">by</span>
-                    <img src="/logos/lunarcrush-dark.svg" alt="LunarCrush" className="inline h-3.5 w-auto app-dark:hidden" width={60} height={14} />
-                    <img src="/logos/lunarcrush-white.svg" alt="LunarCrush" className="hidden h-3.5 w-auto app-dark:inline" width={60} height={14} /></span>}
-                sub={p.socialClientName
-                    ? `Worldwide posts that mention “${p.socialClientName}” on X, TikTok, YouTube, Reddit and news. Worldwide data, so check it is really about this client.`
-                    : 'Worldwide posts about a client, across X, TikTok, YouTube, Reddit and news.'}
-                aside={p.socialClientName ? <button id="dash-social-go" type="button" className={`${btnQuiet} shrink-0`} data-no-pdf>Check social buzz</button> : undefined}>
-                <div id="dash-social-body" className="text-sm">
-                    {p.socialClientName
-                        ? <p className="m-0 text-slate-500 app-dark:text-slate-400">Each check uses one credit and is reused for 30 minutes, so it runs when you ask for it.</p>
-                        : <p className="m-0 text-slate-500">Choose a client in the header to see its social buzz.</p>}
-                </div>
-            </Card>
+
+                <aside className="dash-live flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-6 lg:col-span-4 lg:max-h-[680px] app-dark:border-slate-800 app-dark:bg-slate-900" aria-labelledby="dash-live-title">
+                    <div className="shrink-0 border-b border-slate-100 p-4 app-dark:border-slate-800">
+                        <h3 id="dash-live-title" className="m-0! text-sm! font-semibold! text-slate-800! app-dark:text-slate-100!">Live intelligence &amp; alerts</h3>
+                    </div>
+                    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
+                        <section className="dash-attention" data-goto="">
+                            <div className="mb-1.5 text-xs font-semibold text-slate-700 app-dark:text-slate-300">Needs attention</div>
+                            <div id="dash-live-alerts" className="live-alerts" hidden aria-live="polite" />
+                            <ul className="dash-list m-0 flex list-none flex-col gap-2 p-0 text-xs leading-snug" dangerouslySetInnerHTML={html(p.watchHtml)} />
+                        </section>
+                        <section className="dash-headlines border-t border-slate-100 pt-3 app-dark:border-slate-800">
+                            <div className="mb-2 flex items-center justify-between gap-2">
+                                <div className="text-xs font-semibold text-slate-700 app-dark:text-slate-300">Latest headlines</div>
+                                <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs text-slate-600 app-dark:text-slate-300"><input type="checkbox" id="dash-hide-other" defaultChecked={p.hideOther} className="size-3.5 accent-slate-900" /> Hide “Other”</label>
+                            </div>
+                            <ul className="dash-list m-0 flex list-none flex-col gap-3 p-0 text-sm" dangerouslySetInnerHTML={html(p.headlinesHtml || '<li class="text-secondary">Nothing yet.</li>')} />
+                        </section>
+                    </div>
+                </aside>
             </div>
             </>
         ),
-        charts: (
+        context: (
             <>
-            {/* two questions, one row: is the tone shifting, and where is it worst */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-                <Card className="lg:col-span-3" title="Is the tone shifting?" sub="Tagged articles per day, split by how they lean. Column height is the volume."
-                    aside={p.spike ? <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 app-dark:bg-amber-950 app-dark:text-amber-300" title="A day with at least twice the usual number of articles">Spike: {p.spike.label}</span> : undefined}>
-                    <div id="dash-trend-chart" className="-mx-1" />
+            {/* three cards of one height: the topics and names in today's headlines, where the client stands against its competitors, and the week in words */}
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                <Card className="dash-keywords h-full" noPdf
+                    title={<span className="inline-flex items-center gap-2">Topics &amp; entities <span dangerouslySetInnerHTML={html(p.verifiedBadgeHtml)} /></span>}
+                    sub="The words and names in the last 24 hours of headlines. Bigger means more headlines; choose one to search the coverage.">
+                    <div id="dash-topics-body" className="dash-topics__cloud min-h-0 flex-1" aria-live="polite"><p className="m-0 text-sm text-slate-500">Reading today's headlines…</p></div>
                 </Card>
-                <Card className="lg:col-span-2" title="Where is it worst?" sub="Net sentiment by sector: left of the line is negative, right is positive.">
-                    <div id="dash-sector-chart" className="-mx-1" />
-                    <p className="mt-1 mb-0 text-xs text-slate-500 app-dark:text-slate-400">The number in brackets is the tagged articles it rests on. Sectors with fewer than 5 are left out.{p.otherCount > 0 ? ` Not shown either: ${p.otherCount} general-news article${p.otherCount === 1 ? '' : 's'} tagged “Other”.` : ''}</p>
-                </Card>
-            </div>
-            </>
-        ),
-        insights: (
-            <>
-            {/* where the client stands against its competitors, what the week says, and by sector */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                <Card title="Share of voice" sub={p.sovClientName ? `${p.sovClientName} against the competitors in its watchlist, last 7 days.` : 'A client against its competitors, last 7 days.'}>
+                <Card className="h-full" title="Share of voice" sub={p.sovClientName ? `${p.sovClientName} against the competitors in its watchlist, last 7 days.` : 'A client against its competitors, last 7 days.'}>
                     <div id="dash-sov-body" className="text-sm">
                         <p className="m-0 text-slate-500 app-dark:text-slate-400">{p.sovClientName ? 'Loading…' : 'Choose a client in the header to compare it with its competitors.'}</p>
                     </div>
                 </Card>
-                <Card title={<>AI summary of the week <span dangerouslySetInnerHTML={html(p.estimateBadgeHtml)} /></>} sub="Written by an AI model from the stored headlines. Check the sources before acting.">
+                <Card className="h-full" title={<>AI summary of the week <span dangerouslySetInnerHTML={html(p.estimateBadgeHtml)} /></>} sub="Written by an AI model from the stored headlines. Check the sources before acting.">
                     <div id="dash-ai-summary" className="text-sm leading-relaxed text-slate-700 app-dark:text-slate-300"><p className="m-0 text-slate-500">Loading…</p></div>
-                </Card>
-                <Card className="md:col-span-2 xl:col-span-1" title="Who is writing" sub="Every stored article by outlet, last 7 days.">
-                    <div id="dash-outlet-chart" className="-mx-1" />
                 </Card>
             </div>
             </>
         ),
-        headlines: (
+        more: (
             <>
-            {/* the headlines, with who is writing, social buzz and how the numbers are made beside them */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <Card className="dash-headlines lg:col-span-2" title="Latest headlines"
-                    aside={<label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs text-slate-600 app-dark:text-slate-300"><input type="checkbox" id="dash-hide-other" defaultChecked={p.hideOther} className="size-3.5 accent-slate-900" /> Hide “Other”</label>}>
-                    <ul className="dash-list m-0 flex list-none flex-col gap-3 p-0 text-sm" dangerouslySetInnerHTML={html(p.headlinesHtml || '<li class="text-secondary">Nothing yet.</li>')} />
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <Card className="h-full" title="Top voices this week" sub="The outlets writing most, by sector.">
+                    <div id="dash-voices-body" className="text-sm"><p className="m-0 text-slate-500">Loading…</p></div>
                 </Card>
-                <div className="flex min-w-0 flex-col gap-4 self-start">
-                    <Card title="Top voices this week" sub="The outlets writing most, by sector.">
-                        <div id="dash-voices-body" className="text-sm"><p className="m-0 text-slate-500">Loading…</p></div>
-                    </Card>
-                    <Card title="Coverage & trust">
-                        <dl className="m-0 grid gap-2.5 text-sm">
-                            {[['News', 'RSS feeds from Malaysian outlets, plus GNews headlines in English, Chinese and Tamil when it is enabled. Malay-language coverage comes from RSS only.'],
-                              ['Social', 'Social posts are not counted on this page.'],
-                              ['AI-tagged', `${p.taggedPct}% of articles`],
-                              ['Top sources', p.sourcesText || 'None yet']].map(([t, v]) => (
-                                <div key={t}><dt className="text-xs font-semibold text-slate-500 app-dark:text-slate-400">{t}</dt><dd className="m-0 text-slate-700 app-dark:text-slate-300">{v}</dd></div>
-                            ))}
-                        </dl>
-                        <p className="mt-3 mb-0 text-xs text-slate-500 app-dark:text-slate-400">Tags are assigned by AI from headlines. How it works is under Measure, Methodology &amp; Ethics.</p>
-                    </Card>
-                </div>
+                <Card className="h-full" title="Coverage & trust">
+                    <dl className="m-0 grid gap-2.5 text-sm">
+                        {[['News', 'RSS feeds from Malaysian outlets, plus GNews headlines in English, Chinese and Tamil when it is enabled. Malay-language coverage comes from RSS only.'],
+                          ['Social', 'Social posts are not counted on this page.'],
+                          ['AI-tagged', `${p.taggedPct}% of articles`],
+                          ['Top sources', p.sourcesText || 'None yet']].map(([t, v]) => (
+                            <div key={t}><dt className="text-xs font-semibold text-slate-500 app-dark:text-slate-400">{t}</dt><dd className="m-0 text-slate-700 app-dark:text-slate-300">{v}</dd></div>
+                        ))}
+                    </dl>
+                    <p className="mt-3 mb-0 text-xs text-slate-500 app-dark:text-slate-400">Tags are assigned by AI from headlines. How it works is under Measure, Methodology &amp; Ethics.</p>
+                </Card>
             </div>
             </>
         ),
     };
 
     return (
-        <div id="dash-export-content" className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 text-slate-900 app-dark:text-slate-100">
+        <div id="dash-export-content" className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 text-slate-900 app-dark:text-slate-100">
             {top}
             {layout.blocks.filter((id) => visibleBlocks.includes(id)).map((id, i, all) => (
                 <Slot key={id} kind="block" id={id} label={BLOCK_LABEL[id]} pos={i} count={all.length} editing={editing} drag={drag} onMove={moveBlock}>

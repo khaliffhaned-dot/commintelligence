@@ -20,10 +20,10 @@ test('the Executive Briefing is a React 19 component styled with Tailwind, rende
     assert.match(tw, /@custom-variant app-dark \(&:where\(\[data-theme=dark\], \[data-theme=dark\] \*\)\);/, 'dark follows the app switch');
 });
 
-test('reads top to bottom: status, the four KPIs (what needs you is inside them), the map with keywords under it, social buzz, the two charts, share of voice and outlets, then the headlines', () => {
-    const order = ['role="status"', '<GetStarted', 'data-kpi-row', 'id="dash-region-map"', 'id="dash-topics-body"', 'id="dash-social-body"',
-        'id="dash-trend-chart"', 'id="dash-sector-chart"', 'id="dash-sov-body"', 'id="dash-ai-summary"', 'id="dash-outlet-chart"',
-        'className="dash-headlines', 'id="dash-voices-body"', 'title="Coverage & trust"'];
+test('reads top to bottom: status, the four KPIs, the map and its two charts with the live card beside them, then topics, share of voice, the AI summary, top voices and trust', () => {
+    const order = ['role="status"', '<GetStarted', 'data-kpi-row', 'id="dash-region-map"', 'id="dash-trend-chart"', 'id="dash-sector-chart"', 'id="dash-outlet-chart"', 'id="dash-social-body"',
+        'className="dash-live ', 'id="dash-live-alerts"', 'className="dash-headlines', 'id="dash-topics-body"', 'id="dash-sov-body"', 'id="dash-ai-summary"',
+        'id="dash-voices-body"', 'title="Coverage & trust"'];
     const pos = order.map(at);
     pos.forEach((p, i) => i && assert.ok(p > pos[i - 1], `${order[i]} comes after ${order[i - 1]}`));
     assert.ok(!page.includes('id="rag-query"'), 'document questions moved off the briefing: Ask PRVAiL is its own view');
@@ -48,26 +48,28 @@ test('the first-run walkthrough opens once, for a new workspace only, and the ch
     assert.match(app, /startSteps, onStartGo: \(view: string\) =>/);
 });
 
-test('the map takes the full width directly under the KPI cards, flexible in height; the keywords are a floating square card just below', () => {
-    const i = page.indexOf('title="Where the coverage is"');
-    const card = page.slice(page.lastIndexOf('<Card', i), page.indexOf('</Card>', i));
-    assert.ok(!/col-span|grid-cols-3/.test(card.slice(0, card.indexOf('title='))), 'a card of its own, not part of a split row');
-    assert.ok(!/lg:grid-cols-\[minmax/.test(card), 'no side column: the map spans the card');
-    assert.ok(!card.includes('dash-topics-body'), 'the keywords are no longer inside the map card');
-    assert.match(card, /\[--dash-map-h:clamp\(240px,34vw,560px\)\]/, 'the height follows the width, so the map is flexible');
-    assert.ok(page.indexOf('        map: (') < page.indexOf('        social: ('), 'the map block comes before the keywords and social buzz');
-    const social = page.slice(page.indexOf('        social: ('), page.indexOf('        charts: ('));
-    const kw = social.slice(social.indexOf('<aside'), social.indexOf('</aside>'));
-    assert.match(kw, /aspect-square w-full max-w-\[26rem\]/, 'square');
-    assert.match(kw, /rounded-3xl border/, 'a card');
-    assert.match(kw, /shadow-\[0_22px_44px_-20px/, 'lifted off the page: it floats');
-    assert.ok(kw.includes('id="dash-topics-body"') && kw.includes('Keywords of the day'));
-    assert.ok(social.indexOf('id="dash-topics-body"') < social.indexOf('id="dash-social-body"'), 'the card, then social buzz beside it');
-    assert.match(social, /lg:grid-cols-\[minmax\(0,26rem\)_minmax\(0,1fr\)\]/);
+test('the map is the top of the left column, 360px tall, with the two questions under it; the live card is a sticky, scrolling column on the right', () => {
+    const mi = page.indexOf('title="Where the coverage is"');
+    const card = page.slice(page.lastIndexOf('<Card', mi), page.indexOf('</Card>', mi));
+    assert.match(card, /\[--dash-map-h:360px\]/, 'a constrained height');
+    assert.ok(!card.includes('dash-topics-body'), 'the keywords are not inside the map card');
+    assert.match(page, /grid grid-cols-1 items-start gap-6 lg:grid-cols-12/, 'the 12-column split');
+    assert.match(page, /min-w-0 space-y-6 lg:col-span-8/, 'the map and charts take 8 columns');
+    assert.match(page, /grid grid-cols-1 gap-6 md:grid-cols-2/, 'the two questions side by side under the map');
+    assert.ok(page.indexOf('title="Is this escalating?"') > mi && page.indexOf('title="Who is driving it?"') > page.indexOf('title="Is this escalating?"'), 'in that order, under the map');
+    const live = page.slice(page.indexOf('<aside className="dash-live'), page.indexOf('</aside>', page.indexOf('<aside className="dash-live')));
+    assert.match(live, /lg:sticky lg:top-6 lg:col-span-4 lg:max-h-\[680px\]/, 'sticky, four columns, capped at 680px');
+    assert.match(live, /min-h-0 flex-1 space-y-4 overflow-y-auto/, 'scrolls inside the card');
+    assert.ok(live.indexOf('Needs attention') < live.indexOf('Latest headlines'), 'the alerts first, then the headlines');
+    assert.ok(live.includes('id="dash-live-alerts"') && live.includes('id="dash-hide-other"'));
+    const ctx = page.slice(page.indexOf('        context: ('), page.indexOf('        more: ('));
+    assert.match(ctx, /grid grid-cols-1 gap-6 md:grid-cols-3/, 'three across');
+    assert.equal((ctx.match(/<Card className="[^"]*h-full/g) || []).length, 3, 'all three at one height');
+    assert.ok(ctx.indexOf('Topics &amp; entities') < ctx.indexOf('Share of voice') && ctx.indexOf('Share of voice') < ctx.indexOf('AI summary of the week'));
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     assert.match(css, /#dash-region-map-east\) \{ height: var\(--dash-map-h, 260px\) !important; \}/, 'the older fixed heights no longer win');
-    assert.match(css, /\.dash-keywords \{ animation: dash-bob 7s ease-in-out infinite; \}/, 'it drifts');
-    assert.match(css, /prefers-reduced-motion: reduce\) \{ \.dash-keywords \{ animation: none; \} \}/, 'and holds still when motion is reduced');
+    assert.ok(!css.includes('dash-bob'), 'the topics card no longer floats: it is one of three equal cards');
+    assert.match(comp, /max-w-\[1600px\] flex-col gap-6/, 'a wide page');
 });
 
 test('what needs a decision is inside the key numbers it is about, not in a list of its own', () => {
@@ -91,9 +93,10 @@ test('exactly four KPI tiles: net sentiment, articles in 24 hours, negative shar
     for (const t of ['Articles in the last 24 hours', 'Negative share', 'Top sector']) assert.ok(kpis.includes(`label: '${t}'`), t);
     assert.ok(!kpis.includes('Objectives met'));
     assert.match(kpis, /value: namedSectors\[0\] \? namedSectors\[0\]\.name/, 'the tile skips general news tagged Other');
-    // the four numbers are one row at every width: the row never wraps, and each tile adapts to ITS OWN width (container queries)
-    assert.match(page, /grid grid-cols-4 gap-\[clamp\(0\.4rem,1\.2vw,1rem\)\]/, 'four columns, always');
-    assert.ok(!/<div className="grid [^"]*sm:grid-cols-2 xl:grid-cols-4" data-kpi-row/.test(page), 'no breakpoint that stacks the tiles');
+    // compact tiles of one height: four across from the large breakpoint up, two on a tablet, one on a phone
+    assert.match(page, /grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4/, 'the responsive strip');
+    assert.match(comp, /kpi--alive @container group flex min-h-\[120px\]/, 'at least 120px, equal height from the grid');
+    assert.ok(!/<div className="grid grid-cols-4/.test(page), 'no fixed four-up row any more');
     assert.equal((comp.match(/kpi--alive @container/g) || []).length, 2, 'both kinds of tile are containers');
     assert.match(comp, /\[font-size:clamp\(1\.15rem,13cqi,2rem\)\]/, 'the figure scales with the tile');
     assert.match(comp, /@max-\[13rem\]:hidden/, 'the sparkline goes first');
@@ -132,9 +135,9 @@ test('every element the chart, map and button code looks up is still on the page
         'dash-topics-body', 'dash-voices-body', 'dash-hide-other', 'dash-social-body', 'dash-social-go', 'dash-sov-body', 'dash-export-content'])
         assert.ok(comp.includes(`id="${id}"`), id);
     for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive']) assert.ok(comp.includes(cls), cls);
-    // Needs attention is one capped scroll area, live alerts included, so a long run of alerts cannot stretch the other three tiles
-    assert.match(comp, /className="dash-attention mt-2 max-h-40 min-h-0 overflow-y-auto overscroll-contain/);
-    assert.ok(!/dash-list m-0 flex max-h-40/.test(comp), 'the list no longer has a cap of its own beside the alerts above it');
+    // Needs attention lives in the live card on the right, not in the third tile: a long list there cannot stretch the top row
+    assert.match(comp, /<section className="dash-attention" data-goto="">/);
+    assert.ok(!comp.slice(comp.indexOf('function KpiTile'), comp.indexOf('function LeadTile')).includes('dash-attention'), 'and the tile no longer carries it');
 });
 
 test('the map is two tilted 3D panes (MapLibre, OpenFreeMap), so the two halves of the country sit together instead of either side of the sea', () => {
@@ -239,9 +242,9 @@ test('the persistent "Get started" card is gone; only the first-run walkthrough,
     assert.ok(page.indexOf('<GetStarted') < page.indexOf('const blocks'), 'outside the sections a person can move');
 });
 
-test('Social buzz sits under the map, and only checks when asked because each check costs a credit', () => {
+test('Social buzz closes the left column, and only checks when asked because each check costs a credit', () => {
     const i = page.indexOf('Social buzz');
-    assert.ok(i > page.indexOf('id="dash-region-map"') && i < page.indexOf('id="dash-trend-chart"'), 'under the map, above the charts');
+    assert.ok(i > page.indexOf('id="dash-outlet-chart"') && i < page.indexOf('className="dash-live '), 'at the foot of the left column, under the charts');
     assert.match(page, /id="dash-social-body"/);
     assert.match(page, /id="dash-social-go"/, 'a button, not a call on load');
     assert.match(page, /Each check uses one credit and is reused for 30 minutes/);

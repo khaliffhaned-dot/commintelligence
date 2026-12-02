@@ -5174,14 +5174,10 @@ html[data-theme] body #landing-page .hero-headline .ai-highlight::after {
 .brand--googlenews { --logo: url('/logos/googlenews.svg'); --brand: #4285f4; }
 html[data-theme="dark"] #landing-page :is(.brand--x, .brand--tiktok) { --brand: #f1f5f9; }
 
-/* ---- The keywords card floats ----
-   A square card lifted off the page by a soft shadow, bobbing a few pixels on a slow cycle; the words inside already drift on their own.
-   Both hold still when motion is reduced. */
-.dash-keywords { animation: dash-bob 7s ease-in-out infinite; }
-@keyframes dash-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+/* ---- The topics card ----
+   An ordinary card in the row of three; the words inside drift on their own and hold still when motion is reduced. */
 .dash-keywords .dash-topics__cloud { scrollbar-width: none; }
 .dash-keywords .dash-topics__cloud::-webkit-scrollbar { display: none; }
-@media (prefers-reduced-motion: reduce) { .dash-keywords { animation: none; } }
 
 /* ---- Side navigation: no colour ----
    The highlights are plain: a lighter navy wash and a white edge for the open section, white text for the current screen. Nothing amber. */
