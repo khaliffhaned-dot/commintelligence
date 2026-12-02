@@ -51,11 +51,14 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/detect` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/draft` | POST, GET | signed in | blocked | specific entries | yes | yes |
 | `/api/event` | POST | signed in | blocked | automatic | yes | - |
+| `/api/evidence` | GET, POST | signed in | blocked | specific entries | - | - |
 | `/api/feed` | GET | signed in | - | - | - | - |
 | `/api/feeds` | GET, POST, DELETE, PATCH | platform admin | blocked | specific entries | - | - |
 | `/api/health` | GET | anyone | - | - | - | - |
 | `/api/indicator-values` | POST, DELETE | signed in | blocked | automatic | - | - |
 | `/api/indicators` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | automatic | - | - |
+| `/api/keys` | GET, POST, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
+| `/api/live` | GET | signed in | - | - | - | - |
 | `/api/media-kit` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
 | `/api/mfa` | GET, POST | signed in | yes (own security) | specific entries | yes | - |
 | `/api/newsroom` | GET, PUT, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
@@ -85,6 +88,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/social-pulse` | GET | signed in | - | - | yes | - |
 | `/api/social` | GET | signed in | - | - | - | - |
 | `/api/speech` | POST | signed in | blocked | automatic | yes | yes |
+| `/api/spike-rules` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/stats` | GET | signed in | - | - | - | - |
 | `/api/stream` | GET, PATCH, POST | signed in | blocked | automatic | yes | yes |
 | `/api/tag-reviews` | GET, POST, DELETE | signed in | blocked | automatic | yes | - |

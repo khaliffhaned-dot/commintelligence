@@ -4,6 +4,7 @@ import PostalMime from 'postal-mime';
 import { articlesFromEmail, senderAllowed } from '../../functions/_lib/emailintake.js';
 import { watchTerms } from '../../functions/_lib/livesources.js';
 import { storeFresh, tagItems } from '../../functions/_lib/ingest.js';
+import { notifyHub } from './notify.js';
 import { archiveItems } from '../../functions/_lib/archive.js';
 
 export const emailIntakeOn = (env) => String((env && env.EMAIL_INTAKE) || '').trim().toLowerCase() === 'on';
@@ -23,5 +24,6 @@ export async function handleEmail(message, env, { now = Math.floor(Date.now() / 
     const fresh = await storeFresh(env, articles, now);
     const { tagged, taggedIds } = fresh.length ? await tagItems(env, { ids: fresh.map((f) => f.id) }) : { tagged: 0, taggedIds: [] };
     await archiveItems(env, taggedIds);
+    await notifyHub(env, 'news', fresh.length);
     return { found: articles.length, added: fresh.length, tagged };
 }

@@ -35,8 +35,8 @@
   "kv_namespaces": [{ "binding": "CACHE", "id": "9be867d9fd5c4ee885e2e41f0098f9eb" }],
 
   // A job that fails is retried by queue.js (30s, then 60s), then written to the failed_jobs table. max_retries leaves room for that.
-  "durable_objects": { "bindings": [{ "name": "LIVE_STREAM", "class_name": "LiveStream" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveStream"] }],
+  "durable_objects": { "bindings": [{ "name": "LIVE_STREAM", "class_name": "LiveStream" }, { "name": "LIVE_HUB", "class_name": "LiveHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveStream"] }, { "tag": "v2", "new_sqlite_classes": ["LiveHub"] }],
   "queues": {
     "producers": [{ "binding": "TASKS", "queue": "commet-tasks" }],
     "consumers": [{ "queue": "commet-tasks", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 3 }]

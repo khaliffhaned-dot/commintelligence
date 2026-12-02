@@ -2,6 +2,7 @@
 // keeps only the posts that mention a watched client or term, and stores and tags them every few seconds. An alarm checks the connection and
 // reconnects (replaying from the last cursor, so a drop loses nothing). The minute trigger calls /ensure so it also restarts after a deploy.
 import { DurableObject } from 'cloudflare:workers';
+import { notifyHub } from './notify.js';
 import { matches, parseJetstream, storeSocial, tagSocial, watchTerms } from '../../functions/_lib/livesources.js';
 
 const JETSTREAM = 'https://jetstream2.us-east.bsky.network/subscribe?wantedCollections=app.bsky.feed.post';
@@ -59,7 +60,7 @@ export class LiveStream extends DurableObject {
             await this.connect();
             if (this.cursor) await this.ctx.storage.put('cursor', this.cursor);
             const batch = this.buffer.splice(0, this.buffer.length);
-            if (batch.length) { const added = await storeSocial(this.env, batch); if (added) await tagSocial(this.env, 24); }
+            if (batch.length) { const added = await storeSocial(this.env, batch); if (added) { await tagSocial(this.env, 24); await notifyHub(this.env, 'social', added); } }
         } catch (e) { console.error('live stream tick failed', e && e.message); this.socket = null; }
         await this.ctx.storage.setAlarm(Date.now() + FLUSH_MS);
     }

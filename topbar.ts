@@ -30,7 +30,20 @@ export function initTopbar(root: Document = document): void {
             if (seen === null) seen = id; else if (id !== seen) pill.hidden = false;
         } catch { /* try again in 30 seconds */ }
     };
-    void pulse(); setInterval(pulse, 30000);
+    void pulse();
+    // A live socket tells the page the moment something is stored; if it cannot connect (or drops), the 30-second check takes over.
+    let polling = setInterval(pulse, 30000), tries = 0;
+    const listen = () => {
+        if (tries >= 5 || typeof WebSocket === 'undefined') return;
+        tries++;
+        try {
+            const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/live');
+            ws.addEventListener('open', () => { tries = 0; clearInterval(polling); polling = setInterval(pulse, 300000); setInterval(() => { try { ws.send('ping'); } catch { /* closed */ } }, 45000); });
+            ws.addEventListener('message', (e) => { if (String(e.data).includes('"coverage"')) pill.hidden = false; });
+            ws.addEventListener('close', () => { clearInterval(polling); polling = setInterval(pulse, 30000); setTimeout(listen, 15000 * tries); });
+        } catch { /* polling continues */ }
+    };
+    listen();
     pill.addEventListener('click', () => { pill.hidden = true; seen = null; (document.querySelector('.sub-nav-item.active, .nav-item.active') as HTMLElement | null)?.click(); void pulse(); });
     take.addEventListener('click', async () => {
         take.disabled = true; const was = take.textContent;

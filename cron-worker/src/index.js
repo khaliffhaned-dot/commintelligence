@@ -11,6 +11,9 @@ import { drainAlerts } from './alerts.js';
 import { runLive } from './live.js';
 import { handleEmail } from './email.js';
 export { LiveStream } from './stream.js';
+export { LiveHub } from './hub.js';
+import { runSpikes } from '../../functions/_lib/spike.js';
+import { notifyHub } from './notify.js';
 
 export class NewsWorkflow extends WorkflowEntrypoint {
     async run(_event, step) {
@@ -23,6 +26,8 @@ export default {
     async scheduled(controller, env, ctx) {
         // Live crisis alerts (only when LIVE_ALERTS=on and the one-minute trigger was added; see docs/LIVE-ALERTS.md).
         if (jobFor(controller) === 'alerts') {
+            // Spike rules: every five minutes. A rule that fires also tells open browsers.
+            if (new Date().getUTCMinutes() % 5 === 0) ctx.waitUntil(runSpikes(env).then((r) => { if (r.fired) return notifyHub(env, 'spike', r.fired); }, (e) => console.error('spike rules failed', e && e.message)));
             ctx.waitUntil(runLive(env).then((r) => { if (!r.skipped && (r.error || r.streamError)) console.warn('live sources', JSON.stringify(r)); }, (e) => console.error('live sources failed', e && e.message)));
             ctx.waitUntil(drainAlerts(env).then(
                 (r) => { if (!r.skipped && (r.batches || r.error)) console.log('live alerts', JSON.stringify(r).slice(0, 300)); },

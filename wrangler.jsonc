@@ -38,6 +38,9 @@
     "K2_PRODUCE_URL": "https://eb5ca6f3132e4b989a8982b88c10230b.k2.cloudflarestorage.com"
   },
 
+  // Live push to open browsers: the hub is a Durable Object in the cron Worker (commet-workflow), which must be deployed first. Without it /api/live answers 404 and the page polls.
+  "durable_objects": { "bindings": [{ "name": "LIVE_HUB", "class_name": "LiveHub", "script_name": "commet-workflow" }] },
+
   "d1_databases": [
     {
       "binding": "DB",

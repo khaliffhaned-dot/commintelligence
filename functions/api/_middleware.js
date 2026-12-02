@@ -2,6 +2,7 @@ import { getAuth, json, sessionCookie, allowAttempt } from '../_lib/auth.js';
 import { audit } from '../_lib/audit.js';
 import { cronAuthorized, bearerAuthorized } from '../_lib/cron.js';
 import { emailConfigured } from '../_lib/email.js';
+import { KEY_READABLE, apiKeyAuth, bearerKey } from '../_lib/apikeys.js';
 
 // Features that cost money (AI, detection, embeddings, news collection) need a confirmed email address once email is set up.
 const VERIFIED_ONLY = ['/api/ai', '/api/detect', '/api/client-detect', '/api/semantic', '/api/claim', '/api/pull', '/api/pull-social', '/api/backfill'];
@@ -41,6 +42,7 @@ const unversioned = (pathname) => pathname.replace(/^\/api\/v1(?=\/|$)/, '/api')
 
 /** Adds the request id and the API version to a response (cloning it if its headers are locked). */
 function withRequestId(res, requestId) {
+    if (res.status === 101) return res; // a WebSocket upgrade: rebuilding the response would drop the socket
     try { res.headers.set('X-Request-Id', requestId); res.headers.set('X-API-Version', API_VERSION); return res; } catch { /* locked headers */ }
     const out = new Response(res.body, res);
     out.headers.set('X-Request-Id', requestId);
@@ -106,6 +108,20 @@ async function handle(context, requestId) {
         if (!(await bearerAuthorized(request, env))) return json({ success: false, error: 'Unauthorized' }, 401);
         data.machine = true;
         data.requestId = requestId;
+        return next();
+    }
+
+    // An API key (Authorization: Bearer prv_...) reads a short list of coverage routes as a viewer, and nothing else. It never changes data,
+    // never reaches members, settings, exports or other keys, and is rate-limited per key. See functions/_lib/apikeys.js.
+    const apiKey = bearerKey(request);
+    if (apiKey) {
+        if (!isRead(request.method)) return json({ error: 'An API key can only read.', code: 'key_read_only' }, 403);
+        if (!under(path, KEY_READABLE)) return json({ error: 'This key cannot read that.', code: 'key_scope' }, 403);
+        const ka = await apiKeyAuth(env, apiKey);
+        if (!ka) return json({ error: 'That key is not valid, or has been revoked.' }, 401);
+        if (ka.org.trialEndsAt && Math.floor(Date.now() / 1000) >= ka.org.trialEndsAt) return json({ error: 'Your trial has ended. Contact us to keep using PRVAIL.', code: 'trial_ended' }, 403);
+        if (!(await allowAttempt(env, `k:${ka.user.id}`, 300, 60))) return json({ error: 'Too many requests. Slow down.', code: 'rate_limited' }, 429);
+        data.auth = ka; data.requestId = requestId;
         return next();
     }
 
