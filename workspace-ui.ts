@@ -364,6 +364,55 @@ function coverageSelect(v: HTMLElement): void {
     bulkBar(v);
 }
 
+/** Verify: an evidence log under a claim check. Notes, sources and file hashes are added and never edited; a file's hash is worked out in the browser and the file is not uploaded. */
+async function sha256File(f: File): Promise<string> { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+function evidenceLog(v: HTMLElement): void {
+    const res = v.querySelector<HTMLElement>('.vf-result[data-claim-id]');
+    const id = res?.dataset.claimId;
+    if (!res || !id || res.querySelector('.ev-log')) return;
+    const box = document.createElement('section'); box.className = 'ev-log'; box.setAttribute('aria-label', 'Evidence log');
+    const h = document.createElement('h4'); h.textContent = 'Evidence log';
+    const hint = document.createElement('p'); hint.className = 'text-secondary'; hint.textContent = 'Record what you found: a note, a source, or a file. Entries cannot be edited or removed. A file hash identifies a file; it does not prove where it came from.';
+    const list = document.createElement('ul'); list.className = 'dash-list ev-log__list';
+    const kind = document.createElement('select'); kind.className = 'select select-bordered'; kind.setAttribute('aria-label', 'Kind of evidence');
+    for (const [val, label] of [['note', 'Note'], ['source', 'Source link'], ['file', 'File (hash only)']]) { const o = document.createElement('option'); o.value = val; o.textContent = label; kind.appendChild(o); }
+    const text = document.createElement('input'); text.className = 'input input-bordered'; text.placeholder = 'What you found, or the link'; text.maxLength = 2000; text.setAttribute('aria-label', 'Evidence text or link');
+    const file = document.createElement('input'); file.type = 'file'; file.hidden = true; file.setAttribute('aria-label', 'File to hash');
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'btn btn-primary'; add.textContent = 'Add to the log';
+    const msg = document.createElement('p'); msg.setAttribute('role', 'status'); msg.className = 'text-secondary';
+    kind.addEventListener('change', () => { file.hidden = kind.value !== 'file'; text.hidden = kind.value === 'file'; });
+    const api = async (url: string, init?: RequestInit) => { const r = await fetch(url, { credentials: 'same-origin', ...init, headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' } }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Could not save.'); return d; };
+    const load = async () => {
+        try {
+            const d = await api('/api/evidence?kind=claim&id=' + encodeURIComponent(id));
+            list.replaceChildren();
+            if (!d.entries.length) { const li = document.createElement('li'); li.className = 'text-secondary'; li.textContent = 'Nothing recorded yet.'; list.appendChild(li); }
+            for (const e of d.entries) {
+                const li = document.createElement('li');
+                const line = document.createElement('div');
+                line.textContent = e.kind === 'file' ? 'File ' + (e.filename || '') + ' · SHA-256 ' + String(e.sha256).slice(0, 16) + '…' : (e.text || e.url || '');
+                if (e.url && e.kind !== 'file') { const a = document.createElement('a'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = e.text && e.text !== e.url ? ' Open ↗' : ''; line.appendChild(a); }
+                const meta = document.createElement('div'); meta.className = 'text-secondary'; meta.textContent = [e.kind, e.authorName, new Date(e.createdAt * 1000).toLocaleString('en-GB')].filter(Boolean).join(' · ');
+                li.append(line, meta); list.appendChild(li);
+            }
+        } catch (e: any) { msg.textContent = e.message; }
+    };
+    add.addEventListener('click', async () => {
+        msg.textContent = '';
+        try {
+            const body: Record<string, string> = { subjectKind: 'claim', subjectId: id, kind: kind.value };
+            if (kind.value === 'file') { const f = file.files?.[0]; if (!f) throw new Error('Choose the file.'); body.filename = f.name; body.sha256 = await sha256File(f); }
+            else if (kind.value === 'source') { body.url = text.value; body.text = text.value; } else body.text = text.value;
+            await api('/api/evidence', { method: 'POST', body: JSON.stringify(body) });
+            text.value = ''; file.value = ''; await load();
+        } catch (e: any) { msg.textContent = e.message; }
+    });
+    const form = document.createElement('div'); form.className = 'ev-log__form'; form.append(kind, text, file, add);
+    box.append(h, hint, list, form, msg);
+    (res.querySelector('.card-body') || res).appendChild(box);
+    void load();
+}
+
 /** Reputation Monitor: All / Negative / Reviewed over the timeline. */
 let repTone: 'all' | 'neg' | 'rev' = 'all';
 function reputationTone(v: HTMLElement): void {
@@ -436,9 +485,9 @@ const screens: Record<string, (v: HTMLElement) => void> = {
     'team-members-view': (v) => {
         const q = (sel: string) => v.querySelector<HTMLElement>(sel);
         tabs(v, [
-            { label: 'General & Plan', nodes: [q('#team-org'), q('#team-plan'), q('#team-privacy')] },
+            { label: 'General & Plan', nodes: [q('#team-org'), q('#team-plan'), q('#team-spikes'), q('#team-privacy')] },
             { label: 'Team & Access', nodes: [byHeading(v, /^Invite someone/), byHeading(v, /^Members \(/), byHeading(v, /^Pending invitations/), q('#team-access'), q('#team-trials')] },
-            { label: 'Security & Sessions', nodes: [q('#team-mfa'), q('#team-sessions')] },
+            { label: 'Security & Sessions', nodes: [q('#team-mfa'), q('#team-sessions'), q('#team-keys')] },
             { label: 'Audit Log', nodes: [q('#team-audit')] },
         ]);
     },
@@ -450,6 +499,7 @@ const screens: Record<string, (v: HTMLElement) => void> = {
     },
     'veritas-claim-view': (v) => {
         split(v, [v.querySelector<HTMLElement>(':scope > .card')], [v.querySelector<HTMLElement>('#claim-results')], 'ws-split--45');
+        evidenceLog(v);
     },
     'aegis-scenario-view': (v) => {
         const card = v.querySelector<HTMLElement>('#generate-plan-button')?.closest<HTMLElement>('.card');

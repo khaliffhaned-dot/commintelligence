@@ -13,6 +13,7 @@ import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
 import { initWorkspaceUi } from './workspace-ui';
 import { initTopbar } from './topbar';
+import { renderKeysCard, renderSpikesCard } from './settings-cards';
 import { openEvidence as openEvidenceDrawer } from './evidence-drawer';
 import { outletMark, initOutletMarks } from './outlet-mark';
 import { mountCityMaps } from './city-map';
@@ -5017,6 +5018,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div id="team-plan" style="margin-top:1.5rem;"></div>
                 <div id="team-mfa" style="margin-top:1.5rem;"></div>
                 <div id="team-sessions" style="margin-top:1.5rem;"></div>
+                ${owner ? '<div id="team-keys" style="margin-top:1.5rem;"></div>' : ''}
+                <div id="team-spikes" style="margin-top:1.5rem;"></div>
                 ${owner ? '<div id="team-audit" style="margin-top:1.5rem;"></div>' : ''}
                 ${owner && authState.user?.email !== 'admin@prvail.local' ? '<div id="team-privacy" style="margin-top:1.5rem;"></div>' : ''}`;
             teamLinkBox = null;
@@ -5028,6 +5031,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             renderPlanCard(container.querySelector('#team-plan') as HTMLElement);
             renderMfaCard(container.querySelector('#team-mfa') as HTMLElement);
             renderSessionsCard(container.querySelector('#team-sessions') as HTMLElement);
+            if (owner) void renderKeysCard(container.querySelector('#team-keys') as HTMLElement | null);
+            void renderSpikesCard(container.querySelector('#team-spikes') as HTMLElement | null, appState.clients.map((c) => ({ id: c.id, name: c.name })), owner);
             renderPrivacyCard(container.querySelector('#team-privacy') as HTMLElement | null);
             if (owner) renderAuditCard(container.querySelector('#team-audit') as HTMLElement);
 
@@ -7118,7 +7123,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const firstClaim = (() => { try { return localStorage.getItem('claimSeen') !== '1'; } catch { return true; } })();
                 try { localStorage.setItem('claimSeen', '1'); } catch { /* ok */ }
                 out.innerHTML = `
-                    <div class="card vf-result">
+                    <div class="card vf-result" data-claim-id="${escapeHtml(String(d.id || ''))}">
                         <div class="card-body">
                             <div class="vf-meta">
                                 ${clientName ? `<span class="client-chip" title="The client this check is filed under">Client: ${escapeHtml(clientName)}</span>` : ''}

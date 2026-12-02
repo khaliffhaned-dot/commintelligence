@@ -85,3 +85,13 @@ test('evidence log: entries are added to a claim check of the same organisation,
     assert.throws(() => env.sql.prepare("UPDATE evidence_entries SET text = 'changed'").run(), /cannot be edited/);
     assert.equal((await api(env, 'evidence', 'GET', { cookie: other.cookie, qs: '?kind=claim&id=' + cid })).status, 404);
 });
+
+test('the screens for these features exist: evidence log under a check, API key and spike cards in Settings tabs', async () => {
+    const fs = await import('node:fs');
+    const w = fs.readFileSync(new URL('../workspace-ui.ts', import.meta.url), 'utf8');
+    assert.match(w, /function evidenceLog[(]/); assert.ok(w.includes("q('#team-keys')") && w.includes("q('#team-spikes')"));
+    assert.ok(!/innerHTML/.test(w), 'built with DOM calls only');
+    const s = fs.readFileSync(new URL('../settings-cards.ts', import.meta.url), 'utf8');
+    assert.ok(s.includes('Copy this key now') && s.includes('Test on the past week') && !/innerHTML/.test(s));
+    assert.match(fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8'), /data-claim-id=/);
+});

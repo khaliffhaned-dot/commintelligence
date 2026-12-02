@@ -6038,3 +6038,13 @@ li.mention-card > .ws-pick { position: absolute; top: 0.75rem; right: 0.75rem; w
 
 .tb-new { min-height: 30px; padding: 0 0.75rem; font-size: 0.8rem; animation: dash-nudge 2s ease-in-out infinite; }
 .tb-new[hidden] { display: none; }
+
+/* ---- evidence log, API keys, spike rules ---- */
+.ev-log { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-color); }
+.ev-log__form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.ev-log__form .input { flex: 1 1 14rem; min-width: 0; }
+.ev-log__form [hidden] { display: none; }
+.sc-list { display: grid; gap: 0.5rem; margin: 0.75rem 0; }
+.sc-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color); }
+.sc-once { display: grid; gap: 0.5rem; padding: 0.75rem; margin: 0.75rem 0; border: 1px solid #0f172a; border-radius: 12px; background: var(--surface-light, var(--surface)); }
+.sc-once code { overflow-wrap: anywhere; font-size: 0.85rem; }
