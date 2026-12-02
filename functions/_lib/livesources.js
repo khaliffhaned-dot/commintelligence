@@ -8,7 +8,7 @@ import { parseStored } from './watchlist.js';
 
 export const RETENTION_DAYS = 14;
 const clean = (s, n = 400) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-const CHANNELS = new Set(['telegram', 'threads', 'bluesky']);
+const CHANNELS = new Set(['telegram', 'threads', 'bluesky', 'instagram']);
 
 /** What to look for: each active client's name and watchlist terms, lowercased, at most 40. */
 export async function watchTerms(env) {
@@ -114,4 +114,33 @@ export async function fetchTelegramPublic(handle, fetchFn = fetch) {
     const res = await fetchFn(`https://t.me/s/${encodeURIComponent(handle)}`, { headers: { 'User-Agent': 'PRVAiL/1.0 (+https://peranti.app)' } });
     if (!res.ok) throw new Error('Telegram answered HTTP ' + res.status);
     return parseTelegramPublic(await res.text(), handle);
+}
+
+// ---- Instagram: the official hashtag search (needs an Instagram business account and an app approved for public content access) ----
+export const instagramConfigured = (env) => !!(env.IG_USER_ID && env.IG_ACCESS_TOKEN);
+
+/** A watched term as an Instagram hashtag: letters and digits only ("Bank Negara" becomes "banknegara"). Null when too short or not Latin. */
+export const hashtagOf = (term) => { const t = String(term || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, ''); return t.length >= 3 && t.length <= 40 ? t : null; };
+
+/** Instagram recent media for one hashtag as posts. Only posts whose caption names the term are kept, because a hashtag also catches unrelated posts. */
+export function parseInstagram(body, term) {
+    const t = String(term || '').toLowerCase();
+    return ((body && body.data) || []).filter((m) => m && m.caption && (!t || String(m.caption).toLowerCase().includes(t))).map((m) => post({ id: 'ig:' + m.id, channel: 'instagram', text: m.caption, url: m.permalink, label: 'Instagram', publishedAt: m.timestamp ? Math.floor(new Date(m.timestamp).getTime() / 1000) : 0, score: m.like_count })).filter(Boolean);
+}
+
+/** The newest public Instagram posts under the hashtag for one watched term. Instagram allows 30 different hashtags per 7 days, so the hashtag's id is remembered. */
+export async function fetchInstagram(env, term, fetchFn = fetch) {
+    const tag = hashtagOf(term);
+    if (!tag) return [];
+    const base = 'https://graph.facebook.com/v21.0/';
+    const get = async (path, params) => { const u = new URL(base + path); for (const [k, v] of Object.entries({ ...params, access_token: env.IG_ACCESS_TOKEN })) u.searchParams.set(k, v); const r = await fetchFn(u); if (!r.ok) throw new Error('Instagram answered HTTP ' + r.status); return r.json(); };
+    const key = 'ig:tag:' + tag;
+    let id = env.CACHE ? await env.CACHE.get(key).catch(() => null) : null;
+    if (!id) {
+        const s = await get('ig_hashtag_search', { user_id: env.IG_USER_ID, q: tag });
+        id = s && s.data && s.data[0] && s.data[0].id;
+        if (!id) return [];
+        if (env.CACHE) await env.CACHE.put(key, String(id), { expirationTtl: 7 * 86400 }).catch(() => {});
+    }
+    return parseInstagram(await get(id + '/recent_media', { user_id: env.IG_USER_ID, fields: 'id,caption,permalink,timestamp,like_count' }), term);
 }

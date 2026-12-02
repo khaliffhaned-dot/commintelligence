@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matches, parseJetstream, parseTelegramPublic, parseTelegramUpdate, parseThreads, storeSocial, telegramChannels, watchTerms } from '../functions/_lib/livesources.js';
+import { fetchInstagram, hashtagOf, matches, parseInstagram, parseJetstream, parseTelegramPublic, parseTelegramUpdate, parseThreads, storeSocial, telegramChannels, watchTerms } from '../functions/_lib/livesources.js';
 import { liveJobs, liveSourcesOn } from '../cron-worker/src/live.js';
 import { processJob } from '../cron-worker/src/queue.js';
 import { makeEnv } from './helpers.js';
@@ -55,4 +55,18 @@ test('the queue consumer knows the live job types and refuses a malformed one', 
     const env = makeEnv({});
     assert.deepEqual(await processJob(env, { type: 'threads', term: 'maybank' }), { skipped: 'Threads is not configured on this Worker' });
     await assert.rejects(processJob(env, { type: 'telegram-public', handle: 'a b' }), /valid channel/);
+});
+
+test('Instagram: a term becomes a hashtag, posts whose caption does not name the term are dropped, and the hashtag id is remembered', async () => {
+    assert.equal(hashtagOf('Bank Negara'), 'banknegara'); assert.equal(hashtagOf('国油'), null); assert.equal(hashtagOf('ab'), null);
+    const body = { data: [{ id: '1', caption: 'Loving the new Maybank app #maybank', permalink: 'https://www.instagram.com/p/a/', timestamp: '2026-12-01T10:00:00+0000', like_count: 5 }, { id: '2', caption: 'unrelated holiday #maybank', permalink: 'https://www.instagram.com/p/b/', timestamp: '2026-12-01T10:00:00+0000' }] };
+    const posts = parseInstagram(body, 'maybank app');
+    assert.equal(posts.length, 1); assert.equal(posts[0].id, 'ig:1'); assert.equal(posts[0].channel, 'instagram');
+    const calls = [], kv = new Map();
+    const env = { IG_USER_ID: '99', IG_ACCESS_TOKEN: 'x', CACHE: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
+    const fetchFn = async (u) => { calls.push(String(u)); return Response.json(String(u).includes('ig_hashtag_search') ? { data: [{ id: 'H1' }] } : body); };
+    assert.equal((await fetchInstagram(env, 'maybank', fetchFn)).length, 2);
+    await fetchInstagram(env, 'maybank', fetchFn);
+    assert.equal(calls.filter((c) => c.includes('ig_hashtag_search')).length, 1, 'the hashtag is looked up once, not on every run');
+    assert.ok(calls.every((c) => c.includes('access_token=x')));
 });

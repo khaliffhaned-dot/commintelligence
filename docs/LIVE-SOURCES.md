@@ -61,3 +61,14 @@ Rules it keeps, and does not get around:
 A plain fetch is tried first (cheap). Only if it finds fewer than 3 headline links is Cloudflare Browser Run used to render the page. Browser Run is billed per browser hour and has limits by plan; check the [limits](https://developers.cloudflare.com/browser-run/limits/) before listing many JavaScript-heavy pages. Only add sites whose terms allow reading them, and respect their rate limits.
 
 Not verified live: the exact shape Browser Run's `content` action returns to a Worker (the reader accepts HTML or JSON with a `result` field), and any particular site's markup.
+
+## YouTube, Reddit, Instagram and TikTok
+
+| Source | State | What you do |
+|---|---|---|
+| **YouTube comments** | Built and scheduled, but **no key is set in production**, so it collects nothing | Create a YouTube Data API key (Google Cloud) and set the Pages secret `YOUTUBE_API_KEY`; set the plain setting `YOUTUBE_CHANNEL_HANDLES` to the channels to watch (comma separated). Quota is 10,000 units a day; the scheduled run waits 20 minutes between collections to stay inside it. |
+| **Reddit posts** | Built and scheduled, but **no credentials are set** | Create a Reddit "script" app and set the Pages secrets `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET`; set `REDDIT_SUBREDDITS` (comma separated, up to 6, default `malaysia`). Reddit's own rules for commercial use apply: check them for your use. |
+| **Instagram** | Built (hashtag search), off until configured | Needs an Instagram business or creator account linked to a Facebook page, and a Meta app approved for Instagram public content access. Set the Worker secret `IG_ACCESS_TOKEN` and the setting `IG_USER_ID`. It searches a hashtag made from each watched term (letters and digits only, so "Bank Negara" is #banknegara), one every five minutes, and keeps a post only if its caption names the term. Instagram allows 30 different hashtags a week; it rotates through the first 20. It cannot read comments or private accounts. |
+| **TikTok** | **Not built** | TikTok has no public search that a commercial monitoring tool may use. Its Research API is limited to approved non-commercial researchers, and its Display API reads only the account that signs in. Until a licensed data source or a client-authorised account is available, log TikTok videos by hand in **Monitor, Clippings** (kind: Social, with the link and a screenshot hash). |
+
+Not verified live: the Instagram Graph API version and permission names (written from Meta's documentation), and the YouTube and Reddit collectors against real accounts.

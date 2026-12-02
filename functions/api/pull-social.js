@@ -5,6 +5,7 @@ import { requireOwner } from '../_lib/roles.js';
 import { purgeWhatsApp, tagWhatsApp } from '../_lib/whatsapp.js';
 
 const COOLDOWN_SECONDS = 120;
+const SCHEDULED_COOLDOWN_SECONDS = 1200; // 20 minutes
 const RETENTION_DAYS = 14;        // data minimisation: social posts are deleted after this long
 const MAX_CLASSIFY_PER_PULL = 48;
 const BATCH = 12;
@@ -20,7 +21,9 @@ export async function onRequestPost({ env, data }) {
 
     const last = await env.DB.prepare("SELECT value FROM meta WHERE key = 'last_pull_social'").first();
     const age = last ? now - Number(last.value) : Infinity;
-    if (age < COOLDOWN_SECONDS) return json({ skipped: true, nextPullInSeconds: Math.ceil(COOLDOWN_SECONDS - age) });
+    // The scheduled run (every 5 minutes) waits longer than a person pressing the button, so YouTube's daily quota is not spent on repeats.
+    const cooldown = data && data.cron ? SCHEDULED_COOLDOWN_SECONDS : COOLDOWN_SECONDS;
+    if (age < cooldown) return json({ skipped: true, nextPullInSeconds: Math.ceil(cooldown - age) });
     await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('last_pull_social', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(String(now)).run();
 
     // Client WhatsApp messages arrive by webhook, not by pulling: here they are tagged and the expired ones deleted.

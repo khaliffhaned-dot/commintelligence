@@ -11,7 +11,7 @@ import { track } from '../../functions/_lib/metrics.js';
 import { archiveItems } from '../../functions/_lib/archive.js';
 import { notifyHub } from './notify.js';
 import { ingestPage } from '../../functions/_lib/pagereader.js';
-import { fetchTelegramPublic, fetchThreads, matches, storeSocial, tagSocial, threadsConfigured, watchTerms } from '../../functions/_lib/livesources.js';
+import { fetchInstagram, instagramConfigured, fetchTelegramPublic, fetchThreads, matches, storeSocial, tagSocial, threadsConfigured, watchTerms } from '../../functions/_lib/livesources.js';
 
 export const MAX_ATTEMPTS = 3;
 const GNEWS_COOLDOWN_SECONDS = 5400;
@@ -80,6 +80,17 @@ export async function processJob(env, job, { now = Math.floor(Date.now() / 1000)
         const added = await storeSocial(env, posts, now);
         const tagged = added ? await tagSocial(env, 24) : 0;
         track(env, 'queue.job', ['threads', 'search', 'ok'], [added, tagged, 0, 0]);
+        await notifyHub(env, 'social', added);
+        return { found: posts.length, added, tagged };
+    }
+
+    if (job.type === 'instagram') {
+        if (!instagramConfigured(env)) return { skipped: 'Instagram is not configured on this Worker' };
+        if (typeof job.term !== 'string' || job.term.length < 3) throw new PermanentJobError('The Instagram job has no search term.');
+        const posts = await fetchInstagram(env, job.term, fetchFn);
+        const added = await storeSocial(env, posts, now);
+        const tagged = added ? await tagSocial(env, 24) : 0;
+        track(env, 'queue.job', ['instagram', 'hashtag', 'ok'], [added, tagged, 0, 0]);
         await notifyHub(env, 'social', added);
         return { found: posts.length, added, tagged };
     }

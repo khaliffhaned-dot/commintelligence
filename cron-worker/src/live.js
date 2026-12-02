@@ -1,6 +1,6 @@
 // What the one-minute trigger does for the live sources. Off unless LIVE_SOURCES=on. Written without the Workers runtime so it can be tested.
 import { pageSources } from '../../functions/_lib/pagereader.js';
-import { telegramChannels, threadsConfigured, watchTerms } from '../../functions/_lib/livesources.js';
+import { hashtagOf, instagramConfigured, telegramChannels, threadsConfigured, watchTerms } from '../../functions/_lib/livesources.js';
 
 export const liveSourcesOn = (env) => String((env && env.LIVE_SOURCES) || '').trim().toLowerCase() === 'on';
 
@@ -12,6 +12,11 @@ export async function liveJobs(env, minute = Math.floor(Date.now() / 60000)) {
         if (terms.length) jobs.push({ body: { type: 'threads', term: terms[minute % terms.length] }, contentType: 'json' });
     }
     if (minute % 5 === 0) for (const url of pageSources(env)) jobs.push({ body: { type: 'page', url }, contentType: 'json' });
+    // Instagram: one hashtag every five minutes, rotating through the first 20 watched terms that make a hashtag (Instagram allows 30 different hashtags a week).
+    if (instagramConfigured(env) && minute % 5 === 0) {
+        const tags = (await watchTerms(env)).filter((t) => hashtagOf(t)).slice(0, 20);
+        if (tags.length) jobs.push({ body: { type: 'instagram', term: tags[(minute / 5) % tags.length] }, contentType: 'json' });
+    }
     jobs.push({ body: { type: 'social-tag' }, contentType: 'json' });
     return jobs;
 }
