@@ -34,3 +34,19 @@ test('the workspace layout rules: light fields, 45/55 and 40/60 studios, a five-
     assert.match(css, /scroll-snap-type: x mandatory/);
     assert.match(css, /#aegis-reputation-view \.rep-groups \{ max-height: 680px; overflow-y: auto;/);
 });
+
+test('the second pass: sector inspector, recent images strip, Composer import, stage tabs, tone filters and the contacts bar', () => {
+    const src = read('../workspace-ui.ts');
+    for (const id of ['nusapulse-insights-view', 'signal-image-analysis-view', 'aegis-reputation-view'])
+        assert.ok(src.includes(`'${id}'`), id);
+    for (const fn of ['sectorInspector', 'recentStrip', 'newsroomImport', 'scenarioStages', 'reputationTone', 'contactsBar'])
+        assert.match(src, new RegExp('function ' + fn + '[(]'), fn);
+    assert.match(src, /Recent analyzed images/);
+    assert.match(src, /Import from Composer/);
+    assert.match(src, /\['neg', 'Negative'\], \['rev', 'Reviewed'\]/);
+    assert.match(src, /\['needs', 'Needs check'\], \['email', 'With email'\]/);
+    const css = read('../index.css');
+    assert.match(css, /\.ws-split--60 \{ grid-template-columns: 60fr 40fr; \}/);
+    assert.match(css, /\.ct-bar \{[^}]*position: sticky/);
+    assert.match(css, /#app-container textarea \+ \.voice \{/);
+});

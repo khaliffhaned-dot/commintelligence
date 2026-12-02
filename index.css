@@ -5938,3 +5938,46 @@ html[data-theme] #aegis-reputation-view .rep-year { position: sticky; top: 0; z-
 
 /* Regional Map: the ranking is as tall as the map */
 html[data-theme] #nusapulse-map-view .dash-list { max-height: 540px; overflow-y: auto; }
+
+/* ---- working screens, second pass ---- */
+.ws-off { display: none !important; }
+/* Sector Analysis: the table beside a headline inspector */
+.ws-split--60 .ws-inspector .card-body h3 { margin: 0 0 0.25rem; }
+@media (min-width: 1024px) {
+  .ws-split--60 { grid-template-columns: 60fr 40fr; }
+  .ws-split--60 .ws-split__left { position: static; }
+  .ws-split--60 .ws-split__right { position: sticky; top: 4.5rem; max-height: calc(100vh - 6rem); overflow-y: auto; }
+  #nusapulse-insights-view .sector-detail { display: none !important; }
+  #nusapulse-insights-view tbody tr:not(.sector-detail) { cursor: pointer; }
+  #nusapulse-insights-view tbody tr.is-selected { background: color-mix(in oklab, var(--app-accent) 10%, transparent); }
+}
+/* Image Analysis: recent strip */
+.ws-recent { padding: 1rem; margin-top: 1rem; }
+.ws-recent h3 { margin: 0 0 0.6rem; font-size: 0.95rem; }
+.ws-recent__row { display: flex; gap: 0.6rem; overflow-x: auto; padding-bottom: 0.25rem; scroll-snap-type: x proximity; }
+.ws-recent__item { flex: 0 0 auto; display: grid; gap: 0.3rem; width: 7rem; padding: 0.4rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface); color: var(--text-primary); font-size: 0.75rem; cursor: pointer; scroll-snap-align: start; }
+.ws-recent__item:hover { border-color: #708090; }
+.ws-recent__item img { width: 100%; height: 5rem; object-fit: cover; border-radius: 8px; }
+.ws-snapnote { margin: 0 0 0.5rem; font-size: 0.85rem; }
+/* Newsroom: import from Composer */
+.ws-import { display: grid; gap: 0.35rem; margin-top: 0.6rem; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface-light, var(--surface)); }
+.ws-import__item { text-align: left; padding: 0.5rem 0.7rem; border: 1px solid var(--border-color); border-radius: 8px; background: var(--surface); color: var(--text-primary); font-size: 0.85rem; cursor: pointer; }
+.ws-import__item:hover { border-color: #708090; }
+/* Scenario Planner: stage tabs */
+.ws-stagebar { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.5rem 0 0.75rem; }
+.ws-stagebar .ws-tab[aria-pressed="true"] { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-text); }
+.ws-stagebar__copy { margin-left: auto; }
+/* Reputation Monitor: tone filters */
+.rep-tone { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
+html[data-theme] #aegis-reputation-view .rep-tone { position: sticky; top: 56px; z-index: 3; padding: 0.4rem 0; background: var(--background); }
+/* Media List: sticky search and filter bar */
+.ct-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.6rem 1rem; position: sticky; top: 56px; z-index: 4; background: var(--surface); border-bottom: 1px solid var(--border-color); }
+.ct-bar input[type="search"] { flex: 1 1 14rem; min-width: 0; }
+.ct-bar__n { margin-left: auto; font-size: 0.8rem; }
+/* Speak buttons sit inside the corner of the text box they type into */
+#app-container textarea + .voice { display: flex; justify-content: flex-end; align-items: flex-end; gap: 0.4rem; height: 0; margin: 0; padding: 0 0.5rem; overflow: visible; position: relative; z-index: 2; }
+#app-container textarea + .voice > * { transform: translateY(calc(-100% - 0.5rem)); }
+#app-container textarea + .voice .voice__status { margin-right: auto; font-size: 0.75rem; }
+#app-container textarea + .voice .voice__btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#app-container textarea + .voice .voice__btn { min-width: 2.25rem; padding: 0.35rem 0.5rem; }
+#app-container textarea[data-voice-ready] { padding-bottom: 2.8rem !important; }
