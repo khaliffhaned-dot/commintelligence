@@ -5642,3 +5642,17 @@ html[data-theme] body #landing-page .cta-band h2 { color: #ffffff !important; }
 html[data-theme] body #landing-page .cta-band p { color: #d3d3d3 !important; }
 html[data-theme] body #landing-page .cta-band .btn-primary { background: #ffffff !important; color: #36454f !important; box-shadow: none; }
 html[data-theme] body #landing-page .cta-band .btn-primary:hover { background: #e9ecee !important; }
+
+/* ---- Enterprise readiness ----
+   Two plain columns in the page's grayscale: what a reviewer can check today, and what is on the Enterprise plan or on request. The note under
+   them says what is not held yet, so nothing here reads as a certification or a customer claim. */
+html[data-theme] body #landing-page .enterprise { padding: clamp(3rem, 7vw, 5rem) 2rem; }
+html[data-theme] body #landing-page .enterprise__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; margin-top: 2rem; text-align: left; }
+html[data-theme] body #landing-page .enterprise__col { padding: 1.75rem; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #36454f; border-radius: 18px; }
+html[data-theme] body #landing-page .enterprise__col--ask { background: #f3f4f5; }
+html[data-theme] body #landing-page .enterprise__col h3 { margin: 0 0 0.9rem; font-size: 1.1rem; color: #36454f; }
+html[data-theme] body #landing-page .enterprise__col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.7rem; }
+html[data-theme] body #landing-page .enterprise__col li { position: relative; padding-left: 1.25rem; font-size: 0.93rem; line-height: 1.5; color: #55646f; }
+html[data-theme] body #landing-page .enterprise__col li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 0.5rem; height: 0.5rem; border-radius: 2px; background: #36454f; }
+html[data-theme] body #landing-page .enterprise__col li strong { color: #1f2a31; }
+html[data-theme] body #landing-page .enterprise__honest { margin: 1rem 0 1.25rem; padding-top: 1rem; border-top: 1px dashed #b8bfc5; font-size: 0.85rem; color: #55646f; }

@@ -45,3 +45,14 @@ test('the module note is one short line, with no menu map', () => {
     const note = text(html.slice(html.indexOf('<p class="modules__note'), html.indexOf('</p>', html.indexOf('<p class="modules__note'))));
     assert.match(note, /^In the app these are grouped under seven areas: Dashboard, Monitor, Verify, Protect, Engage, Measure and Workspace\.$/);
 });
+
+test('the enterprise section names only controls that exist, says what is not held, and invents no customers', () => {
+    const s = html.slice(html.indexOf('<section class="enterprise"'), html.indexOf('</section>', html.indexOf('<section class="enterprise"')));
+    const t = text(s);
+    assert.match(t, /tests check that one organisation cannot read, edit or delete another's/);
+    assert.match(t, /Owners can export the organisation's data and delete it/);
+    assert.match(t, /Not yet: formal certifications such as SOC 2 are on the roadmap, not held today\./);
+    assert.match(t, /do not list customers we do not have/);
+    assert.ok(!/(SOC 2|ISO 27001) (certified|compliant)|trusted by|our customers include/i.test(t), 'no certification or customer claim');
+    assert.match(s, /mailto:hello@peranti\.app/);
+});

@@ -308,6 +308,30 @@ Nothing is deleted. A plan only caps how many clients you can add and how much h
 
 Still unsure? Write to hello@peranti.app or read the [Responsible AI and Legal Notice](https://peranti.app/responsible-ai.html).
 
+For enterprise teams
+
+## Built to pass a security and procurement review
+
+What a reviewer can check today, and what we will say plainly is not there yet.
+
+### In place today
+
+- **Separate workspaces.** Each organisation's data is separate, and tests check that one organisation cannot read, edit or delete another's.
+- **Roles and an audit trail.** Owner, member and viewer roles, with an activity log that owners can see.
+- **Sign-in protection.** Email verification, device list, session limits and rate limits on sign-in.
+- **Your data, your call.** Owners can export the organisation's data and delete it, with the deletion confirmed by password.
+- **Traceable output.** Every figure links to the stored article behind it, and AI output is labelled.
+
+### On the Enterprise plan, or on request
+
+- **Single sign-on, API access and a contractual SLA**, with dedicated support.
+- **Custom data retention** and data-processing terms in the agreement.
+- **Security documentation** for your review under NDA.
+
+Not yet: formal certifications such as SOC 2 are on the roadmap, not held today. We are in early access and do not list customers we do not have.
+
+Ask for the security pack
+
 ## Security and data practices
 
 ### PDPA
