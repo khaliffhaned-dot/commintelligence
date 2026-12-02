@@ -1306,16 +1306,44 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div style="display:flex; gap:0.75rem; align-items:center; margin-top:0.5rem; flex-wrap:wrap;"><button id="nl-run" type="button" class="btn btn-primary">Find coverage</button><span id="nl-status" class="text-secondary" role="status" aria-live="polite"></span></div>
                     <div id="nl-results" style="margin-top:0.75rem;"></div>
                 </div></div>
-                <div class="form-control" style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
+                <div class="form-control feed-filters" style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
                     <select id="feed-filter-sector" aria-label="Filter by sector" class="select select-bordered w-full" style="max-width:260px;">${opt(INTEL_SECTORS, 'All sectors')}</select>
                     <select id="feed-filter-sentiment" aria-label="Filter by sentiment" class="select select-bordered w-full" style="max-width:200px;">${opt(['Positive', 'Neutral', 'Negative'], 'Any sentiment')}</select>
                     <select id="feed-filter-risk" aria-label="Filter by risk flag" class="select select-bordered w-full" style="max-width:220px;"><option value="">All items</option><option value="flagged">Flagged for review</option></select>
                     <select id="feed-filter-state" aria-label="Filter news by state" class="select select-bordered w-full" style="max-width:240px;" title="Applies to news: headlines that name the state.">${stateOptionsHtml('', 'All Malaysia')}</select>
                     <select id="feed-filter-audience" aria-label="Filter by stakeholder audience" class="select select-bordered w-full" style="max-width:240px;">${opt(INTEL_AUDIENCES, 'All stakeholder audiences')}</select>
                 </div>
-                <div class="signal-feed-column" id="intel-feed-list"></div>
+                <div class="feed-split">
+                    <div class="signal-feed-column" id="intel-feed-list"></div>
+                    <aside class="feed-inspector" id="feed-inspector" aria-label="Article inspector" aria-live="polite"><p class="text-secondary">Choose a story on the left to read it here, correct its tags and act on it.</p></aside>
+                </div>
             `;
             wireNlSearch(container);
+            // Article inspector (wide screens): choosing a story shows it large on the right. The panel is a copy, and every control in it hands its
+            // action to the same control on the story itself, so tagging, correcting and sending to Verify or a report work exactly as in the list.
+            (() => {
+                const list = document.getElementById('intel-feed-list'), pane = document.getElementById('feed-inspector');
+                if (!list || !pane) return;
+                list.addEventListener('click', (e) => {
+                    const t = e.target as HTMLElement;
+                    if (t.closest('a, button, select, input, textarea, summary') || !window.matchMedia('(min-width: 1024px)').matches) return;
+                    const card = t.closest<HTMLElement>('.signal-mention-card');
+                    if (!card) return;
+                    list.querySelectorAll('.signal-mention-card.is-selected').forEach((c) => c.classList.remove('is-selected'));
+                    card.classList.add('is-selected');
+                    const copy = card.cloneNode(true) as HTMLElement;
+                    const from = card.querySelectorAll<HTMLElement>('button, select, input, textarea');
+                    copy.querySelectorAll<HTMLElement>('button, select, input, textarea').forEach((el, i) => {
+                        const src = from[i];
+                        if (!src) return;
+                        el.removeAttribute('id');
+                        if (el instanceof HTMLButtonElement) el.addEventListener('click', () => src.click());
+                        else el.addEventListener('change', () => { (src as HTMLSelectElement).value = (el as HTMLSelectElement).value; src.dispatchEvent(new Event('change', { bubbles: true })); });
+                    });
+                    copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+                    pane.replaceChildren(copy);
+                });
+            })();
 
             if (!feedStateTouched) feedFilters.state = appState.currentClient?.homeState || '';
             (['sector', 'sentiment', 'audience', 'risk', 'state'] as const).forEach(k => {

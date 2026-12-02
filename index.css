@@ -5851,3 +5851,16 @@ html[data-theme] #app-container .pf-card > .btn { margin-top: auto; align-self: 
   html[data-theme] #client-coverage-view .cc-feed .cc-filters { position: sticky; top: 0; background: var(--surface); padding-bottom: 0.4rem; z-index: 2; }
 }
 @media (max-width: 1023px) { html[data-theme] #client-coverage-view .cc-feed #cc-mentions { max-height: 70vh; overflow-y: auto; } }
+
+/* ---- Monitor: sticky filters, and a list beside an article inspector on wide screens ---- */
+html[data-theme] #signal-feed-view .feed-filters { position: sticky; top: 56px; z-index: 10; padding: 0.6rem 0; background: var(--background); border-bottom: 1px solid var(--border-color); }
+.feed-inspector { display: none; }
+@media (min-width: 1024px) {
+  html[data-theme] #signal-feed-view .feed-split { display: grid; grid-template-columns: 45fr 55fr; gap: 1rem; align-items: start; }
+  html[data-theme] #signal-feed-view #intel-feed-list { max-height: calc(100vh - 11rem); overflow-y: auto; overscroll-behavior: contain; padding-right: 0.25rem; }
+  html[data-theme] #signal-feed-view .feed-inspector { display: block; position: sticky; top: 8.5rem; max-height: calc(100vh - 11rem); overflow-y: auto; padding: 1.25rem; background: var(--surface); border: 1px solid var(--border-color); border-radius: 16px; }
+  html[data-theme] #signal-feed-view .feed-inspector .signal-mention-card { border: 0; box-shadow: none; background: transparent; }
+  html[data-theme] #signal-feed-view .feed-inspector .mention-card__content { font-size: 1.15rem; line-height: 1.45; }
+  html[data-theme] #signal-feed-view .signal-mention-card { cursor: pointer; }
+  html[data-theme] #signal-feed-view .signal-mention-card.is-selected { border-color: var(--app-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--app-accent) 25%, transparent); }
+}
