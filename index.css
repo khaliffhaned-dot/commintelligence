@@ -5598,3 +5598,47 @@ html[data-theme] body #landing-page #plans .trust-card h3 { margin: 0; font-size
 html[data-theme] body #landing-page #plans .trust-card p { display: flex; flex: 1; flex-direction: column; gap: 0.6rem; margin: 0; font-size: 0.9rem; line-height: 1.5; color: #475569; }
 html[data-theme] body #landing-page #plans .trust-card p strong { display: block; font-size: 1.55rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #0f172a; }
 html[data-theme] body #landing-page #plans .plan-allow { display: block; margin-top: auto; padding-top: 0.75rem; border-top: 1px dashed color-mix(in oklab, var(--h) 35%, #cbd5e1); font-size: 0.8rem; font-weight: 600; color: color-mix(in oklab, var(--h) 70%, #0f172a); }
+
+/* ---- Enterprise: Modern Minimalist ----
+   The landing page's colour is cut back to one grayscale family: charcoal #36454f for ink, buttons and the one accent, slate #708090 for
+   secondary text and rules, light gray #d3d3d3 for dividers, white for surfaces. The coloured washes, per-card hues, glints and the
+   multicolour call to action are removed; the stamped word and the logos keep their own colours because they carry meaning. Type is unchanged. */
+html[data-theme] body #landing-page {
+  --e-accent: #36454f; --e-accent-text: #ffffff; --e-btn: #36454f; --e-btn-text: #ffffff; --e-line: #d3d3d3; --e-muted: #55646f; --e-panel: #f3f4f5;
+}
+html[data-theme] body #landing-page .hero-light { background: #f3f4f5 !important; }
+html[data-theme] body #landing-page .hero-light::before, html[data-theme] body #landing-page .hero-light::after { content: none; }
+html[data-theme] body #landing-page .section-kicker { color: #708090 !important; letter-spacing: 0.14em; }
+html[data-theme] body #landing-page .btn-primary:not(.cta-band .btn-primary) { background: #36454f !important; border-color: #36454f !important; color: #ffffff !important; }
+html[data-theme] body #landing-page .hero-cta .btn-outline { background: #ffffff !important; border: 1px solid #d3d3d3 !important; color: #36454f !important; }
+html[data-theme] body #landing-page .news-strap { background: #36454f; }
+
+/* modules: one hue */
+html[data-theme] body #landing-page #modules .feature-card { --h: #36454f !important; background: #ffffff !important; border: 1px solid #d3d3d3 !important; border-top: 3px solid #36454f !important; box-shadow: none !important; }
+html[data-theme] body #landing-page #modules .feature-card:hover { box-shadow: 0 8px 20px rgba(54, 69, 79, 0.1) !important; }
+html[data-theme] body #landing-page #modules .feature-card__icon { background: #36454f !important; }
+html[data-theme] body #landing-page #modules .feature-card__tag { color: #708090 !important; }
+
+/* tour */
+html[data-theme] body #landing-page .tour__frame { background: #ffffff; border: 1px solid #d3d3d3; box-shadow: 0 12px 32px rgba(54, 69, 79, 0.1); }
+html[data-theme] body #landing-page .tour__tabs { background: #f3f4f5; box-shadow: none; }
+html[data-theme] body #landing-page .tour__frame .kpi, html[data-theme] body #landing-page .tour__frame .kpi:nth-child(n) { border-top-color: #36454f !important; box-shadow: none; border: 1px solid #d3d3d3 !important; border-top: 3px solid #36454f !important; }
+
+/* trust */
+html[data-theme] body #landing-page .flow::before { background: #d3d3d3; opacity: 1; }
+html[data-theme] body #landing-page .flow__step { background: #ffffff; backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid #d3d3d3; box-shadow: none; }
+html[data-theme] body #landing-page .flow__step:nth-child(n)::before { background: #36454f; }
+html[data-theme] body #landing-page .tt:nth-child(n) { --tt: #36454f; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #36454f; box-shadow: none; }
+
+/* plans */
+html[data-theme] body #landing-page #plans .trust-card:nth-child(n) { --h: #36454f; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #36454f; box-shadow: none; }
+html[data-theme] body #landing-page #plans .plan-allow { color: #55646f; border-top-color: #d3d3d3; }
+
+/* closing call to action: charcoal, no colour wash */
+html[data-theme] body #landing-page .cta-band { background: #36454f !important; }
+html[data-theme] body #landing-page .cta-band::before { content: none; animation: none; }
+html[data-theme] body #landing-page .cta-band__glass { background: transparent; border: 1px solid rgba(255, 255, 255, 0.28); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme] body #landing-page .cta-band h2 { color: #ffffff !important; }
+html[data-theme] body #landing-page .cta-band p { color: #d3d3d3 !important; }
+html[data-theme] body #landing-page .cta-band .btn-primary { background: #ffffff !important; color: #36454f !important; box-shadow: none; }
+html[data-theme] body #landing-page .cta-band .btn-primary:hover { background: #e9ecee !important; }
