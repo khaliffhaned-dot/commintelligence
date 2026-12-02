@@ -181,22 +181,25 @@ test('the sidebar is slim, with the groups spaced and long names kept on one lin
     assert.match(css, /white-space: nowrap; overflow: hidden; text-overflow: ellipsis;/);
 });
 
-test('the dashboard status strap is still: the state, its sentence and the time, coloured by how much attention the week wants; the scrolling headlines moved to the landing page', () => {
+test('the dashboard status strap is light and still: the state, its sentence and the time, with a dot whose colour and pulse carry the severity', () => {
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     const strip = page.slice(page.indexOf('{/* the state of the week'), page.indexOf('{/* first visit only'));
     assert.match(strip, /flex items-center gap-3 overflow-hidden rounded-xl border/, 'one row, not a card');
-    assert.match(strip, /bg-slate-900/, 'a dark band');
-    assert.ok(!comp.includes('dash-ticker') && !comp.includes('TickerItem') && !comp.includes('p.ticker'), 'nothing slides on the dashboard any more');
-    assert.ok(!app.includes('faviconOf') && !/ticker: \[/.test(app), 'and the app no longer builds ticker lines for it');
+    assert.match(strip, /border-slate-200 bg-white/, 'light');
+    assert.match(strip, /app-dark:bg-slate-950/, 'and still dark in the dark theme');
+    assert.ok(!comp.includes('dash-ticker') && !comp.includes('TickerItem') && !comp.includes('p.ticker'), 'nothing slides on the dashboard');
     assert.ok(!css.includes('dash-ticker'), 'and its CSS is gone');
-    assert.match(strip, /<p role="status" className="m-0 min-w-0 flex-1 truncate text-sm text-white"/, 'the sentence is plain, readable text');
-    assert.match(css, /#app-container \.dash-strap p { color: #ffffff; }/, 'white on the band, against the older stylesheet');
-    assert.match(comp, /word: 'text-slate-300!'/, "and the state's own colour holds too");
-    assert.match(comp, /watch: \{ accent: 'bg-orange-500'[^}]*dash-pulse--urgent' \}/, 'the colour follows the urgency');
-    assert.match(comp, /collecting: \{[^}]*dash-pulse--soon' \}/);
-    assert.match(comp, /stable: \{[^}]*dash-pulse--calm' \}/);
-    assert.match(css, /\.dash-pulse--urgent \{ animation-duration: 1\.1s; \}/, 'and so does how fast the marker beats');
-    assert.match(css, /\.dash-pulse--soon \{ animation-duration: 2\.2s; \}/);
+    assert.match(strip, /<p role="status" className="m-0 min-w-0 flex-1 truncate text-sm text-slate-800 app-dark:text-white"/, 'the sentence is plain, readable text');
+    assert.match(css, /data-theme="light"\] #app-container \.dash-strap p \{ color: #1e293b; \}/, 'dark ink on the light strap, against the older stylesheet');
+    assert.match(css, /data-theme="dark"\] #app-container \.dash-strap p \{ color: #ffffff; \}/, 'white on the dark one');
+    assert.match(comp, /watch: \{ accent: 'bg-red-600 text-red-600[^}]*dash-pulse--urgent' \}/, 'red, hardest beat, when something needs looking at');
+    assert.match(comp, /collecting: \{ accent: 'bg-amber-500[^}]*dash-pulse--soon' \}/, 'amber and quicker while there is too little to judge');
+    assert.match(comp, /stable: \{ accent: 'bg-slate-500[^}]*dash-pulse--calm' \}/);
+    assert.match(comp, /good: \{ accent: 'bg-teal-600[^}]*dash-pulse--calm' \}/);
+    assert.match(strip, /size-2\.5 rounded-full \$\{st\.accent\} \$\{st\.pulse\}/, 'the dot wears the severity and the pulse');
+    assert.match(css, /\.dash-pulse--urgent \{ animation-duration: 1\.1s; --ring: 10px; \}/, 'the ring is widest and fastest for the urgent state');
+    assert.match(css, /\.dash-pulse--soon \{ animation-duration: 2\.2s; --ring: 8px; \}/);
+    assert.match(css, /box-shadow: 0 0 0 0 color-mix\(in srgb, currentColor 55%, transparent\)/, 'the ring is the dot\'s own colour');
     assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.dash-pulse \{ animation: none; \} \}/);
     assert.match(strip, /title="A rule over the stored coverage, not an AI opinion/, 'the caveat is kept, out of the way');
 });

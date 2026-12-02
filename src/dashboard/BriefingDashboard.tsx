@@ -163,14 +163,15 @@ function LeadTile({ lead, onEvidence }: { lead: BriefingProps['lead']; onEvidenc
     );
 }
 
-// The strap is dark whatever the week is doing, the way a broadcast ticker is; the colour that changes is the marker on the left,
-// and how fast it beats. The word wears its colour with a ! because the app's older, unlayered stylesheet would otherwise win. Vermilion beating hard means something needs looking at, amber means there is not enough yet to judge, teal and
-// slate are at rest — the slow beat only says the page is live. Nothing is said by colour alone: the word beside it carries the same thing.
+// The status strap is light, and the dot is the signal: its colour and how hard it pulses say how much attention the week wants. Teal and a slow
+// beat when it is going well, slate and the same slow beat at rest, amber and a quicker one while there is not enough to judge, red and a hard,
+// wide beat when something needs looking at. Nothing is said by colour alone: the word beside the dot says the same thing. The word wears its
+// colour with a ! because the app's older, unlayered stylesheet would otherwise win.
 const STATUS_STYLE: Record<string, { accent: string; word: string; pulse: string }> = {
-    good: { accent: 'bg-teal-400', word: 'text-teal-300!', pulse: 'dash-pulse dash-pulse--calm' },
-    stable: { accent: 'bg-slate-400', word: 'text-slate-300!', pulse: 'dash-pulse dash-pulse--calm' },
-    collecting: { accent: 'bg-amber-400', word: 'text-amber-300!', pulse: 'dash-pulse dash-pulse--soon' },
-    watch: { accent: 'bg-orange-500', word: 'text-orange-300!', pulse: 'dash-pulse dash-pulse--urgent' },
+    good: { accent: 'bg-teal-600 text-teal-600 app-dark:bg-teal-400 app-dark:text-teal-400', word: 'text-teal-800! app-dark:text-teal-300!', pulse: 'dash-pulse dash-pulse--calm' },
+    stable: { accent: 'bg-slate-500 text-slate-500 app-dark:bg-slate-400 app-dark:text-slate-400', word: 'text-slate-700! app-dark:text-slate-300!', pulse: 'dash-pulse dash-pulse--calm' },
+    collecting: { accent: 'bg-amber-500 text-amber-500 app-dark:bg-amber-400 app-dark:text-amber-400', word: 'text-amber-800! app-dark:text-amber-300!', pulse: 'dash-pulse dash-pulse--soon' },
+    watch: { accent: 'bg-red-600 text-red-600 app-dark:bg-orange-500 app-dark:text-orange-500', word: 'text-red-800! app-dark:text-orange-300!', pulse: 'dash-pulse dash-pulse--urgent' },
 };
 
 // One row of up to four lines, most urgent first. The level is a word as well as a colour — "Act now", "Watch", "Note", "All clear" — so the
@@ -341,15 +342,15 @@ export function BriefingDashboard(p: BriefingProps) {
             {/* the state of the week, in the colour of how much attention it wants: a rule over the stored coverage. The scrolling headlines
                 moved to the landing page, where they are real links to the outlets' articles. */}
             <div title="A rule over the stored coverage, not an AI opinion. Tags are AI-made and can be wrong."
-                className="dash-strap relative flex items-center gap-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900 py-2.5 pr-4 pl-5 text-slate-100 app-dark:border-slate-700 app-dark:bg-slate-950">
+                className="dash-strap relative flex items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-5 text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.05)] app-dark:border-slate-700 app-dark:bg-slate-950 app-dark:text-slate-100">
                 <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${st.accent}`} />
                 <span className="flex shrink-0 items-center gap-2">
-                    <span aria-hidden="true" className={`size-2 rounded-full ${st.accent} ${st.pulse}`} />
+                    <span aria-hidden="true" className={`size-2.5 rounded-full ${st.accent} ${st.pulse}`} />
                     <span className={`text-[11px] font-bold tracking-wider uppercase ${st.word}`}>{p.status.label}</span>
                 </span>
-                <span aria-hidden="true" className="h-4 w-px shrink-0 bg-slate-100 opacity-25" />
-                <p role="status" className="m-0 min-w-0 flex-1 truncate text-sm text-white" title={p.heroLine}>{p.heroLine}</p>
-                <time className="hidden shrink-0 text-xs tabular-nums text-slate-300 sm:block">{p.stamp}</time>
+                <span aria-hidden="true" className="h-4 w-px shrink-0 bg-slate-900 opacity-15 app-dark:bg-slate-100 app-dark:opacity-25" />
+                <p role="status" className="m-0 min-w-0 flex-1 truncate text-sm text-slate-800 app-dark:text-white" title={p.heroLine}>{p.heroLine}</p>
+                <time className="hidden shrink-0 text-xs tabular-nums text-slate-500 sm:block app-dark:text-slate-300">{p.stamp}</time>
             </div>
 
             {/* first visit only: the remaining steps one at a time, as a dialog. The persistent "Get started" card was removed. */}

@@ -4948,11 +4948,11 @@ html[data-theme] body #landing-page #measurement .pr--ave .ave-mark { color: #fb
    same thing — and it holds still for anyone who has asked for less motion. */
 .dash-pulse { animation: dash-pulse-beat 3.6s ease-in-out infinite; }
 .dash-pulse--calm { animation-duration: 3.6s; }
-.dash-pulse--soon { animation-duration: 2.2s; }
-.dash-pulse--urgent { animation-duration: 1.1s; }
+.dash-pulse--soon { animation-duration: 2.2s; --ring: 8px; }
+.dash-pulse--urgent { animation-duration: 1.1s; --ring: 10px; }
 @keyframes dash-pulse-beat {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 currentColor; }
-  50% { opacity: 0.55; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 var(--ring, 6px) transparent; }
 }
 @media (prefers-reduced-motion: reduce) { .dash-pulse { animation: none; } }
 
@@ -4961,8 +4961,10 @@ html[data-theme] body #landing-page #measurement .pr--ave .ave-mark { color: #fb
 html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar__header { padding-left: 1.875rem; }
 
 /* The status strap's own colours. The app's older stylesheet colours text inside the shell slate, which left it grey on the dark band. */
-html[data-theme] #app-container .dash-strap p { color: #ffffff; }
-html[data-theme] #app-container .dash-strap time { color: #cbd5e1; }
+html[data-theme="light"] #app-container .dash-strap p { color: #1e293b; }
+html[data-theme="light"] #app-container .dash-strap time { color: #64748b; }
+html[data-theme="dark"] #app-container .dash-strap p { color: #ffffff; }
+html[data-theme="dark"] #app-container .dash-strap time { color: #cbd5e1; }
 
 /* ---- Side navigation ----
    Expanded: wide enough for the longest name ("Reputation Monitor", "Client Coverage"), and anything that still does not fit wraps onto a
@@ -5235,3 +5237,27 @@ html[data-theme] body.sidebar-collapsed #app-container .sidebar .nav-item__conte
 .maplibregl-popup.map-spot .maplibregl-popup-content .text-secondary { color: #475569; }
 .maplibregl-popup.map-spot .maplibregl-popup-content a { color: #b45309; text-decoration: underline; }
 .maplibregl-popup.map-spot .maplibregl-popup-tip { border-top-color: #ffffff; border-bottom-color: #ffffff; }
+
+/* ---- Keywords of the day: set as type ----
+   The words are plain ink on the card, with no pills and no colour: size alone says how many headlines, as in a printed index. They are left
+   aligned and flow like a paragraph; the one you point at is underlined. */
+html[data-theme] #app-container .dash-keywords { border-radius: 20px; }
+html[data-theme] #app-container .dash-keywords .dash-topics__cloud { justify-content: flex-start; align-content: flex-start; gap: 0.1rem 1.1rem; padding: 0.75rem 0 0; margin-top: 0.4rem; border-top: 1px solid #e2e8f0; }
+html[data-theme] #app-container .dash-keywords .topic { background: none !important; border: 0 !important; border-radius: 0; padding: 0.1rem 0; color: #0f172a !important; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; box-shadow: none !important; }
+html[data-theme] #app-container .dash-keywords .topic:hover, html[data-theme] #app-container .dash-keywords .topic:focus-visible { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; transform: none; }
+html[data-theme="dark"] #app-container .dash-keywords .topic { color: #f1f5f9 !important; }
+html[data-theme="dark"] #app-container .dash-keywords .dash-topics__cloud { border-top-color: #334155; }
+
+/* ---- Side navigation: left aligned, and no fills ----
+   Every label starts on one line, the logo, the section names and the screens under them, with no indent and no guide line. Nothing has a
+   background colour; the open section and the current screen are marked by a thin white edge and by weight alone. */
+html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar__header { padding-left: 1.625rem; }
+html[data-theme] body #app-container .sub-nav-list { margin-left: 0; padding-left: 0; border-left: 0; }
+html[data-theme] body #app-container .sidebar .sub-nav-item { padding-left: 0.75rem; background: none; }
+html[data-theme] body #app-container .nav-pillar > .nav-item:hover,
+html[data-theme] body #app-container .sub-nav-item:hover { background: none; color: #ffffff; }
+html[data-theme] body #app-container .nav-pillar > .nav-item.active-parent { background: none; box-shadow: inset 2px 0 0 #ffffff; }
+html[data-theme] body #app-container .sidebar .sub-nav-item.active { background: none; box-shadow: none; color: #ffffff; font-weight: 700; }
+html[data-theme] body #app-container .sidebar .sub-nav-item.active::before { background: #ffffff; width: 2px; }
+html[data-theme] body #app-container .sidebar__account { background: transparent; padding-left: calc(17.6px + 9px); }
+html[data-theme] body #app-container .sidebar__account .btn { background: transparent; }

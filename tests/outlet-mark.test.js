@@ -36,8 +36,10 @@ test('the redesigned side navigation and the glitter hero are in the stylesheet,
     assert.match(css, /\.sidebar \.nav-item__content > svg \{ display: none; \}/, 'no section icons');
     assert.match(css, /body\.sidebar-collapsed #app-container \.sidebar \.nav-item__content > svg \{ display: block; \}/, 'collapsed, the rail is icons');
     assert.ok(!/nav-item::before \{\s*content: attr\(aria-label\)/.test(css), 'no first letters');
-    assert.match(css, /Side navigation: no colour[^]*?\.nav-pillar > \.nav-item\.active-parent \{ background: rgba\(255, 255, 255, 0\.1\); box-shadow: inset 3px 0 0 #ffffff; \}/, 'the open section carries a white edge, not an amber one');
-    assert.match(css, /\.sidebar \.sub-nav-item\.active \{ color: #ffffff; background: rgba\(255, 255, 255, 0\.12\); \}/);
+    assert.match(css, /Side navigation: left aligned, and no fills[^]*?\.nav-pillar > \.nav-item\.active-parent \{ background: none; box-shadow: inset 2px 0 0 #ffffff; \}/, 'the open section is marked by a white edge, with no fill');
+    assert.match(css, /\.sidebar \.sub-nav-item\.active \{ background: none; box-shadow: none; color: #ffffff; font-weight: 700; \}/, 'the current screen by weight');
+    assert.match(css, /\.sub-nav-list \{ margin-left: 0; padding-left: 0; border-left: 0; \}/, 'no indent and no guide line');
+    assert.match(css, /\.sidebar \.sub-nav-item\.active::before \{ background: #ffffff; width: 2px; \}/, 'and no amber bar');
     assert.ok(!/fdf1f6|f472b6|f9a8d4|fbcfe8/i.test(css), 'no pink anywhere in the hero');
     assert.match(css, /\.hero-light::after \{\s*content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;/, 'the glitter layer is kept');
     assert.match(css, /Landing hero: glitter/);
