@@ -5797,3 +5797,21 @@ html[data-theme] #app-container .dash-sov .sov-empty { display: flex; flex-wrap:
   html[data-theme] #app-container #dash-export-content .kpi--alive span:has(> .spark) { display: none; }
   html[data-theme] #app-container #dash-export-content { overflow-x: clip; }
 }
+
+/* ---- The workspace shell ----
+   Wide screens: the header is a 56px sticky bar. Phones: a bottom tab bar (Dashboard, Monitor, Verify, Ask PRVAiL, More) that clears the home
+   indicator in an installed app, and, on the dashboard only, a strip of action pills that scrolls sideways under the header. */
+html[data-theme] #app-container .main-wrapper > .header { position: sticky; top: 0; z-index: 30; min-height: 56px; }
+.bottom-tabs, .mobile-strip { display: none; }
+@media (max-width: 768px) {
+  html[data-theme] #app-container .main-wrapper > .header { min-height: 52px; }
+  .mobile-strip { display: flex; gap: 0.5rem; overflow-x: auto; position: sticky; top: 52px; z-index: 25; padding: 0.5rem 1rem; background: var(--background); border-bottom: 1px solid var(--border-color); -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .mobile-strip[hidden] { display: none; }
+  .mobile-strip::-webkit-scrollbar { display: none; }
+  .mobile-strip__pill { flex: none; min-height: 36px; padding: 0 0.9rem; display: inline-flex; align-items: center; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface); color: var(--text-primary); font-size: 0.85rem; font-weight: 600; }
+  span.mobile-strip__pill { color: var(--text-secondary); background: var(--surface-light); }
+  .bottom-tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom)); background: color-mix(in oklab, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--border-color); }
+  .bottom-tabs__tab { display: grid; justify-items: center; gap: 0.15rem; min-height: 52px; padding: 0.35rem 0.1rem; border: 0; border-radius: 12px; background: transparent; color: var(--text-secondary); font-size: 0.7rem; font-weight: 600; }
+  .bottom-tabs__tab.is-current { color: var(--app-accent); background: color-mix(in oklab, var(--app-accent) 10%, transparent); }
+  html[data-theme] #app-container .main-content { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
