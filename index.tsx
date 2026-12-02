@@ -9,6 +9,7 @@ let lastVisual: { description: string; objects: string[]; brandSafety: string; i
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initNewsTicker } from './news-ticker';
+import { initModulesSelector } from './modules-selector';
 import { outletMark, initOutletMarks } from './outlet-mark';
 import { mountCityMaps } from './city-map';
 import { initAccess } from './access';
@@ -8233,6 +8234,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         initLanding();
         initNewsTicker(document.getElementById('landing-page') || document);
         initOutletMarks();
+        initModulesSelector(document.getElementById('landing-page') || document);
         setupEventListeners();
         initInstall((m) => showToast(m));
         initAccess(document.getElementById('landing-page') || document);

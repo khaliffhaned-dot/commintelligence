@@ -56,3 +56,13 @@ test('the enterprise section names only controls that exist, says what is not he
     assert.ok(!/(SOC 2|ISO 27001) (certified|compliant)|trusted by|our customers include/i.test(t), 'no certification or customer claim');
     assert.match(s, /mailto:hello@peranti\.app/);
 });
+
+test('the modules selector is built from the existing cards, as buttons with selected state and arrow keys, never from copied words', () => {
+    const src = read('../modules-selector.ts');
+    assert.match(src, /role', 'tablist'/);
+    assert.match(src, /aria-selected/);
+    assert.match(src, /ArrowDown/);
+    assert.match(src, /cloneNode\(true\)/, 'the panel is the card itself');
+    assert.ok(!/innerHTML/.test(src), 'nothing is written as markup');
+    assert.match(read('../index.tsx'), /initModulesSelector\(/);
+});
