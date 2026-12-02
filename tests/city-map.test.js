@@ -19,10 +19,11 @@ test('every region the API can return has a main city to fly into, inside Malays
     }
 });
 
-test('a city is on the same pane as its region: the Peninsula flies in the west pane and Borneo in the east', () => {
-    const [west, east] = C.PANES;
-    for (const n of ['Kuala Lumpur', 'Selangor', 'Pulau Pinang', 'Johor', 'Perlis', 'Kelantan']) assert.ok(west.belongs(C.CITY_VIEW[n].lng), n);
-    for (const n of ['Sabah', 'Sarawak', 'Labuan']) assert.ok(east.belongs(C.CITY_VIEW[n].lng), n);
+test('one frame holds the whole country: every city, Peninsula and Borneo, is inside it', () => {
+    assert.equal(C.PANES.length, 1);
+    const [w, s, e, n] = [C.PANES[0].bounds[0][0], C.PANES[0].bounds[0][1], C.PANES[0].bounds[1][0], C.PANES[0].bounds[1][1]];
+    for (const [name, c] of Object.entries(C.CITY_VIEW)) assert.ok(c.lng > w && c.lng < e && c.lat > s && c.lat < n, name + ' is inside the frame');
+    assert.ok(C.PANES[0].belongs(100) && C.PANES[0].belongs(117), 'and every region belongs to it');
 });
 
 test('a region without a listed city flies to its own point, so nothing is a dead click', () => {

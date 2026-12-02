@@ -1,12 +1,11 @@
-// The briefing's coverage map in 3D: a tilted map with extruded buildings. Choosing a region flies into its main city.
+// The briefing's coverage map in 3D: one tilted map of the whole country with extruded buildings. Choosing a region flies into its main city.
 //
-// Two panes, as before: Peninsular Malaysia and Borneo are about 700 km apart, so one map of both would be mostly sea. Each pane starts
-// tilted over its half of the country with a circle on every region (bigger means more articles, teal leans positive, vermilion
-// negative). Choosing a circle opens that region's headlines and flies into its main city, where the buildings stand up in 3D; closing the
-// popup, or "Back", flies out again.
+// The map shows Peninsular Malaysia and Borneo together, as they are, with a circle on every region (bigger means more articles, teal leans
+// positive, vermilion negative). Choosing a circle opens that region's headlines and flies into its main city, where the buildings stand up
+// in 3D; closing the popup, or "Back", flies out again to the whole country.
 //
 // The map is MapLibre GL with OpenFreeMap vector tiles (OpenStreetMap data, no API key). The library is loaded only when the dashboard is
-// opened. If the browser cannot draw WebGL, each pane says so and lists its regions instead, so nothing is lost.
+// opened. If the browser cannot draw WebGL, the map says so and lists the regions instead, so nothing is lost.
 
 // MapLibre finds its web worker by building a path next to its own file, which a bundler cannot see, so it is handed the worker's address
 // here. The worker is one self-contained file; Vite copies it into the build and gives the address back.
@@ -20,8 +19,8 @@ export const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 export const TILE_HOST = 'https://tiles.openfreemap.org';
 
 export const PANES: Pane[] = [
-    { id: 'dash-region-map', bounds: [[99.3, 0.8], [104.8, 6.9]], belongs: (lng) => lng < 105 },       // Peninsular Malaysia
-    { id: 'dash-region-map-east', bounds: [[109.0, 0.6], [119.5, 7.6]], belongs: (lng) => lng >= 105 }, // Sabah, Sarawak and Labuan
+    // the whole country in one frame: from the west of the Peninsula to the east of Sabah
+    { id: 'dash-region-map', bounds: [[99.3, 0.6], [119.5, 7.6]], belongs: () => true },
 ];
 
 /** The main city of each region, where the 3D view lands. */
@@ -131,7 +130,7 @@ export async function mountCityMaps(opts: MountOptions): Promise<any[]> {
     return maps;
 }
 
-/** No WebGL: each pane lists its regions with their counts, the same figures the circles carry. */
+/** No WebGL: the map lists the regions with their counts, the same figures the circles carry. */
 function fallback(panes: Pane[], opts: MountOptions): any[] {
     for (const pane of panes) {
         const el = document.getElementById(pane.id);

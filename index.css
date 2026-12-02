@@ -3643,7 +3643,7 @@ html[data-theme] #app-container .card-body.pb-0 { padding-bottom: 0; }
 html[data-theme] #app-container .card h3 { font-size: 0.95rem; margin: 0 0 0.3rem; }
 html[data-theme] #app-container .dash-grid { gap: 0.9rem; }
 html[data-theme] #app-container .dash-below-map { gap: 0.9rem; }
-html[data-theme] #app-container :is(#dash-region-map, #dash-region-map-east) { height: var(--dash-map-h, 260px) !important; }
+html[data-theme] #app-container #dash-region-map { height: var(--dash-map-h, 260px) !important; }
 
 html[data-theme] #app-container .dash-time { margin: 0.25rem 0 0.6rem !important; }
 html[data-theme] #app-container .card { margin-bottom: 0.9rem; }
@@ -5217,7 +5217,7 @@ html[data-theme] body #app-container .sidebar .nav-item__content { gap: 0; }
 html[data-theme] body.sidebar-collapsed #app-container .sidebar .nav-item__content > svg { display: block; }
 
 /* ---- The 3D coverage map ---- */
-#dash-region-map, #dash-region-map-east { background: #dbe4ee; }
+#dash-region-map { background: #dbe4ee; }
 .city-dot { padding: 0; border: 2px solid #ffffff; border-radius: 50%; cursor: pointer; opacity: 0.92; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.45); transition: transform 0.15s ease, opacity 0.15s ease; }
 .city-dot:hover, .city-dot:focus-visible { transform: scale(1.12); opacity: 1; outline: 2px solid #0f172a; outline-offset: 2px; }
 .city-back { position: absolute; right: 0.6rem; top: 0.6rem; z-index: 5; padding: 0.4rem 0.8rem; border: 1px solid #0f172a; border-radius: 8px; background: #0f172a; color: #ffffff; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35); }

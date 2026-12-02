@@ -67,7 +67,7 @@ test('the map is the top of the left column, 360px tall, with the two questions 
     assert.equal((ctx.match(/<Card className="[^"]*h-full/g) || []).length, 3, 'all three at one height');
     assert.ok(ctx.indexOf('Topics &amp; entities') < ctx.indexOf('Share of voice') && ctx.indexOf('Share of voice') < ctx.indexOf('AI summary of the week'));
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
-    assert.match(css, /#dash-region-map-east\) \{ height: var\(--dash-map-h, 260px\) !important; \}/, 'the older fixed heights no longer win');
+    assert.match(css, /#app-container #dash-region-map \{ height: var\(--dash-map-h, 260px\) !important; \}/, 'the older fixed heights no longer win');
     assert.ok(!css.includes('dash-bob'), 'the topics card no longer floats: it is one of three equal cards');
     assert.match(comp, /max-w-\[1600px\] flex-col gap-6/, 'a wide page');
 });
@@ -140,10 +140,10 @@ test('every element the chart, map and button code looks up is still on the page
     assert.ok(!comp.slice(comp.indexOf('function KpiTile'), comp.indexOf('function LeadTile')).includes('dash-attention'), 'and the tile no longer carries it');
 });
 
-test('the map is two tilted 3D panes (MapLibre, OpenFreeMap), so the two halves of the country sit together instead of either side of the sea', () => {
+test('the map is one tilted 3D map of the whole country (MapLibre, OpenFreeMap), not separate panes', () => {
     const city = fs.readFileSync(new URL('../city-map.ts', import.meta.url), 'utf8');
-    assert.match(city, /id: 'dash-region-map', bounds: \[\[99\.3, 0\.8\], \[104\.8, 6\.9\]\], belongs: \(lng\) => lng < 105/, 'Peninsular Malaysia');
-    assert.match(city, /id: 'dash-region-map-east', bounds: \[\[109\.0, 0\.6\], \[119\.5, 7\.6\]\], belongs: \(lng\) => lng >= 105/, 'Sabah, Sarawak and Labuan');
+    assert.match(city, /id: 'dash-region-map', bounds: \[\[99\.3, 0\.6\], \[119\.5, 7\.6\]\], belongs: \(\) => true/, 'the whole country in one frame');
+    assert.equal((city.match(/id: 'dash-region-map/g) || []).length, 1, 'one map element');
     assert.match(city, /STYLE_URL = 'https:\/\/tiles\.openfreemap\.org\/styles\/liberty'/, 'OpenStreetMap data, no API key');
     const dashMap = app.slice(app.indexOf('// Where the coverage is, in 3D'), app.indexOf('if (appState.charts.dashMix)'));
     assert.ok(dashMap.length > 200, 'found the dashboard map block');
@@ -151,7 +151,7 @@ test('the map is two tilted 3D panes (MapLibre, OpenFreeMap), so the two halves 
     assert.match(city, /pitch: COUNTRY_VIEW\.pitch/, 'tilted');
     assert.match(city, /cooperativeGestures: true/, 'the page scrolls past the map instead of zooming it');
     assert.match(city, /maplibregl\.setWorkerUrl\(workerUrl\)/, 'the worker is handed over: a bundler cannot find it on its own');
-    assert.ok(comp.includes('id="dash-region-map-east"'));
+    assert.ok(!comp.includes('dash-region-map-east'), 'no second pane on the page');
     assert.match(app, /mountCityMaps\(\{ rows: regions\.filter/, 'drawn from the regions the API returns');
 });
 
