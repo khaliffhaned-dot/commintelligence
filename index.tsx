@@ -6678,6 +6678,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 });
             } else emptyNote('#dash-sector-chart', namedSectors.length ? `No sector has ${MIN_SECTOR_SAMPLE} tagged articles yet.` : (otherCount ? 'Only general news (“Other”) so far this week.' : 'No sector data yet.'));
 
+            // One outlet, one colour, wherever it appears: the colour comes from the outlet's name, not its rank, so a filter or a new week never repaints it.
+            const OUTLET_HUES = ['#0d9488', '#2563eb', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#ea580c', '#4f46e5', '#be123c'];
+            const outletColour = (name: string) => { let h = 0; for (const ch of String(name).toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return OUTLET_HUES[h % OUTLET_HUES.length]; };
             // "Who is writing": articles by outlet, one hue, longest bar first. Counts every stored article, tagged or not.
             const outlets = (d.sources || []).slice(0, 8);
             if (outlets.length) {
@@ -6686,7 +6689,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     chart: { ...baseChart, type: 'bar', height: Math.max(180, outlets.length * 34 + 40) },
                     plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, borderRadiusApplication: 'end', distributed: true } },
                     dataLabels: { enabled: true, style: { fontSize: '11px', fontWeight: 700, colors: ['#ffffff'] }, offsetX: 0 }, stroke: { width: 0 },
-                    colors: ['#0d9488', '#2563eb', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#ea580c'], grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
+                    colors: outlets.map((o: any) => outletColour(o.source)), grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
                     xaxis: { categories: outlets.map((o: any) => o.source), ...quietAxis, labels: { show: false } },
                     yaxis: { labels: { style: { colors: axisColor, fontSize: '12px' }, maxWidth: 140 } }, legend: { show: false },
                     tooltip: { y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
