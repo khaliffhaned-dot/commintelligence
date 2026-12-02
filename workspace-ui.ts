@@ -283,7 +283,7 @@ function monitorWorkspace(v: HTMLElement): void {
 }
 
 function bulkBar(v: HTMLElement): void {
-    const picked = () => [...v.querySelectorAll<HTMLInputElement>('.ws-pick:checked')].map((cb) => cb.closest<HTMLElement>('.signal-mention-card')!).filter(Boolean);
+    const picked = () => [...v.querySelectorAll<HTMLInputElement>('.ws-pick:checked')].map((cb) => cb.closest<HTMLElement>('.signal-mention-card, li.mention-card')!).filter(Boolean);
     let tb = document.querySelector<HTMLElement>('.bulkbar');
     if (!tb) {
         tb = document.createElement('div'); tb.className = 'bulkbar'; tb.setAttribute('role', 'toolbar'); tb.setAttribute('aria-label', 'Actions for selected stories'); tb.hidden = true;
@@ -314,6 +314,54 @@ function bulkBar(v: HTMLElement): void {
     const k = picked().length;
     tb.hidden = !k || v.classList.contains('view-hidden');
     const n = tb.querySelector('.bulkbar__n'); if (n) n.textContent = k + ' selected';
+}
+
+
+/** Which language a headline is written in: a character and word heuristic, so an estimate. */
+function langOf(t: string): 'en' | 'ms' | 'zh' | 'ta' {
+    if (/[\u4e00-\u9fff]/.test(t)) return 'zh';
+    if (/[\u0b80-\u0bff]/.test(t)) return 'ta';
+    return ((t.toLowerCase().match(/\b(yang|dan|untuk|dengan|akan|pada|ini|itu|dalam|daripada|kepada|kerajaan|tidak|bagi|oleh)\b/g) || []).length >= 2) ? 'ms' : 'en';
+}
+let feedLang = '';
+/** Monitor's left rail: sentiment, language and sector facets, and the saved views. Each facet drives the filter it names. */
+function facetRail(v: HTMLElement): void {
+    const split = v.querySelector<HTMLElement>('.feed-split'), list = v.querySelector<HTMLElement>('#intel-feed-list');
+    if (!split || !list) return;
+    let rail = split.querySelector<HTMLElement>('.feed-rail');
+    if (!rail) { rail = document.createElement('nav'); rail.className = 'feed-rail'; rail.setAttribute('aria-label', 'Facets'); split.prepend(rail); }
+    const sentSel = v.querySelector<HTMLSelectElement>('#feed-filter-sentiment'), secSel = v.querySelector<HTMLSelectElement>('#feed-filter-sector');
+    const sig = [sentSel?.value, secSel?.value, feedLang, JSON.stringify(loadViews()), secSel?.options.length].join('|');
+    if (rail.dataset.sig !== sig) {
+        rail.dataset.sig = sig; rail.replaceChildren();
+        const group = (title: string, items: { label: string; on: boolean; go: () => void }[]) => {
+            const h = document.createElement('h4'); h.textContent = title; rail!.appendChild(h);
+            const ul = document.createElement('div'); ul.className = 'feed-rail__group'; ul.setAttribute('role', 'group'); ul.setAttribute('aria-label', title);
+            items.forEach((i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'feed-rail__item'; b.textContent = i.label; b.setAttribute('aria-pressed', String(i.on)); b.addEventListener('click', i.go); ul.appendChild(b); });
+            rail!.appendChild(ul);
+        };
+        const drive = (s: HTMLSelectElement | null, value: string) => { if (!s) return; s.value = s.value === value ? '' : value; s.dispatchEvent(new Event('change', { bubbles: true })); };
+        const views = loadViews();
+        if (views.length) group('Saved views', views.map((sv) => ({ label: sv.name, on: false, go: () => FEED_FILTERS.forEach((id) => { const s = v.querySelector<HTMLSelectElement>('#' + id); if (s) { s.value = sv.v[id] || ''; s.dispatchEvent(new Event('change', { bubbles: true })); } }) })));
+        group('Sentiment', ['Positive', 'Neutral', 'Negative'].map((x) => ({ label: x, on: sentSel?.value === x, go: () => drive(sentSel, x) })));
+        group('Language (estimated)', ([['en', 'EN'], ['ms', 'BM'], ['zh', '中文'], ['ta', 'தமிழ்']] as const).map(([k, l]) => ({ label: l, on: feedLang === k, go: () => { feedLang = feedLang === k ? '' : k; facetRail(v); } })));
+        if (secSel) group('Top sectors', [...secSel.options].filter((o) => o.value).slice(0, 10).map((o) => ({ label: o.textContent || o.value, on: secSel.value === o.value, go: () => drive(secSel, o.value) })));
+    }
+    // the language facet narrows what is already listed
+    list.querySelectorAll<HTMLElement>('.signal-mention-card').forEach((c) => {
+        const t = c.querySelector('.mention-card__content')?.textContent || '';
+        offIf(c, !!feedLang && !!t && langOf(t) !== feedLang);
+    });
+}
+
+/** Client Coverage: the same checkboxes and bulk bar as Monitor, over its mentions. */
+function coverageSelect(v: HTMLElement): void {
+    v.querySelectorAll<HTMLElement>('#cc-mentions > li.mention-card').forEach((li) => {
+        if (li.querySelector('.ws-pick')) return;
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'ws-pick'; cb.setAttribute('aria-label', 'Select this mention');
+        cb.addEventListener('change', () => bulkBar(v)); li.prepend(cb);
+    });
+    bulkBar(v);
 }
 
 /** Reputation Monitor: All / Negative / Reviewed over the timeline. */
@@ -383,7 +431,8 @@ const screens: Record<string, (v: HTMLElement) => void> = {
     'nusapulse-insights-view': (v) => { sectorInspector(v); },
     'signal-image-analysis-view': (v) => { recentStrip(v); },
     'aegis-reputation-view': (v) => { reputationTone(v); },
-    'signal-feed-view': (v) => { monitorWorkspace(v); },
+    'signal-feed-view': (v) => { monitorWorkspace(v); facetRail(v); },
+    'client-coverage-view': (v) => { coverageSelect(v); },
     'team-members-view': (v) => {
         const q = (sel: string) => v.querySelector<HTMLElement>(sel);
         tabs(v, [

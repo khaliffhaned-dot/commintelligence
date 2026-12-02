@@ -6020,3 +6020,18 @@ html[data-theme] #signal-feed-view .gfb { position: sticky; top: 56px; z-index: 
 .evd__foot:empty { display: none; }
 body.evd-open { overflow: hidden; }
 @media (max-width: 768px) { .evd { width: 100vw; } }
+
+/* ---- Monitor: three panes on a wide screen (facets, stream, inspector) ---- */
+.feed-rail { display: none; }
+@media (min-width: 1280px) {
+  html[data-theme] #signal-feed-view .feed-split { grid-template-columns: 240px minmax(0, 42fr) minmax(0, 58fr); }
+  html[data-theme] #signal-feed-view .feed-rail { display: block; position: sticky; top: 8.5rem; max-height: calc(100vh - 11rem); overflow-y: auto; padding: 0.75rem; background: var(--surface); border: 1px solid var(--border-color); border-radius: 16px; }
+}
+.feed-rail h4 { margin: 0.75rem 0 0.35rem; font-size: 0.8rem; color: var(--text-secondary); }
+.feed-rail h4:first-child { margin-top: 0; }
+.feed-rail__group { display: grid; gap: 0.25rem; }
+.feed-rail__item { text-align: left; min-height: 32px; padding: 0 0.6rem; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-primary); font-size: 0.85rem; cursor: pointer; }
+.feed-rail__item:hover { background: var(--surface-light, rgba(128,128,128,0.1)); }
+.feed-rail__item[aria-pressed="true"] { background: #0f172a; color: #fff; }
+li.mention-card { position: relative; }
+li.mention-card > .ws-pick { position: absolute; top: 0.75rem; right: 0.75rem; width: 1.1rem; height: 1.1rem; accent-color: #334155; }

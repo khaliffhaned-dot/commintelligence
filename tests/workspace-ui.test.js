@@ -85,3 +85,11 @@ test('Settings are four tabs, Campaigns & Tasks creation sits in drawers, and th
     const idx = read('../index.tsx');
     assert.equal((idx.match(/data-evidence-source=/g) || []).length >= 2, true);
 });
+
+test('Monitor gets a facet rail for sentiment, language and sectors, and Client Coverage gets selectable mentions', () => {
+    const src = read('../workspace-ui.ts');
+    assert.match(src, /function facetRail[(]/);
+    assert.match(src, /function coverageSelect[(]/);
+    assert.ok(src.includes('Language (estimated)') && src.includes('Top sectors') && src.includes('Saved views'));
+    assert.match(read('../index.css'), /grid-template-columns: 240px minmax\(0, 42fr\) minmax\(0, 58fr\)/);
+});
