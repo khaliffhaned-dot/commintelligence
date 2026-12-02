@@ -13,6 +13,7 @@ import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
 import { initWorkspaceUi } from './workspace-ui';
 import { initTopbar } from './topbar';
+import { openEvidence as openEvidenceDrawer } from './evidence-drawer';
 import { outletMark, initOutletMarks } from './outlet-mark';
 import { mountCityMaps } from './city-map';
 import { initAccess } from './access';
@@ -6222,9 +6223,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         /** The headlines for one region on the dashboard map, shown under the map when its circle is chosen. Only what the regions service returned: up to 4 stored headlines. */
         /** What a region's circle says when it is chosen: its numbers and its latest stored headlines, inside the map's own popup. */
+        if (!(window as any).__evdState) { (window as any).__evdState = true; document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-evidence-state]'); if (b) void openEvidenceDrawer({ title: b.dataset.evidenceState + ' coverage', state: b.dataset.evidenceState }); }); }
         function regionSpotHtml(r: any, net: number | null) {
             const items: any[] = Array.isArray(r.latest) ? r.latest : [];
-            return `<strong>${escapeHtml(r.name)}</strong> <span class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'} in the last 7 days${net !== null ? `, net sentiment ${net > 0 ? '+' : ''}${net}` : ''}</span>
+            return `<strong>${escapeHtml(r.name)}</strong> <button type="button" class="link-button" data-evidence-state="${escapeHtml(r.name)}">See all headlines</button> <span class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'} in the last 7 days${net !== null ? `, net sentiment ${net > 0 ? '+' : ''}${net}` : ''}</span>
                 <ul class="dash-list map-spot__list">${items.slice(0, 4).map((i) => `<li>${httpUrl(i.url) !== '#' ? `<a href="${escapeHtml(httpUrl(i.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>` : escapeHtml(i.title)}<div class="text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No stored headlines for this region.</li>'}</ul>`;
         }
 
@@ -6391,6 +6393,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // Every number on this page stands on coverage a person can read. `openEvidence` opens the feed showing exactly that coverage:
             // the dashboard counts national news, so the client's home state is cleared, and the channel is set back to news.
             const openEvidence = (e: { sentiment?: string; sector?: string }) => {
+                void openEvidenceDrawer({ title: [e.sentiment, e.sector].filter(Boolean).join(' · ') + (e.sentiment || e.sector ? ' coverage' : 'Newest coverage'), sector: e.sector, sentiment: e.sentiment, onMonitor: () => goFeedEvidence(e) });
+            };
+            const goFeedEvidence = (e: { sentiment?: string; sector?: string }) => {
                 feedChannel = 'news';
                 feedFilters.sector = e.sector || '';
                 feedFilters.sentiment = e.sentiment || '';
@@ -6754,7 +6759,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (sectorNet.length) {
                 make('dashSector', '#dash-sector-chart', {
                     series: [{ name: 'Net sentiment', data: sectorNet.map((r) => r.net) }],
-                    chart: { ...baseChart, type: 'bar', height: Math.max(220, sectorNet.length * 38 + 60) },
+                    chart: { ...baseChart, type: 'bar', height: Math.max(220, sectorNet.length * 38 + 60), events: { dataPointSelection: (_e: any, _c: any, cfg: any) => { const r = sectorNet[cfg.dataPointIndex]; if (r) void openEvidenceDrawer({ title: r.name + ' coverage', sector: r.name, onMonitor: () => goFeedEvidence({ sector: r.name }) }); } } },
                     plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, colors: { ranges: [{ from: -100, to: -1, color: PAL.neg }, { from: 0, to: 0, color: PAL.neu }, { from: 1, to: 100, color: PAL.pos }] } } },
                     dataLabels: { enabled: true, formatter: (v: number) => (v > 0 ? '+' : '') + v, style: { fontSize: '11px', colors: [PAL.ink] }, offsetX: 18 },
                     stroke: { width: 0 }, fill: { opacity: 1 }, grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
@@ -6776,7 +6781,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             } else if (outlets.length) {
                 make('dashOutlets', '#dash-outlet-chart', {
                     series: [{ name: 'Articles', data: outlets.map((o: any) => o.n) }],
-                    chart: { ...baseChart, type: 'bar', height: Math.max(180, outlets.length * 34 + 40) },
+                    chart: { ...baseChart, type: 'bar', height: Math.max(180, outlets.length * 34 + 40), events: { dataPointSelection: (_e: any, _c: any, cfg: any) => { const r = outlets[cfg.dataPointIndex]; if (r) void openEvidenceDrawer({ title: r.source + ': recent headlines', source: String(r.source) }); } } },
                     plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, borderRadiusApplication: 'end' } },
                     dataLabels: { enabled: true, style: { fontSize: '11px', fontWeight: 700, colors: ['#ffffff'] }, offsetX: 0 }, stroke: { width: 0 },
                     colors: [PAL.volume], grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },

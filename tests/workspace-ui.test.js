@@ -67,3 +67,14 @@ test('Monitor has filter chips with saved views, a bulk toolbar and J / K steppi
     assert.match(src, /e\.key !== 'j' && e\.key !== 'k'/);
     assert.match(read('../index.css'), /\.bulkbar \{[^}]*position: fixed/);
 });
+
+test('the evidence drawer opens from KPI tiles, sector and outlet bars and the map, listing stored headlines with their links', () => {
+    const d = read('../evidence-drawer.ts');
+    assert.match(d, /\/api\/feed/);
+    assert.match(d, /AI estimate/);
+    assert.match(d, /Open all in Monitor/);
+    assert.ok(!/innerHTML/.test(d), 'built with text nodes only');
+    const idx = read('../index.tsx');
+    assert.equal((idx.match(/openEvidenceDrawer\(/g) || []).length >= 4, true);
+    assert.match(read('../index.css'), /\.evd \{[^}]*width: 480px/);
+});
