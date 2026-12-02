@@ -15,6 +15,7 @@ import { initWorkspaceUi } from './workspace-ui';
 import { initTopbar } from './topbar';
 import { renderKeysCard, renderSpikesCard } from './settings-cards';
 import { renderCasesView } from './cases-view';
+import { renderClippingsView } from './clippings-view';
 import { openEvidence as openEvidenceDrawer } from './evidence-drawer';
 import { outletMark, initOutletMarks } from './outlet-mark';
 import { mountCityMaps } from './city-map';
@@ -7772,6 +7773,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'veritas-cases-view': () => { const el = document.getElementById('veritas-cases-view'); if (el) void renderCasesView(el); },
             'signal-feed-view': renderSignalFeedView,
             'signal-audio-view': renderAudioView,
+            'signal-clippings-view': () => { const el = document.getElementById('signal-clippings-view'); if (el) void renderClippingsView(el, appState.clients.map((c) => ({ id: c.id, name: c.name }))); },
             'signal-image-analysis-view': renderSignalImageAnalysisView,
             'amplify-comms-view': renderAmplifyCommsView,
             'clients-view': renderClientsView,
@@ -7985,6 +7987,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                             <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="signal-feed-view">Real-Time Feed</a></li>
+                                <li><a class="sub-nav-item" data-view="signal-clippings-view">Clippings</a></li>
                                 <li><a class="sub-nav-item" data-view="signal-audio-view">Audio Coverage</a></li>
                                 <li><a class="sub-nav-item" data-view="signal-image-analysis-view">Image Analysis</a></li>
                                 <li><a class="sub-nav-item" data-view="nusapulse-map-view">Regional Map</a></li>
@@ -8093,6 +8096,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="veritas-claim-view" class="view view-hidden"></div>
                         <div id="veritas-cases-view" class="view view-hidden"></div>
                         <div id="signal-feed-view" class="view view-hidden"></div>
+                        <div id="signal-clippings-view" class="view view-hidden"></div>
                         <div id="signal-audio-view" class="view view-hidden"></div>
                         <div id="signal-image-analysis-view" class="view view-hidden"></div>
                         <div id="amplify-comms-view" class="view view-hidden"></div>

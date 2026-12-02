@@ -43,6 +43,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/client-detect` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/client-logo` | GET | signed in | - | - | - | - |
 | `/api/clients` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | yes |
+| `/api/clippings` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/contact-finder` | GET, POST | signed in | blocked | exempt (see middleware) | yes | - |
 | `/api/contacts` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | yes | - |
 | `/api/cron/alerts` | POST | cron secret | - | n/a (system) | - | - |

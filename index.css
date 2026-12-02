@@ -6075,3 +6075,14 @@ li.mention-card > .ws-pick { position: absolute; top: 0.75rem; right: 0.75rem; w
 .cs-badge--corroborated { background: color-mix(in oklab, #10B981 18%, transparent); border-color: #10B981; }
 .cs-badge--disputed { background: color-mix(in oklab, #EF4444 16%, transparent); border-color: #EF4444; }
 .cs-badge--in_review { background: color-mix(in oklab, #6366F1 14%, transparent); border-color: #6366F1; }
+
+/* ---- Monitor: Clippings ---- */
+.cl-strip { margin: 0 0 0.75rem; font-size: 0.9rem; }
+.cl-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
+.cl-bar input[type="search"] { flex: 1 1 16rem; min-width: 0; }
+.cl-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.cl-ai { padding: 0.75rem; margin: 0.75rem 0; border: 1px solid #6366F1; border-radius: 12px; background: color-mix(in oklab, #6366F1 8%, transparent); }
+.cl-ai p { margin: 0.35rem 0 0; }
+.cl-video { width: 100%; max-height: 22rem; margin: 0.75rem 0; background: #000; border-radius: 12px; }
+.cl-segs { max-height: 22rem; overflow-y: auto; }
+.ws-actions-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
