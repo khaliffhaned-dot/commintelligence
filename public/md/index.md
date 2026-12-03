@@ -80,7 +80,9 @@ Plans
 
 PRVAIL is in early access and open to beta testers by invitation. If you have an invite code, you can start testing now.
 
-Beta testers use the real product and tell us what works and what does not.
+Beta testers use the real product and tell us what works and what does not. Your invitation says how long your trial lasts.
+
+Questions or feedback: hello@peranti.app or +60 17-236 2137
 
 ## Built for Malaysia, with the law in mind
 
@@ -91,6 +93,8 @@ Beta testers use the real product and tell us what works and what does not.
 The laws we design around. Not a certification or a statement of compliance, and not legal advice.
 
 AI results can be wrong and are not legal, financial or forensic advice. Product names and logos belong to their owners; no endorsement is implied. [Read the full notice](https://peranti.app/responsible-ai.html).
+
+Contact: hello@peranti.app or +60 17-236 2137
 
 © 2026 Quantum Communications. All Rights Reserved.
 

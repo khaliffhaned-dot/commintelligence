@@ -6352,3 +6352,13 @@ html[data-theme] body #landing-page .btn { min-height: 44px; }
 /* App: buttons written with the plain bg-slate-900 utility (the walkthrough, small actions) take the same indigo as the rest */
 html[data-theme="light"] body :is(button, a).bg-slate-900 { background-color: #4f46e5; color: #ffffff; }
 html[data-theme="light"] body :is(button, a).bg-slate-900:hover { background-color: #4338ca; }
+
+/* ---- Critique fixes: contact lines and a language switch that looks pressable ---- */
+html[data-theme] body #landing-page #plans .lp-beta .lp-beta__contact { margin: 1rem 0 1.5rem; font-size: 0.95rem; color: #ffffff !important; }
+html[data-theme] body #landing-page #plans .lp-beta .lp-beta__contact a { color: #ffffff !important; text-decoration: underline; text-underline-offset: 0.2em; }
+html[data-theme] body #landing-page .footer-contact { margin: 0 0 1rem !important; font-size: 0.95rem; color: #000000 !important; text-align: left !important; }
+html[data-theme] body #landing-page .footer-contact a { color: #000000 !important; text-decoration: underline; text-underline-offset: 0.2em; }
+html[data-theme] body #landing-page .lp-hero .lang-toggle button { padding-inline: 0.7rem !important; border: 1px solid var(--lp-line) !important; border-radius: 8px !important; background: #ffffff !important; }
+html[data-theme] body #landing-page .lp-hero .lang-toggle button:hover { border-color: #000000 !important; }
+html[data-theme] body #landing-page .lp-hero .lang-toggle button[aria-pressed="true"] { border-color: #000000 !important; border-bottom-color: #000000 !important; background: #000000 !important; color: #ffffff !important; }
+html[data-theme] body #landing-page .lp-hero .lang-toggle { gap: 0.5rem !important; }
