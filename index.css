@@ -6490,3 +6490,58 @@ html[data-theme] body #app-container .sidebar .sub-nav-item.module-active { back
   .vai-panel--app { bottom: calc(76px + env(safe-area-inset-bottom) + 4.75rem); }
 }
 @media (prefers-reduced-motion: reduce) { .vai-fab:hover { transform: none; } }
+
+/* ==========================================================================
+   TODAY / ATTENTION
+   ========================================================================== */
+.att-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+.att-card {
+    border-left: 3px solid var(--border-color);
+}
+.att-card__body {
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.att-card__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+.att-card__title {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0;
+}
+.att-card__detail {
+    font-size: 0.85rem;
+}
+.att-card__actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+}
+.att-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+.att-badge--danger { background: var(--danger-bg); color: var(--danger); }
+.att-badge--warning { background: var(--warning-bg); color: var(--warning-text); }
+.att-badge--info { background: var(--info-bg); color: var(--info); }
+.att-badge--neutral { background: var(--neutral-bg); color: var(--text-secondary); }
+.att-empty .card-body { padding: 2rem 1.5rem; text-align: center; }
+.att-note { margin-top: 0.5rem; font-size: 0.85rem; }
