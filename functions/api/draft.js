@@ -4,6 +4,7 @@ import { auditAs } from '../_lib/audit.js';
 import { track } from '../_lib/metrics.js';
 import { consume, limitResponse } from '../_lib/plans.js';
 import { draftCampaign, cleanBrand, mergeBrand, DraftError, LANGUAGES, FORMATS, QUALITIES, MAX_VARIANTS, MAX_BRIEF } from '../lib/draft.js';
+import { buildBriefFromCoverage } from '../_lib/brief-from-coverage.js';
 
 const PER_MINUTE = 20; // drafts per person per minute
 const HISTORY_LIMIT = 30;
@@ -16,8 +17,9 @@ export async function loadBrandVoice(env, orgId) {
     return { tone: r.tone || '', bannedWords: parse(r.banned_words), readingLevel: r.reading_level || '', examples: parse(r.examples) };
 }
 
-// POST /api/draft  { brief, language?, tone?, brand?, format?, variants?, quality? }
-//   -> { success: true, id, drafts: [{ headline, body, cta, hashtags, warnings? }], language, latencyMs, note? }
+// POST /api/draft  { brief?, coverage?, language?, tone?, brand?, format?, variants?, quality? }
+//   coverage: { clientId, days? } or { itemIds: [...] } — builds a factual brief from recent mentions
+//   -> { success: true, id, drafts: [{ headline, body, cta, hashtags, warnings? }], language, latencyMs, briefSource?, note? }
 // Writes campaign copy in the language asked for, in the organisation's brand voice (stored, and/or sent with the request).
 // The answer never says which model wrote it: that is recorded in draft_history and the metrics, for the audit trail only.
 // GET  /api/draft  -> this organisation's recent drafts
@@ -32,12 +34,32 @@ export async function onRequestPost({ request, env, data }) {
 
 async function generate({ request, env, data }) {
     let b;
-    try { b = await request.json(); } catch { return json({ success: false, error: 'Send JSON: { "brief": "..." }.' }, 400); }
-    if (!b || typeof b !== 'object') return json({ success: false, error: 'Send JSON: { "brief": "..." }.' }, 400);
+    try { b = await request.json(); } catch { return json({ success: false, error: 'Send JSON: { "brief": "..." } or { "coverage": {...} }.' }, 400); }
+    if (!b || typeof b !== 'object') return json({ success: false, error: 'Send JSON: { "brief": "..." } or { "coverage": {...} }.' }, 400);
 
-    const brief = String(b.brief ?? '').trim();
-    if (!brief) return json({ success: false, error: 'Write a brief: what is the campaign, who is it for, and what should it achieve?' }, 400);
-    if (brief.length > MAX_BRIEF) return json({ success: false, error: `Keep the brief under ${MAX_BRIEF} characters.` }, 400);
+    let brief = String(b.brief ?? '').trim();
+    let briefSource = null;
+
+    // Optional: build or enrich the brief from coverage
+    if (b.coverage) {
+        const built = await buildBriefFromCoverage(env, data.auth, b.coverage);
+        if (built.error) return json({ success: false, error: built.error }, built.status || 400);
+        if (brief) {
+            brief = `${brief}\n\n--- Coverage context ---\n${built.brief}`.slice(0, MAX_BRIEF);
+            briefSource = 'brief+coverage';
+        } else {
+            brief = built.brief;
+            briefSource = 'coverage';
+        }
+        // Suggest holding format when the coverage is mostly negative or risky and no format was given
+        if (!b.format && (built.negativeCount >= 2 || built.riskCount >= 1)) {
+            b.format = 'press';
+        }
+    }
+
+    if (!brief) return json({ success: false, error: 'Write a brief, or provide coverage so one can be built.' }, 400);
+    if (brief.length > MAX_BRIEF) brief = brief.slice(0, MAX_BRIEF);
+
     const language = b.language === undefined || b.language === null || b.language === '' ? 'en' : String(b.language);
     if (!LANGUAGES[language]) return json({ success: false, error: `Language must be one of: ${Object.keys(LANGUAGES).join(', ')}.` }, 400);
     const quality = b.quality === undefined || b.quality === null || b.quality === '' ? 'standard' : String(b.quality);
@@ -79,11 +101,11 @@ async function generate({ request, env, data }) {
         console.error('draft history not saved', e && e.message); // the person still gets their copy
     }
     track(env, 'draft', [out.model, language, quality, format], [out.latencyMs, out.variants.length], orgId);
-    await auditAs(env, data, request, 'draft.generate', language, `${out.variants.length} variants, ${quality}, ${format}`);
+    await auditAs(env, data, request, 'draft.generate', language, `${out.variants.length} variants, ${quality}, ${format}${briefSource ? ', from ' + briefSource : ''}`);
 
     const note = out.filtered ? `${out.filtered} variant${out.filtered === 1 ? ' was' : 's were'} left out because ${out.filtered === 1 ? 'it uses' : 'they use'} a word your brand voice bans.`
         : !out.parsed ? 'The draft could not be split into a headline, body and call to action, so it is shown as written.' : undefined;
-    return json({ success: true, id, drafts: out.variants, language: out.language, latencyMs: out.latencyMs, ...(note ? { note } : {}) }, 200, { 'Cache-Control': 'no-store' });
+    return json({ success: true, id, drafts: out.variants, language: out.language, latencyMs: out.latencyMs, ...(briefSource ? { briefSource } : {}), ...(note ? { note } : {}) }, 200, { 'Cache-Control': 'no-store' });
 }
 
 export async function onRequestGet({ env, data }) {
