@@ -1222,7 +1222,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!data.items.length) {
                     list.innerHTML = data.total
                         ? `<div class="empty-state"><h3>No articles match these filters</h3><p>Try a broader filter, or clear them to see all ${data.total} stored articles.</p><button type="button" class="btn btn-primary btn-sm" data-clear-feed-filters>Clear all filters</button></div>`
-                        : `<div class="empty-state"><h3>No articles yet</h3><p>Pull the latest news to fill this feed with Malaysian headlines.</p></div>`;
+                        : `<div class="empty-state"><h3>No articles yet</h3><p>Malaysian headlines appear here as the app collects them, every 5 minutes.</p></div>`;
                     list.querySelector('[data-clear-feed-filters]')?.addEventListener('click', () => {
                         (['sector', 'sentiment', 'audience', 'risk', 'state'] as const).forEach((k) => { feedFilters[k] = ''; const el = document.getElementById(`feed-filter-${k}`) as HTMLSelectElement | null; if (el) el.value = ''; });
                         feedStateTouched = true; loadFeed();
@@ -1276,7 +1276,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 status.textContent = data.lastPull
                     ? `${num(data.total)} articles · ${timeAgo(data.lastPull)}`
-                    : 'No pulls yet';
+                    : 'Waiting for the first collection (every 5 minutes)';
                 const count = document.getElementById('monitor-count');
                 if (count) count.textContent = `Showing ${num(data.items.length)} article${data.items.length === 1 ? '' : 's'}` + (data.hiddenRoutine ? ` · ${num(data.hiddenRoutine)} routine weather hidden` : '') + (data.hiddenDuplicates ? ` · ${num(data.hiddenDuplicates)} duplicate${data.hiddenDuplicates === 1 ? '' : 's'} grouped` : '');
                 return data;
@@ -2524,7 +2524,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 try { const r = await (await apiFetch('/api/search?q=' + encodeURIComponent(st.names[0]))).json(); news = Array.isArray(r.news) ? r.news : []; } catch { /* shown as none */ }
                 const items = news.slice(0, 4).map((n: any) => `<li><a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)}</a><div class="text-secondary">${escapeHtml(n.source || '')}</div></li>`).join('');
                 frame(3, `<h2 id="wz-title">${news.length ? `Found ${news.length}${news.length >= 60 ? '+' : ''} headline${news.length === 1 ? '' : 's'} naming ${escapeHtml(st.names[0])}` : 'Your workspace is ready'}</h2>
-                    ${news.length ? `<p class="wizard__lead">${verifiedBadge()} Each one links to the original article. The newest:</p><ul class="wizard__news">${items}</ul>` : '<p class="wizard__lead">No stored headline names this client yet. Use Client Coverage to load history (all time), or pull the latest news again later.</p>'}
+                    ${news.length ? `<p class="wizard__lead">${verifiedBadge()} Each one links to the original article. The newest:</p><ul class="wizard__news">${items}</ul>` : '<p class="wizard__lead">No stored headline names this client yet. Use Client Coverage to load history (all time), or check back after the next automatic collection.</p>'}
                     <p class="wizard__next">Next: set a measurable objective so the briefing can say whether you are on track.</p>
                     <div class="wizard__actions"><button type="button" class="btn btn-outline" id="wz-cov">Open Client Coverage</button><button type="button" class="btn btn-primary" id="wz-obj">Set an objective</button></div>`);
                 dlg.querySelector('#wz-cov')?.addEventListener('click', () => { close(); switchView('client-coverage-view'); });
@@ -6333,7 +6333,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 : (net <= -15 || negShare >= 0.4) ? { k: 'watch', label: 'Needs attention' }
                 : (net >= 15 && negShare < 0.25) ? { k: 'good', label: 'Favourable' } : { k: 'stable', label: 'Stable' };
             const heroLine = net === null
-                ? 'There are not enough tagged articles yet to judge the tone of coverage. Pull the latest news to start.'
+                ? 'There are not enough tagged articles yet to judge the tone of coverage. News is collected automatically every 5 minutes, so this fills in shortly.'
                 : `Coverage ${net > 5 ? 'leans positive' : net < -5 ? 'leans negative' : 'is balanced'} (net sentiment ${net > 0 ? '+' : ''}${net} across ${tagged} tagged articles in the last 7 days). ${d.articles24h} article${d.articles24h === 1 ? '' : 's'} in the last 24 hours${delta === null || delta === 0 ? '' : `, ${Math.abs(delta)}% ${delta > 0 ? 'more' : 'fewer'} than the 24 hours before`}.${d.objectives.total ? ` ${d.objectives.met} of ${d.objectives.total} objectives met.` : ''}`;
             const watch = d.latest.filter((i: any) => i.sentiment === 'Negative').slice(0, 4);
             const watchHtml = watch.length ? watch.map((i: any) => `
@@ -6793,7 +6793,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const rows = [...d.regions].sort((a: any, b: any) => b.total - a.total);
             const listHtml = rows.filter((r: any) => r.total).map((r: any) => `
                 <li class="region-row" data-region="${escapeHtml(r.name)}" tabindex="0" role="button" aria-label="Show ${escapeHtml(r.name)} on the map"><div><strong>${escapeHtml(r.name)}</strong>${r.name === home ? ' <span class="badge badge-success">Home state</span>' : ''}<div class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'}</div></div>${netBadge(netOf(r.pos, r.neg, r.tagged))}</li>`).join('')
-                || '<li class="text-secondary">No headlines in the last 7 days name a state. Pull the latest news first.</li>';
+                || '<li class="text-secondary">No headlines in the last 7 days name a state. News is collected automatically; this fills in shortly.</li>';
 
             container.innerHTML = `
                 <div class="view-header"><div>
@@ -6921,7 +6921,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <td>${r.pos} / ${r.neu} / ${r.neg}</td><td>${netBadge(netOf(r.pos, r.neg, r.n))}</td>
                     <td>${changeCell(changePct(r.n, r.prevN))}</td>
                     <td><button class="btn btn-outline" data-sector="${escapeHtml(r.sector)}">Headlines</button></td></tr>
-                    <tr class="sector-detail hidden" data-detail="${escapeHtml(r.sector)}"><td colspan="6"></td></tr>`).join('') || '<tr><td colspan="6" class="text-secondary">No tagged coverage yet. Pull the latest news first.</td></tr>';
+                    <tr class="sector-detail hidden" data-detail="${escapeHtml(r.sector)}"><td colspan="6"></td></tr>`).join('') || '<tr><td colspan="6" class="text-secondary">No tagged coverage yet. News is collected automatically every 5 minutes.</td></tr>';
                 const foot = sorted.length ? `<tfoot><tr class="table-total"><th scope="row">All sectors</th><td>${tot.n}</td><td>${tot.pos} / ${tot.neu} / ${tot.neg}</td><td>${netBadge(tot.n ? tot.net : null)}</td><td>${tot.change === null ? '<span class="text-secondary">n/a</span>' : changeCell(tot.change)}</td><td></td></tr></tfoot>` : '';
                 container.innerHTML = `
                 <div class="view-header"><div>
@@ -7249,7 +7249,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         function renderTimeline(out: HTMLElement, d: any) {
             const items: any[] = d.items;
             riskMinConf = d.minConf ?? riskMinConf;
-            if (!items.length) { out.innerHTML = `<div class="empty-state"><p>No stored coverage mentions ${escapeHtml(d.client.name)} yet. Load the all-time history above, or pull the latest news.</p></div>`; return; }
+            if (!items.length) { out.innerHTML = `<div class="empty-state"><p>No stored coverage mentions ${escapeHtml(d.client.name)} yet. Load the all-time history above. News is collected automatically every 5 minutes.</p></div>`; return; }
             const tagged = items.filter(i => i.sentiment).length;
             const pos = items.filter(i => i.sentiment === 'Positive').length, neg = items.filter(i => i.sentiment === 'Negative').length;
             const net = tagged ? Math.round(((pos - neg) / tagged) * 100) : null;
