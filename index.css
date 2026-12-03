@@ -6205,7 +6205,7 @@ html[data-theme] body #landing-page .lp-hero .hero-cta { display: flex; flex-wra
 html[data-theme] body #landing-page .lp-hero .hero-cta .btn { padding: 0.8rem 1.4rem !important; font-size: 1rem !important; }
 html[data-theme] body #landing-page .lp-hero .hero-note { margin: 0 !important; font-size: 0.9rem !important; line-height: 1.6; text-align: left !important; color: var(--lp-mute) !important; }
 .img-slot { display: block; border-radius: 16px; background: #e8eeec; border: 1px solid var(--lp-line, #d5dedb); }
-.img-slot--hero { aspect-ratio: 4 / 3; width: 100%; }
+.img-slot--hero { aspect-ratio: 3 / 4; width: 100%; max-width: 22rem; }
 @media (min-width: 900px) {
   html[data-theme] body #landing-page .lp-hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 3rem; padding: 5.5rem 1.5rem 5rem !important; }
   html[data-theme] body #landing-page .lp-hero .img-slot--hero { grid-column: 2 !important; grid-row: 1 !important; }
@@ -6265,3 +6265,23 @@ html[data-theme] body #landing-page #plans :is(.coverage-note, .hero-cta) { text
 html[data-theme] body #landing-page #plans .coverage-note { margin-top: 2rem !important; color: var(--lp-mute) !important; }
 html[data-theme] body #landing-page .enterprise .trust-compliance { padding: 0 !important; margin-inline: 0 !important; max-width: none !important; }
 html[data-theme] body #landing-page .enterprise .trust-compliance .trust-grid { margin-top: 0 !important; padding: 0 !important; }
+
+/* ---- Footer, in the same plain language ----
+   Left-aligned in the page's column. The three laws are a ledger row (hairlines, no boxes); the AI notice is a paragraph under a rule. */
+html[data-theme] body #landing-page .landing-footer { max-width: none; padding: 3.5rem 0 3rem !important; background: #ffffff !important; border-top: 1px solid var(--lp-line) !important; text-align: left !important; content-visibility: visible; }
+html[data-theme] body #landing-page .landing-footer > * { width: min(61rem, calc(100% - 3rem)); max-width: none; margin-inline: auto !important; padding-inline: 0 !important; box-sizing: border-box; }
+html[data-theme] body #landing-page .footer-links { display: flex !important; flex-wrap: wrap; justify-content: flex-start !important; gap: 0.5rem 1.75rem !important; margin-bottom: 2.5rem !important; }
+html[data-theme] body #landing-page .footer-links a, html[data-theme] body #landing-page .footer-links .footer-install { color: var(--lp-ink) !important; font-size: 0.95rem; font-weight: 500; text-decoration: underline; text-decoration-color: var(--lp-line); text-underline-offset: 0.25em; }
+html[data-theme] body #landing-page .footer-links a:hover { text-decoration-color: var(--lp-teal); color: var(--lp-teal) !important; }
+html[data-theme] body #landing-page .footer-laws { margin-bottom: 2rem !important; }
+html[data-theme] body #landing-page .footer-laws__title { margin: 0 0 1rem !important; font-size: 1.15rem !important; font-weight: 700 !important; text-align: left !important; color: var(--lp-ink) !important; }
+html[data-theme] body #landing-page .footer-laws__list { display: grid !important; grid-template-columns: 1fr; gap: 0 !important; margin: 0 !important; padding: 0 !important; list-style: none; border-top: 2px solid var(--lp-ink); }
+html[data-theme] body #landing-page .footer-laws__list li { display: grid !important; gap: 0.15rem; padding: 0.9rem 0 !important; background: none !important; border: 0 !important; border-bottom: 1px solid var(--lp-line) !important; border-radius: 0 !important; box-shadow: none !important; }
+html[data-theme] body #landing-page .footer-laws__list strong { font-size: 1.05rem; color: var(--lp-ink); }
+html[data-theme] body #landing-page .footer-laws__list span { font-size: 0.95rem; color: var(--lp-mute); }
+html[data-theme] body #landing-page .footer-laws__note { margin: 0.9rem 0 0 !important; text-align: left !important; font-size: 0.85rem !important; color: var(--lp-mute) !important; }
+html[data-theme] body #landing-page .footer-trial { margin-block: 0 1.5rem !important; padding-top: 1.25rem !important; padding-bottom: 0 !important; background: none !important; border: 0 !important; border-top: 1px solid var(--lp-line) !important; border-radius: 0 !important; box-shadow: none !important; text-align: left !important; font-size: 0.9rem !important; line-height: 1.65 !important; color: var(--lp-mute) !important; }
+html[data-theme] body #landing-page .footer-trial a { color: var(--lp-teal); text-decoration: underline; }
+html[data-theme] body #landing-page .footer-copyright { margin-block: 0 !important; text-align: left !important; font-size: 0.85rem !important; color: var(--lp-mute) !important; }
+@media (min-width: 800px) { html[data-theme] body #landing-page .footer-laws__list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2rem !important; } html[data-theme] body #landing-page .footer-laws__list li { border-top: 0; } }
+@media (min-width: 900px) { html[data-theme] body #landing-page .lp-hero .img-slot--hero { justify-self: end; max-width: 24rem; } }
