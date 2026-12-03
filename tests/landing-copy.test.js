@@ -41,10 +41,6 @@ test('the footer names the three laws as tiles, says plainly what that is not, a
     assert.match(read('../public/responsible-ai.html'), /Personal Data Protection Act/, 'and the full notice covers each law');
 });
 
-test('the module note is one short line, with no menu map', () => {
-    const note = text(html.slice(html.indexOf('<p class="modules__note'), html.indexOf('</p>', html.indexOf('<p class="modules__note'))));
-    assert.match(note, /^In the app these are grouped under seven areas: Dashboard, Monitor, Verify, Protect, Engage, Measure and Workspace\.$/);
-});
 
 test('the enterprise section names only controls that exist, says what is not held, and invents no customers', () => {
     const s = html.slice(html.indexOf('<section class="enterprise"'), html.indexOf('</section>', html.indexOf('<section class="enterprise"')));

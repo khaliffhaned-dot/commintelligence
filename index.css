@@ -6245,3 +6245,18 @@ html[data-theme] body #landing-page .cta-band h2, html[data-theme] body #landing
   html[data-theme] body #landing-page .hero-note { padding-left: 0 !important; margin-left: 0 !important; }
 }
 @media (max-width: 899px) { .mw-row { padding-inline: 1.25rem; } .mw-rows .features-headline, .mw-rows .section-kicker { padding-inline: 1.25rem; } }
+
+/* ---- Closing band: a glass card over drifting particles ----
+   The canvas (cta-particles.ts) sits behind a frosted card: a translucent white wash, a blur of what is behind it and a thin light edge.
+   Where backdrop-filter is not supported the wash is a little denser, so the text stays readable. */
+html[data-theme] body #landing-page .cta-band { position: relative; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 20% 0%, #1e2f6b 0%, transparent 55%), radial-gradient(ellipse at 90% 100%, #3b2a7a 0%, transparent 50%), #0b1b3b !important; }
+.cta-band__canvas { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+html[data-theme] body #landing-page .cta-band__glass { position: relative; z-index: 1; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.28); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html[data-theme] body #landing-page .cta-band__glass { background: rgba(255, 255, 255, 0.08); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+}
+/* headline: three even lines, not four with a word left alone */
+@media (min-width: 900px) {
+  html[data-theme] body #landing-page .landing-hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) !important; }
+  html[data-theme] body #landing-page .hero-headline { text-wrap: balance !important; font-size: clamp(2.6rem, 1.2rem + 2.4vw, 3.25rem) !important; }
+}

@@ -9,6 +9,7 @@ let lastVisual: { description: string; objects: string[]; brandSafety: string; i
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initNewsTicker } from './news-ticker';
+import { initCtaParticles } from './cta-particles';
 import { loadAppLibs } from './app-libs';
 import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
@@ -8415,6 +8416,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         initNewsTicker(document.getElementById('landing-page') || document);
         initOutletMarks();
         initModulesSelector(document.getElementById('landing-page') || document);
+        const ctaBand = document.querySelector<HTMLElement>('.cta-band'); if (ctaBand) initCtaParticles(ctaBand);
         setupEventListeners();
         initInstall((m) => showToast(m));
         initAccess(document.getElementById('landing-page') || document);

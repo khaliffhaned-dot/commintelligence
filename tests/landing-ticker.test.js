@@ -47,6 +47,6 @@ test('ticker: no caption or pause button under the logos', () => {
 });
 
 test.skip('the ticker sits on the landing page between the figures and "How it works"', () => {
-    const order = ['class="stats-strip"', 'class="built-on"', 'id="how"'].map((t) => html.indexOf(t));
+    const order = ['class="stats-strip"', 'class="built-on"', 'id="highlights"'].map((t) => html.indexOf(t));
     assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2]);
 });

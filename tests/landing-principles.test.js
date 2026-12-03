@@ -29,7 +29,7 @@ test('the product logos are real files and the list is readable by screen reader
 });
 
 test('accessibility and motion: a skip link, the FAQ is linked, and reduced motion is respected', () => {
-    assert.match(landing, /class="skip-link" href="#how"/);
+    assert.match(landing, /class="skip-link" href="#highlights"/);
     assert.match(landing, /href="#faq"/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });
