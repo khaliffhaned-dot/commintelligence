@@ -6260,3 +6260,43 @@ html[data-theme] body #landing-page .cta-band__glass { position: relative; z-ind
   html[data-theme] body #landing-page .landing-hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) !important; }
   html[data-theme] body #landing-page .hero-headline { text-wrap: balance !important; font-size: clamp(2.6rem, 1.2rem + 2.4vw, 3.25rem) !important; }
 }
+
+/* ---- Trust and transparency, revamped ----
+   A soft panel holding three bands: the path the data takes as five numbered steps joined by a line, four promise cards, and what coverage
+   includes as two cards (covered, coming soon). The words are unchanged; only the layout and styling are new. */
+html[data-theme] body #landing-page #trust { background: #f4f6fb !important; border-radius: 28px; margin: 1rem auto; max-width: 78rem; padding: 4.5rem 2rem !important; }
+html[data-theme] body #landing-page #trust .features-headline { color: #0b1b3b !important; }
+
+/* the path: five numbered steps */
+html[data-theme] body #landing-page #trust .flow { counter-reset: step; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin: 2.5rem 0 2rem !important; padding: 0; list-style: none; }
+html[data-theme] body #landing-page #trust .flow__step { position: relative; display: grid; gap: 0.3rem; align-content: start; justify-items: start; text-align: left !important; padding: 1.25rem 1.1rem 1.35rem !important; background: #ffffff !important; border: 1px solid #dfe4f0 !important; border-radius: 18px !important; box-shadow: 0 10px 24px -18px rgba(11, 27, 59, 0.3); }
+html[data-theme] body #landing-page #trust .flow__step::before { counter-increment: step; content: counter(step) !important; position: static !important; display: grid !important; place-items: center; width: 2.25rem; height: 2.25rem; margin: 0 0 0.6rem !important; border-radius: 50% !important; background: #4f46e5 !important; background-image: none !important; color: #ffffff !important; font-weight: 700; font-size: 1rem; line-height: 1; transform: none !important; }
+html[data-theme] body #landing-page #trust .flow__step::after { content: '' !important; position: absolute !important; top: 2.25rem; right: -1rem; width: 1rem; height: 2px; background: #c7cdea !important; border: 0 !important; transform: none !important; }
+html[data-theme] body #landing-page #trust .flow__step:last-child::after { display: none !important; }
+html[data-theme] body #landing-page #trust .flow__step strong { font-size: 1.05rem; color: #0b1b3b; }
+html[data-theme] body #landing-page #trust .flow__step span { font-size: 0.9rem; line-height: 1.45; color: #475569; }
+
+/* four promises */
+html[data-theme] body #landing-page #trust .tt-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+html[data-theme] body #landing-page #trust .tt { display: grid; align-content: start; gap: 0.6rem; padding: 1.5rem !important; background: #ffffff !important; border: 1px solid #dfe4f0 !important; border-radius: 20px !important; box-shadow: 0 10px 24px -18px rgba(11, 27, 59, 0.3); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+html[data-theme] body #landing-page #trust .tt:hover { transform: translateY(-3px); box-shadow: 0 18px 32px -18px rgba(11, 27, 59, 0.38); }
+html[data-theme] body #landing-page #trust .tt .vic { width: 2.75rem; height: 2.75rem; padding: 0.6rem; border-radius: 14px; background: #eceafd; color: #4338ca; box-sizing: border-box; }
+html[data-theme] body #landing-page #trust .tt p { margin: 0; font-size: 1.05rem; font-weight: 650; line-height: 1.35; color: #0b1b3b; }
+html[data-theme] body #landing-page #trust .tt__big { font-size: 3rem; line-height: 1; font-weight: 800; color: #4338ca; letter-spacing: -0.03em; }
+
+/* what coverage includes: two cards */
+html[data-theme] body #landing-page #trust .cov { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html[data-theme] body #landing-page #trust .cov__col { padding: 1.5rem 1.75rem !important; background: #ffffff !important; border: 1px solid #dfe4f0 !important; border-radius: 20px !important; border-top: 4px solid #16a34a !important; }
+html[data-theme] body #landing-page #trust .cov__col + .cov__col { border-top-color: #f59e0b !important; background: #fffaf0 !important; border-left: 1px solid #dfe4f0 !important; }
+html[data-theme] body #landing-page #trust .cov__col h3 { margin: 0 0 0.75rem; font-size: 1.1rem; color: #0b1b3b; }
+html[data-theme] body #landing-page #trust .cov__note { grid-column: 1 / -1; margin: 0.5rem 0 0; font-size: 0.85rem; line-height: 1.6; color: #475569; }
+
+@media (max-width: 1000px) {
+  html[data-theme] body #landing-page #trust .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-theme] body #landing-page #trust .flow__step::after { display: none !important; }
+  html[data-theme] body #landing-page #trust .tt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  html[data-theme] body #landing-page #trust { border-radius: 20px; padding: 3rem 1rem !important; }
+  html[data-theme] body #landing-page #trust .flow, html[data-theme] body #landing-page #trust .tt-grid, html[data-theme] body #landing-page #trust .cov { grid-template-columns: 1fr; }
+}
