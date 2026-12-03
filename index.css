@@ -6341,3 +6341,10 @@ html[data-theme] body #landing-page .news-strap .news-strap__pause { background:
 html[data-theme] body #landing-page .news-strap .news-strap__pause:hover { background: rgba(0, 0, 0, 0.06) !important; }
 html[data-theme] body #landing-page .news-strap .news-strap__logo { background: none !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }
 html[data-theme] body #landing-page .news-strap .news-strap__item a:focus-visible { outline-color: #000000; }
+
+/* ---- Touch targets: at least 44 px high on the landing page ---- */
+html[data-theme] body #landing-page :is(.nav-request, .nav-signin, .landing-nav__link, .news-strap__pause, .footer-links a, .footer-links .footer-install, .lang-toggle button, .skip-link) { min-height: 44px; display: inline-flex; align-items: center; }
+html[data-theme] body #landing-page .news-strap { min-height: 2.75rem; }
+html[data-theme] body #landing-page .news-strap__item a { min-height: 44px; }
+html[data-theme] body #landing-page .lp-hero .lang-toggle button { padding-block: 0 !important; }
+html[data-theme] body #landing-page .btn { min-height: 44px; }
