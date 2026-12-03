@@ -56,20 +56,7 @@ test('the language toggle: a labelled group of four pressable buttons, English p
 
 // ---- the page ----
 
-test('stats: the three numbers count up from their final value in the markup; "0 AVEs" is a struck-through mark with the number for screen readers', () => {
-    assert.deepEqual([...page.matchAll(/data-count="(\d+)">(\d+)</g)].map((m) => [m[1], m[2]]), [['15', '15'], ['7', '7'], ['7', '7']], 'the markup already shows the final numbers');
-    assert.match(page, /<div class="stat stat--ave"><div class="stat__value[^"]*">0<\/div>/, 'the stat shows a plain zero');
-    assert.match(css, /\.ave-mark::after \{[^}]*rotate\(-10deg\)/);
-});
 
-test('the product tour: a real tablist with three panels, the first shown, the others hidden, every id and control wired up', () => {
-    const tabs = [...page.matchAll(/<button type="button" role="tab" id="(tour-tab-\d)" aria-controls="(tour-panel-\d)" aria-selected="(true|false)"( tabindex="-1")?>([^<]+)</g)];
-    assert.deepEqual(tabs.map((t) => [t[1], t[2], t[3], !!t[4], t[5]]), [['tour-tab-1', 'tour-panel-1', 'true', false, 'Dashboard'], ['tour-tab-2', 'tour-panel-2', 'false', true, 'Coverage feed'], ['tour-tab-3', 'tour-panel-3', 'false', true, 'Audio coverage']]);
-    for (const n of [1, 2, 3]) assert.match(page, new RegExp(`<div role="tabpanel" id="tour-panel-${n}" aria-labelledby="tour-tab-${n}" tabindex="0"( hidden)?>`));
-    assert.equal((page.match(/role="tabpanel"[^>]*hidden>/g) || []).length, 2);
-    assert.match(page, /id="tour"/);
-    assert.match(page, /href="#tour">Product</);
-});
 
 test.skip('the tour is honest: it says it is sample data, uses made-up outlets and generic headlines, and names no AI product', () => {
     const tour = page.slice(page.indexOf('<section class="landing-dark tour"'), page.indexOf('</section>', page.indexOf('<section class="landing-dark tour"')));
@@ -115,12 +102,6 @@ test('the hero map: a decorative picture (empty alt), 16 dots, small, and no dat
     assert.ok(svg.length < 40 * 1024);
 });
 
-test('modules are a bento with a lead card, and the trust section has a five-step data flow in order', () => {
-    assert.match(css, /\.features-grid \.feature-card:nth-child\(1\) \{ grid-column: span 4; \}/);
-    const flow = page.match(/<ol class="flow"[\s\S]*?<\/ol>/)[0];
-    assert.deepEqual([...flow.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1]), ['News outlets', 'Collected', 'Tagged', 'Your workspace', 'Reports']);
-    assert.doesNotMatch(flow, /qwen|deepseek|llama|glm|cloudflare/i);
-});
 
 test('wiring: the script is started from the app, the progress bar exists, and no inline script was added to the page', () => {
     assert.match(tsx, /import \{ initLanding \} from '\.\/landing';/);
@@ -131,12 +112,6 @@ test('wiring: the script is started from the app, the progress bar exists, and n
 
 // ---- the image authenticity scan in the tour ----
 
-test('the tour shows the Audio Coverage screen as a labelled sample, and the landing script sends nothing anywhere', () => {
-    assert.match(page, /<div class="audio-mock" role="img" aria-label="[^"]+"/);
-    assert.doesNotMatch(landingSrc, /fetch\(|XMLHttpRequest|CRON_SECRET|\/api\//, 'nothing is sent anywhere from the landing script');
-    assert.match(landingSrc, /if \(reduced\) \{ finishScan\(\); return; \}/, 'under reduced motion the results show instantly');
-    assert.match(css, /prefers-reduced-motion: reduce\) \{ \.scan\.is-scanning \.scan__line \{ animation: none/);
-});
 
 test.skip('hero: dark dot grid with an amber glow, in pure CSS (static, no script or canvas), with readable buttons, toggle and stats', () => {
     assert.match(page, /<div class="hero-dark landing-dark dot-grid">\s*<main class="landing-hero">/, 'the hero and the stats sit on the dark grid');

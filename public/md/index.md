@@ -8,143 +8,51 @@ Monitor Malaysian news in English, Bahasa Melayu, 中文 and தமிழ், ch
 
 Free for up to 3 clients, by invitation. Every metric links to its source. AI estimates are always labelled.
 
-Net sentiment, last 7 days
-
-+24 from 412 tagged articles
-
-- PositiveState investment agency reports record approvalsBusiness desk · 2 h ago
-- NeutralMinistry publishes new fuel subsidy guidelinesNational desk · 5 h ago
-- NegativeResidents raise concerns over delayed highway repairsMetro desk · 9 h ago
-
-Every figure opens the articles behind it. Sample data, to show the layout.
-
-15
-
-Malaysian sectors tracked
-
-7
-
-Stakeholder audiences
-
-7
-
-Barcelona Principles mapped
-
-0
-
-AVEs used, by design
-
-## Built for organisations that cannot afford unverified numbers
+## What it does
 
 Built for Malaysian communications teams, from corporate affairs to agencies. Measurement is structured around the AMEC Integrated Evaluation Framework.
 
-The product
+Monitor
 
-## See the work, not just the claims
+Live Malaysian news in English, Bahasa Melayu, 中文 and தமிழ், tagged by sector and linked to the original. Worldwide social buzz and audio or video clips are added on demand.
 
-Three screens your team uses every day. The numbers here are sample data, there to show the layout.
+Understand
 
-Net sentiment, last 7 days
+Coverage by state, sector and stakeholder audience, counted from stored articles. Not polls. Ask about your coverage in four languages: answers come only from your own data, with every story numbered to its source.
 
-Positive minus negative, across 412 tagged articles
+Verify
 
-- Positive 46%
-- Neutral 32%
-- Negative 22%
+Check a claim against the coverage behind it. Leads, not verdicts. A flagged item can open a holding-statement draft.
 
-Articles in the last 24 hours
+Measure
 
-▲ 12% against the 24 hours before
+Objectives against real coverage, in AMEC-aligned reports you can export, built on the Barcelona Principles 4.0. Share an approved report with a client by a private link that you can switch off. No AVEs, ever: ad value equivalents are not used.
 
-Sources in the last 7 days
+Act
 
-Outlets with coverage
-
-Select a figure to see the stored articles behind it.
-
-### This week at a glance
-
-- 148 articles in the last 24 hours, 12% more than the 24 hours before.
-- Coverage leans positive over the last 7 days (net sentiment +24 across 412 tagged articles).
-- Most covered sector: Finance (84 tagged articles).
-
-Written from the numbers on the page by fixed rules. No AI model is involved and nothing is estimated.
-
-Illustration with sample data. Headlines, outlets and numbers are examples, not real coverage.
-
-What you can do
-
-## From the first headline to the report you hand over
-
-Collect and listen
-
-### Know what Malaysia is saying
-
-Live Malaysian news, tagged and linked to the original. Worldwide social buzz and audio or video clips are added on demand.
-
-Tag and understand
-
-### See where the coverage sits
-
-Coverage by state, sector and stakeholder audience, counted from stored articles. Not polls.
-
-Measure and report
-
-### Report outcomes you can defend
-
-Objectives against real coverage, in AMEC-aligned reports you can export. Share an approved report with a client by a private link that you can switch off. No ad value equivalents.
-
-Built for Malaysia
-
-## Local context, not a global template
-
-Malaysian PR is shaped by sectors, languages and audiences that generic tools were not built around.
-
-- **Sector-aware.** Fifteen sectors, from banking and plantation to energy, telecom, property and tourism.
-- **Four languages.** Collects headlines in English, Malay, Chinese and Tamil, and searches across them by meaning. Tagging is most accurate in English and Malay, so every tag sits next to its source.
-- **Stakeholder audiences.** Government, business, investors, consumers, civil society and workforce, as the first principle of good measurement asks.
-
-Measurement you can defend
-
-## Aligned to the Barcelona Principles 4.0
-
-AMEC's reference for communications measurement.
-
-Objectives first
-
-Know your audiences
-
-Numbers and headlines
-
-No AVEs, ever
-
-Outputs, outcomes, impact
-
-Open about method
-
-Trust and transparency
+Reputation history, holding statements, a media list that finds journalists from their bylines, a pitch tracker with follow-ups, and step-by-step approvals so nothing goes out before the right people sign off.
 
 ## Clear about what it knows, and what it doesn't
 
-1. **News outlets**Headlines from Malaysian outlets
-2. **Collected**Stored with a link to the original
-3. **Tagged**By AI, and labelled as AI
-4. **Your workspace**Private to your organisation
-5. **Reports**Exported with sources and limits
+Sources
 
-Every number links to its source
+Every figure links to the stored article behind it.
 
-AI-assisted
+AI
 
-AI is always labelled
+AI output and estimates are always labelled as AI-assisted.
 
-Private to each organisation
+Privacy
 
-*Owner**Member**Viewer*
+Each organisation's data is separate, with Owner, Member and Viewer roles.
 
-14days
+Built on
 
-Then social posts are deleted. No author names stored.
+Cloudflare for hosting and storage, with Claude, Qwen, DeepSeek, Meta and Google models, and GitHub for the code. So you know where your data is handled.
+
+Retention
+
+Social posts are deleted after 14 days. No author names are stored.
 
 Monitored today
 

@@ -7,13 +7,6 @@ const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').replace
 const html = read('../index.html');
 const text = (s) => s.replace(/<[^>]+>/g, '');
 
-test('the hero card and the dashboard preview agree: net sentiment +24 across 412 tagged articles, on the same scale', () => {
-    assert.match(html, /<p class="hero-proof__figure">\+24 <span>from 412 tagged articles<\/span><\/p>/);
-    assert.ok(!html.includes('+0.18'), 'no second scale');
-    assert.match(html, /net sentiment \+24 across 412 tagged articles/, 'the preview says the same');
-    assert.match(html, /Positive 46%/);
-    assert.match(html, /Negative 22%/); // 46 minus 22 is +24
-});
 
 test('the plan cards state each plan\'s monthly allowances, and they are the real limits', () => {
     const cards = Object.fromEntries([...html.matchAll(/<div class="trust-card[^"]*"><h3>(Free|Pro|Business)<\/h3><p>([^]*?)<\/p><\/div>/g)].map((m) => [m[1], text(m[2])]));

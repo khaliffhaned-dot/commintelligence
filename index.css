@@ -6137,33 +6137,6 @@ html[data-theme="light"] body #app-container .bg-slate-900\!:hover { background-
 html[data-theme="light"] body #app-container .sidebar .sub-nav-item.active { background: #4f46e5; color: #ffffff; }
 html[data-theme="light"] body #app-container .segmented__btn[aria-pressed="true"] { background: #4f46e5; }
 
-/* ---- Landing hero: the approved design's exact sizes and type ----
-   Measured from the approved screenshot (first paint at 1350 wide): kicker 13.6px bold upper-case with 0.06em tracking; headline 56px / 700 / 1.1 line
-   height / -0.025em in a 720px column; four-language switch 13.6px / 600; subheading 18px / 1.65 in 560px; buttons 14px / 500; note 14.4px; the
-   hero runs the full width with 80px above and 48px below, no card, no rounded corners. These come last so they win over the older hero rules. */
-@media (min-width: 801px) {
-  html[data-theme] body #landing-page .hero-light { max-width: none !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; background: #f3f4f5 !important; }
-  html[data-theme] body #landing-page .landing-hero { padding: 80px 24px 48px !important; text-align: center; }
-  html[data-theme] body #landing-page .landing-hero .section-kicker { margin: 0 0 16px !important; font-size: 0.85rem !important; font-weight: 700 !important; letter-spacing: 0.06em !important; line-height: 1.6 !important; text-transform: uppercase !important; color: #0f172a !important; }
-  html[data-theme] body #landing-page .hero-headline { max-width: 720px !important; margin: 0 auto 16px !important; min-height: 0 !important; font-size: 3.5rem !important; font-weight: 700 !important; line-height: 1.1 !important; letter-spacing: -0.025em !important; text-align: center !important; }
-  html[data-theme] body #landing-page .lang-toggle { margin: 0 0 24px !important; padding: 0.2rem !important; gap: 4px !important; border: 1px solid #e2e8f0 !important; border-radius: 8px !important; background: #ffffff !important; }
-  html[data-theme] body #landing-page .lang-toggle button { padding: 0.3rem 0.8rem !important; border-radius: 6px !important; font-size: 0.85rem !important; font-weight: 600 !important; line-height: 1.55 !important; }
-  html[data-theme] body #landing-page .hero-subheadline { max-width: 560px !important; margin: 0 auto 32px !important; font-size: 1.125rem !important; line-height: 1.65 !important; color: #334155 !important; }
-  html[data-theme] body #landing-page .hero-cta { margin: 28px 0 20px !important; gap: 12px !important; }
-  html[data-theme] body #landing-page .hero-cta .btn { padding: 0.5rem 1rem !important; border-radius: 8px !important; font-size: 0.875rem !important; font-weight: 500 !important; letter-spacing: 0 !important; line-height: 1.55 !important; }
-  html[data-theme] body #landing-page .hero-note { font-size: 0.9rem !important; line-height: 1.6 !important; color: #334155 !important; }
-  html[data-theme] body #landing-page .landing-header { padding: 16px 32px !important; background: #ffffff !important; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important; }
-  html[data-theme] body #landing-page .landing-header :is(.nav-request, .nav-signin) { padding: 0.5rem 1rem !important; font-size: 0.875rem !important; font-weight: 500 !important; letter-spacing: 0 !important; }
-}
-html[data-theme] body #landing-page .landing-logo { display: block !important; font-size: 1.5rem !important; font-weight: 800 !important; line-height: 1.55 !important; letter-spacing: 0 !important; color: #0f172a !important; }
-html[data-theme] body #landing-page .landing-logo > *:not(.wm-v) { display: inline !important; }
-html[data-theme] body #landing-page .landing-logo .wm-v { font-size: 1em !important; color: var(--brand-teal, #0f766e) !important; animation: none !important; opacity: 1 !important; text-shadow: none !important; }
-@media (min-width: 801px) {
-  html[data-theme] body #landing-page .landing-hero .section-kicker { max-width: none !important; margin-inline: auto !important; text-align: center !important; }
-  html[data-theme] body #landing-page .lang-toggle button { font-size: 0.85rem !important; }
-}
-@media (min-width: 801px) { html[data-theme] body #landing-page .hero-headline { text-wrap: wrap !important; } }
-
 /* ---- Topics & entities: coloured by rank ----
    The most mentioned word is red, then orange, amber, green, teal, blue, indigo and violet. Plain bold words, no pills. */
 html[data-theme] #app-container .topic[class*="topic--c"] { background: none !important; border-color: transparent !important; box-shadow: none; }
@@ -6184,68 +6157,6 @@ html[data-theme="dark"] #app-container .topic.topic--c6 { color: #a5b4fc !import
 html[data-theme] #app-container .topic.topic--c7 { color: #7e22ce !important; }
 html[data-theme="dark"] #app-container .topic.topic--c7 { color: #c084fc !important; }
 
-/* ======================================================================================================================================
-   Landing page, in the style of a media-intelligence suite (Meltwater): a left-aligned headline with its call to action beside a large
-   product image, a bar of customer logos, feature rows that alternate text and image, a stat band and a dark closing band.
-   Every picture is an empty slot (.img-slot): a soft rounded box with nothing in it, for the owner to fill. Comes last so it wins.
-   ====================================================================================================================================== */
-.img-slot { display: block; border-radius: 20px; background: linear-gradient(135deg, #eef0f7, #e4e8f3); border: 1px solid #d9deec; }
-.img-slot--hero { aspect-ratio: 5 / 4; width: 100%; box-shadow: 0 30px 60px -30px rgba(11, 27, 59, 0.35); }
-.img-slot--row { aspect-ratio: 16 / 11; width: 100%; }
-.img-slot--logo { width: 8.5rem; height: 2.4rem; border-radius: 10px; }
-.logo-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem 2.25rem; margin-top: 2rem; }
-
-@media (min-width: 900px) {
-  html[data-theme] body #landing-page .landing-hero { display: grid !important; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 3.5rem; align-items: center; max-width: 76rem; margin: 0 auto !important; padding: 5rem 2rem 4rem !important; text-align: left !important; }
-  html[data-theme] body #landing-page .landing-hero .hero-copy { min-width: 0; }
-  html[data-theme] body #landing-page .landing-hero .section-kicker { margin: 0 0 1rem !important; text-align: left !important; color: #4338ca !important; }
-  html[data-theme] body #landing-page .hero-headline { max-width: none !important; margin: 0 0 1.25rem !important; text-align: left !important; color: #0b1b3b !important; }
-  html[data-theme] body #landing-page .lang-toggle { margin: 0 0 1.5rem !important; }
-  html[data-theme] body #landing-page .hero-subheadline { max-width: 34rem !important; margin: 0 0 1.75rem !important; text-align: left !important; }
-  html[data-theme] body #landing-page .hero-cta { justify-content: flex-start !important; margin: 0 0 1.25rem !important; }
-  html[data-theme] body #landing-page .hero-note { text-align: left !important; }
-}
-@media (max-width: 899px) {
-  html[data-theme] body #landing-page .img-slot--hero { margin-top: 2rem; aspect-ratio: 16 / 11; }
-}
-html[data-theme] body #landing-page .hero-cta .btn { padding: 0.8rem 1.5rem !important; font-size: 1rem !important; font-weight: 600 !important; border-radius: 999px !important; }
-html[data-theme] body #landing-page .landing-header .nav-request { border-radius: 999px !important; }
-
-/* the logo bar sits in the "built for" band */
-html[data-theme] body #landing-page .built-on { background: #ffffff !important; border-block: 1px solid #e4e8f3; }
-html[data-theme] body #landing-page .built-on__title { color: #0b1b3b !important; }
-
-/* feature rows: text and image side by side, alternating */
-.mw-rows { padding: 5rem 0 3rem; background: #ffffff; }
-.mw-rows .features-headline { max-width: 40rem; margin-inline: auto; text-align: center; }
-.mw-rows .section-kicker { text-align: center; }
-.mw-row { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: center; margin-top: 4rem; }
-.mw-row__title { margin: 0 0 0.75rem; font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; color: #0b1b3b; }
-.mw-row__text { margin: 0 0 1.25rem; max-width: 32rem; font-size: 1.0625rem; line-height: 1.65; color: #475569; }
-.mw-row__link { font-weight: 600; color: #4338ca; text-decoration: none; }
-.mw-row__link::after { content: ' \2192'; }
-.mw-row__link:hover { text-decoration: underline; }
-.mw-row .section-kicker { margin: 0 0 0.6rem; text-align: left; }
-@media (min-width: 900px) {
-  .mw-row { grid-template-columns: 1fr 1fr; gap: 4rem; }
-  .mw-row:nth-child(even of .mw-row) .mw-row__copy { order: 2; }
-}
-
-/* the closing band is deep navy */
-html[data-theme] body #landing-page .cta-band { background: #0b1b3b !important; }
-html[data-theme] body #landing-page .cta-band h2, html[data-theme] body #landing-page .cta-band p { color: #ffffff !important; }
-@media (min-width: 900px) {
-  html[data-theme] body #landing-page .landing-hero .hero-copy { grid-column: 1 !important; grid-row: 1 !important; }
-  html[data-theme] body #landing-page .landing-hero .img-slot--hero { grid-column: 2 !important; grid-row: 1 !important; }
-  html[data-theme] body #landing-page .lang-toggle { display: inline-flex !important; margin-left: 0 !important; }
-}
-@media (min-width: 900px) {
-  html[data-theme] body #landing-page .landing-hero .hero-copy { text-align: left !important; }
-  html[data-theme] body #landing-page .hero-headline { font-size: clamp(2.6rem, 1.2rem + 2.6vw, 3.4rem) !important; }
-  html[data-theme] body #landing-page .hero-note { padding-left: 0 !important; margin-left: 0 !important; }
-}
-@media (max-width: 899px) { .mw-row { padding-inline: 1.25rem; } .mw-rows .features-headline, .mw-rows .section-kicker { padding-inline: 1.25rem; } }
-
 /* ---- Closing band: a glass card over drifting particles ----
    The canvas (cta-particles.ts) sits behind a frosted card: a translucent white wash, a blur of what is behind it and a thin light edge.
    Where backdrop-filter is not supported the wash is a little denser, so the text stays readable. */
@@ -6255,89 +6166,102 @@ html[data-theme] body #landing-page .cta-band__glass { position: relative; z-ind
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   html[data-theme] body #landing-page .cta-band__glass { background: rgba(255, 255, 255, 0.08); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
 }
-/* headline: three even lines, not four with a word left alone */
+
+/* ======================================================================================================================================
+   Landing page, redesigned: plain, real and quiet.
+   One column of facts. What the page says is set as a ledger (a term on the left, the statement beside it, a hairline between), not as a
+   grid of identical cards. Colour: ink #0e1a1f, chalk #f5f7f6, paper white, teal #0b6b63 for actions (the V of the wordmark), red #b42318 for
+   the one word "validate", amber #92400e for what is still being built. Type: IBM Plex Sans, sentence case, no labels in capitals.
+   Nothing on the page is sample data: the only live thing is the strip of real headlines. Pictures are empty slots (.img-slot).
+   ====================================================================================================================================== */
+html[data-theme] body #landing-page { --lp-ink: #0e1a1f; --lp-chalk: #f5f7f6; --lp-teal: #0b6b63; --lp-teal-d: #08524c; --lp-red: #b42318; --lp-amber: #92400e; --lp-line: #d5dedb; --lp-mute: #43545a; background: var(--lp-chalk); color: var(--lp-ink); }
+
+/* header and buttons */
+html[data-theme] body #landing-page .landing-header { background: #ffffff !important; border-bottom: 1px solid var(--lp-line); box-shadow: none !important; }
+html[data-theme] body #landing-page .landing-logo { display: block !important; font-size: 1.5rem !important; font-weight: 800 !important; line-height: 1.5 !important; letter-spacing: 0 !important; color: var(--lp-ink) !important; }
+html[data-theme] body #landing-page .landing-logo > *:not(.wm-v) { display: inline !important; }
+html[data-theme] body #landing-page .landing-logo .wm-v { font-size: 1em !important; color: var(--lp-teal) !important; animation: none !important; opacity: 1 !important; text-shadow: none !important; }
+html[data-theme] body #landing-page .landing-nav__link { color: var(--lp-ink); font-weight: 500; }
+html[data-theme] body #landing-page .landing-nav__link:hover { color: var(--lp-teal); }
+html[data-theme] body #landing-page .btn { border-radius: 10px !important; font-weight: 600 !important; }
+html[data-theme] body #landing-page .btn-primary:not(.cta-band .btn-primary) { background: var(--lp-teal) !important; border-color: var(--lp-teal) !important; color: #ffffff !important; box-shadow: none !important; }
+html[data-theme] body #landing-page .btn-primary:not(.cta-band .btn-primary):hover { background: var(--lp-teal-d) !important; border-color: var(--lp-teal-d) !important; }
+html[data-theme] body #landing-page .btn-outline { background: transparent !important; border: 1px solid var(--lp-ink) !important; color: var(--lp-ink) !important; }
+html[data-theme] body #landing-page .btn-outline:hover { background: var(--lp-ink) !important; color: #ffffff !important; }
+html[data-theme] body #landing-page :is(a, button, summary):focus-visible { outline: 3px solid var(--lp-teal); outline-offset: 2px; }
+
+/* hero */
+html[data-theme] body #landing-page .lp-hero { display: grid !important; grid-template-columns: 1fr; gap: 2.5rem; align-items: center; max-width: 64rem; margin: 0 auto !important; padding: 4rem 1.5rem 3.5rem !important; text-align: left !important; background: none !important; }
+html[data-theme] body #landing-page .lp-hero .hero-copy { grid-column: 1 !important; grid-row: 1 !important; min-width: 0; text-align: left !important; }
+html[data-theme] body #landing-page .lp-hero .img-slot--hero { grid-column: 1 !important; grid-row: 2 !important; }
+html[data-theme] body #landing-page .lp-kicker { margin: 0 0 1rem !important; font-size: 1rem !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; text-align: left !important; color: var(--lp-teal) !important; }
+html[data-theme] body #landing-page .lp-hero .hero-headline { max-width: 21ch !important; margin: 0 0 1.25rem !important; min-height: 0 !important; font-size: clamp(2.4rem, 1.2rem + 2.9vw, 3.4rem) !important; font-weight: 700 !important; line-height: 1.06 !important; letter-spacing: -0.03em !important; text-align: left !important; text-wrap: balance; color: var(--lp-ink) !important; }
+html[data-theme] body #landing-page .lp-hero .hero-headline .ai-highlight { color: var(--lp-red) !important; -webkit-text-fill-color: var(--lp-red) !important; }
+html[data-theme] body #landing-page .lp-hero .lang-toggle { display: inline-flex !important; gap: 1.1rem !important; margin: 0 0 1.5rem !important; padding: 0 !important; border: 0 !important; background: none !important; border-radius: 0 !important; }
+html[data-theme] body #landing-page .lp-hero .lang-toggle button { padding: 0.1rem 0 !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: none !important; color: var(--lp-mute) !important; font-size: 0.95rem !important; font-weight: 600 !important; cursor: pointer; }
+html[data-theme] body #landing-page .lp-hero .lang-toggle button[aria-pressed="true"] { color: var(--lp-ink) !important; border-bottom-color: var(--lp-teal) !important; }
+html[data-theme] body #landing-page .lp-hero .hero-subheadline { max-width: 34rem !important; margin: 0 0 1.75rem !important; font-size: 1.15rem !important; line-height: 1.65 !important; text-align: left !important; color: var(--lp-mute) !important; }
+html[data-theme] body #landing-page .lp-hero .hero-cta { display: flex; flex-wrap: wrap; gap: 0.75rem !important; justify-content: flex-start !important; margin: 0 0 1.25rem !important; }
+html[data-theme] body #landing-page .lp-hero .hero-cta .btn { padding: 0.8rem 1.4rem !important; font-size: 1rem !important; }
+html[data-theme] body #landing-page .lp-hero .hero-note { margin: 0 !important; font-size: 0.9rem !important; line-height: 1.6; text-align: left !important; color: var(--lp-mute) !important; }
+.img-slot { display: block; border-radius: 16px; background: #e8eeec; border: 1px solid var(--lp-line, #d5dedb); }
+.img-slot--hero { aspect-ratio: 4 / 3; width: 100%; }
 @media (min-width: 900px) {
-  html[data-theme] body #landing-page .landing-hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) !important; }
-  html[data-theme] body #landing-page .hero-headline { text-wrap: balance !important; font-size: clamp(2.6rem, 1.2rem + 2.4vw, 3.25rem) !important; }
+  html[data-theme] body #landing-page .lp-hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 3rem; padding: 5.5rem 1.5rem 5rem !important; }
+  html[data-theme] body #landing-page .lp-hero .img-slot--hero { grid-column: 2 !important; grid-row: 1 !important; }
 }
 
-/* ---- Trust and transparency, revamped ----
-   A soft panel holding three bands: the path the data takes as five numbered steps joined by a line, four promise cards, and what coverage
-   includes as two cards (covered, coming soon). The words are unchanged; only the layout and styling are new. */
-html[data-theme] body #landing-page #trust { background: #f4f6fb !important; border-radius: 28px; margin: 1rem auto; max-width: 78rem; padding: 4.5rem 2rem !important; }
-html[data-theme] body #landing-page #trust .features-headline { color: #0b1b3b !important; }
+/* sections: a narrow column and a ledger */
+.lp-section { padding: 4.5rem 0; }
+.lp-section--tint { background: #ffffff; border-block: 1px solid var(--lp-line, #d5dedb); }
+.lp-wrap { max-width: 64rem; margin: 0 auto; padding: 0 1.5rem; }
+html[data-theme] body #landing-page .lp-title { margin: 0 0 2rem; max-width: 24ch; font-size: clamp(1.8rem, 1.2rem + 1.8vw, 2.5rem); font-weight: 700; line-height: 1.12; letter-spacing: -0.025em; text-align: left; color: var(--lp-ink); }
+.lp-ledger { margin: 0; border-top: 2px solid var(--lp-ink, #0e1a1f); }
+.lp-row { display: grid; grid-template-columns: 1fr; gap: 0.4rem; padding: 1.4rem 0; border-bottom: 1px solid var(--lp-line, #d5dedb); }
+.lp-row dt { font-size: 1.15rem; font-weight: 650; color: var(--lp-ink, #0e1a1f); }
+.lp-row dd { margin: 0; max-width: 44rem; font-size: 1.05rem; line-height: 1.65; color: var(--lp-mute, #43545a); }
+@media (min-width: 800px) { .lp-row { grid-template-columns: 11rem minmax(0, 1fr); gap: 2rem; } }
 
-/* the path: five numbered steps */
-html[data-theme] body #landing-page #trust .flow { counter-reset: step; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin: 2.5rem 0 2rem !important; padding: 0; list-style: none; }
-html[data-theme] body #landing-page #trust .flow__step { position: relative; display: grid; gap: 0.3rem; align-content: start; justify-items: start; text-align: left !important; padding: 1.25rem 1.1rem 1.35rem !important; background: #ffffff !important; border: 1px solid #dfe4f0 !important; border-radius: 18px !important; box-shadow: 0 10px 24px -18px rgba(11, 27, 59, 0.3); }
-html[data-theme] body #landing-page #trust .flow__step::before { counter-increment: step; content: counter(step) !important; position: static !important; display: grid !important; place-items: center; width: 2.25rem; height: 2.25rem; margin: 0 0 0.6rem !important; border-radius: 50% !important; background: #4f46e5 !important; background-image: none !important; color: #ffffff !important; font-weight: 700; font-size: 1rem; line-height: 1; transform: none !important; }
-html[data-theme] body #landing-page #trust .flow__step::after { content: '' !important; position: absolute !important; top: 2.25rem; right: -1rem; width: 1rem; height: 2px; background: #c7cdea !important; border: 0 !important; transform: none !important; }
-html[data-theme] body #landing-page #trust .flow__step:last-child::after { display: none !important; }
-html[data-theme] body #landing-page #trust .flow__step strong { font-size: 1.05rem; color: #0b1b3b; }
-html[data-theme] body #landing-page #trust .flow__step span { font-size: 0.9rem; line-height: 1.45; color: #475569; }
+/* what coverage includes, inside the trust section: two plain columns */
+html[data-theme] body #landing-page .lp-section .cov { display: grid !important; grid-template-columns: 1fr; gap: 2rem; max-width: none !important; margin: 3rem 0 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+html[data-theme] body #landing-page .lp-section .cov__col { position: static; padding: 1rem 0 0 !important; background: none !important; border: 0 !important; border-top: 3px solid var(--lp-teal) !important; border-radius: 0 !important; box-shadow: none !important; }
+html[data-theme] body #landing-page .lp-section .cov__col + .cov__col { border-top-color: #d97706 !important; }
+html[data-theme] body #landing-page .lp-section .cov__col h3 { display: inline; margin: 0 0.6rem 0 0; font-size: 1.15rem; color: var(--lp-ink); }
+html[data-theme] body #landing-page .lp-section .cov__col ul { margin-top: 0.9rem; }
+.cov__pill { position: static; display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; vertical-align: 0.1em; order: 2; }
+html[data-theme] body #landing-page .lp-section .cov__col { display: block; }
+html[data-theme] body #landing-page .lp-section .cov__col .cov__pill { float: right; }
+html[data-theme] body #landing-page .lp-section .cov__note { grid-column: 1 / -1; margin: 0; padding-top: 1rem; border-top: 1px solid var(--lp-line); font-size: 0.85rem; line-height: 1.6; color: var(--lp-mute); }
+@media (min-width: 800px) { html[data-theme] body #landing-page .lp-section .cov { grid-template-columns: 1fr 1fr; } }
 
-/* four promises */
-html[data-theme] body #landing-page #trust .tt-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
-html[data-theme] body #landing-page #trust .tt { display: grid; align-content: start; gap: 0.6rem; padding: 1.5rem !important; background: #ffffff !important; border: 1px solid #dfe4f0 !important; border-radius: 20px !important; box-shadow: 0 10px 24px -18px rgba(11, 27, 59, 0.3); transition: transform 0.2s ease, box-shadow 0.2s ease; }
-html[data-theme] body #landing-page #trust .tt:hover { transform: translateY(-3px); box-shadow: 0 18px 32px -18px rgba(11, 27, 59, 0.38); }
-html[data-theme] body #landing-page #trust .tt .vic { width: 2.75rem; height: 2.75rem; padding: 0.6rem; border-radius: 14px; background: #eceafd; color: #4338ca; box-sizing: border-box; }
-html[data-theme] body #landing-page #trust .tt p { margin: 0; font-size: 1.05rem; font-weight: 650; line-height: 1.35; color: #0b1b3b; }
-html[data-theme] body #landing-page #trust .tt__big { font-size: 3rem; line-height: 1; font-weight: 800; color: #4338ca; letter-spacing: -0.03em; }
-
-/* what coverage includes: two cards */
-html[data-theme] body #landing-page #trust .cov { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
-html[data-theme] body #landing-page #trust .cov__col { padding: 1.5rem 1.75rem !important; background: #ffffff !important; border: 1px solid #dfe4f0 !important; border-radius: 20px !important; border-top: 4px solid #16a34a !important; }
-html[data-theme] body #landing-page #trust .cov__col + .cov__col { border-top-color: #f59e0b !important; background: #fffaf0 !important; border-left: 1px solid #dfe4f0 !important; }
-html[data-theme] body #landing-page #trust .cov__col h3 { margin: 0 0 0.75rem; font-size: 1.1rem; color: #0b1b3b; }
-html[data-theme] body #landing-page #trust .cov__note { grid-column: 1 / -1; margin: 0.5rem 0 0; font-size: 0.85rem; line-height: 1.6; color: #475569; }
-
-@media (max-width: 1000px) {
-  html[data-theme] body #landing-page #trust .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html[data-theme] body #landing-page #trust .flow__step::after { display: none !important; }
-  html[data-theme] body #landing-page #trust .tt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 640px) {
-  html[data-theme] body #landing-page #trust { border-radius: 20px; padding: 3rem 1rem !important; }
-  html[data-theme] body #landing-page #trust .flow, html[data-theme] body #landing-page #trust .tt-grid, html[data-theme] body #landing-page #trust .cov { grid-template-columns: 1fr; }
-}
-
-/* Install app now sits with the footer links as a quiet text button */
+/* plans, questions and security reuse the same column and the same quiet rules */
+html[data-theme] body #landing-page :is(#plans, #faq, #enterprise) { background: none !important; border: 0 !important; border-radius: 0 !important; margin: 0 !important; padding: 4.5rem 0 !important; max-width: none !important; }
+html[data-theme] body #landing-page :is(#plans, #faq, #enterprise) .features-inner-container { max-width: 64rem; margin: 0 auto; padding: 0 1.5rem; }
+html[data-theme] body #landing-page :is(#plans, #faq, #enterprise) .section-kicker { display: none; }
+html[data-theme] body #landing-page :is(#plans, #faq, #enterprise) .features-headline { margin: 0 0 1rem !important; max-width: 24ch; font-size: clamp(1.8rem, 1.2rem + 1.8vw, 2.5rem) !important; font-weight: 700 !important; line-height: 1.12 !important; letter-spacing: -0.025em !important; text-align: left !important; color: var(--lp-ink) !important; }
+html[data-theme] body #landing-page :is(#plans, #faq, #enterprise) .features-subheadline { max-width: 40rem; margin: 0 0 2rem !important; text-align: left !important; color: var(--lp-mute) !important; }
+html[data-theme] body #landing-page #plans .trust-grid { display: grid !important; grid-template-columns: 1fr; gap: 0 2rem; }
+html[data-theme] body #landing-page #plans .trust-card { padding: 1.2rem 0 1.4rem !important; background: none !important; border: 0 !important; border-top: 2px solid var(--lp-ink) !important; border-radius: 0 !important; box-shadow: none !important; }
+html[data-theme] body #landing-page #plans .trust-card h3 { margin: 0 0 0.5rem; font-size: 1.15rem; color: var(--lp-ink); }
+@media (min-width: 900px) { html[data-theme] body #landing-page #plans .trust-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+html[data-theme] body #landing-page .enterprise .enterprise__grid { display: grid; grid-template-columns: 1fr; gap: 2rem; }
+html[data-theme] body #landing-page .enterprise .enterprise__col { padding: 1.2rem 0 0 !important; background: none !important; border: 0 !important; border-top: 3px solid var(--lp-teal) !important; border-radius: 0 !important; box-shadow: none !important; }
+html[data-theme] body #landing-page .enterprise .enterprise__col--ask { border-top-color: #d97706 !important; }
+@media (min-width: 800px) { html[data-theme] body #landing-page .enterprise .enterprise__grid { grid-template-columns: 1fr 1fr; gap: 3rem; } }
+html[data-theme] body #landing-page .enterprise .trust-compliance { margin-top: 3rem; }
+html[data-theme] body #landing-page .trust-compliance__title { margin: 0 0 1.25rem; font-size: 1.25rem; font-weight: 700; text-align: left; color: var(--lp-ink); }
+html[data-theme] body #landing-page .enterprise .trust-compliance .trust-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem 2rem; }
+html[data-theme] body #landing-page .enterprise .trust-item { padding: 1rem 0 0; background: none; border: 0; border-top: 1px solid var(--lp-line); box-shadow: none; }
+@media (min-width: 800px) { html[data-theme] body #landing-page .enterprise .trust-compliance .trust-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .footer-install { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 .footer-install[hidden] { display: none; }
-/* the six security practices sit under the procurement columns, in the same section */
-html[data-theme] body #landing-page .enterprise .trust-compliance { margin-top: 3rem; }
-html[data-theme] body #landing-page .trust-compliance__title { margin: 0 0 1.25rem; font-size: 1.25rem; font-weight: 700; color: #0b1b3b; text-align: left; }
-html[data-theme] body #landing-page .enterprise .trust-compliance .trust-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
-@media (max-width: 800px) { html[data-theme] body #landing-page .enterprise .trust-compliance .trust-grid { grid-template-columns: 1fr; } }
 
-/* ---- Trust bento: finishing touches ----
-   Anchor jumps leave room for the sticky header; each step's connector runs from its number to the card's edge; the first slot of every
-   promise card is the same height so the titles line up; the two coverage cards carry a status pill; the footnote sits under a rule. */
-html[data-theme] body #landing-page section[id] { scroll-margin-top: 6rem; }
-@media (min-width: 1001px) {
-  html[data-theme] body #landing-page #trust .flow__step::after { top: calc(1.25rem + 1.125rem) !important; left: 3.6rem !important; right: 0 !important; width: auto !important; height: 1px !important; background: linear-gradient(90deg, #a5b4fc, #dfe4f0 60%, transparent) !important; }
-  html[data-theme] body #landing-page #trust .flow__step:last-child::after { display: none !important; }
-}
-html[data-theme] body #landing-page #trust .tt > :first-child { display: flex; align-items: center; min-height: 2.75rem; }
-html[data-theme] body #landing-page #trust .tt__big { align-items: baseline; gap: 0.35rem; }
-html[data-theme] body #landing-page #trust .cov__col { position: relative; }
-.cov__pill { position: absolute; top: 1.35rem; right: 1.5rem; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1.3; }
-.cov__pill--yes { background: #dcfce7; color: #166534; box-shadow: inset 0 0 0 1px rgba(22, 101, 52, 0.2); }
-.cov__pill--soon { background: #fef3c7; color: #92400e; box-shadow: inset 0 0 0 1px rgba(146, 64, 14, 0.2); }
-html[data-theme] body #landing-page #trust .cov__note { padding-top: 1rem; border-top: 1px solid #dfe4f0; }
-
-/* ---- Below-the-fold sections are laid out when they come near the screen ----
-   Lighthouse found one 880 ms task of style and layout work for the whole long landing page on first load. content-visibility: auto lets the
-   browser skip sections that are far off screen until they are close; contain-intrinsic-size gives each a placeholder height (and `auto`
-   remembers the real one once seen) so the scroll bar and anchor jumps stay steady. The hero, the logo band and the figures are not included. */
-html[data-theme] body #landing-page .tour { content-visibility: auto; contain-intrinsic-size: auto 1040px; }
-html[data-theme] body #landing-page .mw-rows { content-visibility: auto; contain-intrinsic-size: auto 1600px; }
-html[data-theme] body #landing-page #malaysia { content-visibility: auto; contain-intrinsic-size: auto 390px; }
-html[data-theme] body #landing-page #measurement { content-visibility: auto; contain-intrinsic-size: auto 680px; }
-html[data-theme] body #landing-page #trust { content-visibility: auto; contain-intrinsic-size: auto 1320px; }
-html[data-theme] body #landing-page #plans { content-visibility: auto; contain-intrinsic-size: auto 760px; }
-html[data-theme] body #landing-page .faq { content-visibility: auto; contain-intrinsic-size: auto 1580px; }
-html[data-theme] body #landing-page .enterprise { content-visibility: auto; contain-intrinsic-size: auto 1120px; }
-html[data-theme] body #landing-page .cta-band { content-visibility: auto; contain-intrinsic-size: auto 550px; }
-html[data-theme] body #landing-page .landing-footer { content-visibility: auto; contain-intrinsic-size: auto 400px; }
-/* on a phone the sections are taller and narrower, so the placeholder is smaller than the real height only where it matters little: the real height is remembered once a section has been seen */
+/* closing band: ink and teal behind the glass card */
+html[data-theme] body #landing-page .cta-band { background: radial-gradient(ellipse at 15% 0%, rgba(11, 107, 99, 0.55) 0%, transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(11, 107, 99, 0.35) 0%, transparent 50%), #0e1a1f !important; }
+html[data-theme] body #landing-page .cta-band .btn-primary { background: #ffffff !important; color: var(--lp-ink) !important; }
+html[data-theme] body #landing-page .lp-hero { max-width: 64rem !important; width: auto !important; box-sizing: border-box; }
+.lp-lede { max-width: 40rem; margin: -1rem 0 2rem; font-size: 1.1rem; line-height: 1.65; color: var(--lp-mute, #43545a); }
+html[data-theme] body #landing-page #plans :is(.coverage-note, .hero-cta) { text-align: left !important; justify-content: flex-start !important; margin-inline: 0 !important; max-width: 40rem; }
+html[data-theme] body #landing-page #plans .coverage-note { margin-top: 2rem !important; color: var(--lp-mute) !important; }
+html[data-theme] body #landing-page .enterprise .trust-compliance { padding: 0 !important; margin-inline: 0 !important; max-width: none !important; }
+html[data-theme] body #landing-page .enterprise .trust-compliance .trust-grid { margin-top: 0 !important; padding: 0 !important; }
