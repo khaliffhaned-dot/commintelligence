@@ -110,7 +110,7 @@ test.skip('motion: nothing loops, nothing moves under reduced motion, and the on
 });
 
 test('the hero map: a decorative picture (empty alt), 16 dots, small, and no data in it', () => {
-    assert.match(page, /<img src="\/hero-map\.svg" alt="" width="1000" height="330"/);
+    assert.ok(page.includes('class="img-slot img-slot--hero"'), 'the hero image is an empty slot for the owner to fill');
     assert.equal((svg.match(/class="core"/g) || []).length, 16);
     assert.ok(svg.length < 40 * 1024);
 });

@@ -72,6 +72,28 @@ Written from the numbers on the page by fixed rules. No AI model is involved and
 
 Illustration with sample data. Headlines, outlets and numbers are examples, not real coverage.
 
+What you can do
+
+## From the first headline to the report you hand over
+
+Collect and listen
+
+### Know what Malaysia is saying
+
+Live Malaysian news, tagged and linked to the original. Worldwide social buzz and audio or video clips are added on demand.
+
+Tag and understand
+
+### See where the coverage sits
+
+Coverage by state, sector and stakeholder audience, counted from stored articles. Not polls.
+
+Measure and report
+
+### Report outcomes you can defend
+
+Objectives against real coverage, in AMEC-aligned reports you can export. Share an approved report with a client by a private link that you can switch off. No ad value equivalents.
+
 How it works
 
 ## From headlines to a report you can defend

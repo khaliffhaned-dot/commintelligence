@@ -6183,3 +6183,64 @@ html[data-theme] #app-container .topic.topic--c6 { color: #4f46e5 !important; }
 html[data-theme="dark"] #app-container .topic.topic--c6 { color: #a5b4fc !important; }
 html[data-theme] #app-container .topic.topic--c7 { color: #7e22ce !important; }
 html[data-theme="dark"] #app-container .topic.topic--c7 { color: #c084fc !important; }
+
+/* ======================================================================================================================================
+   Landing page, in the style of a media-intelligence suite (Meltwater): a left-aligned headline with its call to action beside a large
+   product image, a bar of customer logos, feature rows that alternate text and image, a stat band and a dark closing band.
+   Every picture is an empty slot (.img-slot): a soft rounded box with nothing in it, for the owner to fill. Comes last so it wins.
+   ====================================================================================================================================== */
+.img-slot { display: block; border-radius: 20px; background: linear-gradient(135deg, #eef0f7, #e4e8f3); border: 1px solid #d9deec; }
+.img-slot--hero { aspect-ratio: 5 / 4; width: 100%; box-shadow: 0 30px 60px -30px rgba(11, 27, 59, 0.35); }
+.img-slot--row { aspect-ratio: 16 / 11; width: 100%; }
+.img-slot--logo { width: 8.5rem; height: 2.4rem; border-radius: 10px; }
+.logo-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem 2.25rem; margin-top: 2rem; }
+
+@media (min-width: 900px) {
+  html[data-theme] body #landing-page .landing-hero { display: grid !important; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 3.5rem; align-items: center; max-width: 76rem; margin: 0 auto !important; padding: 5rem 2rem 4rem !important; text-align: left !important; }
+  html[data-theme] body #landing-page .landing-hero .hero-copy { min-width: 0; }
+  html[data-theme] body #landing-page .landing-hero .section-kicker { margin: 0 0 1rem !important; text-align: left !important; color: #4338ca !important; }
+  html[data-theme] body #landing-page .hero-headline { max-width: none !important; margin: 0 0 1.25rem !important; text-align: left !important; color: #0b1b3b !important; }
+  html[data-theme] body #landing-page .lang-toggle { margin: 0 0 1.5rem !important; }
+  html[data-theme] body #landing-page .hero-subheadline { max-width: 34rem !important; margin: 0 0 1.75rem !important; text-align: left !important; }
+  html[data-theme] body #landing-page .hero-cta { justify-content: flex-start !important; margin: 0 0 1.25rem !important; }
+  html[data-theme] body #landing-page .hero-note { text-align: left !important; }
+}
+@media (max-width: 899px) {
+  html[data-theme] body #landing-page .img-slot--hero { margin-top: 2rem; aspect-ratio: 16 / 11; }
+}
+html[data-theme] body #landing-page .hero-cta .btn { padding: 0.8rem 1.5rem !important; font-size: 1rem !important; font-weight: 600 !important; border-radius: 999px !important; }
+html[data-theme] body #landing-page .landing-header .nav-request { border-radius: 999px !important; }
+
+/* the logo bar sits in the "built for" band */
+html[data-theme] body #landing-page .built-on { background: #ffffff !important; border-block: 1px solid #e4e8f3; }
+html[data-theme] body #landing-page .built-on__title { color: #0b1b3b !important; }
+
+/* feature rows: text and image side by side, alternating */
+.mw-rows { padding: 5rem 0 3rem; background: #ffffff; }
+.mw-rows .features-headline { max-width: 40rem; margin-inline: auto; text-align: center; }
+.mw-rows .section-kicker { text-align: center; }
+.mw-row { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: center; margin-top: 4rem; }
+.mw-row__title { margin: 0 0 0.75rem; font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; color: #0b1b3b; }
+.mw-row__text { margin: 0 0 1.25rem; max-width: 32rem; font-size: 1.0625rem; line-height: 1.65; color: #475569; }
+.mw-row__link { font-weight: 600; color: #4338ca; text-decoration: none; }
+.mw-row__link::after { content: ' \2192'; }
+.mw-row__link:hover { text-decoration: underline; }
+.mw-row .section-kicker { margin: 0 0 0.6rem; text-align: left; }
+@media (min-width: 900px) {
+  .mw-row { grid-template-columns: 1fr 1fr; gap: 4rem; }
+  .mw-row:nth-child(even of .mw-row) .mw-row__copy { order: 2; }
+}
+
+/* the closing band is deep navy */
+html[data-theme] body #landing-page .cta-band { background: #0b1b3b !important; }
+html[data-theme] body #landing-page .cta-band h2, html[data-theme] body #landing-page .cta-band p { color: #ffffff !important; }
+@media (min-width: 900px) {
+  html[data-theme] body #landing-page .landing-hero .hero-copy { grid-column: 1 !important; grid-row: 1 !important; }
+  html[data-theme] body #landing-page .landing-hero .img-slot--hero { grid-column: 2 !important; grid-row: 1 !important; }
+  html[data-theme] body #landing-page .lang-toggle { display: inline-flex !important; margin-left: 0 !important; }
+}
+@media (min-width: 900px) {
+  html[data-theme] body #landing-page .landing-hero .hero-copy { text-align: left !important; }
+  html[data-theme] body #landing-page .hero-headline { font-size: clamp(2.6rem, 1.2rem + 2.6vw, 3.4rem) !important; }
+  html[data-theme] body #landing-page .hero-note { padding-left: 0 !important; margin-left: 0 !important; }
+}
