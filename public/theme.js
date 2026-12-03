@@ -24,8 +24,7 @@
       }
 
       const saved = (function () { try { return localStorage.getItem(key) || localStorage.getItem("theme"); } catch (e) { return null; } })();
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      apply(saved || (prefersDark ? "dark" : "light"));
+            apply(saved === "dark" ? "dark" : "light"); // light unless the person chose dark
 
       // The landing page is light only. It is drawn light whatever the saved choice is, and that choice is kept for the app, so signing in
       // brings back the theme the person picked there.
@@ -34,7 +33,7 @@
         if (!lp) return;
         if (!lp.classList.contains("hidden")) { apply("light", false); return; }
         const choice = (function () { try { return localStorage.getItem(key) || localStorage.getItem("theme"); } catch (e) { return null; } })();
-        apply(choice || (prefersDark ? "dark" : "light"), false);
+        apply(choice === "dark" ? "dark" : "light", false);
       }
       function watchLanding() {
         const lp = document.getElementById("landing-page");

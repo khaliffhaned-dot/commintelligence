@@ -8197,8 +8197,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
         async function initializeApp() {
             if (appState.isInitialized) return;
             const stored = localStorage.getItem('theme');
-            const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const theme = stored || (systemDark ? 'dark' : 'light');
+            // Light is the default, as in the approved design; dark only when the person chose it.
+            const theme = stored === 'dark' ? 'dark' : 'light';
             document.body.className = theme;
             document.documentElement.setAttribute('data-theme', theme);
             const sunIcon = document.getElementById('theme-icon-sun');
@@ -8314,18 +8314,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 });
             }
 
-            // Follow system preference when user has not set one
-            if (!localStorage.getItem('theme')) {
-                window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-                    const isDark = e.matches;
-                    document.body.classList.remove('light', 'dark'); document.body.classList.add(isDark ? 'dark' : 'light');
-                    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-                    document.getElementById('theme-icon-sun')?.classList.toggle('hidden', isDark);
-                    document.getElementById('theme-icon-moon')?.classList.toggle('hidden', !isDark);
-                    switchView(getActiveView());
-                });
-            }
-
+            
             // --- Info Modal Listeners ---
             const infoModalOverlay = document.getElementById('info-modal-overlay');
             const infoModalClose = document.getElementById('info-modal-close');
