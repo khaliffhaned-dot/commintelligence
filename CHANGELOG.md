@@ -13,6 +13,12 @@ response carries an `X-API-Version: 1` header. The list of routes is `docs/API.m
   change and its date are recorded here first.
 - The WhatsApp webhook (`/webhooks/whatsapp`) is not versioned: its address is registered with Meta.
 
+## 2026-12-04
+
+Not breaking (optional field and response field on an existing route):
+
+- **`POST /api/draft`** now accepts an optional `coverage` object: `{ clientId, days? }` or `{ itemIds: [...] }`. When present, the server builds a factual brief from the matching recent mentions (negative and risk-flagged first) and uses it as the brief, or appends it to a user-supplied brief. The answer gains an optional `briefSource` field (`coverage` or `brief+coverage`). All previous limits, brand-voice handling and audit behaviour are unchanged. A pure `{ brief: "..." }` request continues to work exactly as before.
+
 ## 2026-11-20
 
 Not breaking (new routes and a new plan metric):
