@@ -12,6 +12,7 @@ import { initNewsTicker } from './news-ticker';
 import { initCtaParticles } from './cta-particles';
 import { loadAppLibs } from './app-libs';
 import { initAppA11y } from './app-a11y';
+import { initModules } from './modules';
 import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
 import { initWorkspaceUi } from './workspace-ui';
@@ -7888,6 +7889,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 viewRenderers[viewId]?.();
                 updateSidebar(viewId);
                 updateHeaderTitle(viewId);
+                document.dispatchEvent(new CustomEvent('prvail:view', { detail: { view: viewId } }));
                 // Invalidate map size if switching to map view to fix rendering issues
                 if (viewId === 'nusapulse-map-view' && appState.currentClient && appState.mapInstance) {
                      setTimeout(() => appState.mapInstance.invalidateSize(), 10);
@@ -7942,7 +7944,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const titleEl = document.getElementById('view-title');
             const navItem = document.querySelector(`.sub-nav-item[data-view="${viewId}"]`);
             if (titleEl && navItem) {
-                titleEl.textContent = navItem.textContent;
+                titleEl.textContent = (navItem as HTMLElement).dataset.title || navItem.textContent;
             } else if (titleEl && viewId === 'clients-view') {
                  titleEl.textContent = 'Client Management';
             }
@@ -8166,6 +8168,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         </div>
                     </header>
                     <main class="main-content" id="main-content" tabindex="0" aria-label="Main content">
+                        <div id="module-tabs" class="module-tabs" role="tablist" hidden></div>
                         <!-- Views are rendered here -->
                         <div id="dashboard-overview-view" class="view"></div>
                         <div id="nusapulse-map-view" class="view view-hidden"></div>
@@ -8209,6 +8212,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         async function initializeApp() {
             if (appState.isInitialized) return;
             const appRoot = document.getElementById('app-container'); if (appRoot) initAppA11y(appRoot);
+            initModules(document);
             document.addEventListener('prvail:retry', () => switchView(getActiveView()));
             const stored = localStorage.getItem('theme');
             // Light is the default, as in the approved design; dark only when the person chose it.
