@@ -188,3 +188,7 @@ test('the opening paragraph and the line above the headline change with the lang
     assert.equal(clean((html.match(/<p class="section-kicker[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.kicker);
     assert.match(landingSrc, /HERO_COPY\[key\]/, 'the toggle applies it');
 });
+
+test('the page starts in the light theme, so the hero is not laid out twice when theme.js runs (a layout shift of 0.99 in Lighthouse)', () => {
+    assert.match(html, /<html lang="en" data-theme="light">/);
+});
