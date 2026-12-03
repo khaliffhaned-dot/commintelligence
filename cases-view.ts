@@ -1,6 +1,9 @@
 // Verify: Case Files. A piece of media (clipping, clip, post, image, document) put through a recorded review: its evidence, its assessment and
 // the reasons. Built with DOM calls, not markup strings. The rules (an independent source before "corroborated" or "disputed") are enforced by the
 // server; this screen shows its message. The platform records the references you give; it does not fetch them or prove where media came from.
+
+import { consumeAttention } from './attention-bridge';
+
 const TYPES: [string, string][] = [['print_clipping', 'Print clipping'], ['broadcast_clip', 'Broadcast clip'], ['web_article', 'Web article'], ['social_post', 'Social post'], ['image', 'Image'], ['video', 'Video'], ['audio', 'Audio'], ['document', 'Document'], ['other', 'Other']];
 const LANGS: [string, string][] = [['unknown', 'Not sure'], ['en', 'English'], ['ms', 'Bahasa Malaysia'], ['zh', '中文'], ['ta', 'தமிழ்'], ['mixed', 'Mixed']];
 const STATUS: [string, string][] = [['unverified', 'Unverified'], ['in_review', 'In review'], ['corroborated', 'Corroborated'], ['disputed', 'Disputed'], ['inconclusive', 'Inconclusive']];
@@ -44,14 +47,20 @@ export async function renderCasesView(container: HTMLElement): Promise<void> {
     layout.append(left, right); container.append(head, layout);
     let current: string | null = null, filter = '';
 
+    // If opened from Morning Attention, pre-fill a new case from the risk item.
+    const pending = consumeAttention();
+    const prefill = pending && pending.hint === 'case' && pending.title
+        ? { title: pending.title.slice(0, 200), claimText: pending.meta && pending.meta.risk ? `Risk flag: ${pending.meta.risk}${pending.meta.riskConf ? ' (' + pending.meta.riskConf + '%)' : ''}. Review the original before concluding.` : '', sourceUrl: (pending.meta && pending.meta.url) || '' }
+        : null;
+
     const showMsg = (host: HTMLElement, msg: string, bad = false) => { let m = host.querySelector<HTMLElement>('.cs-msg'); if (!m) { m = el('p', 'cs-msg'); m.setAttribute('role', 'status'); host.appendChild(m); } m.className = 'cs-msg ' + (bad ? 'error-message' : 'text-secondary'); m.textContent = msg; };
 
     const form = (c: any | null, onDone: (id: string) => void) => {
         const box = el('div', 'card'); const b = el('div', 'card-body'); box.appendChild(b);
         b.appendChild(el('h3', '', c ? 'Edit the case' : 'New case'));
-        const title = text(c?.title || '', 200, 'e.g. Photo of the flooded road in the Star, 12 Nov'), type = select(TYPES, c?.mediaType), lang = select(LANGS, c?.language);
-        const sname = text(c?.sourceName || '', 150, 'Where it appeared'), surl = text(c?.sourceUrl || '', 1000, 'https://'), cap = text((c?.capturedAt || '').slice(0, 16), 25, 'When you captured it, e.g. 2026-12-02T10:30');
-        const claim = area(c?.claimText || '', 2000, 3), excerpt = area(c?.excerpt || '', 500, 2);
+        const title = text(c?.title || prefill?.title || '', 200, 'e.g. Photo of the flooded road in the Star, 12 Nov'), type = select(TYPES, c?.mediaType || (prefill ? 'web_article' : '')), lang = select(LANGS, c?.language);
+        const sname = text(c?.sourceName || '', 150, 'Where it appeared'), surl = text(c?.sourceUrl || prefill?.sourceUrl || '', 1000, 'https://'), cap = text((c?.capturedAt || '').slice(0, 16), 25, 'When you captured it, e.g. 2026-12-02T10:30');
+        const claim = area(c?.claimText || prefill?.claimText || '', 2000, 3), excerpt = area(c?.excerpt || '', 500, 2);
         const grid = el('div', 'cmp-fields'); grid.append(field('Title', title), field('Kind of media', type), field('Language', lang), field('Source name', sname), field('Source link (recorded, not fetched)', surl), field('Captured at (optional)', cap));
         const save = el('button', 'btn btn-primary', c ? 'Save changes' : 'Open the case'); save.type = 'button';
         b.append(grid, field('What it claims', claim), field('Excerpt (up to 500 characters)', excerpt), save);
@@ -89,7 +98,14 @@ export async function renderCasesView(container: HTMLElement): Promise<void> {
 
     const loadDetail = async () => {
         right.replaceChildren();
-        if (!current) { right.appendChild(el('p', 'text-secondary', 'Choose a case, or open a new one.')); return; }
+        if (!current) {
+            if (prefill) {
+                right.appendChild(form(null, async (id) => { current = id; await loadList(); await loadDetail(); }));
+                return;
+            }
+            right.appendChild(el('p', 'text-secondary', 'Choose a case, or open a new one.'));
+            return;
+        }
         let d: any;
         try { d = await api('/api/cases?id=' + encodeURIComponent(current)); } catch (e: any) { right.appendChild(el('p', 'error-message', e.message)); return; }
         const c = d.case;
