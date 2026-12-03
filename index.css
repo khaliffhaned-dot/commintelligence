@@ -5606,34 +5606,34 @@ html[data-theme] body #landing-page #plans .plan-allow { display: block; margin-
    secondary text and rules, light gray #d3d3d3 for dividers, white for surfaces. The coloured washes, per-card hues, glints and the
    multicolour call to action are removed; the stamped word and the logos keep their own colours because they carry meaning. Type is unchanged. */
 html[data-theme] body #landing-page {
-  --e-accent: #36454f; --e-accent-text: #ffffff; --e-btn: #36454f; --e-btn-text: #ffffff; --e-line: #d3d3d3; --e-muted: #55646f; --e-panel: #f3f4f5;
+  --e-accent: #4f46e5; --e-accent-text: #ffffff; --e-btn: #4f46e5; --e-btn-text: #ffffff; --e-line: #d3d3d3; --e-muted: #55646f; --e-panel: #f3f4f5;
 }
 html[data-theme] body #landing-page .hero-light { background: #f3f4f5 !important; }
 html[data-theme] body #landing-page .hero-light::before, html[data-theme] body #landing-page .hero-light::after { content: none; }
 html[data-theme] body #landing-page .section-kicker { color: #5b6b7b !important; letter-spacing: 0.14em; }
-html[data-theme] body #landing-page .btn-primary:not(.cta-band .btn-primary) { background: #36454f !important; border-color: #36454f !important; color: #ffffff !important; }
+html[data-theme] body #landing-page .btn-primary:not(.cta-band .btn-primary) { background: #4f46e5 !important; border-color: #4f46e5 !important; color: #ffffff !important; }
 html[data-theme] body #landing-page .hero-cta .btn-outline { background: #ffffff !important; border: 1px solid #d3d3d3 !important; color: #36454f !important; }
 html[data-theme] body #landing-page .news-strap { background: #36454f; }
 
 /* modules: one hue */
-html[data-theme] body #landing-page #modules .feature-card { --h: #36454f !important; background: #ffffff !important; border: 1px solid #d3d3d3 !important; border-top: 3px solid #36454f !important; box-shadow: none !important; }
+html[data-theme] body #landing-page #modules .feature-card { --h: #4f46e5 !important; background: #ffffff !important; border: 1px solid #d3d3d3 !important; border-top: 3px solid #4f46e5 !important; box-shadow: none !important; }
 html[data-theme] body #landing-page #modules .feature-card:hover { box-shadow: 0 8px 20px rgba(54, 69, 79, 0.1) !important; }
-html[data-theme] body #landing-page #modules .feature-card__icon { background: #36454f !important; }
+html[data-theme] body #landing-page #modules .feature-card__icon { background: #4f46e5 !important; }
 html[data-theme] body #landing-page #modules .feature-card__tag { color: #5b6b7b !important; }
 
 /* tour */
 html[data-theme] body #landing-page .tour__frame { background: #ffffff; border: 1px solid #d3d3d3; box-shadow: 0 12px 32px rgba(54, 69, 79, 0.1); }
 html[data-theme] body #landing-page .tour__tabs { background: #f3f4f5; box-shadow: none; }
-html[data-theme] body #landing-page .tour__frame .kpi, html[data-theme] body #landing-page .tour__frame .kpi:nth-child(n) { border-top-color: #36454f !important; box-shadow: none; border: 1px solid #d3d3d3 !important; border-top: 3px solid #36454f !important; }
+html[data-theme] body #landing-page .tour__frame .kpi, html[data-theme] body #landing-page .tour__frame .kpi:nth-child(n) { border-top-color: #4f46e5 !important; box-shadow: none; border: 1px solid #d3d3d3 !important; border-top: 3px solid #4f46e5 !important; }
 
 /* trust */
 html[data-theme] body #landing-page .flow::before { background: #d3d3d3; opacity: 1; }
 html[data-theme] body #landing-page .flow__step { background: #ffffff; backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid #d3d3d3; box-shadow: none; }
-html[data-theme] body #landing-page .flow__step:nth-child(n)::before { background: #36454f; }
-html[data-theme] body #landing-page .tt:nth-child(n) { --tt: #36454f; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #36454f; box-shadow: none; }
+html[data-theme] body #landing-page .flow__step:nth-child(n)::before { background: #4f46e5; }
+html[data-theme] body #landing-page .tt:nth-child(n) { --tt: #4f46e5; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #4f46e5; box-shadow: none; }
 
 /* plans */
-html[data-theme] body #landing-page #plans .trust-card:nth-child(n) { --h: #36454f; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #36454f; box-shadow: none; }
+html[data-theme] body #landing-page #plans .trust-card:nth-child(n) { --h: #4f46e5; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #4f46e5; box-shadow: none; }
 html[data-theme] body #landing-page #plans .plan-allow { color: #55646f; border-top-color: #d3d3d3; }
 
 /* closing call to action: charcoal, no colour wash */
@@ -5650,12 +5650,12 @@ html[data-theme] body #landing-page .cta-band .btn-primary:hover { background: #
    them says what is not held yet, so nothing here reads as a certification or a customer claim. */
 html[data-theme] body #landing-page .enterprise { padding: clamp(3rem, 7vw, 5rem) 2rem; }
 html[data-theme] body #landing-page .enterprise__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; margin-top: 2rem; text-align: left; }
-html[data-theme] body #landing-page .enterprise__col { padding: 1.75rem; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #36454f; border-radius: 18px; }
+html[data-theme] body #landing-page .enterprise__col { padding: 1.75rem; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #4f46e5; border-radius: 18px; }
 html[data-theme] body #landing-page .enterprise__col--ask { background: #f3f4f5; }
 html[data-theme] body #landing-page .enterprise__col h3 { margin: 0 0 0.9rem; font-size: 1.1rem; color: #36454f; }
 html[data-theme] body #landing-page .enterprise__col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.7rem; }
 html[data-theme] body #landing-page .enterprise__col li { position: relative; padding-left: 1.25rem; font-size: 0.93rem; line-height: 1.5; color: #55646f; }
-html[data-theme] body #landing-page .enterprise__col li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 0.5rem; height: 0.5rem; border-radius: 2px; background: #36454f; }
+html[data-theme] body #landing-page .enterprise__col li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 0.5rem; height: 0.5rem; border-radius: 2px; background: #4f46e5; }
 html[data-theme] body #landing-page .enterprise__col li strong { color: #1f2a31; }
 html[data-theme] body #landing-page .enterprise__honest { margin: 1rem 0 1.25rem; padding-top: 1rem; border-top: 1px dashed #b8bfc5; font-size: 0.85rem; color: #55646f; }
 
@@ -5669,7 +5669,7 @@ html[data-theme] #app-container #dash-export-content :is(section, .kpi--alive, a
 html[data-theme] #app-container #dash-export-content .kpi--alive { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 html[data-theme] #app-container #dash-export-content .kpi--alive:hover { transform: none; border-color: color-mix(in oklab, #0f172a 24%, #ffffff); box-shadow: 0 1px 1px rgba(15, 23, 42, 0.05), 0 14px 28px -10px rgba(15, 23, 42, 0.18); }
 html[data-theme="dark"] #app-container #dash-export-content :is(section, .kpi--alive, aside) { border-color: rgba(148, 163, 184, 0.2); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px -10px rgba(0, 0, 0, 0.5); }
-html[data-theme] #app-container :is(a, button, [role="button"], input, select, textarea, summary):focus-visible { outline: 2px solid #36454f; outline-offset: 2px; border-radius: 8px; }
+html[data-theme] #app-container :is(a, button, [role="button"], input, select, textarea, summary):focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; border-radius: 8px; }
 html[data-theme="dark"] #app-container :is(a, button, [role="button"], input, select, textarea, summary):focus-visible { outline-color: #e2e8f0; }
 html[data-theme] #app-container h1, html[data-theme] #app-container h2, html[data-theme] #app-container h3 { text-wrap: balance; }
 html[data-theme] #app-container p { text-wrap: pretty; }
@@ -5683,12 +5683,12 @@ html[data-theme] #app-container p { text-wrap: pretty; }
    ====================================================================================================================================== */
 html[data-theme="light"] body {
     --background: #f3f4f5; --surface: #ffffff; --surface-light: #f3f4f5; --border-color: #d3d3d3; --text-primary: #1f2a31; --text-secondary: #55646f;
-    --primary: #36454f; --app-accent: #36454f; --app-accent-text: #ffffff; --app-ink: #36454f; --glass-edge: #d3d3d3;
+    --primary: #4f46e5; --app-accent: #4f46e5; --app-accent-text: #ffffff; --app-ink: #4338ca; --glass-edge: #d3d3d3;
     --glass-shadow: 0 1px 1px rgba(31, 42, 49, 0.04), 0 8px 20px -10px rgba(31, 42, 49, 0.12); --glass-shadow-hover: 0 1px 1px rgba(31, 42, 49, 0.05), 0 14px 28px -12px rgba(31, 42, 49, 0.2);
 }
 html[data-theme="dark"] body {
     --background: #161d21; --surface: #1f2a31; --surface-light: #26343c; --border-color: #3a4a54; --text-primary: #eef1f3; --text-secondary: #b6c0c7;
-    --primary: #e2e8ec; --app-accent: #e2e8ec; --app-accent-text: #1f2a31; --app-ink: #e2e8ec; --glass-edge: #3a4a54;
+    --primary: #a5b4fc; --app-accent: #a5b4fc; --app-accent-text: #1e1b4b; --app-ink: #c7d2fe; --glass-edge: #3a4a54;
 }
 html[data-theme] body #app-container .sidebar__title-v { color: transparent; }
 html[data-theme] #app-container a:not(.btn):not(.sub-nav-item):not(.nav-item), html[data-theme] #app-container .link-button { color: var(--app-ink); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--app-ink) 35%, transparent); text-underline-offset: 0.2em; }
@@ -5772,8 +5772,8 @@ html[data-theme] #app-container #dash-export-content > div:first-child { positio
   html[data-theme] body #landing-page .msel__tab strong { font-size: 1rem; color: #1f2a31; }
   html[data-theme] body #landing-page .msel__tab span { font-size: 0.78rem; color: #5b6b7b; }
   html[data-theme] body #landing-page .msel__tab:hover { background: #ffffff; border-color: #d3d3d3; }
-  html[data-theme] body #landing-page .msel__tab[aria-selected="true"] { background: #ffffff; border-color: #d3d3d3; border-left-color: #36454f; box-shadow: 0 6px 16px -8px rgba(31, 42, 49, 0.2); }
-  html[data-theme] body #landing-page .msel__tab:focus-visible, html[data-theme] body #landing-page .msel__panel:focus-visible { outline: 2px solid #36454f; outline-offset: 2px; }
+  html[data-theme] body #landing-page .msel__tab[aria-selected="true"] { background: #ffffff; border-color: #d3d3d3; border-left-color: #4f46e5; box-shadow: 0 6px 16px -8px rgba(31, 42, 49, 0.2); }
+  html[data-theme] body #landing-page .msel__tab:focus-visible, html[data-theme] body #landing-page .msel__panel:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
   html[data-theme] body #landing-page .msel__panel .feature-card { grid-column: auto !important; padding: 2rem !important; min-height: 16rem; }
   html[data-theme] body #landing-page .msel__panel .feature-card__title { font-size: 1.6rem; }
   html[data-theme] body #landing-page .msel__panel .feature-card__description { font-size: 1.02rem; max-width: 52ch; }
@@ -5914,7 +5914,7 @@ html[data-theme="light"] #app-container textarea[data-voice] { padding-bottom: 2
 @media (min-width: 768px) { .amec-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1280px) { .amec-board { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .amec-board > .card { margin: 0 !important; min-width: 0; }
-.amec-add { display: inline-block; margin: 0.25rem 0 0.5rem; padding: 0.15rem 0.6rem; border: 1px dashed #708090; border-radius: 999px; background: transparent; color: #36454f; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.amec-add { display: inline-block; margin: 0.25rem 0 0.5rem; padding: 0.15rem 0.6rem; border: 1px dashed #708090; border-radius: 999px; background: transparent; color: #4338ca; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
 .amec-add:hover { background: var(--surface-light); }
 
 /* Methodology: the four audit cards reflow */
