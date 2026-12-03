@@ -1,5 +1,7 @@
 // Morning Attention: what needs a person today, ranked.
-// Built with DOM calls. Each item offers a primary action that the rest of the app can listen for.
+// Action buttons store context and open the matching screen via attention-bridge.
+
+import { goFromAttention } from './attention-bridge';
 
 const api = async (url: string) => {
     const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
@@ -48,15 +50,10 @@ export async function renderAttentionView(container: HTMLElement): Promise<void>
                 a.rel = 'noopener noreferrer';
                 actions.appendChild(a);
             }
-            if (it.action) {
+            if (it.action && it.actionHint) {
                 const btn = el('button', 'btn btn-primary btn-sm', it.action);
                 btn.type = 'button';
-                btn.addEventListener('click', () => {
-                    // Let other parts of the app (composer, cases, pitches) listen and open the right screen.
-                    document.dispatchEvent(new CustomEvent('prvail:attention-action', {
-                        detail: { hint: it.actionHint, meta: it.meta, title: it.title },
-                    }));
-                });
+                btn.addEventListener('click', () => goFromAttention(it.actionHint, it.meta, it.title));
                 actions.appendChild(btn);
             }
             li.append(title, detail, actions);
