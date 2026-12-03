@@ -6244,3 +6244,4 @@ html[data-theme] body #landing-page .cta-band h2, html[data-theme] body #landing
   html[data-theme] body #landing-page .hero-headline { font-size: clamp(2.6rem, 1.2rem + 2.6vw, 3.4rem) !important; }
   html[data-theme] body #landing-page .hero-note { padding-left: 0 !important; margin-left: 0 !important; }
 }
+@media (max-width: 899px) { .mw-row { padding-inline: 1.25rem; } .mw-rows .features-headline, .mw-rows .section-kicker { padding-inline: 1.25rem; } }
