@@ -6136,3 +6136,30 @@ html[data-theme="light"] body #app-container .bg-slate-900\!:hover { background-
 }
 html[data-theme="light"] body #app-container .sidebar .sub-nav-item.active { background: #4f46e5; color: #ffffff; }
 html[data-theme="light"] body #app-container .segmented__btn[aria-pressed="true"] { background: #4f46e5; }
+
+/* ---- Landing hero: the approved design's exact sizes and type ----
+   Measured from the approved screenshot (first paint at 1350 wide): kicker 13.6px bold upper-case with 0.06em tracking; headline 56px / 700 / 1.1 line
+   height / -0.025em in a 720px column; four-language switch 13.6px / 600; subheading 18px / 1.65 in 560px; buttons 14px / 500; note 14.4px; the
+   hero runs the full width with 80px above and 48px below, no card, no rounded corners. These come last so they win over the older hero rules. */
+@media (min-width: 801px) {
+  html[data-theme] body #landing-page .hero-light { max-width: none !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; background: #f3f4f5 !important; }
+  html[data-theme] body #landing-page .landing-hero { padding: 80px 24px 48px !important; text-align: center; }
+  html[data-theme] body #landing-page .landing-hero .section-kicker { margin: 0 0 16px !important; font-size: 0.85rem !important; font-weight: 700 !important; letter-spacing: 0.06em !important; line-height: 1.6 !important; text-transform: uppercase !important; color: #0f172a !important; }
+  html[data-theme] body #landing-page .hero-headline { max-width: 720px !important; margin: 0 auto 16px !important; min-height: 0 !important; font-size: 3.5rem !important; font-weight: 700 !important; line-height: 1.1 !important; letter-spacing: -0.025em !important; text-align: center !important; }
+  html[data-theme] body #landing-page .lang-toggle { margin: 0 0 24px !important; padding: 0.2rem !important; gap: 4px !important; border: 1px solid #e2e8f0 !important; border-radius: 8px !important; background: #ffffff !important; }
+  html[data-theme] body #landing-page .lang-toggle button { padding: 0.3rem 0.8rem !important; border-radius: 6px !important; font-size: 0.85rem !important; font-weight: 600 !important; line-height: 1.55 !important; }
+  html[data-theme] body #landing-page .hero-subheadline { max-width: 560px !important; margin: 0 auto 32px !important; font-size: 1.125rem !important; line-height: 1.65 !important; color: #334155 !important; }
+  html[data-theme] body #landing-page .hero-cta { margin: 28px 0 20px !important; gap: 12px !important; }
+  html[data-theme] body #landing-page .hero-cta .btn { padding: 0.5rem 1rem !important; border-radius: 8px !important; font-size: 0.875rem !important; font-weight: 500 !important; letter-spacing: 0 !important; line-height: 1.55 !important; }
+  html[data-theme] body #landing-page .hero-note { font-size: 0.9rem !important; line-height: 1.6 !important; color: #334155 !important; }
+  html[data-theme] body #landing-page .landing-header { padding: 16px 32px !important; background: #ffffff !important; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important; }
+  html[data-theme] body #landing-page .landing-header :is(.nav-request, .nav-signin) { padding: 0.5rem 1rem !important; font-size: 0.875rem !important; font-weight: 500 !important; letter-spacing: 0 !important; }
+}
+html[data-theme] body #landing-page .landing-logo { display: block !important; font-size: 1.5rem !important; font-weight: 800 !important; line-height: 1.55 !important; letter-spacing: 0 !important; color: #0f172a !important; }
+html[data-theme] body #landing-page .landing-logo > *:not(.wm-v) { display: inline !important; }
+html[data-theme] body #landing-page .landing-logo .wm-v { font-size: 1em !important; color: var(--brand-teal, #0f766e) !important; animation: none !important; opacity: 1 !important; text-shadow: none !important; }
+@media (min-width: 801px) {
+  html[data-theme] body #landing-page .landing-hero .section-kicker { max-width: none !important; margin-inline: auto !important; text-align: center !important; }
+  html[data-theme] body #landing-page .lang-toggle button { font-size: 0.85rem !important; }
+}
+@media (min-width: 801px) { html[data-theme] body #landing-page .hero-headline { text-wrap: wrap !important; } }
