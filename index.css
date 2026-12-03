@@ -6348,3 +6348,7 @@ html[data-theme] body #landing-page .news-strap { min-height: 2.75rem; }
 html[data-theme] body #landing-page .news-strap__item a { min-height: 44px; }
 html[data-theme] body #landing-page .lp-hero .lang-toggle button { padding-block: 0 !important; }
 html[data-theme] body #landing-page .btn { min-height: 44px; }
+
+/* App: buttons written with the plain bg-slate-900 utility (the walkthrough, small actions) take the same indigo as the rest */
+html[data-theme="light"] body :is(button, a).bg-slate-900 { background-color: #4f46e5; color: #ffffff; }
+html[data-theme="light"] body :is(button, a).bg-slate-900:hover { background-color: #4338ca; }
