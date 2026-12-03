@@ -6,7 +6,7 @@ The communications intelligence platform for Malaysia
 
 Monitor Malaysian news in English, Bahasa Melayu, 中文 and தமிழ், check claims against the coverage behind them, and report AMEC outcomes without black-box metrics or inflated reach multipliers.
 
-Starter plan for up to 3 clients, by invitation. Every metric links to its source. AI estimates are always labelled.
+Open to beta testers, by invitation. Every metric links to its source. AI estimates are always labelled.
 
 ## What it does
 
@@ -76,9 +76,9 @@ Being built
 
 Plans
 
-### Beta tester
+### Become a beta tester
 
-PRVAIL is in early access, by invitation. Have an invite code? Get started on the Starter plan — talk to us when you're ready to move up.
+PRVAIL is in early access and open to beta testers by invitation. If you have an invite code, you can start testing now.
 
 Beta testers use the real product and tell us what works and what does not.
 

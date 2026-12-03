@@ -6309,3 +6309,6 @@ html[data-theme] body #landing-page [hidden] { display: none !important; }
 html[data-theme] body #landing-page #plans .lp-beta .coverage-note { color: #ffffff !important; margin: 0 0 0.75rem !important; max-width: none !important; }
 html[data-theme] body #landing-page #plans .lp-beta .hero-cta { margin: 0 !important; max-width: none; }
 html[data-theme] body #landing-page #plans .lp-beta .lp-beta__ask { color: rgba(255, 255, 255, 0.92) !important; margin: 0 0 1.5rem !important; }
+html[data-theme] body #landing-page #plans .lp-beta .hero-cta { display: flex; flex-wrap: wrap; gap: 0.75rem !important; }
+html[data-theme] body #landing-page #plans .lp-beta .lp-beta__alt { background: transparent !important; border: 1px solid rgba(255, 255, 255, 0.7) !important; color: #ffffff !important; }
+html[data-theme] body #landing-page #plans .lp-beta .lp-beta__alt:hover { background: rgba(255, 255, 255, 0.16) !important; }
