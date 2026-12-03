@@ -6312,3 +6312,24 @@ html[data-theme] body #landing-page #plans .lp-beta .lp-beta__ask { color: rgba(
 html[data-theme] body #landing-page #plans .lp-beta .hero-cta { display: flex; flex-wrap: wrap; gap: 0.75rem !important; }
 html[data-theme] body #landing-page #plans .lp-beta .lp-beta__alt { background: transparent !important; border: 1px solid rgba(255, 255, 255, 0.7) !important; color: #ffffff !important; }
 html[data-theme] body #landing-page #plans .lp-beta .lp-beta__alt:hover { background: rgba(255, 255, 255, 0.16) !important; }
+
+/* ---- Landing type is black on light surfaces and white on dark ones ----
+   No grey, teal or amber text. The one exception is the red of "validate" in the headline, the page's single accent word. Dark surfaces
+   (the headline strip, the beta card and its buttons, the filled buttons) carry white. */
+html[data-theme] body #landing-page { --lp-ink: #000000; --lp-mute: #000000; color: #000000; }
+html[data-theme] body #landing-page .lp-kicker, html[data-theme] body #landing-page .landing-nav__link, html[data-theme] body #landing-page .landing-nav__link:hover { color: #000000 !important; }
+html[data-theme] body #landing-page .landing-nav__link:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+html[data-theme] body #landing-page .lp-hero .lang-toggle button, html[data-theme] body #landing-page .lp-hero .lang-toggle button[aria-pressed="true"] { color: #000000 !important; }
+html[data-theme] body #landing-page .lp-hero .hero-subheadline, html[data-theme] body #landing-page .lp-hero .hero-note, html[data-theme] body #landing-page .lp-lede, html[data-theme] body #landing-page .lp-row dd, html[data-theme] body #landing-page .lp-row dt { color: #000000 !important; }
+html[data-theme] body #landing-page .lp-section .cov__note, html[data-theme] body #landing-page .lp-section .cov__col h3, html[data-theme] body #landing-page .lp-section .cov__list li, html[data-theme] body #landing-page .lp-section .cov__list li::before { color: #000000 !important; }
+html[data-theme] body #landing-page .lp-section .cov__pill { color: #000000 !important; }
+html[data-theme] body #landing-page .lp-section .cov__note em, html[data-theme] body #landing-page .lp-section .cov__note .plan-chip { color: #000000; }
+html[data-theme] body #landing-page .footer-links a, html[data-theme] body #landing-page .footer-links .footer-install, html[data-theme] body #landing-page .footer-links a:hover, html[data-theme] body #landing-page .footer-laws__title, html[data-theme] body #landing-page .footer-laws__list strong, html[data-theme] body #landing-page .footer-laws__list span, html[data-theme] body #landing-page .footer-laws__note, html[data-theme] body #landing-page .footer-trial, html[data-theme] body #landing-page .footer-trial a, html[data-theme] body #landing-page .footer-copyright { color: #000000 !important; }
+html[data-theme] body #landing-page .lp-hero .hero-cta .btn-outline { color: #000000 !important; }
+html[data-theme] body #landing-page .btn-primary:not(.cta-band .btn-primary), html[data-theme] body #landing-page .nav-request { color: #ffffff !important; }
+html[data-theme] body #landing-page .nav-signin { color: #000000 !important; }
+html[data-theme] body #landing-page .lp-beta__title, html[data-theme] body #landing-page #plans .lp-beta .coverage-note, html[data-theme] body #landing-page #plans .lp-beta .lp-beta__ask { color: #ffffff !important; }
+html[data-theme] body #landing-page #plans .lp-beta .btn-primary { color: #000000 !important; }
+html[data-theme] body #landing-page .news-strap, html[data-theme] body #landing-page .news-strap :is(a, span, time, button, strong) { color: #ffffff !important; }
+html[data-theme] body #landing-page :is(.lp-title, .skip-link, .sr-only) { color: #000000 !important; }
+html[data-theme] body #landing-page #plans .lp-beta .btn-primary.btn-lg:not(.cta-band .btn-primary) { background: #ffffff !important; border-color: #ffffff !important; color: #000000 !important; }
