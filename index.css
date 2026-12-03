@@ -6124,3 +6124,15 @@ li.mention-card > .ws-pick { position: absolute; top: 0.75rem; right: 0.75rem; w
 .evd__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
 .evd__out { margin-top: 0.75rem; display: grid; gap: 0.5rem; }
 .evd__draft { display: grid; gap: 0.4rem; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 12px; }
+
+/* ---- App: the approved indigo on the dark primary actions ----
+   Primary buttons are written as Tailwind utilities (bg-slate-900!) and the open screen in the side navigation is a navy pill; both take the
+   same indigo as the landing page's buttons, so the app and the landing page read as one product. */
+/* Tailwind keeps its !important utilities in a layer, and for !important the earliest layer wins over unlayered rules, so these sit in the first layer. */
+@layer theme {
+html[data-theme="light"] body #app-container :is(.bg-slate-900\!, .hover\:bg-slate-700\!:hover) { background-color: #4f46e5 !important; }
+html[data-theme="light"] body #app-container .border-slate-900\! { border-color: #4f46e5 !important; }
+html[data-theme="light"] body #app-container .bg-slate-900\!:hover { background-color: #4338ca !important; }
+}
+html[data-theme="light"] body #app-container .sidebar .sub-nav-item.active { background: #4f46e5; color: #ffffff; }
+html[data-theme="light"] body #app-container .segmented__btn[aria-pressed="true"] { background: #4f46e5; }
