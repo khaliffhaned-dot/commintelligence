@@ -4,6 +4,7 @@ import { consume, limitResponse } from '../_lib/plans.js';
 import { clientScope } from '../_lib/clientaccess.js';
 import { tenantKey } from '../_lib/tenant.js';
 import { deleteStreamVideo } from './stream.js';
+import { fetchMedia } from '../_lib/media-link.js';
 import { AUDIO_TYPES, MAX_AUDIO_BYTES, findAudioMentions, parseTranscription, rateMentions, summarizeClip, transcribe } from '../_lib/audio.js';
 
 const SENTIMENTS = ['Positive', 'Neutral', 'Negative'];
@@ -15,6 +16,7 @@ const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 // GET    /api/audio?id=...      -> one clip: its transcript segments and its mentions in time order
 // POST   /api/audio?source=...&language=auto|en|ms|zh|ta[&kind=video]   (body: the audio file itself, up to 8 MB; for a video, the sound taken from it)
 //                               -> stores the clip, transcribes it, finds mentions of this organisation's clients and rates each one
+// POST   /api/audio?url=https://...[&source=...&language=...]   (no body) -> the same, from a direct link to an audio or video file (not a video-site page)
 // DELETE /api/audio?id=...      -> removes the clip, its transcript and its mentions
 // The sentiment on a mention is an AI estimate with a confidence, not a fact. The audio itself is at /api/audio-file?id=...
 export async function onRequestGet({ request, env, data }) {
@@ -46,17 +48,22 @@ export async function onRequestPost({ request, env, data }) {
 
 async function upload({ request, env, data }) {
     const auth = data.auth, orgId = auth.org.id;
-    const type = String(request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-    if (!AUDIO_TYPES.includes(type)) return json({ error: 'Send an audio file (MP3, M4A, WAV, OGG, WebM or FLAC).' }, 415);
     const u = new URL(request.url);
-    const source = clip(u.searchParams.get('source'), 120);
-    if (!source) return json({ error: 'Say where the clip is from, for example the station or programme.' }, 400);
+    const link = u.searchParams.get('url');
+    let type = String(request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+    if (!link && !AUDIO_TYPES.includes(type)) return json({ error: 'Send an audio file (MP3, M4A, WAV, OGG, WebM or FLAC).' }, 415);
+    let source = clip(u.searchParams.get('source'), 120);
+    if (!source && !link) return json({ error: 'Say where the clip is from, for example the station or programme.' }, 400);
     const language = u.searchParams.get('language') || 'auto';
     if (!LANGUAGES.includes(language)) return json({ error: `Language must be one of: ${LANGUAGES.join(', ')}.` }, 400);
     if (!env.REPORTS) return json({ error: 'Audio storage is not enabled.' }, 503);
     if (!(await allowAttempt(env, `audio:${orgId}`, 10, 3600))) return json({ error: 'Audio limit reached (10 clips an hour). Try again later.' }, 429);
 
-    const bytes = new Uint8Array(await request.arrayBuffer());
+    let bytes;
+    if (link) {
+        try { const got = await fetchMedia(link, { max: MAX_AUDIO_BYTES }); bytes = got.bytes; type = got.type; if (!source) source = got.host; if (type.startsWith('video/')) u.searchParams.set('kind', 'video'); }
+        catch (e) { return json({ error: String((e && e.message) || 'That link could not be used.') }, 400); }
+    } else bytes = new Uint8Array(await request.arrayBuffer());
     if (!bytes.length) return json({ error: 'The file is empty.' }, 400);
     if (bytes.length > MAX_AUDIO_BYTES) return json({ error: `That clip is too large (limit ${MAX_AUDIO_BYTES / 1048576} MB).` }, 413);
     const quota = await consume(env, auth, 'audio_clip');

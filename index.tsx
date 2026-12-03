@@ -3789,6 +3789,8 @@ Return a single valid JSON object with these keys:
                         <div class="form-control"><label for="au-lang">Language</label><select id="au-lang" class="select select-bordered w-full"><option value="auto">Detect it</option><option value="en">English</option><option value="ms">Bahasa Malaysia</option><option value="zh">中文</option><option value="ta">தமிழ்</option></select></div>
                     </div>
                     <button id="au-upload" class="btn btn-primary" type="button">Upload and transcribe</button> <span id="au-msg" class="text-secondary" role="status"></span>
+                    <div class="form-control" style="margin-top:1rem;"><label for="au-link">Or a link to the file</label><input id="au-link" type="url" class="input input-bordered w-full" placeholder="https://example.com/episode.mp3" /><p class="text-secondary" style="font-size:.85rem;margin:.25rem 0 0;">A direct link to an audio or video file, up to 8 MB. A page on YouTube, Facebook, TikTok or similar is not a file: save the video and upload it above.</p></div>
+                    <button id="au-link-go" class="btn btn-outline" type="button">Fetch and transcribe</button> <span id="au-link-msg" class="text-secondary" role="status"></span>
                 </div></details>
                 <div id="au-body"><div class="card"><div class="card-body"><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--chart"></div><div class="skeleton skeleton--row"></div></div></div></div>`;
             document.getElementById('au-upload')?.addEventListener('click', async (ev) => {
@@ -3838,6 +3840,23 @@ Return a single valid JSON object with these keys:
                         }
                     }
                     showToast(`Clip added. ${out.mentions} mention${out.mentions === 1 ? '' : 's'} found.${screen}`);
+                    renderAudioView();
+                } catch (e: any) { msg.className = 'error-message'; msg.textContent = e.message || 'Could not add the clip.'; btn.disabled = false; }
+            });
+            // A link to a media file: the server fetches it, transcribes it and finds mentions, the same as an upload.
+            document.getElementById('au-link-go')?.addEventListener('click', async (ev) => {
+                const btn = ev.currentTarget as HTMLButtonElement, msg = document.getElementById('au-link-msg')!;
+                const link = (document.getElementById('au-link') as HTMLInputElement).value.trim();
+                const src = (document.getElementById('au-source') as HTMLInputElement).value.trim();
+                msg.className = 'error-message';
+                if (!link.toLowerCase().startsWith('https://')) { msg.textContent = 'Paste a link that starts with https://.'; return; }
+                btn.disabled = true; msg.className = 'text-secondary'; msg.textContent = 'Fetching and transcribing… this can take a minute.';
+                try {
+                    const res = await apiFetch(`/api/audio?url=${encodeURIComponent(link)}&source=${encodeURIComponent(src)}&language=${encodeURIComponent((document.getElementById('au-lang') as HTMLSelectElement).value)}`, { method: 'POST' });
+                    const out = await readApiJson(res);
+                    if (out.error) throw new Error(out.error);
+                    audioCurrentId = out.id;
+                    showToast(`Clip added. ${out.mentions} mention${out.mentions === 1 ? '' : 's'} found.`);
                     renderAudioView();
                 } catch (e: any) { msg.className = 'error-message'; msg.textContent = e.message || 'Could not add the clip.'; btn.disabled = false; }
             });
