@@ -32,9 +32,6 @@
     <link rel="preload" href="/fonts/ibm-plex-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/ibm-plex-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-     crossorigin=""/>
 </head>
 <body>
     <div id="landing-page">
@@ -713,17 +710,7 @@
 
     <div id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- Third-party libraries load asynchronously, so a slow CDN can never hold up the app or the sign-up page. They are only used after sign-in. -->
-    <script async src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-     crossorigin=""></script>
-    
-    <!-- PDF Generation Libraries -->
-    <script async src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script async src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
-    <!-- Charting Library -->
-    <script async src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <!-- Maps, charts and PDF export are loaded by app-libs.ts when the app is opened, not on the landing page. -->
 
     <script type="module" src="index.tsx"></script>
 

@@ -9,6 +9,7 @@ let lastVisual: { description: string; objects: string[]; brandSafety: string; i
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initNewsTicker } from './news-ticker';
+import { loadAppLibs } from './app-libs';
 import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
 import { initWorkspaceUi } from './workspace-ui';
@@ -8286,12 +8287,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
             
             // Launch Button
             document.querySelectorAll('[data-launch]').forEach(btn => btn.addEventListener('click', async () => {
+                const libs = loadAppLibs(); // maps, charts and PDF export start downloading now, while the person signs in
                 await ensureSignedIn();
                 landingPage?.classList.add('hidden');
                 appContainer?.classList.remove('hidden');
                 renderAppStructure();
                 renderUserMenu();
                 setupEventListeners(); // Re-attach listeners to the newly rendered DOM
+                await libs;
                 initializeApp();
             }));
             // A link from an email or invitation (trial, invite, reset password, verify, sign-in link) goes straight to its screen, once, without a click on Sign in.
