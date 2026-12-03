@@ -17,7 +17,7 @@ test('a cached mark is served as the image itself, cacheable by anyone and not s
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('Content-Type'), 'image/png');
     assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
-    assert.match(res.headers.get('Cache-Control'), /public, max-age=86400/);
+    assert.match(res.headers.get('Cache-Control'), /public, max-age=604800/);
     assert.deepEqual(new Uint8Array(await res.arrayBuffer()), PNG);
 });
 

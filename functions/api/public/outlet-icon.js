@@ -68,7 +68,7 @@ export async function onRequestGet({ request, env }) {
             'Content-Type': m[1],
             'X-Content-Type-Options': 'nosniff',
             'Content-Security-Policy': "default-src 'none'; sandbox",
-            'Cache-Control': 'public, max-age=86400',
+            'Cache-Control': 'public, max-age=604800',
         },
     });
 }
