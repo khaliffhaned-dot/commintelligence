@@ -6330,6 +6330,14 @@ html[data-theme] body #landing-page .btn-primary:not(.cta-band .btn-primary), ht
 html[data-theme] body #landing-page .nav-signin { color: #000000 !important; }
 html[data-theme] body #landing-page .lp-beta__title, html[data-theme] body #landing-page #plans .lp-beta .coverage-note, html[data-theme] body #landing-page #plans .lp-beta .lp-beta__ask { color: #ffffff !important; }
 html[data-theme] body #landing-page #plans .lp-beta .btn-primary { color: #000000 !important; }
-html[data-theme] body #landing-page .news-strap, html[data-theme] body #landing-page .news-strap :is(a, span, time, button, strong) { color: #ffffff !important; }
 html[data-theme] body #landing-page :is(.lp-title, .skip-link, .sr-only) { color: #000000 !important; }
 html[data-theme] body #landing-page #plans .lp-beta .btn-primary.btn-lg:not(.cta-band .btn-primary) { background: #ffffff !important; border-color: #ffffff !important; color: #000000 !important; }
+
+/* ---- The headline strip, light: a frosted white band with black type ---- */
+html[data-theme] body #landing-page .news-strap { background: rgba(255, 255, 255, 0.72) !important; -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%); border-bottom: 1px solid var(--lp-line, #d5dedb); color: #000000; }
+html[data-theme] body #landing-page .news-strap, html[data-theme] body #landing-page .news-strap :is(a, span, time, button, strong, .news-strap__title, .news-strap__src, .news-strap__ago, .news-strap__time, .news-strap__live, .news-strap__pause) { color: #000000 !important; }
+html[data-theme] body #landing-page .news-strap .news-strap__label { background: rgba(255, 255, 255, 0.55) !important; }
+html[data-theme] body #landing-page .news-strap .news-strap__pause { background: transparent !important; border-left: 1px solid var(--lp-line, #d5dedb) !important; }
+html[data-theme] body #landing-page .news-strap .news-strap__pause:hover { background: rgba(0, 0, 0, 0.06) !important; }
+html[data-theme] body #landing-page .news-strap .news-strap__logo { box-shadow: 0 0 0 1px var(--lp-line, #d5dedb); }
+html[data-theme] body #landing-page .news-strap .news-strap__item a:focus-visible { outline-color: #000000; }
