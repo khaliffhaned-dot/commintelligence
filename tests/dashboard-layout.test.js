@@ -25,7 +25,7 @@ test('reads top to bottom: status, the four KPIs, the week in words, the map bes
         'id="dash-trend-chart"', 'id="dash-sector-chart"', 'id="dash-outlet-chart"', 'id="dash-voices-body"', 'id="dash-social-body"', 'id="dash-sov-body"', 'title="Coverage & trust"'];
     const pos = order.map(at);
     pos.forEach((p, i) => i && assert.ok(p > pos[i - 1], order[i] + ' comes after ' + order[i - 1]));
-    assert.ok(!page.includes('id="rag-query"'), 'document questions moved off the briefing: Ask PRVAiL is its own view');
+    assert.ok(!page.includes('id="rag-query"'), 'document questions moved off the briefing: V.Ai is its own view');
 });
 
 test('the measures media teams expect: a spike flag on the trend, and share of voice against the watchlist competitors', () => {

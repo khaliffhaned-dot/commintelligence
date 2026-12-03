@@ -39,7 +39,7 @@ test('Methodology: shows the live figures, and "Unavailable" when they did not l
     assert.equal((html(Methodology, { quality: null, tagReview: null }).match(/Unavailable right now/g) || []).length, 2);
 });
 
-test('Ask PRVAiL: an empty conversation offers suggestions, an answer links its numbered sources, an error is plain text', async () => {
+test('V.Ai: an empty conversation offers suggestions, an answer links its numbered sources, an error is plain text', async () => {
     const { Assistant, AnswerText } = await load('src/screens/Assistant.tsx');
     const props = { clientName: 'Acme', badgeHtml: '<span class="badge">AI-assisted</span>', onLog() {}, ask: async () => ({ answer: 'x' }) };
     const empty = html(Assistant, { ...props, log: [] });
@@ -56,4 +56,26 @@ test('Ask PRVAiL: an empty conversation offers suggestions, an answer links its 
     assert.match(h, /&lt;b&gt;boom&lt;\/b&gt;/, 'text from the server is never read as markup');
     assert.match(h, /id="as-suggest" class="examples" hidden/);
     assert.match(html(AnswerText, { text: 'a [1]', sources: [{ n: 1, url: 'javascript:x', title: 't' }], onCite() {} }), /href="#"/);
+});
+
+test('V.Ai for visitors: a question is cleaned and capped, the facts are the only source, and the endpoint is a capped GET', async () => {
+    const V = await import('../functions/_lib/vai-public.js');
+    assert.equal(V.cleanQuestion('  What\u0000 does\n\n it do?  '), 'What does it do?');
+    assert.equal(V.cleanQuestion('x'.repeat(900)).length, V.MAX_QUESTION);
+    const [sys, user] = V.buildMessages('Hi');
+    assert.equal(user.content, 'Hi'); assert.match(sys.content, /Answer only from the FACTS/); assert.match(sys.content, /hello@peranti\.app/);
+    assert.doesNotMatch(V.FACTS, /\$|RM\s?\d|per month/i, 'no price is stated');
+    const ep = fs.readFileSync('functions/api/public/vai.js', 'utf8');
+    assert.match(ep, /export async function onRequestGet/); assert.doesNotMatch(ep, /onRequestPost/);
+    assert.match(ep, /allowAttempt\(env, `vai:\$\{clientIp\(request\)\}`/); assert.match(ep, /allowAttempt\(env, 'vai:site'/);
+});
+
+test('V.Ai for visitors: a failed or limited answer reads as the server\'s own message, and the button works without the picture', async () => {
+    const { build } = await import('esbuild');
+    const out = path.resolve('node_modules/.cache/react-screens/vai-public.mjs');
+    await build({ entryPoints: ['vai-public.ts'], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'silent' });
+    const M = await import(pathToFileURL(out).href + '?t=' + Date.now());
+    assert.equal(await M.askPublic('hi', async (u) => { assert.match(u, /^\/api\/public\/vai\?q=hi$/); return { ok: true, json: async () => ({ answer: 'A' }) }; }), 'A');
+    await assert.rejects(M.askPublic('hi', async () => ({ ok: false, json: async () => ({ error: 'Limit reached' }) })), /Limit reached/);
+    await assert.rejects(M.askPublic('hi', async () => ({ ok: true, json: async () => { throw new Error('x'); } })), /hello@peranti\.app/);
 });

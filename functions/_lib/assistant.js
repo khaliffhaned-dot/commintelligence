@@ -1,4 +1,4 @@
-// Ask PRVAiL: a tool-using assistant over one organisation's own data.
+// V.Ai: a tool-using assistant over one organisation's own data.
 // The model only ever sees what the tools return, and every tool reads with the signed-in person's organisation and client access.
 // Coverage results are numbered so the answer can cite them ([1], [2]); only cited sources are returned to the browser.
 import { runAIRaw } from './airun.js';

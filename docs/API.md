@@ -74,6 +74,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/plan` | GET | signed in | - | - | - | - |
 | `/api/public/outlet-icon` | GET | anyone | - | - | - | - |
 | `/api/public/ticker` | GET | anyone | - | - | - | - |
+| `/api/public/vai` | GET | anyone | - | - | yes | - |
 | `/api/pull-social` | POST | signed in; owner for some actions | blocked | automatic | - | - |
 | `/api/pull` | POST | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/r3` | GET | signed in | - | - | - | - |

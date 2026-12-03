@@ -1,4 +1,4 @@
-// Dashboard > Ask PRVAiL, as a React screen: questions answered from the organisation's own data, with numbered sources.
+// Dashboard > V.Ai, as a React screen: questions answered from the organisation's own data, with numbered sources.
 // The screen keeps the conversation and the form; the question itself is sent by the app (the `ask` prop), and the conversation is
 // kept by the app too (`log`, `onLog`) so it survives moving to another screen and back.
 import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
@@ -66,7 +66,7 @@ export function Assistant({ clientName, badgeHtml, log: initial, onLog, ask }: {
         <>
             <div className="view-header">
                 <div>
-                    <h2>Ask PRVAiL <span dangerouslySetInnerHTML={{ __html: badgeHtml }} /></h2>
+                    <h2>V.Ai <span dangerouslySetInnerHTML={{ __html: badgeHtml }} /></h2>
                     <p className="text-secondary">Ask about your coverage, clients, pitches, media list and tasks, in English, Bahasa Melayu, 中文 or தமிழ். Answers come only from your organisation's data, and every story is numbered to its source. Check the source before you act.</p>
                 </div>
                 <button type="button" className="btn btn-outline" id="as-clear" disabled={!log.length} onClick={() => { save([]); setPop(null); }}>Clear conversation</button>

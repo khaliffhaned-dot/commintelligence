@@ -4763,7 +4763,7 @@ html[data-theme="dark"] #app-container .topic.topic--neg { background: rgba(251,
 .mk-actions { display: flex; flex-direction: column; gap: 0.35rem; }
 @media (max-width: 640px) { .mk-item { flex-wrap: wrap; } .mk-actions { flex-direction: row; flex-wrap: wrap; width: 100%; } }
 
-/* Ask PRVAiL: a conversation log, newest at the bottom; questions on the right, answers on the left with numbered sources. */
+/* V.Ai: a conversation log, newest at the bottom; questions on the right, answers on the left with numbered sources. */
 .as-log { display: flex; flex-direction: column; gap: 0.75rem; max-height: min(60vh, 34rem); overflow-y: auto; padding: 0.25rem 0.1rem 0.5rem; }
 .as-log:empty { display: none; }
 .as-msg { max-width: 46rem; padding: 0.65rem 0.85rem; border-radius: 10px; border: 1px solid var(--border-color); line-height: 1.55; overflow-wrap: anywhere; }
@@ -5777,7 +5777,7 @@ html[data-theme] #app-container .dash-sov .sov-empty { display: flex; flex-wrap:
 }
 
 /* ---- The workspace shell ----
-   Wide screens: the header is a 56px sticky bar. Phones: a bottom tab bar (Dashboard, Monitor, Verify, Ask PRVAiL, More) that clears the home
+   Wide screens: the header is a 56px sticky bar. Phones: a bottom tab bar (Dashboard, Monitor, Verify, V.Ai, More) that clears the home
    indicator in an installed app, and, on the dashboard only, a strip of action pills that scrolls sideways under the header. */
 html[data-theme] #app-container .main-wrapper > .header { position: sticky; top: 0; z-index: 30; min-height: 56px; }
 .bottom-tabs, .mobile-strip { display: none; }
@@ -5794,7 +5794,7 @@ html[data-theme] #app-container .main-wrapper > .header { position: sticky; top:
   html[data-theme] #app-container .main-content { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 
-/* ---- Ask PRVAiL ---- */
+/* ---- V.Ai ---- */
 html[data-theme] #app-container #as-input { background: var(--surface); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 12px; min-height: 3.5rem; }
 html[data-theme] #app-container #as-input::placeholder { color: #55646f; opacity: 1; }
 html[data-theme] #app-container #as-input:focus { border-color: var(--app-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--app-accent) 22%, transparent); }
@@ -6420,3 +6420,40 @@ html[data-theme] body #app-container .sidebar .sub-nav-item.module-active { back
   html[data-theme] #app-container .feed-filters.monitor-selects > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   html[data-theme] #app-container .module-tabs { width: 100%; }
 }
+
+/* ---- V.Ai: the floating chat button and panel (landing page and signed-in app) ---- */
+.vai-fab { position: fixed; right: 1rem; bottom: 1rem; z-index: 70; width: 3.5rem; height: 3.5rem; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #000; color: #fff; cursor: pointer; box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.5); display: grid; place-items: center; overflow: hidden; }
+.vai-fab:hover { transform: translateY(-2px); }
+.vai-fab:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 5px #000; }
+.vai-fab__face { display: grid; place-items: center; width: 100%; height: 100%; position: relative; }
+.vai-fab__name { font-weight: 600; font-size: 0.9rem; letter-spacing: 0; }
+.vai-fab__face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vai-fab__face img + .vai-fab__name, .vai-fab__face:has(img) .vai-fab__name { visibility: hidden; }
+#app-container .vai-fab { background: var(--app-accent); color: var(--app-accent-text); border-color: var(--surface); bottom: 1.25rem; }
+.vai-panel { position: fixed; right: 1rem; bottom: 5.5rem; z-index: 71; width: min(24rem, calc(100vw - 2rem)); max-height: min(34rem, calc(100vh - 7rem)); display: flex; flex-direction: column; gap: 0.5rem; padding: 0.9rem; background: #fff; color: #000; border: 1px solid #000; border-radius: 16px; box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.45); }
+.vai-panel[hidden] { display: none; }
+.vai-panel__head { display: flex; align-items: center; justify-content: space-between; }
+.vai-panel__close { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: inherit; font-size: 1.5rem; cursor: pointer; }
+.vai-panel__log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; min-height: 6rem; }
+.vai-msg { margin: 0; padding: 0.55rem 0.75rem; border-radius: 10px; border: 1px solid #000; max-width: 92%; overflow-wrap: anywhere; line-height: 1.5; font-size: 0.95rem; }
+.vai-msg--user { align-self: flex-end; background: #000; color: #fff; }
+.vai-msg--bot { align-self: flex-start; background: #fff; color: #000; }
+.vai-msg--error { border-style: dashed; }
+.vai-msg--wait { opacity: 0.7; }
+.vai-panel__chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.vai-chip { min-height: 44px; padding: 0.4rem 0.75rem; border: 1px solid #000; border-radius: 999px; background: #fff; color: #000; font-size: 0.875rem; cursor: pointer; }
+.vai-panel__form { display: flex; gap: 0.4rem; }
+.vai-panel__input { flex: 1; min-height: 44px; padding: 0 0.75rem; border: 1px solid #000; border-radius: 10px; background: #fff; color: #000; font-size: 1rem; }
+.vai-panel__send { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 10px; background: #000; color: #fff; font-weight: 600; cursor: pointer; }
+.vai-panel__send:disabled { opacity: 0.6; cursor: wait; }
+.vai-panel__note { margin: 0; font-size: 0.8rem; }
+.vai-panel__note a { color: inherit; text-decoration: underline; }
+#app-container ~ .vai-panel, .vai-panel--app { background: var(--surface); color: var(--text-primary); border-color: var(--border-color); }
+.vai-panel--app { overflow-y: auto; padding: 0.5rem; }
+.vai-panel--app .view-header p { display: none; }
+.vai-panel--app .card { border: 0; box-shadow: none; }
+@media (max-width: 768px) {
+  #app-container .vai-fab { bottom: calc(76px + env(safe-area-inset-bottom) + 0.75rem); }
+  .vai-panel--app { bottom: calc(76px + env(safe-area-inset-bottom) + 4.75rem); }
+}
+@media (prefers-reduced-motion: reduce) { .vai-fab:hover { transform: none; } }

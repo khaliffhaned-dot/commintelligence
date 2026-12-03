@@ -6,7 +6,7 @@ export const TABS: { view: string; label: string; icon: string }[] = [
     { view: 'dashboard-overview-view', label: 'Dashboard', icon: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10' },
     { view: 'signal-feed-view', label: 'Monitor', icon: 'M4 6h16M4 12h16M4 18h10' },
     { view: 'veritas-claim-view', label: 'Verify', icon: 'M9 12l2 2 4-4M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z' },
-    { view: 'dashboard-assistant-view', label: 'Ask PRVAiL', icon: 'M21 12a8 8 0 01-11.5 7.2L4 20l1-4.5A8 8 0 1121 12z' },
+    { view: 'dashboard-assistant-view', label: 'V.Ai', icon: 'M21 12a8 8 0 01-11.5 7.2L4 20l1-4.5A8 8 0 1121 12z' },
 ];
 
 /** Which tab, if any, a visible view belongs to. */
