@@ -41,11 +41,32 @@ export function nameFields(root: ParentNode): number {
     return n;
 }
 
+/** True for the one-line notice a screen shows when its data did not load. */
+export function isLoadError(text: string): boolean {
+    const t = (text || '').trim();
+    return t.length > 0 && t.length < 240 && /(could not|couldn't|unable to) (be )?(load|reach|read)|failed to load|unavailable/i.test(t);
+}
+
+/** Gives every load-error notice a "Try again" button that asks the app to draw the open screen again. */
+export function addRetry(root: ParentNode): number {
+    let n = 0;
+    root.querySelectorAll<HTMLElement>('.view:not(.view-hidden) p, .view:not(.view-hidden) .empty-state, .view:not(.view-hidden) .text-secondary').forEach((el) => {
+        if (el.dataset.retry || el.querySelector('button') || el.children.length > 2) return;
+        if (!isLoadError(el.textContent || '')) return;
+        el.dataset.retry = '1';
+        const b = el.ownerDocument.createElement('button');
+        b.type = 'button'; b.className = 'btn btn-outline btn-sm'; b.textContent = 'Try again'; b.style.marginLeft = '0.5rem';
+        b.addEventListener('click', () => el.ownerDocument.dispatchEvent(new CustomEvent('prvail:retry')));
+        el.appendChild(b); n++;
+    });
+    return n;
+}
+
 export function initAppA11y(app: HTMLElement): void {
-    nameFields(app);
+    nameFields(app); addRetry(app);
     let queued = false;
     new MutationObserver(() => {
         if (queued) return; queued = true;
-        requestAnimationFrame(() => { queued = false; nameFields(app); });
+        requestAnimationFrame(() => { queued = false; nameFields(app); addRetry(app); });
     }).observe(app, { childList: true, subtree: true });
 }

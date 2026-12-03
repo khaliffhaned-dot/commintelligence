@@ -1233,7 +1233,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.error) throw new Error(data.error);
                 riskMinConf = data.minConf ?? riskMinConf;
                 if (!data.items.length) {
-                    list.innerHTML = `<div class="empty-state"><p>No articles${data.total ? ' match these filters' : ' yet'}. ${data.total ? '' : 'Click <strong>Pull latest</strong> to fetch Malaysian news.'}</p></div>`;
+                    list.innerHTML = data.total
+                        ? `<div class="empty-state"><h3>No articles match these filters</h3><p>Try a broader filter, or clear them to see all ${data.total} stored articles.</p><button type="button" class="btn btn-primary btn-sm" data-clear-feed-filters>Clear all filters</button></div>`
+                        : `<div class="empty-state"><h3>No articles yet</h3><p>Pull the latest news to fill this feed with Malaysian headlines.</p></div>`;
+                    list.querySelector('[data-clear-feed-filters]')?.addEventListener('click', () => {
+                        (['sector', 'sentiment', 'audience', 'risk', 'state'] as const).forEach((k) => { feedFilters[k] = ''; const el = document.getElementById(`feed-filter-${k}`) as HTMLSelectElement | null; if (el) el.value = ''; });
+                        feedStateTouched = true; loadFeed();
+                    });
                 } else {
                     list.innerHTML = data.items.map((it: any) => {
                         const lang = langOf(it.title);
@@ -8203,6 +8209,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         async function initializeApp() {
             if (appState.isInitialized) return;
             const appRoot = document.getElementById('app-container'); if (appRoot) initAppA11y(appRoot);
+            document.addEventListener('prvail:retry', () => switchView(getActiveView()));
             const stored = localStorage.getItem('theme');
             // Light is the default, as in the approved design; dark only when the person chose it.
             const theme = stored === 'dark' ? 'dark' : 'light';

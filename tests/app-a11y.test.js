@@ -29,3 +29,8 @@ test('the words printed beside a field name it, with spaces tidied and letters l
     const own = { previousElementSibling: null, parentElement: { childNodes: [{ nodeType: 3, textContent: ' At least   this many stories ' }], previousElementSibling: null } };
     assert.equal(A.nearbyLabel(own), 'At least this many stories');
 });
+
+test('a screen that could not load its data is recognised, and ordinary text is not', () => {
+    for (const t of ['Topics could not be loaded: network error', 'Could not reach the server.', 'Summary unavailable.', 'Failed to load the clippings']) assert.equal(A.isLoadError(t), true, t);
+    for (const t of ['No articles yet', 'Loading…', '', 'The map could not be loaded '.repeat(20)]) assert.equal(A.isLoadError(t), false, t);
+});
