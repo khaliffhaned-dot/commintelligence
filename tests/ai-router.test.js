@@ -74,6 +74,26 @@ test('route: when the preferred model fails, the next one answers, and the calle
     assert.deepEqual(env.calls.map((c) => c.model), [LLAMA_70B, LLAMA_8B]);
 });
 
+test('tagging: a reasoning model that leaves content null counts as a failure, and the next model answers (no retry loop)', async () => {
+    const QWEN = '@cf/qwen/qwen3.8-27b';
+    const nul = { choices: [{ message: { role: 'assistant', content: null, reasoning: 'We need to classify...' } }], usage: { completion_tokens: 2560 } };
+    const env = makeEnv((model) => (model === QWEN ? nul : chat('{"results":[]}')));
+    const r = await route(env, 'text.tagging', { messages: [] }, { models: [QWEN, LLAMA_70B] });
+    assert.equal(r.model, LLAMA_70B);
+    assert.equal(r.attempts, 2);
+    assert.deepEqual(env.calls.map((c) => c.model), [QWEN, LLAMA_70B], 'one call per model, never the same batch four times');
+    const err = await route(makeEnv(() => nul), 'text.tagging', { messages: [] }, { models: [QWEN, LLAMA_70B] }).catch((e) => e);
+    assert.equal(err.name, 'AIRouteError');
+    assert.deepEqual(err.attempts.map((a) => a.error), ['tagging_empty_content', 'tagging_empty_content']);
+});
+
+test('tagging keeps its token budget (not raised to hide reasoning output), and the Chinese chain is two models at most', async () => {
+    const { PRESETS } = await import('../functions/_lib/ai-router.js');
+    const { CHAINS } = await import('../functions/_lib/tag-routing.js');
+    assert.equal(PRESETS['text.tagging'].max_tokens, 2560);
+    assert.ok(CHAINS.han.length <= 2 && CHAINS.tamil.length <= 2);
+});
+
 test('route: when nothing works it throws with every attempt, and the message leaks nothing', async () => {
     const env = makeEnv(() => { throw new Error('secret provider detail 3030'); });
     await assert.rejects(route(env, 'text.tagging', { messages: [] }), (e) => {

@@ -45,3 +45,20 @@ test('PDF export: modern colour values become rgba by painting a pixel, and the 
     assert.match(fn, /getImageData\(0, 0, 1, 1\)/, 'the colour is read back from a painted pixel');
     assert.match(fn, /setProperty\(k, fix\(v\), 'important'\)/);
 });
+
+test('the vote asks all three configured models once each for one image, and the result keeps each answer and the split', async () => {
+    const MISTRAL = '@cf/mistralai/mistral-small-3.1-24b-instruct', INKLING = '@cf/thinkingmachines/inkling-2-small';
+    const { env, calls } = envWith((m) => (m === QWEN ? say('AI-generated', [], 90) : m === MISTRAL ? say('Likely authentic', [], 60) : say('Likely AI-generated', [], 70)));
+    env.AI_VISION_MODEL_B = MISTRAL; env.AI_VISION_MODEL_C = INKLING;
+    const r = await forensicReview(env, IMG);
+    assert.deepEqual([...calls].sort(), [QWEN, MISTRAL, INKLING].sort(), 'each model once, no more');
+    assert.equal(Object.keys(r.perModel).length, 3);
+    assert.equal(r.perModel[MISTRAL].verdict, 'Likely authentic', 'each model keeps its own answer'); assert.ok(r.perModel[INKLING] && r.perModel[QWEN]);
+});
+
+test('the vote lives behind /api/detect, which IMAGE_CHECK=off closes (this is why Mistral and Inkling show zero usage)', () => {
+    const wr = fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+    assert.match(wr, /"IMAGE_CHECK": "off"/);
+    const detect = fs.readFileSync(new URL('../functions/api/detect.js', import.meta.url), 'utf8');
+    assert.match(detect, /if \(!imageCheckEnabled\(env\)\) return json\(/);
+});

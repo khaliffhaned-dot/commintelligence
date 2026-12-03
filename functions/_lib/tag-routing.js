@@ -8,7 +8,7 @@ const SEA_LION = '@cf/aisingapore/gemma-sea-lion-v4-27b-it';
 const QWEN = '@cf/qwen/qwen3.8-27b';
 
 export const CHAINS = {
-    han: [QWEN, LLAMA_70B, SEA_LION],
+    han: [QWEN, LLAMA_70B], // two attempts at most: Qwen reasons, so a null answer falls straight to Llama 70B
     tamil: [SEA_LION, LLAMA_70B],
     default: undefined, // the router's own chain for the task
 };

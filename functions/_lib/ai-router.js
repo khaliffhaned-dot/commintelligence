@@ -112,6 +112,16 @@ function shape(task, model, result) {
         if (msg) { const t = typeof msg.content === 'string' && msg.content.trim() ? msg.content : msg.reasoning || msg.reasoning_content || ''; return t.trim() ? t : null; }
         return result && typeof result === 'object' ? result : null; // a model that already returned the parsed JSON object
     }
+    if (task === 'text.tagging') { // a reasoning model can spend its whole budget thinking and leave content null: that is a failure, so the next model answers
+        const msg = result && result.choices && result.choices[0] && result.choices[0].message;
+        if (msg && !(typeof msg.content === 'string' && msg.content.trim())) {
+            const e = new Error('tagging_empty_content');
+            e.reasoningPresent = Boolean(msg.reasoning || msg.reasoning_content);
+            e.tokensOut = (result.usage && result.usage.completion_tokens) ?? null;
+            throw e;
+        }
+        return result;
+    }
     if (task === 'text.embeddings') return result && Array.isArray(result.data) ? result.data : null; // number[][]
     if (task === 'vision.caption') return { caption: typeof result === 'string' ? result : (result && result.caption) || '' };
     if (task === 'vision.query') return typeof result === 'string' ? { answer: result } : { answer: result && result.answer, reasoning: (result && result.reasoning) || null };
@@ -149,7 +159,7 @@ export async function route(env, task, input = {}, options = {}) {
             };
         } catch (e) {
             attempts.push({ model, error: String((e && e.message) || e).slice(0, 200) });
-            console.warn('ai route attempt failed', task, model, attempts[attempts.length - 1].error);
+            console.warn('ai route attempt failed', task, model, attempts[attempts.length - 1].error, e && e.reasoningPresent !== undefined ? { reasoningPresent: e.reasoningPresent, tokensOut: e.tokensOut } : '');
         }
     }
     throw new AIRouteError(task, attempts);
