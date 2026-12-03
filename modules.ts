@@ -7,6 +7,7 @@ export type ModuleTab = { view: string; label: string };
 export type Module = { name: string; tabs: ModuleTab[] };
 
 export const MODULES: Module[] = [
+    { name: 'Today', tabs: [{ view: 'attention-view', label: 'What needs attention' }] },
     { name: 'Client Coverage', tabs: [{ view: 'client-coverage-view', label: 'This client' }, { view: 'client-portfolio-view', label: 'All clients' }] },
     { name: 'Feed & Clippings', tabs: [{ view: 'signal-feed-view', label: 'Real-time feed' }, { view: 'signal-clippings-view', label: 'Clippings' }] },
     { name: 'Audio & Images', tabs: [{ view: 'signal-audio-view', label: 'Audio and video' }, { view: 'signal-image-analysis-view', label: 'Images' }] },
