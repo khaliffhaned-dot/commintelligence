@@ -132,3 +132,13 @@ test('the strip keeps its place while the headlines load, so the page below does
     assert.ok(css.includes('.news-strap.is-empty { display: none; }'));
     assert.ok(ts.includes("strap.classList.add('is-empty')") && ts.includes("strap.classList.remove('is-empty')"));
 });
+
+test('cleanItems turns entities in a headline and its source into characters, including double-encoded ones', () => {
+    const [a, b] = T.cleanItems([
+        { title: 'Court to hear Rosmah&#8217;s bid', source: 'Sarawak Tribune', url: 'https://example.my/a', publishedAt: 1700000000 },
+        { title: 'Tom &amp;#38; Jerry &quot;live&quot;', source: 'A &amp; B', url: 'https://example.my/b', publishedAt: 1700000000 },
+    ]);
+    assert.equal(a.title, 'Court to hear Rosmah’s bid');
+    assert.equal(b.title, 'Tom & Jerry "live"');
+    assert.equal(b.source, 'A & B');
+});

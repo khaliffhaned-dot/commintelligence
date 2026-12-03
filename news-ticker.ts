@@ -14,7 +14,7 @@
 function plain(v: unknown): string {
     const named: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…' };
     let t = String(v);
-    for (let pass = 0; pass < 2; pass++) t = t.replace(/&(#d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e: string) => {
+    for (let pass = 0; pass < 2; pass++) t = t.replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e: string) => {
         const k = e.toLowerCase();
         if (k[0] === '#') { const n = k[1] === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10); return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m; }
         return named[k] ?? m;
