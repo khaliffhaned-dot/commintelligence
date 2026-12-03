@@ -286,21 +286,9 @@ Designed with Malaysia’s Personal Data Protection Act in mind. Enterprise agre
 
 Default retention is configurable. Enterprise clients may set custom retention periods.
 
-### Access control
-
-Role-based access (Owner / Member / Viewer) with activity visible to workspace owners.
-
-### Source traceability
-
-Every metric links to the original article. AI estimates are labelled.
-
 ### Infrastructure
 
 Hosted on established cloud providers with standard encryption in transit and at rest.
-
-### Early access
-
-Formal certifications (e.g. SOC 2) are on the roadmap. Current controls are available for review under NDA.
 
 ## Ready to know what Malaysia is saying?
 

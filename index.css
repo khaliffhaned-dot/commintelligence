@@ -6307,3 +6307,5 @@ html[data-theme] body #landing-page #trust .cov__note { grid-column: 1 / -1; mar
 /* the six security practices sit under the procurement columns, in the same section */
 html[data-theme] body #landing-page .enterprise .trust-compliance { margin-top: 3rem; }
 html[data-theme] body #landing-page .trust-compliance__title { margin: 0 0 1.25rem; font-size: 1.25rem; font-weight: 700; color: #0b1b3b; text-align: left; }
+html[data-theme] body #landing-page .enterprise .trust-compliance .trust-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+@media (max-width: 800px) { html[data-theme] body #landing-page .enterprise .trust-compliance .trust-grid { grid-template-columns: 1fr; } }
