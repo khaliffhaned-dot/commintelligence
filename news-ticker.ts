@@ -10,6 +10,18 @@
 // Motion is optional by design: there is a Pause button, it pauses under the pointer or keyboard focus, and for anyone who has asked their
 // system for less motion it does not move at all and can be scrolled by hand instead.
 
+/** A headline as text: numeric and common named entities (such as &#8217;) turned into the characters they stand for. Some feeds arrive double-encoded. */
+function plain(v: unknown): string {
+    const named: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…' };
+    let t = String(v);
+    for (let pass = 0; pass < 2; pass++) t = t.replace(/&(#d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e: string) => {
+        const k = e.toLowerCase();
+        if (k[0] === '#') { const n = k[1] === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10); return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m; }
+        return named[k] ?? m;
+    });
+    return t.trim();
+}
+
 export interface TickerItem { title: string; source: string; url: string; publishedAt: number }
 
 export const LIVE_WITHIN_SECONDS = 90 * 60;
@@ -38,7 +50,7 @@ export function cleanItems(raw: unknown): TickerItem[] {
     for (const r of raw as any[]) {
         let url = '';
         try { const u = new URL(String(r && r.url)); if (u.protocol === 'https:' || u.protocol === 'http:') url = u.href; } catch { /* not a link */ }
-        const title = String((r && r.title) || '').trim(), source = String((r && r.source) || '').trim(), at = Number(r && r.publishedAt);
+        const title = plain((r && r.title) || ''), source = plain((r && r.source) || ''), at = Number(r && r.publishedAt);
         if (url && title && source && Number.isFinite(at) && at > 0) out.push({ title, source, url, publishedAt: at });
     }
     return out;

@@ -208,7 +208,7 @@ Malaysian PR agencies and in-house corporate-affairs or public-sector comms team
 
 How do I try it?
 
-Trials are by invitation. You get a private link that opens a 7-day trial workspace. Add a client, name the brands and terms to watch, and coverage starts to appear. Trial limits are lower than paid plans.
+Trials are by invitation. You get a private link that opens a trial workspace (7 days by default; your invitation says how long yours lasts). Add a client, name the brands and terms to watch, and coverage starts to appear. Trial limits are lower than paid plans.
 
 Can I install it as an app?
 

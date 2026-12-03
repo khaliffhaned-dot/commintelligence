@@ -50,3 +50,9 @@ test.skip('the ticker sits on the landing page between the figures and "How it w
     const order = ['class="stats-strip"', 'class="built-on"', 'id="highlights"'].map((t) => html.indexOf(t));
     assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2]);
 });
+
+test('headline entities such as &#8217; reach the strip as the characters they stand for', () => {
+    const src = fs.readFileSync(new URL('../news-ticker.ts', import.meta.url), 'utf8');
+    assert.ok(src.includes('function plain('), 'titles and sources go through the decoder');
+    assert.ok(src.includes('title = plain(') && src.includes('source = plain('));
+});
