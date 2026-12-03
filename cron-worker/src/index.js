@@ -42,6 +42,8 @@ export default {
             ));
             return;
         }
+        // Once an hour (the first five-minute run of each hour), save new client mentions to Clippings.
+        if (new Date().getUTCMinutes() < 5) ctx.waitUntil(callCron(env, '/api/cron/auto-clip').then((r) => console.log('auto-clip', JSON.stringify(r).slice(0, 200)), (e) => console.error('auto-clip failed', e && e.message)));
         ctx.waitUntil(env.NEWS_WORKFLOW.create({ params: { trigger: 'cron' } }));
     },
     // Collection jobs queued by the app. Each message is retried with a growing pause, then recorded in failed_jobs.

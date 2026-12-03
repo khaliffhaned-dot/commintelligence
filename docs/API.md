@@ -47,6 +47,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/contact-finder` | GET, POST | signed in | blocked | exempt (see middleware) | yes | - |
 | `/api/contacts` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | yes | - |
 | `/api/cron/alerts` | POST | cron secret | - | n/a (system) | - | - |
+| `/api/cron/auto-clip` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/backup` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/pull` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/webhooks` | POST | cron secret | - | n/a (system) | - | - |

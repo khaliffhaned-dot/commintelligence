@@ -163,7 +163,7 @@ export async function renderClippingsView(container: HTMLElement, clients: { id:
             if (!d.clippings.length) body.appendChild(el('p', 'text-secondary', 'No clippings match. Add one, or bring in an audio or video clip you have already uploaded.'));
             for (const c of d.clippings) {
                 const row = el('button', 'cs-row' + (c.id === current ? ' is-selected' : '')); row.type = 'button';
-                const meta = [label(KINDS, c.kind), c.outlet, c.programme, c.airedAt ? String(c.airedAt).slice(0, 10) : '', c.clientName].filter(Boolean).join(' · ');
+                const meta = [label(KINDS, c.kind), c.outlet, c.programme, c.airedAt ? String(c.airedAt).slice(0, 10) : '', c.clientName, c.createdByName === 'Auto-clip' ? 'Saved automatically' : ''].filter(Boolean).join(' · ');
                 const badges = el('span', 'cl-badges');
                 if (c.sentiment) badges.appendChild(el('span', 'sentiment-tag sentiment-tag--' + c.sentiment.toLowerCase(), c.sentiment));
                 if (c.caseStatus) badges.appendChild(el('span', 'cs-badge cs-badge--' + c.caseStatus, 'Case: ' + c.caseStatus.replace('_', ' ')));
@@ -183,7 +183,7 @@ export async function renderClippingsView(container: HTMLElement, clients: { id:
         right.replaceChildren();
         const c = d.clipping;
         const card = el('div', 'card'); const b = el('div', 'card-body'); card.appendChild(b);
-        const h = el('div', 'cs-title'); h.append(el('h3', '', c.title), el('span', 'cs-badge', label(KINDS, c.kind))); if (c.sentiment) h.appendChild(el('span', 'sentiment-tag sentiment-tag--' + c.sentiment.toLowerCase(), c.sentiment + ' (set by a person)')); b.appendChild(h);
+        const h = el('div', 'cs-title'); h.append(el('h3', '', c.title), el('span', 'cs-badge', label(KINDS, c.kind))); if (c.sentiment) h.appendChild(el('span', 'sentiment-tag sentiment-tag--' + c.sentiment.toLowerCase(), c.sentiment + (c.createdByName === 'Auto-clip' ? ' (AI estimate)' : ' (set by a person)'))); b.appendChild(h);
         b.appendChild(el('p', 'text-secondary', [c.outlet, c.programme, c.section, c.airedAt ? String(c.airedAt).replace('T', ' ').slice(0, 16) : '', c.durationSec ? mmss(c.durationSec) : '', label(LANGS, c.language), c.clientName, c.campaignName].filter(Boolean).join(' · ')));
         if (c.url) { const p = el('p'); const a = el('a', '', c.url); a.href = c.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.append('Link (recorded, not checked): ', a); b.appendChild(p); }
         if (c.audienceFigure) b.appendChild(el('p', '', `Audience figure: ${num(c.audienceFigure)} (entered by your team; source: ${c.audienceSource}). This is a stated figure, not a measurement of who saw it.`));
