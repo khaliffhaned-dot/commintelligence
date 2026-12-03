@@ -43,6 +43,7 @@ async function generate({ request, env, data }) {
 
     let brief = String(b.brief ?? '').trim();
     let briefSource = null;
+    if (brief.length > MAX_BRIEF) return json({ success: false, error: `Keep the brief to ${MAX_BRIEF} characters or fewer.` }, 400); // a typed brief is never cut silently; only text built from coverage is trimmed below
 
     // Optional: build or enrich the brief from coverage
     if (b.coverage) {
