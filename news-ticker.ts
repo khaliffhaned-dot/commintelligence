@@ -124,6 +124,8 @@ export function initNewsTicker(root: ParentNode = document): void {
         pause.setAttribute('aria-label', on ? 'Play the headlines' : 'Pause the headlines');
     });
     void loadStrap(root);
+    // The strip moves for ten seconds and then holds still, so it does not compete with the page for attention; Play starts it again.
+    setTimeout(() => { if (!strap.classList.contains('is-paused')) pause?.click(); }, 10000);
     // refreshed while the page stays open, and not while the tab is hidden
     setInterval(() => { if (!document.hidden) void loadStrap(root); }, REFRESH_MS);
 }

@@ -6362,3 +6362,14 @@ html[data-theme] body #landing-page .lp-hero .lang-toggle button { padding-inlin
 html[data-theme] body #landing-page .lp-hero .lang-toggle button:hover { border-color: #000000 !important; }
 html[data-theme] body #landing-page .lp-hero .lang-toggle button[aria-pressed="true"] { border-color: #000000 !important; border-bottom-color: #000000 !important; background: #000000 !important; color: #ffffff !important; }
 html[data-theme] body #landing-page .lp-hero .lang-toggle { gap: 0.5rem !important; }
+
+/* ---- Critique fixes, second pass ---- */
+.lp-row dt { font-weight: 700; font-size: 1.2rem; }
+.lp-row dd { font-weight: 400; }
+html[data-theme] body #landing-page .lp-section .cov__note .cov__fn { display: block; margin-bottom: 0.35rem; }
+
+/* Dark theme: buttons that are amber in dark (the first-run walkthrough and other small actions) carry near-black text, never light grey */
+html[data-theme="dark"] body :is(button, a)[class*="app-dark:bg-amber-400"] { color: #020617 !important; }
+
+/* Dark theme: the older red active state becomes the app accent (a light indigo with dark text), like the other primary actions */
+html[data-theme="dark"] body #app-container :is(.btn--primary, .toggle-btn.active, .segment-tab.active, .how-step__num) { background-color: var(--app-accent) !important; border-color: var(--app-accent) !important; color: var(--app-accent-text) !important; }
