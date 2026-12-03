@@ -1997,10 +1997,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // The model does not always follow the requested shape (missing keys, snake_case, a comma-separated string),
             // so normalise before rendering instead of assuming it.
+            // A model sometimes writes its quotes as HTML entities (&#39;). Turn them back into plain text here; the screen escapes again when it draws.
+            const plain = (s: string) => { const un = (t: string) => t.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);/gi, (m, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" } as any)[e.toLowerCase()] ?? (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : m)); return un(un(s)); };
             const rawObjects = data.identifiedObjects ?? data.identified_objects ?? data.objects ?? [];
             const objects: string[] = (Array.isArray(rawObjects) ? rawObjects : String(rawObjects).split(','))
-                .map((o: any) => String(typeof o === 'object' && o ? (o.name ?? o.label ?? JSON.stringify(o)) : o).trim()).filter(Boolean);
-            const description = String(data.description ?? data.summary ?? '').trim() || 'The model did not return a description for this image.';
+                .map((o: any) => plain(String(typeof o === 'object' && o ? (o.name ?? o.label ?? JSON.stringify(o)) : o)).trim()).filter(Boolean);
+            const description = plain(String(data.description ?? data.summary ?? '')).trim() || 'The model did not return a description for this image.';
             const safetyRaw = String(data.brandSafety ?? data.brand_safety ?? '').toLowerCase();
             const brandSafety = /high|risk|unsafe/.test(safetyRaw) ? 'High-Risk' : /safe/.test(safetyRaw) ? 'Safe' : 'Neutral';
             data = { ...data, description, brandSafety };
