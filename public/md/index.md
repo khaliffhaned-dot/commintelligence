@@ -276,7 +276,7 @@ Not yet: formal certifications such as SOC 2 are on the roadmap, not held today.
 
 Ask for the security pack
 
-## Security and data practices
+### Security and data practices
 
 ### PDPA
 

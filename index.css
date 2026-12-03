@@ -6300,3 +6300,10 @@ html[data-theme] body #landing-page #trust .cov__note { grid-column: 1 / -1; mar
   html[data-theme] body #landing-page #trust { border-radius: 20px; padding: 3rem 1rem !important; }
   html[data-theme] body #landing-page #trust .flow, html[data-theme] body #landing-page #trust .tt-grid, html[data-theme] body #landing-page #trust .cov { grid-template-columns: 1fr; }
 }
+
+/* Install app now sits with the footer links as a quiet text button */
+.footer-install { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.footer-install[hidden] { display: none; }
+/* the six security practices sit under the procurement columns, in the same section */
+html[data-theme] body #landing-page .enterprise .trust-compliance { margin-top: 3rem; }
+html[data-theme] body #landing-page .trust-compliance__title { margin: 0 0 1.25rem; font-size: 1.25rem; font-weight: 700; color: #0b1b3b; text-align: left; }

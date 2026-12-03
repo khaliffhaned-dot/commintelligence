@@ -45,7 +45,6 @@
                 <a class="landing-nav__link" href="#trust">Trust</a>
                 <a class="landing-nav__link" href="#plans">Plans</a>
                 <a class="landing-nav__link" href="#faq">FAQ</a>
-<button type="button" class="btn btn-outline btn-sm" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>
                 <button type="button" class="btn btn-primary nav-request" data-request-access aria-label="Request early access"><span class="nav-request__long">Request early access</span><span class="nav-request__short" aria-hidden="true">Get access</span></button>
                 <button id="launch-button" class="btn btn-ghost nav-signin" data-launch>
                     Sign in
@@ -401,12 +400,8 @@
                         <a class="btn btn-primary" href="mailto:hello@peranti.app?subject=Security%20and%20procurement%20review">Ask for the security pack</a>
                     </div>
                 </div>
-            </div>
-        </section>
-
-        <section class="trust-compliance" aria-labelledby="trust-title">
-            <div class="features-inner-container">
-                <h2 id="trust-title" class="features-headline">Security and data practices</h2>
+                <div class="trust-compliance" role="group" aria-labelledby="trust-title">
+                <h3 class="trust-compliance__title" id="trust-title">Security and data practices</h3>
                 <div class="trust-grid">
                     <div class="trust-item"><h3>PDPA</h3><p>Designed with Malaysia’s Personal Data Protection Act in mind. Enterprise agreements include data-processing terms.</p></div>
                     <div class="trust-item"><h3>Retention</h3><p>Default retention is configurable. Enterprise clients may set custom retention periods.</p></div>
@@ -415,8 +410,10 @@
                     <div class="trust-item"><h3>Infrastructure</h3><p>Hosted on established cloud providers with standard encryption in transit and at rest.</p></div>
                     <div class="trust-item"><h3>Early access</h3><p>Formal certifications (e.g. SOC 2) are on the roadmap. Current controls are available for review under NDA.</p></div>
                 </div>
+                </div>
             </div>
         </section>
+
 
 
         <section class="cta-band">
@@ -481,6 +478,7 @@
                 <a href="#" id="terms-link" role="button">Terms of Service</a>
                 <a href="#" id="privacy-link" role="button">Privacy Policy</a>
                 <a href="#" id="disclaimer-link" role="button">Responsible AI and Legal Notice</a>
+                <button type="button" class="footer-install" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>
             </div>
             <section class="footer-laws" aria-labelledby="footer-laws-title">
                 <h2 class="footer-laws__title" id="footer-laws-title">Built for Malaysia, with the law in mind</h2>
