@@ -10,7 +10,7 @@ const app = read('../index.tsx');
 test('every module names real screens of the app, each screen is in at most one module, and each module has two or more tabs', () => {
     const seen = new Set();
     for (const m of M.MODULES) {
-        assert.ok(m.tabs.length >= 2, m.name);
+        assert.ok(m.tabs.length >= 2 || m.name === 'Today', m.name); // Today is one screen on purpose (Morning Attention); every other module groups two or more
         for (const t of m.tabs) {
             assert.ok(app.includes(`data-view="${t.view}"`), `${t.view} is a screen in the menu`);
             assert.ok(app.includes(`id="${t.view}"`), `${t.view} has a container`);

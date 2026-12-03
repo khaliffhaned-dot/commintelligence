@@ -25,6 +25,7 @@ import { initTopbar } from './topbar';
 import { renderKeysCard, renderSpikesCard } from './settings-cards';
 import { renderCasesView } from './cases-view';
 import { renderClippingsView } from './clippings-view';
+import { renderAttentionView } from './attention-view';
 import { renderR3View } from './r3-view';
 import { openEvidence as openEvidenceDrawer, openActionDrawer } from './evidence-drawer';
 import { langOf, LANG_LABEL } from './lang-guess';
@@ -7790,6 +7791,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'veritas-cases-view': () => { const el = document.getElementById('veritas-cases-view'); if (el) void renderCasesView(el); },
             'signal-feed-view': renderSignalFeedView,
             'signal-audio-view': renderAudioView,
+            'attention-view': () => { const el = document.getElementById('attention-view'); if (el) void renderAttentionView(el); },
             'signal-clippings-view': () => { const el = document.getElementById('signal-clippings-view'); if (el) void renderClippingsView(el, appState.clients.map((c) => ({ id: c.id, name: c.name }))); },
             'signal-image-analysis-view': renderSignalImageAnalysisView,
             'amplify-comms-view': renderAmplifyCommsView,
@@ -7989,6 +7991,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                             <ul class="sub-nav-list open">
+                                <li><a class="sub-nav-item" data-view="attention-view">Today</a></li>
                                 <li><a class="sub-nav-item active" data-view="dashboard-overview-view">Overview</a></li>
                                 <li><a class="sub-nav-item" data-view="client-coverage-view">Client Coverage</a></li>
                                 <li><a class="sub-nav-item" data-view="client-portfolio-view">All Clients</a></li>
@@ -8118,6 +8121,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="veritas-cases-view" class="view view-hidden"></div>
                         <div id="signal-feed-view" class="view view-hidden"></div>
                         <div id="signal-clippings-view" class="view view-hidden"></div>
+                        <div id="attention-view" class="view view-hidden"></div>
                         <div id="signal-audio-view" class="view view-hidden"></div>
                         <div id="signal-image-analysis-view" class="view view-hidden"></div>
                         <div id="amplify-comms-view" class="view view-hidden"></div>
