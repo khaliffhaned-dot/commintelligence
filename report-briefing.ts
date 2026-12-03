@@ -22,6 +22,7 @@ export interface CoverageModel {
     unit: 'day' | 'month'; days: BriefingDay[]; mix: Mix;
     voice: { name: string; n: number; share: number | null; isClient: boolean }[]; sources: { name: string; n: number }[];
     mentions: BriefingItem[]; totalMentions: number; terms: { term: string; mentions: number; note: string }[]; notes: string[];
+    title?: string; aiSummary?: string; aiAction?: string; // a weekly or monthly report names itself and adds a written summary
 }
 export interface ClaimModel {
     org: string; client: string; reference: string; generated: string; claim: string; claimSha: string;
@@ -253,9 +254,14 @@ export function buildBriefingPdf(jsPDF: any, m: BriefingModel): any {
 // ==================================================================== Client Coverage
 export function buildCoveragePdf(jsPDF: any, m: CoverageModel): any {
     const k = new Kit(jsPDF);
-    k.cover('Client Coverage', `${m.client}, ${m.periodLabel}`, [['Organisation', m.org], ['Client', m.client], ['Period', m.periodLabel], ['Generated', m.generated], ['Reference', m.reference]]);
+    k.cover(m.title || 'Client Coverage', `${m.client}, ${m.periodLabel}`, [['Organisation', m.org], ['Client', m.client], ['Period', m.periodLabel], ['Generated', m.generated], ['Reference', m.reference]]);
     k.statusBox(m.status.label, STATUS[m.status.k] || C.bar, m.heroLine);
     k.kpis(m.kpis);
+    if (m.aiSummary) {
+        k.heading('Summary of the period (AI estimate)', 'Written by an AI model from the stored headlines. It can be wrong: check the mentions in this report.');
+        k.y += k.para(m.aiSummary, M, CONTENT_W, 10.5, 'normal', C.ink) + 6;
+        if (m.aiAction) k.y += k.para('Suggested next step: ' + m.aiAction, M, CONTENT_W, 10, 'bold', C.body) + 8;
+    }
     if (m.insights.length) {
         k.heading('What changed', `${m.compareLabel}. Worked out from the numbers in this report by fixed rules, with no AI.`);
         k.bullets(m.insights.map((i) => ({ text: i.text, tag: i.tone === 'bad' ? 'Watch' : i.tone === 'good' ? 'Good' : 'Note', tone: i.tone === 'bad' ? C.neg : i.tone === 'good' ? C.pos : C.muted })));
@@ -284,7 +290,7 @@ export function buildCoveragePdf(jsPDF: any, m: CoverageModel): any {
         ...m.notes.map((n): [string, string] => ['Note', n]),
         ['This report', `Reference ${m.reference}. Generated ${m.generated}${m.org ? ` for ${m.org}` : ''}. Confidential: prepared for the organisation named above.`],
     ]);
-    return k.finish('Client Coverage', m.client, m.reference, m.org);
+    return k.finish(m.title || 'Client Coverage', m.client, m.reference, m.org);
 }
 
 // ==================================================================== Claim Check

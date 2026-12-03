@@ -1572,15 +1572,34 @@ document.addEventListener('DOMContentLoaded', () => {
          * card by card (see report-layout.ts for how cards are placed on pages). It never says which AI produced anything.
          */
         /** Runs a data-report build behind a button: checks the PDF library is loaded, shows progress, reports success or the error. */
-        async function runDataReport(btn: HTMLButtonElement, build: () => void) {
+        async function runDataReport(btn: HTMLButtonElement, build: () => void | Promise<void>) {
             if (typeof jspdf === 'undefined') { showToast('The PDF tool has not loaded yet. Try again in a moment.', 'error'); return; }
             const label = btn.innerHTML;
             btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Building report...';
             await new Promise((r) => setTimeout(r, 0)); // let the button repaint before the work starts
-            try { build(); showToast('Report downloaded.'); }
+            try { await build(); showToast('Report downloaded.'); }
             catch (e: any) { console.error('data report', e); showToast('Could not build the report: ' + (e?.message || 'try again'), 'error'); }
             finally { btn.disabled = false; btn.innerHTML = label; }
         }
+        // Every screen that shows results gets an Export PDF button in its header (the ones that already have their own keep it).
+        // The screens build their own headers, so this adds the button after they draw, and puts it back if they draw again.
+        const PDF_VIEWS = ['signal-feed-view', 'signal-clippings-view', 'signal-audio-view', 'client-portfolio-view', 'nusapulse-map-view', 'veritas-cases-view', 'aegis-3r-view', 'aegis-reputation-view', 'outreach-pitches-view', 'outreach-contacts-view', 'measure-indicators-view', 'engage-newsroom-view'];
+        let pdfScan = 0;
+        const addPdfButtons = () => {
+            pdfScan = 0;
+            for (const id of PDF_VIEWS) {
+                const view = document.getElementById(id), head = view?.querySelector<HTMLElement>('.view-header');
+                if (!view || !head || view.classList.contains('view-hidden') || head.querySelector('.pdf-auto')) continue;
+                if (/pdf/i.test(head.textContent || '')) continue; // the screen has its own PDF button
+                const title = (head.querySelector('h2')?.textContent || id).trim();
+                const btn = document.createElement('button');
+                btn.type = 'button'; btn.className = 'btn btn-outline pdf-auto'; btn.id = 'pdf-auto-' + id; btn.textContent = 'Export PDF';
+                btn.addEventListener('click', () => { if (typeof jspdf === 'undefined') { showToast('The PDF tool has not loaded yet. Try again in a moment.', 'error'); return; } void handleGenericPdfExport(id, btn.id, title, { subtitle: 'Exported from the screen' }); });
+                head.appendChild(btn);
+            }
+        };
+        new MutationObserver(() => { if (!pdfScan) pdfScan = requestAnimationFrame(addPdfButtons); }).observe(document.body, { childList: true, subtree: true });
+
         async function handleGenericPdfExport(elementId: string, buttonId: string, reportName: string, options: PdfOptions = {}) {
             const element = document.getElementById(elementId);
             const button = document.getElementById(buttonId) as HTMLButtonElement | null;
@@ -5208,6 +5227,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         // --- CLIENT COVERAGE: what the stored news and social coverage says about one client, from that client's watchlist ---
         let coverageDays = 30;
+        let autoCoveragePdf = false; // set by the Weekly and Monthly report buttons: build the PDF once the period is drawn
         let coverageRange: { from: string; to: string } | null = null; // custom dates; null means use coverageDays
         const todayYmd = () => new Date().toISOString().slice(0, 10);
         const daysAgoYmd = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -5456,7 +5476,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${wl ? `<div style="display:flex; gap:0.75rem;">
                         <select id="cc-days" aria-label="Reporting period" class="select select-bordered w-full">${COVERAGE_PERIODS.map(([d, label]) => `<option value="${d}" ${!coverageRange && d === r.days ? 'selected' : ''}>${label}</option>`).join('')}<option value="custom" ${coverageRange ? 'selected' : ''}>Custom dates…</option></select>
                         ${showForm ? '' : '<button id="cc-edit" class="btn btn-outline" type="button">Edit watchlist</button>'}
-                        ${cov && !zero ? '<button id="cc-export-csv" class="btn btn-outline" type="button">Export CSV</button><button id="cc-export-pdf" class="btn btn-outline" type="button">Export PDF</button>' : ''}
+                        ${cov && !zero ? '<button id="cc-export-csv" class="btn btn-outline" type="button">Export CSV</button><button id="cc-export-pdf" class="btn btn-outline" type="button">Export PDF</button><button id="cc-weekly" class="btn btn-outline" type="button">Weekly report</button><button id="cc-monthly" class="btn btn-outline" type="button">Monthly report</button>' : ''}
                     </div>` : ''}
                 </div>
                 ${coverageRange ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body"><form id="cc-range-form" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
@@ -5573,7 +5593,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 btn.disabled = false;
             });
             // Export PDF builds a written report from the coverage numbers (report-briefing.ts), not a picture of the screen.
-            document.getElementById('cc-export-pdf')?.addEventListener('click', (ev) => runDataReport(ev.currentTarget as HTMLButtonElement, () => {
+            document.getElementById('cc-export-pdf')?.addEventListener('click', (ev) => runDataReport(ev.currentTarget as HTMLButtonElement, async () => {
                 const now = new Date(), c = cov!, net = c.netSentiment as number | null, sign = (v: number | null) => (v === null ? '—' : (v > 0 ? '+' : '') + v);
                 const status = !c.tagged || net === null ? { k: 'collecting', label: 'Not enough tagged mentions yet' } : net > 5 ? { k: 'good', label: 'Favourable' } : net < -5 ? { k: 'watch', label: 'Watch' } : { k: 'stable', label: 'Balanced' };
                 const model: CoverageModel = {
@@ -5596,8 +5616,25 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     terms: (c.terms || []).map((t: any) => ({ term: t.term + (t.stored ? '' : ' (from the client name)'), mentions: t.mentions || 0, note: t.warning ? `${t.warning.kind === 'boilerplate' ? 'Not a name' : 'Too broad'}: ${t.warning.note}` : '' })),
                     notes: c.truncated ? ['More stories matched than can be read at once, so this report covers the newest ones. Choose custom dates to report on an older period.'] : [],
                 };
-                buildCoveragePdf(jspdf.jsPDF, model).save(reportFileName('Client Coverage', client.name, now));
+                // A weekly or monthly report also carries a written summary of the period; if the AI is unavailable the report is still built without it.
+                const kind = !coverageRange && r.days === 7 ? 'Weekly Report' : !coverageRange && r.days === 30 ? 'Monthly Report' : 'Client Coverage';
+                if (kind !== 'Client Coverage' || c.mentions) {
+                    try {
+                        const sres = await readApiJson(await apiFetch('/api/period-summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client: client.name, period: periodLabel, mentions: c.mentions, net: net, mix: model.mix, sources: model.sources.slice(0, 5).map((x) => x.name), headlines: c.latest.slice(0, 20).map((x: any) => ({ title: x.title, source: x.source, sentiment: x.sentiment || 'Untagged' })), insights: insights.map((i: any) => i.text).slice(0, 6) }) }));
+                        if (!sres.error && sres.summary) { model.aiSummary = sres.summary; model.aiAction = sres.action || ''; }
+                    } catch { /* built without the written summary */ }
+                }
+                if (kind !== 'Client Coverage') model.title = kind === 'Weekly Report' ? 'Weekly Report' : 'Monthly Report';
+                buildCoveragePdf(jspdf.jsPDF, model).save(reportFileName(kind, client.name, now));
             }));
+            // One click for the weekly or monthly report: switch to that period, and the report is built as soon as the numbers are on screen.
+            for (const [bid, days] of [['cc-weekly', 7], ['cc-monthly', 30]] as [string, number][]) {
+                document.getElementById(bid)?.addEventListener('click', () => {
+                    if (!coverageRange && coverageDays === days) { document.getElementById('cc-export-pdf')?.dispatchEvent(new MouseEvent('click')); return; }
+                    coverageRange = null; coverageDays = days; autoCoveragePdf = true; renderClientCoverageView();
+                });
+            }
+            if (autoCoveragePdf) { autoCoveragePdf = false; setTimeout(() => document.getElementById('cc-export-pdf')?.dispatchEvent(new MouseEvent('click')), 50); }
             // The CSV is built by the server (and written to the audit log), then saved by the browser.
             document.getElementById('cc-export-csv')?.addEventListener('click', async (e) => {
                 const btn = e.currentTarget as HTMLButtonElement;
@@ -6703,8 +6740,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 apiFetch('/api/ai-summary').then(r => r.json()).then((s: any) => {
                     summaryEl.innerHTML = s.summary
                         ? `<p>${escapeHtml(s.summary)}</p>${s.action ? `<p style="margin-top:0.5rem;"><strong>Suggested next step:</strong> ${escapeHtml(s.action)}</p>` : ''}<p class="text-secondary" style="margin-top:0.5rem;font-size:0.8rem;">Based on ${s.grounded || 0} headlines. AI estimate and suggestion; check before acting.</p>`
-                        : '<p class="text-secondary">No summary available.</p>';
-                }).catch(() => { summaryEl.innerHTML = '<p class="text-secondary">Summary unavailable.</p>'; });
+                        : `<p class="text-secondary">${escapeHtml(s.error || 'No summary available.')}</p>`;
+                }).catch(() => { summaryEl.innerHTML = '<p class="text-secondary">Summary unavailable. Reload the page to try again.</p>'; });
             }
 
             // Top voices by sector

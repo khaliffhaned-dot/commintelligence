@@ -1,4 +1,5 @@
-import { json } from '../_lib/intel.js';
+import { json, extractJson } from '../_lib/intel.js';
+import { replyOf } from '../_lib/tag-routing.js';
 import { route } from '../_lib/ai-router.js';
 
 // GET /api/ai-summary -> AI-generated summary of recent coverage
@@ -19,8 +20,13 @@ export async function onRequestGet({ env, data }) {
 
     try {
         const { result } = await route(env, 'text.summarize', { messages: [{ role: 'user', content: prompt }] }, { orgId: data?.auth?.org?.id });
-        const parsed = typeof result === 'string' ? JSON.parse(result.replace(/```json?/g, '').trim()) : result;
-        return json({ summary: parsed.summary || 'Could not generate summary.', action: typeof parsed.action === 'string' ? parsed.action.slice(0, 300) : '', grounded: headlines.length });
+        // The model answers in its own reply shape ({ response }, { choices }, or text); read it, then take the JSON out of it.
+        const raw = replyOf(result);
+        let parsed = raw && typeof raw === 'object' ? raw : null;
+        if (!parsed) { try { parsed = extractJson(String(raw || '')); } catch { parsed = null; } }
+        const text = parsed && typeof parsed.summary === 'string' && parsed.summary.trim() ? parsed.summary.trim() : (!parsed && String(raw || '').trim() ? String(raw).trim() : '');
+        if (!text) return json({ error: 'The AI did not return a summary. Try again in a moment.' }, 502);
+        return json({ summary: text.slice(0, 900), action: parsed && typeof parsed.action === 'string' ? parsed.action.slice(0, 300) : '', grounded: headlines.length });
     } catch (e) {
         return json({ error: String(e.message || e).slice(0, 120) }, 500);
     }

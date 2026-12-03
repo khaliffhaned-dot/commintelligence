@@ -70,6 +70,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/org-data` | GET, DELETE | signed in; owner for some actions | blocked | exempt (see middleware) | yes | - |
 | `/api/org` | GET, PATCH | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/overview` | GET | signed in | - | - | - | - |
+| `/api/period-summary` | POST | signed in | blocked | automatic | yes | - |
 | `/api/pitches` | GET, POST, PATCH, DELETE | signed in | blocked | automatic | - | - |
 | `/api/plan` | GET | signed in | - | - | - | - |
 | `/api/public/outlet-icon` | GET | anyone | - | - | - | - |
