@@ -13,6 +13,7 @@ import { initCtaParticles } from './cta-particles';
 import { loadAppLibs } from './app-libs';
 import { initAppA11y } from './app-a11y';
 import { initModules } from './modules';
+import { ModuleTabs } from './src/ui/ModuleTabs';
 import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
 import { initWorkspaceUi } from './workspace-ui';
@@ -8213,6 +8214,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (appState.isInitialized) return;
             const appRoot = document.getElementById('app-container'); if (appRoot) initAppA11y(appRoot);
             initModules(document);
+            const tabsHost = document.getElementById('module-tabs'); if (tabsHost) createRoot(tabsHost).render(<ModuleTabs initialView={getActiveView()} />);
             document.addEventListener('prvail:retry', () => switchView(getActiveView()));
             const stored = localStorage.getItem('theme');
             // Light is the default, as in the approved design; dark only when the person chose it.

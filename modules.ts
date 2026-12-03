@@ -1,6 +1,7 @@
 // Modules: related screens shown as one menu entry with tabs, so the side menu is shorter and a task that spans two screens stays together.
 // The screens themselves are unchanged: each still draws itself into its own container. A module only (1) shows its first screen in the menu
-// under the module's name, hides the other screens' menu rows, and (2) shows a tab bar above the open screen to move between them.
+// under the module's name, hides the other screens' menu rows, and (2) the tab bar above the open screen is the React component
+// src/ui/ModuleTabs.tsx, which listens for the same "prvail:view" event.
 
 export type ModuleTab = { view: string; label: string };
 export type Module = { name: string; tabs: ModuleTab[] };
@@ -45,36 +46,11 @@ export function markModule(doc: Document, view: string): void {
     if (first && !first.classList.contains('active')) first.classList.add('module-active');
 }
 
-/** The tab bar above the open screen. Hidden for a screen that stands alone. */
-export function renderTabs(doc: Document, view: string): void {
-    const bar = doc.getElementById('module-tabs');
-    if (!bar) return;
-    const m = moduleOf(view);
-    if (!m) { bar.hidden = true; bar.textContent = ''; return; }
-    bar.hidden = false; bar.textContent = '';
-    bar.setAttribute('aria-label', m.name);
-    const buttons = m.tabs.map((t) => {
-        const b = doc.createElement('button');
-        b.type = 'button'; b.setAttribute('role', 'tab'); b.className = 'module-tab';
-        b.setAttribute('aria-selected', String(t.view === view)); b.tabIndex = t.view === view ? 0 : -1; b.textContent = t.label; b.dataset.view = t.view;
-        b.addEventListener('click', () => doc.querySelector<HTMLElement>(`.sub-nav-item[data-view="${t.view}"]`)?.click());
-        b.addEventListener('keydown', (e) => {
-            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-            e.preventDefault();
-            const i = buttons.indexOf(b), n = buttons[(i + (e.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length];
-            n.click();
-            requestAnimationFrame(() => doc.querySelector<HTMLElement>(`#module-tabs [data-view="${n.dataset.view}"]`)?.focus());
-        });
-        return b;
-    });
-    buttons.forEach((b) => bar.appendChild(b));
-}
-
 export function initModules(doc: Document): void {
     mergeMenu(doc);
     doc.addEventListener('prvail:view', (e) => {
         const view = (e as CustomEvent).detail && (e as CustomEvent).detail.view;
         if (typeof view !== 'string') return;
-        markModule(doc, view); renderTabs(doc, view);
+        markModule(doc, view);
     });
 }

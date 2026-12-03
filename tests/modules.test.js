@@ -30,6 +30,7 @@ test('moduleOf finds the module of a screen, and a screen that stands alone has 
 test('the app wires modules in: a tab bar in the main area, an event after each screen change, and the header title keeps the screen\'s own name', () => {
     assert.ok(app.includes("import { initModules } from './modules';") && app.includes('initModules(document);'));
     assert.ok(app.includes('<div id="module-tabs" class="module-tabs" role="tablist" hidden></div>'));
+    assert.ok(app.includes("import { ModuleTabs } from './src/ui/ModuleTabs';") && app.includes('<ModuleTabs initialView={getActiveView()} />'));
     assert.ok(app.includes("new CustomEvent('prvail:view'"));
     assert.ok(app.includes('dataset.title || navItem.textContent'));
 });

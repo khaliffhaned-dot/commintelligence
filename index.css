@@ -6394,12 +6394,7 @@ html[data-theme] #app-container .monitor-card { flex: 0 0 auto; min-height: min-
 /* ---- Modules: related screens as one menu row with tabs ---- */
 html[data-theme] #app-container .sub-nav-list li.module-hidden { display: none !important; }
 html[data-theme] body #app-container .sidebar .sub-nav-item.module-active { background: var(--app-accent) !important; color: var(--app-accent-text) !important; border-radius: 0.5rem; font-weight: 600; }
-.module-tabs { display: flex; gap: 0.25rem; margin: 0 0 1rem; padding: 0.25rem; width: fit-content; max-width: 100%; overflow-x: auto; background: var(--surface-light, #f3f4f5); border: 1px solid var(--border-color, #d5dedb); border-radius: 12px; }
 .module-tabs[hidden] { display: none; }
-.module-tab { flex: none; min-height: 36px; padding: 0.4rem 0.9rem; border: 0; border-radius: 9px; background: transparent; color: var(--text-primary); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
-.module-tab:hover { background: color-mix(in oklab, var(--app-accent, #4f46e5) 10%, transparent); }
-.module-tab[aria-selected="true"] { background: var(--app-accent, #4f46e5); color: var(--app-accent-text, #ffffff); font-weight: 600; }
-.module-tab:focus-visible { outline: 2px solid var(--app-accent, #4f46e5); outline-offset: 2px; }
 
 /* ---- Landing on a phone: a header that fits ----
    The wordmark, one short call to action and Sign in on one row; the section links are left out (the page is one short column, and the
