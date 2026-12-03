@@ -38,3 +38,22 @@ test('Methodology: shows the live figures, and "Unavailable" when they did not l
     assert.match(ok, /75%/); assert.match(ok, /30–95%/); assert.doesNotMatch(ok, /Unavailable right now/);
     assert.equal((html(Methodology, { quality: null, tagReview: null }).match(/Unavailable right now/g) || []).length, 2);
 });
+
+test('Ask PRVAiL: an empty conversation offers suggestions, an answer links its numbered sources, an error is plain text', async () => {
+    const { Assistant, AnswerText } = await load('src/screens/Assistant.tsx');
+    const props = { clientName: 'Acme', badgeHtml: '<span class="badge">AI-assisted</span>', onLog() {}, ask: async () => ({ answer: 'x' }) };
+    const empty = html(Assistant, { ...props, log: [] });
+    assert.match(empty, /Client: Acme/); assert.match(empty, /coverage of Acme been like this week/); assert.match(empty, /id="as-clear"[^>]*disabled/);
+    const log = [
+        { role: 'user', content: 'What happened?' },
+        { role: 'assistant', content: 'Coverage was **positive** [1] and [9].\nSecond line', sources: [{ n: 1, url: 'https://a.my/x', title: 'Headline', source: 'The Star', date: '1 Dec' }] },
+        { role: 'assistant', content: '<b>boom</b>', error: true },
+    ];
+    const h = html(Assistant, { ...props, log });
+    assert.match(h, /<strong>positive<\/strong>/); assert.match(h, /class="as-cite"[^>]*>\[1\]<\/a>/);
+    assert.doesNotMatch(h, />\[9\]<\/a>/, 'a citation with no matching source is plain text');
+    assert.match(h, /<ol class="as-sources"[^>]*><li value="1">/); assert.match(h, /The Star, 1 Dec/);
+    assert.match(h, /&lt;b&gt;boom&lt;\/b&gt;/, 'text from the server is never read as markup');
+    assert.match(h, /id="as-suggest" class="examples" hidden/);
+    assert.match(html(AnswerText, { text: 'a [1]', sources: [{ n: 1, url: 'javascript:x', title: 't' }], onCite() {} }), /href="#"/);
+});

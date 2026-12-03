@@ -16,6 +16,7 @@ import { initModules } from './modules';
 import { ModuleTabs } from './src/ui/ModuleTabs';
 import { Methodology } from './src/screens/Methodology';
 import { NewsSources } from './src/screens/NewsSources';
+import { Assistant } from './src/screens/Assistant';
 import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
 import { initWorkspaceUi } from './workspace-ui';
@@ -3180,78 +3181,13 @@ document.addEventListener('DOMContentLoaded', () => {
         function renderAssistantView() {
             const container = document.getElementById('dashboard-assistant-view');
             if (!container) return;
-            const clientName = appState.currentClient?.name || '';
-            const suggestions = clientName
-                ? [`What has the coverage of ${clientName} been like this week?`, `Which outlets covered ${clientName} most this month?`, 'Which pitch follow-ups are due?', 'What is waiting on me?']
-                : ['What are the main stories this week?', 'Which pitch follow-ups are due?', 'Who on my media list covers banking?', 'What is waiting on me?'];
-            container.innerHTML = `
-                <div class="view-header"><div><h2>Ask PRVAiL ${estimateBadge('AI-assisted')}</h2>
-                    <p class="text-secondary">Ask about your coverage, clients, pitches, media list and tasks, in English, Bahasa Melayu, 中文 or தமிழ். Answers come only from your organisation's data, and every story is numbered to its source. Check the source before you act.</p></div>
-                    <button type="button" class="btn btn-outline" id="as-clear"${assistantLog.length ? '' : ' disabled'}>Clear conversation</button></div>
-                <div class="card"><div class="card-body">
-                    ${clientName ? `<p style="margin:0 0 .75rem;"><span class="client-chip" title="Questions are about this client unless you say otherwise">Client: ${escapeHtml(clientName)}</span></p>` : ''}
-                    <div id="as-log" class="as-log" role="log" aria-live="polite" aria-label="Conversation"></div>
-                    <div id="as-suggest" class="examples"${assistantLog.length ? ' hidden' : ''}><span class="text-secondary">Try:</span> ${suggestions.map((s, i) => `<button type="button" class="as-chip" data-as-q="${i}">${escapeHtml(s)}</button>`).join(' ')}</div>
-                    <form id="as-form" class="as-form" novalidate>
-                        <label for="as-input" class="sr-only">Your question</label>
-                        <textarea id="as-input" class="textarea textarea-bordered w-full" rows="2" maxlength="2000" placeholder="e.g. Apa liputan tentang klien saya minggu ini?"></textarea>
-                        <div class="as-form__row"><span class="text-secondary" style="font-size:.8rem;">Enter to send, Shift+Enter for a new line. It reads your data; it cannot send, change or delete anything.</span>
-                        <button type="submit" class="btn btn-primary" id="as-send">Ask</button></div>
-                    </form>
-                </div></div>`;
-            const log = container.querySelector<HTMLElement>('#as-log')!, input = container.querySelector<HTMLTextAreaElement>('#as-input')!, send = container.querySelector<HTMLButtonElement>('#as-send')!;
-            const format = (text: string, sources: any[] = []) => {
-                const byN = new Map(sources.map((s: any) => [s.n, s]));
-                return escapeHtml(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-                    .replace(/\[(\d{1,3})\]/g, (m, n) => { const s = byN.get(Number(n)); return s ? `<a class="as-cite" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(s.source + ': ' + s.title)}">[${n}]</a>` : m; })
-                    .replace(/\n/g, '<br>');
-            };
-            const draw = () => {
-                log.innerHTML = assistantLog.map((m) => m.role === 'user'
-                    ? `<div class="as-msg as-msg--user"><span class="sr-only">You asked: </span>${escapeHtml(m.content).replace(/\n/g, '<br>')}</div>`
-                    : `<div class="as-msg as-msg--bot${m.error ? ' as-msg--error' : ''}"><span class="sr-only">PRVAiL answered: </span>${m.error ? escapeHtml(m.content) : format(m.content, m.sources)}
-                        ${m.sources && m.sources.length ? `<ol class="as-sources" aria-label="Sources">${m.sources.map((s: any) => `<li value="${s.n}"><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.title)}</a> <span class="text-secondary">${escapeHtml(s.source || '')}${s.date ? ', ' + escapeHtml(s.date) : ''}</span></li>`).join('')}</ol>` : ''}</div>`).join('');
-                log.scrollTop = log.scrollHeight;
-            };
-            const askNow = async (q: string) => {
-                q = q.trim(); if (!q || send.disabled) return;
-                const history = assistantLog.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.content }));
-                assistantLog.push({ role: 'user', content: q }); input.value = '';
-                container.querySelector('#as-suggest')?.setAttribute('hidden', '');
-                (container.querySelector('#as-clear') as HTMLButtonElement).disabled = false;
-                draw(); log.insertAdjacentHTML('beforeend', `<div class="as-msg as-msg--bot as-msg--pending">${loadingHtml('Reading your data…')}</div>`); log.scrollTop = log.scrollHeight;
-                send.disabled = true;
-                try {
-                    const r = await readApiJson(await apiFetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, history, clientId: appState.currentClientId || undefined }) }));
+            renderReact(container, <Assistant clientName={appState.currentClient?.name || ''} badgeHtml={estimateBadge('AI-assisted')} log={assistantLog}
+                onLog={(next) => { assistantLog.length = 0; assistantLog.push(...next); }}
+                ask={async (question, history) => {
+                    const r = await readApiJson(await apiFetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, history, clientId: appState.currentClientId || undefined }) }));
                     if (r.error) throw new Error(r.error);
-                    assistantLog.push({ role: 'assistant', content: r.answer, sources: r.sources || [] });
-                } catch (e: any) { assistantLog.push({ role: 'assistant', content: e.message || 'Could not get an answer. Try again.', error: true }); }
-                finally { send.disabled = false; draw(); input.focus(); }
-            };
-            container.querySelector('#as-form')!.addEventListener('submit', (e) => { e.preventDefault(); askNow(input.value); });
-            input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); askNow(input.value); } });
-            container.querySelectorAll<HTMLElement>('[data-as-q]').forEach((b) => b.addEventListener('click', () => askNow(suggestions[Number(b.dataset.asQ)])));
-            container.querySelector('#as-clear')?.addEventListener('click', () => { assistantLog.length = 0; renderAssistantView(); });
-            // A numbered citation opens a panel with the stored headline, its outlet and the link to the original, instead of leaving the page.
-            let pop: HTMLElement | null = null;
-            const closePop = () => { pop?.remove(); pop = null; };
-            log.addEventListener('click', (e) => {
-                const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.as-cite');
-                if (!a) return;
-                e.preventDefault(); closePop();
-                const li = a.closest('.as-msg')?.querySelector<HTMLElement>('.as-sources li[value="' + (a.textContent || '').replace(/\D/g, '') + '"]');
-                const link = li?.querySelector<HTMLAnchorElement>('a');
-                const p = document.createElement('div');
-                p.className = 'as-pop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Source ' + (a.textContent || ''));
-                const h = document.createElement('strong'); h.textContent = link?.textContent || a.title || 'Source';
-                const m = document.createElement('p'); m.textContent = li?.querySelector('.text-secondary')?.textContent?.trim() || '';
-                const open = document.createElement('a'); open.href = a.href; open.target = '_blank'; open.rel = 'noopener noreferrer'; open.className = 'btn btn-primary'; open.textContent = 'Open the original';
-                const x = document.createElement('button'); x.type = 'button'; x.className = 'btn btn-outline'; x.textContent = 'Close'; x.addEventListener('click', closePop);
-                p.append(h, m, open, x);
-                document.body.appendChild(p); pop = p; open.focus();
-            });
-            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
-            draw();
+                    return { answer: r.answer, sources: r.sources || [] };
+                }} />);
         }
 
         /** Workspace > Campaigns & Tasks: campaign folders, tasks, notes and step-by-step approvals for the team. */
