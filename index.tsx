@@ -11,6 +11,7 @@ import { initLanding } from './landing';
 import { initNewsTicker } from './news-ticker';
 import { initCtaParticles } from './cta-particles';
 import { loadAppLibs } from './app-libs';
+import { initAppA11y } from './app-a11y';
 import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
 import { initWorkspaceUi } from './workspace-ui';
@@ -8019,6 +8020,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         function renderAppStructure() {
             if (!appContainer) return;
             appContainer.innerHTML = `
+                <a class="skip-link" href="#main-content">Skip to the content</a>
                 <div class="nav-backdrop" id="nav-backdrop" aria-hidden="true"></div>
                 <aside class="sidebar" id="sidebar" aria-label="Side navigation">
                     <div class="sidebar__header">
@@ -8144,7 +8146,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="main-wrapper">
                     <header class="header">
                         <button type="button" id="nav-toggle" class="btn btn-ghost btn-sm btn-square nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
-                        <h2 id="view-title">Dashboard</h2>
+                        <h1 id="view-title">Dashboard</h1>
                         <div class="header__actions">
                             <button type="button" class="btn btn-outline palette-button" data-open-palette aria-label="Search and jump"><span>Search</span><kbd>Ctrl K</kbd></button>
                             <div id="user-menu-container" class="user-menu"></div>
@@ -8200,6 +8202,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         async function initializeApp() {
             if (appState.isInitialized) return;
+            const appRoot = document.getElementById('app-container'); if (appRoot) initAppA11y(appRoot);
             const stored = localStorage.getItem('theme');
             // Light is the default, as in the approved design; dark only when the person chose it.
             const theme = stored === 'dark' ? 'dark' : 'light';

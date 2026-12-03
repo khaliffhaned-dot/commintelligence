@@ -6373,3 +6373,20 @@ html[data-theme="dark"] body :is(button, a)[class*="app-dark:bg-amber-400"] { co
 
 /* Dark theme: the older red active state becomes the app accent (a light indigo with dark text), like the other primary actions */
 html[data-theme="dark"] body #app-container :is(.btn--primary, .toggle-btn.active, .segment-tab.active, .how-step__num) { background-color: var(--app-accent) !important; border-color: var(--app-accent) !important; color: var(--app-accent-text) !important; }
+
+/* ======================================================================================================================================
+   App: type floor, weight ceiling, touch targets and the page title (UX and accessibility pass)
+   No text under 12px; nothing heavier than 600 (size and spacing carry hierarchy, as in the type rules); small buttons are at least 24px
+   (WCAG 2.2 AA target size); the page title is the one h1 of each screen.
+   ====================================================================================================================================== */
+html[data-theme] #app-container :is([class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"], [class*="text-[0.6"], [class*="text-[0.65"], [class*="text-[0.7rem"]) { font-size: 0.75rem !important; line-height: 1.4; }
+html[data-theme] #app-container :is(strong, b, h1, h2, h3, h4, th, .font-bold, .font-extrabold, .font-black, [class*="font-bold"], [class*="font-extrabold"], [class*="font-black"]) { font-weight: 600; }
+html[data-theme] #app-container :is(button, [role="button"], .btn, .segment-tab, .toggle-btn, .th-sort) { min-height: 24px; }
+html[data-theme] #app-container .header h1#view-title { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.25; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); }
+html[data-theme] #app-container .skip-link { z-index: 1000; }
+html[data-theme] #app-container :is(.ep-badge, .amec-ribbon__num, .amec-stage-tag, .lang-pill, .sentiment-tag, .trend-badge, .client-chip, .ai-badge, th) { font-size: max(0.75rem, 1em) !important; }
+html[data-theme] #app-container :is(h1, h2, h3, h4, th, summary, strong, b, .sentiment-tag, .lang-pill, .ms-step__mark, .ep-badge, .amec-stage-tag, .amec-ribbon__num, .trend-badge, .ai-badge, .btn, .kpi__value, .stat__value) { font-weight: 600 !important; }
+
+/* Monitor feed: a story card keeps its full height. In the scrolling column the cards were allowed to shrink, so each one collapsed to its first row and hid the headline. */
+html[data-theme] #app-container .signal-feed-column > * { flex-shrink: 0; }
+html[data-theme] #app-container .monitor-card { flex: 0 0 auto; min-height: min-content; }
