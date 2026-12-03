@@ -9,7 +9,7 @@
 
 export type Level = 'act' | 'watch' | 'note' | 'clear';
 /** What the button does: open the stored coverage behind the line, open another screen, or fetch the latest news. */
-export type Target = { kind: 'coverage'; sentiment?: string; sector?: string } | { kind: 'view'; view: string } | { kind: 'pull' };
+export type Target = { kind: 'coverage'; sentiment?: string; sector?: string } | { kind: 'view'; view: string } | { kind: 'refresh' };
 /** The key number a line belongs under: the page puts each line inside that tile, not in a list of its own. */
 export type TileId = 'net' | 'articles' | 'negative' | 'sector';
 export interface Action { level: Level; tile: TileId; title: string; why: string; cta: string; target: Target }
@@ -24,7 +24,6 @@ export interface ActionInput {
     spike: { label: string; n: number; ratio: number } | null;
     objectives: { total: number; met: number; behind: number };
     stale: boolean;                       // newest articles are over an hour old
-    canPull: boolean;
 }
 
 export const LEVEL_ORDER: Level[] = ['act', 'watch', 'note', 'clear'];
@@ -65,7 +64,7 @@ export function actionsFor(i: ActionInput): Action[] {
     }
 
     if (i.stale) {
-        out.push({ level: 'note', tile: 'articles', title: 'The numbers may be out of date', why: 'The newest article is more than an hour old.', cta: i.canPull ? 'Pull latest' : 'Refresh', target: { kind: 'pull' } });
+        out.push({ level: 'note', tile: 'articles', title: 'The numbers may be out of date', why: 'The newest article is more than an hour old.', cta: 'Refresh', target: { kind: 'refresh' } });
     }
     if (i.tagged < 20 && i.tagged > 0) {
         out.push({ level: 'note', tile: 'net', title: 'Tone rests on very few articles', why: `Only ${plural(i.tagged, 'article')} carry a sentiment tag, so the sentiment figures can swing on one story.`, cta: 'See the tagged coverage', target: { kind: 'coverage' } });
@@ -78,6 +77,6 @@ export function actionsFor(i: ActionInput): Action[] {
     // nothing at all: say so, once, with what it rests on, rather than leaving an empty panel
     const calm: Action = i.tagged >= 20
         ? { level: 'clear', tile: 'net', title: 'Nothing needs action', why: `Tone is steady across ${plural(i.tagged, 'tagged article')} and no sector or day stands out.`, cta: 'See the tagged coverage', target: { kind: 'coverage' } }
-        : { level: 'clear', tile: 'net', title: 'Nothing needs action yet', why: 'Not enough tagged coverage to judge tone. This panel fills in as articles are collected.', cta: i.canPull ? 'Pull latest' : 'Refresh', target: { kind: 'pull' } };
+        : { level: 'clear', tile: 'net', title: 'Nothing needs action yet', why: 'Not enough tagged coverage to judge tone. This panel fills in as articles are collected.', cta: 'Refresh', target: { kind: 'refresh' } };
     return [calm];
 }

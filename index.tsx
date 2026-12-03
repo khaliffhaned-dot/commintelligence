@@ -87,7 +87,6 @@ const canLoadHistory = () => authState.role === 'owner' && !authState.org?.trial
 /** Only an owner outside a trial may start a news pull (the server refuses the rest); everyone else gets the scheduled pulls. */
 const canPullNews = () => authState.role === 'owner' && !authState.org?.trialEndsAt;
 /** Minutes until the next scheduled news pull (the cron runs on the hour and the half hour). */
-const minutesToNextAutoPull = () => { const m = new Date().getUTCMinutes(); return 30 - (m % 30); };
 const historyNote = () => authState.org?.trialEndsAt ? 'Loading history is not available during a trial.' : 'Ask an organisation owner to load the history.';
 
 async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
@@ -984,17 +983,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'Telecom & Media', 'Property & Construction', 'Manufacturing & Trade', 'Healthcare', 'Education',
             'Transport & Logistics', 'Retail & Consumer', 'Tourism & Hospitality', 'Environment & Climate',
             'Regulation & Policy', 'Other'];
-        const AUTO_PULL_STALE_SECONDS = 600; // pull on open if data is older than 10 minutes
-        const FEED_POLL_MS = 60000;          // re-check every minute while the page is open (only when Auto-refresh is on)
-
-        // Manual by default: nothing pulls in the background unless the user switches Auto-refresh on.
-        // The choice is remembered in this browser.
-        function autoPullOn(): boolean { try { return localStorage.getItem('autoPull') === '1'; } catch { return false; } }
-        function setAutoPull(on: boolean) { try { localStorage.setItem('autoPull', on ? '1' : '0'); } catch { /* storage unavailable: stays manual */ } }
-        function autoToggleHtml(): string {
-            if (!canPullNews()) return ''; // it pulls news, which a trial or a non-owner cannot do: the scheduled pulls cover them
-            return `<label class="auto-toggle" title="Off: news updates only when you click Pull latest. On: the page checks every minute and pulls when data is more than 10 minutes old."><input type="checkbox" id="auto-pull-toggle" ${autoPullOn() ? 'checked' : ''}> Auto-refresh (every 10m)</label>`;
-        }
+        const FEED_POLL_MS = 60000; // the open feed re-reads what is stored every minute. News itself is collected by the app every 5 minutes, with nobody pressing anything.
 
         function timeAgo(unixSeconds: number): string {
             const diff = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
@@ -1168,15 +1157,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        /** Asks the backend to collect YouTube comments / Reddit posts (whichever are configured). */
-        async function pullSocialNow(): Promise<any> {
-            try {
-                return await (await apiFetch('/api/pull-social', { method: 'POST' })).json();
-            } catch (e) {
-                console.error('Social pull failed', e);
-                return null;
-            }
-        }
 
         const SOCIAL_LABELS: { [key: string]: string } = { youtube: 'YouTube', reddit: 'Reddit' };
 
@@ -1203,7 +1183,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return data;
                 }
                 if (!data.items.length) {
-                    list.innerHTML = `<div class="empty-state"><p>No social posts${data.total ? ' match these filters' : ' yet'}. ${data.total ? '' : 'Click <strong>Pull latest</strong> to collect them.'}</p></div>`;
+                    list.innerHTML = `<div class="empty-state"><p>No social posts${data.total ? ' match these filters' : ' yet'}. ${data.total ? '' : 'They are collected automatically.'}</p></div>`;
                 } else {
                     list.innerHTML = data.items.map((it: any) => `
                         <div class="card signal-mention-card">
@@ -1306,22 +1286,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        async function pullAndReload(button?: HTMLButtonElement | null) {
-            if (button) { button.disabled = true; button.textContent = 'Pulling…'; }
-            if (feedChannel === 'whatsapp') { await loadFeed(); if (button) { button.disabled = false; button.textContent = 'Pull latest'; } return; } // arrives by webhook: nothing to pull
-            const r = feedChannel === 'social' ? await pullSocialNow() : await pullLatestNews();
-            const status = document.getElementById('intel-feed-status');
-            if (status) {
-                if (!r || r.error) status.textContent = `Pull failed: ${r?.error || 'network error'}`;
-                else if (r.skipped) status.textContent = `Pulled recently — next pull available in ${r.nextPullInSeconds}s`;
-            }
-            const data = await loadFeed();
-            if (status && r && r.ok && feedChannel === 'news') {
-                status.textContent = `${r.newItems} new article${r.newItems === 1 ? '' : 's'} · ${data?.total ?? ''} stored`
-                    + (r.failedFeeds ? ` · ${r.failedFeeds} source${r.failedFeeds === 1 ? '' : 's'} unavailable` : '');
-            }
-            if (button) { button.disabled = false; button.textContent = 'Pull latest'; }
-        }
 
         /** Plain-language search on the feed screen: the request goes to /api/nl-search, and how it was understood is shown before the results. */
         function wireNlSearch(container: HTMLElement) {
@@ -1363,7 +1327,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     ${appState.currentClient ? `<span class="client-chip" title="The client the feed is read for">${escapeHtml(appState.currentClient.name)}</span>` : ''}
                     <span class="monitor-status tabular" id="intel-feed-status" role="status">Loading…</span>
-                    <span class="monitor-topbar__actions">${autoToggleHtml()}<button id="intel-pull-button" class="btn btn-primary" type="button">Pull latest</button></span>
+                    
                 </div>
                 <div class="monitor-search-row nl-search">
                     <div class="monitor-search">
@@ -1449,8 +1413,6 @@ document.addEventListener('DOMContentLoaded', () => {
             apiFetch('/api/objectives' + (appState.currentClientId ? '?clientId=' + encodeURIComponent(appState.currentClientId) : '')).then((r) => r.json()).then((j) => { feedObjectives = Array.isArray(j.objectives) ? j.objectives : []; if (feedObjectives.length) loadFeed(); }).catch(() => { /* objective badges are an extra */ });
             const syncStateFilter = () => { (document.getElementById('feed-filter-state') as HTMLSelectElement).disabled = feedChannel !== 'news'; };
             syncStateFilter();
-            const pullBtn = document.getElementById('intel-pull-button') as HTMLButtonElement;
-            pullBtn.addEventListener('click', () => pullAndReload(pullBtn));
             document.querySelectorAll('#feed-channel-toggle .toggle-btn').forEach(b => {
                 b.classList.toggle('active', (b as HTMLElement).dataset.channel === feedChannel);
                 b.addEventListener('click', () => {
@@ -1461,33 +1423,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
 
-            // Always show what is stored. Pulling is manual unless Auto-refresh is switched on.
-            const startFeedAuto = () => {
-                if (appState.signalFeedIntervalId) clearInterval(appState.signalFeedIntervalId);
-                appState.signalFeedIntervalId = setInterval(async () => {
-                    const view = document.getElementById('signal-feed-view');
-                    if (!view || view.classList.contains('view-hidden') || document.hidden) return;
-                    const data = await loadFeed();
-                    if (data && data.lastPull && (Date.now() / 1000 - data.lastPull) > AUTO_PULL_STALE_SECONDS) pullAndReload(pullBtn);
-                }, FEED_POLL_MS);
-            };
-            const stopFeedAuto = () => {
-                if (appState.signalFeedIntervalId) clearInterval(appState.signalFeedIntervalId);
-                appState.signalFeedIntervalId = null;
-            };
-            loadFeed().then(data => {
-                if (!autoPullOn()) return;
-                const stale = !data || !data.lastPull || (Date.now() / 1000 - data.lastPull) > AUTO_PULL_STALE_SECONDS;
-                if (stale) pullAndReload(pullBtn);
-            });
-            stopFeedAuto();
-            if (autoPullOn()) startFeedAuto();
-            document.getElementById('auto-pull-toggle')?.addEventListener('change', (e) => {
-                const on = (e.target as HTMLInputElement).checked;
-                setAutoPull(on);
-                if (on) { startFeedAuto(); loadFeed().then(d => { if (d && (!d.lastPull || (Date.now() / 1000 - d.lastPull) > AUTO_PULL_STALE_SECONDS)) pullAndReload(pullBtn); }); }
-                else stopFeedAuto();
-            });
+            // Always show what is stored, and re-read it every minute while the feed is open. The app collects the news itself every 5 minutes.
+            if (appState.signalFeedIntervalId) clearInterval(appState.signalFeedIntervalId);
+            appState.signalFeedIntervalId = setInterval(() => {
+                const view = document.getElementById('signal-feed-view');
+                if (!view || view.classList.contains('view-hidden') || document.hidden) return;
+                void loadFeed();
+            }, FEED_POLL_MS);
+            void loadFeed();
         }
 
 
@@ -6418,7 +6361,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const socialClient = appState.currentClient;
             const startSteps = [
                 { done: (appState.clients || []).length > 0, text: 'Add your first client', hint: 'The people or brands you monitor.', go: 'clients-view', cta: 'Add a client' },
-                { done: d.quality.total > 0, text: 'Pull the latest news', hint: 'Collects Malaysian coverage so the numbers below fill in.', go: '', cta: 'Pull latest' },
+                { done: d.quality.total > 0, text: 'Wait for the first news', hint: 'The app collects Malaysian coverage by itself every 5 minutes, so the numbers below fill in.', go: '', cta: 'Check now' },
                 { done: d.objectives.total > 0, text: 'Set a measurable objective', hint: 'So the briefing can say whether you are on track.', go: 'measure-objectives-view', cta: 'Set an objective' },
             ];
             const headlines = headlineHtml(hideOther);
@@ -6452,12 +6395,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 tagged, net, negShare, todayAlert: alertDismissed ? '' : alertMsg, negativeLatest: watch.length,
                 sectors: namedSectors.map((r) => ({ name: r.name, pos: r.pos, neg: r.neg, total: r.total })),
                 spike: spikeObj, objectives: { total: d.objectives.total, met: d.objectives.met, behind: d.objectives.behind || 0 },
-                stale: !!(stale && d.quality.total), canPull: canPullNews(),
+                stale: !!(stale && d.quality.total),
             });
             const briefing: BriefingProps = {
                 orgName: authState.org ? authState.org.name : '', updatedAgo: d.lastPull ? timeAgo(d.lastPull) : '',
-                canPull: canPullNews(), autoToggleHtml: autoToggleHtml(),
-                staleNote: stale && d.quality.total ? `The newest articles are more than an hour old.${!canPullNews() ? ' News is collected automatically every 30 minutes.' : autoPullOn() ? '' : ' Select Pull latest to fetch more.'}` : '',
+                staleNote: stale && d.quality.total ? 'The newest articles are more than an hour old. News is collected automatically every 5 minutes, so a gap this long usually means a source is down.' : '',
                 noData: !d.quality.total, alertHtml,
                 status: { k: status.k, label: status.label }, heroLine,
                 stamp: `${new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT`,
@@ -6487,13 +6429,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 sovClientName: socialClient ? socialClient.name : null,
                 onEvidence: openEvidence,
                 actions: briefingActions,
-                // a line's button: the coverage behind it, another screen, or a fresh pull
+                // a line's button: the coverage behind it, another screen, or a re-read of what is stored
                 onAction: (a: Action) => {
                     if (a.target.kind === 'coverage') openEvidence({ sentiment: a.target.sentiment, sector: a.target.sector });
                     else if (a.target.kind === 'view') switchView(a.target.view);
-                    else (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click();
+                    else void renderDashboardView();
                 },
-                startSteps, onStartGo: (view: string) => { if (view) switchView(view); else (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click(); },
+                startSteps, onStartGo: (view: string) => { if (view) switchView(view); else void renderDashboardView(); },
             };
             renderReact(container, <BriefingDashboard {...briefing} />);
 
@@ -6547,23 +6489,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
             })();
             // ---- end live alerts ----
 
-            const pullBtn = document.getElementById('dash-pull-button') as HTMLButtonElement;
-            // The reply used to be ignored, so a refused pull (a trial, a viewer, the 60-second cooldown) looked like a button that did nothing.
-            pullBtn.addEventListener('click', async () => {
-                const next = minutesToNextAutoPull();
-                if (!canPullNews()) {
-                    pullBtn.disabled = true; pullBtn.textContent = 'Refreshing…';
-                    await renderDashboardView();
-                    showToast(`Showing the newest stored coverage. News is collected automatically every 30 minutes; the next run is in about ${next} min.`);
-                    return;
-                }
-                pullBtn.disabled = true; pullBtn.textContent = 'Pulling…';
-                const r = await pullLatestNews();
-                await renderDashboardView();
-                if (!r || r.error) showToast(`Could not pull the news: ${r?.error || 'network error'}. The next automatic run is in about ${next} min.`, 'error');
-                else if (r.skipped) showToast(`The news was pulled moments ago. Try again in ${r.nextPullInSeconds} s.`);
-                else showToast(`${r.newItems} new article${r.newItems === 1 ? '' : 's'} collected${r.failedFeeds ? `; ${r.failedFeeds} source${r.failedFeeds === 1 ? ' was' : 's were'} unavailable` : ''}.`, 'success');
-            });
+            // The briefing re-reads the stored coverage every 5 minutes while it is open, in step with the app's own collection. There is nothing to press.
+            if ((appState as any).dashRefreshId) clearInterval((appState as any).dashRefreshId);
+            (appState as any).dashRefreshId = setInterval(() => {
+                const view = document.getElementById('dashboard-overview-view');
+                if (!view || view.classList.contains('view-hidden') || document.hidden) return;
+                void renderDashboardView();
+            }, 300000);
             // Topics of the day: recurring words and phrases counted from the last 24 hours of headlines (/api/topics). Choosing one searches the stored coverage for it.
             (async () => {
                 const body = document.getElementById('dash-topics-body');
@@ -6825,15 +6757,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 });
             } else emptyNote('#dash-outlet-chart', 'No outlet data yet.');
 
-            // Auto-refresh (off by default): if switched on and data is stale, pull once per visit. Otherwise it stays manual.
-            document.getElementById('auto-pull-toggle')?.addEventListener('change', (e) => {
-                setAutoPull((e.target as HTMLInputElement).checked);
-                if ((e.target as HTMLInputElement).checked && stale) { pullBtn.click(); }
-            });
-            if (autoPullOn() && stale && !(appState as any).dashAutoPulled) {
-                (appState as any).dashAutoPulled = true;
-                pullLatestNews().then(r => { if (r && r.ok && r.newItems) renderDashboardView(); });
-            }
         }
 
         // --- LIVE-DATA MODULES: regional map, sector insights, entity search, reputation monitor ---

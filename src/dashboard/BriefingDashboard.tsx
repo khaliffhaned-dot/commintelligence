@@ -23,7 +23,6 @@ export interface Evidence { label: string; sentiment?: string; sector?: string }
 export interface BriefingKpi { label: string; value: string; sub: string; detail: string; tone?: Tone; text?: boolean; sparkHtml?: string; icon: 'pulse' | 'stack' | 'alert' | 'bars'; attentionHtml?: string; evidence?: Evidence }
 export interface BriefingProps {
     orgName: string; updatedAgo: string;
-    canPull: boolean; autoToggleHtml: string;
     staleNote: string; noData: boolean; alertHtml: string;
     status: { k: string; label: string }; heroLine: string; stamp: string;
     /** What needs a decision, ranked and cut to four (dashboard-actions.ts). */
@@ -37,7 +36,7 @@ export interface BriefingProps {
     headlinesHtml: string; hideOther: boolean;
     estimateBadgeHtml: string; verifiedBadgeHtml: string;
     socialClientName: string | null; taggedPct: number; sourcesText: string;
-    /** The setting-up steps, for the first-run walkthrough. `onStartGo` opens the view a step points at ('' means pull the news). */
+    /** The setting-up steps, for the first-run walkthrough. `onStartGo` opens the view a step points at ('' means check again). */
     startSteps: StartStep[]; onStartGo: (view: string) => void;
     /** Opens the coverage a number stands on, filtered the way the tile says. */
     onEvidence: (e: Evidence) => void;
@@ -313,17 +312,12 @@ export function BriefingDashboard(p: BriefingProps) {
                     <p className="mt-1 mb-0 text-sm text-slate-500 app-dark:text-slate-400">{p.orgName ? `${p.orgName} · ` : ''}News coverage from the last 7 days{p.updatedAgo ? `, updated ${p.updatedAgo}` : ''}.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2" data-no-pdf>
-                    <span dangerouslySetInnerHTML={html(p.autoToggleHtml)} />
                     <button id="dash-export-pdf" type="button" className={btnQuiet}>Export PDF</button>
-                    <button id="dash-pull-button" type="button" className={btnMain}
-                        title={p.canPull ? 'Collect the latest news now' : 'Show the newest stored coverage. News is collected automatically every 30 minutes.'}>
-                        {p.canPull ? 'Pull latest' : 'Refresh'}
-                    </button>
                 </div>
             </div>
 
             {p.staleNote && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 app-dark:border-amber-900 app-dark:bg-amber-950/40 app-dark:text-amber-200">{p.staleNote}</div>}
-            {p.noData && <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm app-dark:border-slate-800 app-dark:bg-slate-900"><strong>No coverage collected yet.</strong> Select <em>Pull latest</em> to fetch Malaysian news.</div>}
+            {p.noData && <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm app-dark:border-slate-800 app-dark:bg-slate-900"><strong>No coverage collected yet.</strong> The app collects Malaysian news by itself every 5 minutes, so this fills in shortly.</div>}
             {p.alertHtml && <div dangerouslySetInnerHTML={html(p.alertHtml)} />}
 
             {/* the state of the week, in the colour of how much attention it wants: a rule over the stored coverage. The scrolling headlines

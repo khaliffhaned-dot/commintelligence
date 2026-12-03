@@ -22,7 +22,7 @@ export class NewsWorkflow extends WorkflowEntrypoint {
 }
 
 export default {
-    // Fires on the schedules in wrangler.jsonc: every 30 minutes (news) and once a day (backup).
+    // Fires on the schedules in wrangler.jsonc: every 5 minutes (news) and once a day (backup).
     async scheduled(controller, env, ctx) {
         // Live crisis alerts (only when LIVE_ALERTS=on and the one-minute trigger was added; see docs/LIVE-ALERTS.md).
         if (jobFor(controller) === 'alerts') {

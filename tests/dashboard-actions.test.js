@@ -6,7 +6,7 @@ import { transformSync } from 'esbuild';
 const code = transformSync(fs.readFileSync(new URL('../dashboard-actions.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }).code;
 const { actionsFor, MAX_ACTIONS, MIN_SECTOR_SAMPLE } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
-const calm = { tagged: 120, net: 8, negShare: 0.15, todayAlert: '', negativeLatest: 0, sectors: [], spike: null, objectives: { total: 0, met: 0, behind: 0 }, stale: false, canPull: true };
+const calm = { tagged: 120, net: 8, negShare: 0.15, todayAlert: '', negativeLatest: 0, sectors: [], spike: null, objectives: { total: 0, met: 0, behind: 0 }, stale: false };
 const run = (o = {}) => actionsFor({ ...calm, ...o });
 const levels = (a) => a.map((x) => x.level);
 
@@ -71,9 +71,10 @@ test('negative stories are counted with the right plural, and a spike and a behi
     assert.deepEqual(obj.target, { kind: 'view', view: 'measure-objectives-view' });
 });
 
-test('stale data offers a pull, or a refresh when the person cannot pull', () => {
-    assert.equal(run({ stale: true }).find((x) => x.target.kind === 'pull').cta, 'Pull latest');
-    assert.equal(run({ stale: true, canPull: false }).find((x) => x.target.kind === 'pull').cta, 'Refresh');
+test('stale data offers a refresh, not a pull: the app collects the news itself', () => {
+    const s = run({ stale: true }).find((x) => x.target.kind === 'refresh');
+    assert.equal(s.cta, 'Refresh');
+    assert.ok(!run({ stale: true }).some((x) => x.target.kind === 'pull'));
 });
 
 test('every line stands on a count: nothing is claimed without its denominator', () => {

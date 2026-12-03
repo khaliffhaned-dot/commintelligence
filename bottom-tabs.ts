@@ -47,7 +47,7 @@ export function initBottomTabs(go: (view: string) => void, root: Document = docu
         if (target) { (el as HTMLButtonElement).type = 'button'; el.addEventListener('click', () => (root.getElementById(target) as HTMLElement | null)?.click()); }
         return el;
     };
-    strip.append(pill('Last 7d', null), pill('Social buzz', 'dash-social-go'), pill('Export', 'dash-export-pdf'), pill('Refresh', 'dash-pull-button'));
+    strip.append(pill('Last 7d', null), pill('Social buzz', 'dash-social-go'), pill('Export', 'dash-export-pdf'));
     header.after(strip);
 
     const sync = () => {

@@ -137,7 +137,7 @@ test('colours keep one meaning: emerald positive, slate neutral, coral negative,
 });
 
 test('every element the chart, map and button code looks up is still on the page', () => {
-    for (const id of ['dash-export-pdf', 'dash-pull-button', 'dash-live-alerts', 'dash-trend-chart', 'dash-outlet-chart', 'dash-ai-summary', 'dash-sector-chart', 'dash-region-map',
+    for (const id of ['dash-export-pdf', 'dash-live-alerts', 'dash-trend-chart', 'dash-outlet-chart', 'dash-ai-summary', 'dash-sector-chart', 'dash-region-map',
         'dash-topics-body', 'dash-voices-body', 'dash-hide-other', 'dash-social-body', 'dash-social-go', 'dash-sov-body', 'dash-export-content'])
         assert.ok(comp.includes(`id="${id}"`), id);
     for (const cls of ['dash-attention', 'dash-headlines', 'dash-list', 'kpi--alive']) assert.ok(comp.includes(cls), cls);
