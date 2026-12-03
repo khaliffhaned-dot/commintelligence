@@ -62,6 +62,11 @@ test('a clipping can be made from an audio or video transcript, carrying its sum
     assert.equal(d.body.clipping.outlet, 'BFM 89.9'); assert.equal(d.body.clipping.kind, 'audio'); assert.equal(d.body.clipping.aiSummary, 'A discussion of bank rates.');
     assert.deepEqual(d.body.clipping.aiTopics, ['rates', 'banking']); assert.equal(d.body.transcript.segments.length, 1);
     assert.equal((await api(env, 'clippings', 'POST', { cookie: owner.cookie, qs: '?fromTranscript=nope', body: {} })).status, 404);
+    const again = await api(env, 'clippings', 'POST', { cookie: owner.cookie, qs: '?fromTranscript=' + tid, body: {} });
+    assert.equal(again.body.id, made.body.id, 'saving the same clip twice gives the same clipping'); assert.equal(again.body.existing, true);
+    assert.equal((await api(env, 'clippings', 'GET', { cookie: owner.cookie })).body.clippings.length, 1);
+    const ui = (await import('node:fs')).readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    assert.match(ui, /id="au-save-clip"[^>]*>Save to Clippings/); assert.ok(ui.includes('/api/clippings?fromTranscript='));
 });
 
 test('the clippings screen: a library, a transcript import, a case link and a browser-side highlight cutter', async () => {

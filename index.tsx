@@ -3871,7 +3871,7 @@ Return a single valid JSON object with these keys:
             const tickHtml = audioTicks(t.durationSec, mentions).map((k) => `<button type="button" class="au-tick au-tick--${markOf(k.sentiment).cls}" style="left:${k.pct}%" data-tick="${escapeHtml(k.id)}" aria-label="Jump to mention at ${fmtAudioTime((mentions.find((m) => m.id === k.id) || { startSec: 0 }).startSec)}"></button>`).join('');
             const ribbonHtml = audioRibbon(t.durationSec, mentions).map((r) => `<i class="au-r au-r--${r.sentiment ? markOf(r.sentiment).cls : 'none'}"></i>`).join('');
             const listHtml = () => { const shown = filterAudioMentions(mentions, audioFilter); return shown.length ? `<ul class="au-list">${shown.map((m) => { const k = markOf(m.sentiment); return `<li><div><strong>${escapeHtml(m.entity)}</strong> ${m.via === 'screen' ? '<span class="au-chip au-chip--neu">On screen</span>' : `<span class="au-chip au-chip--${k.cls}">${k.symbol} ${k.label}</span>`}<div class="text-secondary au-list__ctx">${escapeHtml(m.context || '')}</div></div><button type="button" class="btn btn-outline" data-jump="${escapeHtml(m.id)}" aria-label="Jump to ${escapeHtml(audioMentionLabel(m))}">${fmtAudioTime(m.startSec)}</button></li>`; }).join('')}</ul>` : '<p class="text-secondary">No mentions match this filter.</p>'; };
-            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="select select-bordered w-full">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${c.kind === 'video' ? 'Video · ' : ''}${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-delete" class="btn btn-outline" type="button">Delete clip</button></div>
+            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="select select-bordered w-full">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${c.kind === 'video' ? 'Video · ' : ''}${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-save-clip" class="btn btn-outline" type="button">Save to Clippings</button><button id="au-delete" class="btn btn-outline" type="button">Delete clip</button></div>
                 <div class="au-layout" id="au-root" tabindex="0" aria-label="Audio player. Space plays or pauses, left and right arrows move 5 seconds.">
                     <div class="au-left">
                         ${t.summary || (t.topics || []).length || t.kind === 'video' ? `<div class="card"><div class="card-body pb-0"><h3>About this clip</h3></div><div class="card-body">
@@ -3932,6 +3932,18 @@ Return a single valid JSON object with these keys:
             body.querySelectorAll<HTMLElement>('[data-jump]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.jump!)));
             body.querySelectorAll<HTMLElement>('[data-seek]').forEach((b) => b.addEventListener('click', () => { seekTo(Number(b.dataset.seek)); if (el && el.paused) toggle(); }));
             body.querySelectorAll<HTMLElement>('[data-filter]').forEach((b) => b.addEventListener('click', () => { audioFilter = b.dataset.filter as 'all' | 'Positive' | 'Negative'; showAudioClip(body, list, fail); }));
+            // Keeps this clip (its summary, topics and mentions) in the Clippings library; saving it twice opens the same clipping.
+            document.getElementById('au-save-clip')?.addEventListener('click', async (ev) => {
+                const btn = ev.currentTarget as HTMLButtonElement;
+                if (btn.dataset.saved) { switchView('signal-clippings-view'); return; }
+                btn.disabled = true;
+                try {
+                    const out = await readApiJson(await apiFetch(`/api/clippings?fromTranscript=${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }));
+                    if (out.error) throw new Error(out.error);
+                    btn.dataset.saved = '1'; btn.textContent = 'Open in Clippings';
+                    showToast(out.existing ? 'This clip is already in Clippings.' : 'Saved to Clippings.');
+                } catch (e: any) { showToast(e.message || 'Could not save the clip.', 'error'); } finally { btn.disabled = false; }
+            });
             document.getElementById('au-delete')?.addEventListener('click', () => showConfirmationModal('Delete this clip, its transcript and its mentions? This cannot be undone.', async () => {
                 await apiFetch(`/api/audio?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
                 audioCurrentId = null;

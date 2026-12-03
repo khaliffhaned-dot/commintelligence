@@ -105,6 +105,8 @@ export async function onRequestPost({ request, env, data }) {
     if (u.get('fromTranscript')) {
         const tr = await env.DB.prepare('SELECT id, source, kind, language, duration_sec, summary, topics, created_at FROM audio_transcripts WHERE id = ? AND org_id = ?').bind(u.get('fromTranscript'), orgId).first();
         if (!tr) return json({ error: 'That transcript was not found.' }, 404);
+        const dup = await env.DB.prepare('SELECT id FROM clippings WHERE transcript_id = ? AND org_id = ?').bind(tr.id, orgId).first();
+        if (dup) return json({ ok: true, id: dup.id, existing: true });
         transcriptId = tr.id; summary = tr.summary || null; topics = tr.topics || null;
         input = { kind: tr.kind === 'video' ? 'video' : 'audio', title: b.title || `${tr.source}: ${tr.kind === 'video' ? 'video' : 'audio'} clip`, outlet: tr.source, language: tr.language, durationSec: tr.duration_sec, airedAt: new Date(tr.created_at * 1000).toISOString().slice(0, 10), ...b };
     }
