@@ -74,137 +74,13 @@ Being built
 
 * When connected. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
 
-### Infrastructure and AI models
-
-What PRVAIL runs on and with, so you know where your data is handled.
-
-- Cloudflare
-- Claude
-- Qwen
-- DeepSeek
-- Meta
-- Google
-- GitHub
-
 Plans
 
-## Start small, scale as your client list grows
-
-Every plan is a private, secure workspace: invite your team with owner, member and viewer roles, restrict sensitive clients to the right people, and keep each organisation's data separate behind sign-in.
-
-### Starter
-
-**Up to 3 clients.** Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end. Each month: 10 claim checks, 50 AI requests and 3 audio clips.
-
-### Pro
-
-**Up to 25 clients.** For in-house teams scaling their coverage, with the full module set and reporting across every account. Each month: 300 claim checks, 2,000 AI requests and 150 audio clips.
-
-### Business
-
-**Up to 100 clients.** For agencies running many accounts at once, with room to grow the team and the client roster. No monthly limit on claim checks, AI requests or audio clips.
-
-### Enterprise
-
-**Custom.** Unlimited clients, SSO, contractual SLA, API access, dedicated support, and custom data retention. Pricing confirmed after a scoping call.
+### Beta tester
 
 PRVAIL is in early access, by invitation. Have an invite code? Get started on the Starter plan — talk to us when you're ready to move up.
 
-Questions
-
-## Questions for evaluation and procurement
-
-Who is PRVAiL for?
-
-Malaysian PR agencies and in-house corporate-affairs or public-sector comms teams that watch coverage for several clients or brands, and need to show what their work achieved.
-
-How do I try it?
-
-Trials are by invitation. You get a private link that opens a trial workspace (7 days by default; your invitation says how long yours lasts). Add a client, name the brands and terms to watch, and coverage starts to appear. Trial limits are lower than paid plans.
-
-Can I install it as an app?
-
-Yes. When your browser supports it, an Install app button appears in the header and installs in one click (Chrome, Edge and Android). If you do not see it, open the browser menu and choose Install or Add to Home Screen. On iPhone, tap Share in Safari, then Add to Home Screen.
-
-Can I speak instead of typing?
-
-Yes. Where you see a Speak button, press it and talk in English, Bahasa Melayu, Chinese or Tamil. The recording is turned into text by PRVAiL itself, not by your browser, and is then discarded. Only the text is kept, in the box you spoke into. Voice typing counts towards a monthly allowance on your plan.
-
-Whose data is it, and who can see it?
-
-Each organisation has a private workspace behind sign-in. Owners, members and viewers get different permissions, and sensitive clients can be limited to named people. The owner can download everything the organisation holds, or delete it.
-
-Where is my data kept?
-
-On Cloudflare infrastructure, which may be outside Malaysia, including the AI processing. The full notice covers the laws we build with in mind.
-
-How long do you keep things?
-
-Some logs are removed automatically, for example delivery logs after 30 days and the audit trail after 400 days. Your clips, reports and tags stay until you delete them. Archived clients are purged after a retention period.
-
-How accurate are the AI-generated estimates?
-
-Sentiment, topic, and summary outputs are labelled as AI estimates. They are generated to assist review, not to replace it. Users can inspect the source articles and correct tags. No AI output is presented as verified fact.
-
-Does Claim Check decide what is true?
-
-No. It compares a claim with coverage already stored on the platform and shows the headlines it relied on. With no evidence the answer is Unverified, never a guess.
-
-Do you use advertising value equivalents (AVEs)?
-
-No. PRVAiL does not calculate or display AVEs. Measurement follows the AMEC Integrated Evaluation Framework. Every figure is traceable to source articles.
-
-What does it cost, and what are the limits?
-
-Starter covers up to 3 clients, Pro up to 25 and Business up to 100. Monthly limits apply to claim checks, AI requests, audio clips and similar heavy actions, and are higher on higher plans. Social buzz is on demand rather than always on.
-
-What happens if I outgrow a plan?
-
-Nothing is deleted. A plan only caps how many clients you can add and how much heavy analysis you run each month, so you can upgrade when you are ready.
-
-Still unsure? Write to hello@peranti.app or read the [Responsible AI and Legal Notice](https://peranti.app/responsible-ai.html).
-
-For enterprise teams
-
-## Built to pass a security and procurement review
-
-What a reviewer can check today, and what we will say plainly is not there yet.
-
-### In place today
-
-- **Separate workspaces.** Each organisation's data is separate, and tests check that one organisation cannot read, edit or delete another's.
-- **Roles and an audit trail.** Owner, member and viewer roles, with an activity log that owners can see.
-- **Sign-in protection.** Email verification, device list, session limits and rate limits on sign-in.
-- **Your data, your call.** Owners can export the organisation's data and delete it, with the deletion confirmed by password.
-- **Traceable output.** Every figure links to the stored article behind it, and AI output is labelled.
-
-### On the Enterprise plan, or on request
-
-- **Single sign-on, API access and a contractual SLA**, with dedicated support.
-- **Custom data retention** and data-processing terms in the agreement.
-- **Security documentation** for your review under NDA.
-
-Not yet: formal certifications such as SOC 2 are on the roadmap, not held today. We are in early access and do not list customers we do not have.
-
-Ask for the security pack
-
-### Security and data practices
-
-### PDPA
-
-Designed with Malaysia’s Personal Data Protection Act in mind. Enterprise agreements include data-processing terms.
-
-### Retention
-
-Default retention is configurable. Enterprise clients may set custom retention periods.
-
-### Infrastructure
-
-Hosted on established cloud providers with standard encryption in transit and at rest.
-
-## Ready to know what Malaysia is saying?
-
-Access is by invitation. Ask for early access, or sign in if you already have an invite code.
+Beta testers use the real product and tell us what works and what does not.
 
 ## Built for Malaysia, with the law in mind
 

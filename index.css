@@ -6285,3 +6285,27 @@ html[data-theme] body #landing-page .footer-trial a { color: var(--lp-teal); tex
 html[data-theme] body #landing-page .footer-copyright { margin-block: 0 !important; text-align: left !important; font-size: 0.85rem !important; color: var(--lp-mute) !important; }
 @media (min-width: 800px) { html[data-theme] body #landing-page .footer-laws__list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2rem !important; } html[data-theme] body #landing-page .footer-laws__list li { border-top: 0; } }
 @media (min-width: 900px) { html[data-theme] body #landing-page .lp-hero .img-slot--hero { justify-self: end; max-width: 24rem; } }
+
+/* ---- Beta tester: a glass surface on a soft teal field ----
+   A frosted card (translucent white, a blur of what is behind, a light edge) over a quiet teal-to-ink gradient, so the blur has something
+   to show. Where backdrop-filter is not supported the card is a little denser, so the text still reads. */
+.lp-beta { position: relative; margin-top: 2.5rem; padding: 2.5rem 1.25rem; border-radius: 20px; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 12% 10%, rgba(11, 107, 99, 0.85) 0%, transparent 58%), radial-gradient(ellipse at 92% 95%, rgba(8, 82, 76, 0.7) 0%, transparent 55%), linear-gradient(135deg, #0e1a1f, #123c3a); }
+.lp-beta::before, .lp-beta::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; filter: blur(2px); }
+.lp-beta::before { width: 14rem; height: 14rem; left: 6%; top: -4rem; background: rgba(94, 234, 212, 0.35); }
+.lp-beta::after { width: 11rem; height: 11rem; right: 8%; bottom: -3rem; background: rgba(255, 255, 255, 0.18); }
+html[data-theme] body #landing-page .lp-beta__glass { max-width: 40rem; margin: 0 auto; padding: 2rem; background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 18px; box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html[data-theme] body #landing-page .lp-beta__glass { background: rgba(255, 255, 255, 0.12); -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%); }
+}
+html[data-theme] body #landing-page .lp-beta__title { margin: 0 0 0.75rem; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; }
+html[data-theme] body #landing-page .lp-beta .coverage-note { margin: 0 0 0.75rem !important; max-width: none !important; color: #ffffff !important; font-size: 1.05rem; line-height: 1.6; }
+html[data-theme] body #landing-page .lp-beta__ask { margin: 0 0 1.5rem; color: rgba(255, 255, 255, 0.9); font-size: 1rem; line-height: 1.6; }
+html[data-theme] body #landing-page .lp-beta .hero-cta { margin: 0 !important; }
+html[data-theme] body #landing-page .lp-beta .btn-primary { background: #ffffff !important; border-color: #ffffff !important; color: #0e1a1f !important; }
+html[data-theme] body #landing-page .lp-beta .btn-primary:hover { background: #e6f4f1 !important; }
+
+/* Beta testing only: sections and parts marked hidden in the page stay hidden whatever else sets their display. */
+html[data-theme] body #landing-page [hidden] { display: none !important; }
+html[data-theme] body #landing-page #plans .lp-beta .coverage-note { color: #ffffff !important; margin: 0 0 0.75rem !important; max-width: none !important; }
+html[data-theme] body #landing-page #plans .lp-beta .hero-cta { margin: 0 !important; max-width: none; }
+html[data-theme] body #landing-page #plans .lp-beta .lp-beta__ask { color: rgba(255, 255, 255, 0.92) !important; margin: 0 0 1.5rem !important; }

@@ -42,8 +42,7 @@
             <nav class="landing-nav">
                 <a class="landing-nav__link" href="#product">What it does</a>
                 <a class="landing-nav__link" href="#trust">Trust</a>
-                <a class="landing-nav__link" href="#plans">Plans</a>
-                <a class="landing-nav__link" href="#faq">FAQ</a>
+                <a class="landing-nav__link" href="#plans">Beta tester</a>
                 <button type="button" class="btn btn-primary nav-request" data-request-access aria-label="Request early access"><span class="nav-request__long">Request early access</span><span class="nav-request__short" aria-hidden="true">Get access</span></button>
                 <button id="launch-button" class="btn btn-ghost nav-signin" data-launch>
                     Sign in
@@ -114,52 +113,34 @@
                     <div class="cov__col"><span class="cov__pill cov__pill--soon">Being built</span><h3>Coming soon</h3><ul class="cov__list cov__list--no"><li><span class="brand brand--facebook" aria-hidden="true"></span>Facebook</li><li><span class="brand brand--whatsapp" aria-hidden="true"></span>WhatsApp</li><li>Live broadcast capture</li></ul></div>
                     <p class="cov__note">* When connected. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under <em>Coming soon</em> is being built and is not monitored today.</p>
                 </div>
-                <div class="infra">
-                    <h3 class="infra__title">Infrastructure and AI models</h3>
-                    <p class="infra__sub text-secondary">What PRVAIL runs on and with, so you know where your data is handled.</p>
-                    <div class="ticker" role="group" aria-label="Products and services PRVAIL is built on and with" style="--ticker-time:40s">
-                        <ul class="ticker__track">
-                            <li class="ticker__item"><span class="logo logo--cloudflare" aria-hidden="true"></span><span>Cloudflare</span></li>
-                            <li class="ticker__item"><span class="logo logo--claude" aria-hidden="true"></span><span>Claude</span></li>
-                            <li class="ticker__item"><span class="logo logo--qwen" aria-hidden="true"></span><span>Qwen</span></li>
-                            <li class="ticker__item"><span class="logo logo--deepseek" aria-hidden="true"></span><span>DeepSeek</span></li>
-                            <li class="ticker__item"><span class="logo logo--meta" aria-hidden="true"></span><span>Meta</span></li>
-                            <li class="ticker__item"><span class="logo logo--google" aria-hidden="true"></span><span>Google</span></li>
-                            <li class="ticker__item"><span class="logo logo--github" aria-hidden="true"></span><span>GitHub</span></li>
-                        </ul>
-                        <ul class="ticker__track" aria-hidden="true">
-                            <li class="ticker__item"><span class="logo logo--cloudflare" aria-hidden="true"></span><span>Cloudflare</span></li>
-                            <li class="ticker__item"><span class="logo logo--claude" aria-hidden="true"></span><span>Claude</span></li>
-                            <li class="ticker__item"><span class="logo logo--qwen" aria-hidden="true"></span><span>Qwen</span></li>
-                            <li class="ticker__item"><span class="logo logo--deepseek" aria-hidden="true"></span><span>DeepSeek</span></li>
-                            <li class="ticker__item"><span class="logo logo--meta" aria-hidden="true"></span><span>Meta</span></li>
-                            <li class="ticker__item"><span class="logo logo--google" aria-hidden="true"></span><span>Google</span></li>
-                            <li class="ticker__item"><span class="logo logo--github" aria-hidden="true"></span><span>GitHub</span></li>
-                        </ul>
-                    </div>
-                </div>
             </div>
         </section>
 
         <section class="landing-section" id="plans">
             <div class="features-inner-container">
                 <p class="section-kicker">Plans</p>
-                <h2 class="features-headline">Start small, scale as your client list grows</h2>
-                <p class="features-subheadline">Every plan is a private, secure workspace: invite your team with owner, member and viewer roles, restrict sensitive clients to the right people, and keep each organisation's data separate behind sign-in.</p>
-                <div class="trust-grid">
+                <h2 class="features-headline" hidden>Start small, scale as your client list grows</h2>
+                <p class="features-subheadline" hidden>Every plan is a private, secure workspace: invite your team with owner, member and viewer roles, restrict sensitive clients to the right people, and keep each organisation's data separate behind sign-in.</p>
+                <div class="trust-grid" hidden>
                     <div class="trust-card"><h3>Starter</h3><p><strong>Up to 3 clients.</strong> Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end. <span class="plan-allow">Each month: 10 claim checks, 50 AI requests and 3 audio clips.</span></p></div>
                     <div class="trust-card"><h3>Pro</h3><p><strong>Up to 25 clients.</strong> For in-house teams scaling their coverage, with the full module set and reporting across every account. <span class="plan-allow">Each month: 300 claim checks, 2,000 AI requests and 150 audio clips.</span></p></div>
                     <div class="trust-card"><h3>Business</h3><p><strong>Up to 100 clients.</strong> For agencies running many accounts at once, with room to grow the team and the client roster. <span class="plan-allow">No monthly limit on claim checks, AI requests or audio clips.</span></p></div>
                     <div class="trust-card trust-card--enterprise"><h3>Enterprise</h3><p><strong>Custom.</strong> Unlimited clients, SSO, contractual SLA, API access, dedicated support, and custom data retention. Pricing confirmed after a scoping call.</p></div>
                 </div>
-                <p class="coverage-note">PRVAIL is in early access, by invitation. Have an invite code? Get started on the Starter plan — talk to us when you're ready to move up.</p>
-                <div class="hero-cta" style="margin-top:1.5rem;">
-                    <button class="btn btn-primary btn-lg" data-launch>Get started</button>
+                <div class="lp-beta">
+                    <div class="lp-beta__glass">
+                        <h3 class="lp-beta__title">Beta tester</h3>
+                        <p class="coverage-note">PRVAIL is in early access, by invitation. Have an invite code? Get started on the Starter plan — talk to us when you're ready to move up.</p>
+                        <p class="lp-beta__ask">Beta testers use the real product and tell us what works and what does not.</p>
+                        <div class="hero-cta">
+                            <button class="btn btn-primary btn-lg" data-launch>Get started</button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section class="landing-section faq" id="faq" aria-labelledby="faq-title">
+        <section class="landing-section faq" id="faq" hidden aria-labelledby="faq-title">
             <div class="features-inner-container">
                 <p class="section-kicker">Questions</p>
                 <h2 class="features-headline" id="faq-title"><span class="text-2xl font-semibold text-slate-900">Questions for evaluation and procurement</span></h2>
@@ -188,7 +169,7 @@
             </div>
         </section>
 
-        <section class="enterprise" id="enterprise" aria-labelledby="enterprise-title">
+        <section class="enterprise" id="enterprise" hidden aria-labelledby="enterprise-title">
             <div class="features-inner-container">
                 <p class="section-kicker">For enterprise teams</p>
                 <h2 id="enterprise-title" class="features-headline">Built to pass a security and procurement review</h2>
@@ -228,7 +209,7 @@
 
 
 
-        <section class="cta-band">
+        <section class="cta-band" hidden>
             <canvas class="cta-band__canvas" aria-hidden="true"></canvas>
             <div class="cta-band__glass">
                 <h2>Ready to know what Malaysia is saying?</h2>
