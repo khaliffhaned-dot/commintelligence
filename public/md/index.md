@@ -146,6 +146,8 @@ Private to each organisation
 
 Then social posts are deleted. No author names stored.
 
+Monitored today
+
 ### Covered
 
 - Malaysian news outlets
@@ -153,6 +155,8 @@ Then social posts are deleted. No author names stored.
 - YouTube comments and Reddit*
 - Social buzz: X, TikTok, YouTube, Reddit, Instagram†
 - Broadcast, podcast and video clips you add‡
+
+Being built
 
 ### Coming soon
 

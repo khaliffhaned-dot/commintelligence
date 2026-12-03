@@ -6309,3 +6309,19 @@ html[data-theme] body #landing-page .enterprise .trust-compliance { margin-top: 
 html[data-theme] body #landing-page .trust-compliance__title { margin: 0 0 1.25rem; font-size: 1.25rem; font-weight: 700; color: #0b1b3b; text-align: left; }
 html[data-theme] body #landing-page .enterprise .trust-compliance .trust-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
 @media (max-width: 800px) { html[data-theme] body #landing-page .enterprise .trust-compliance .trust-grid { grid-template-columns: 1fr; } }
+
+/* ---- Trust bento: finishing touches ----
+   Anchor jumps leave room for the sticky header; each step's connector runs from its number to the card's edge; the first slot of every
+   promise card is the same height so the titles line up; the two coverage cards carry a status pill; the footnote sits under a rule. */
+html[data-theme] body #landing-page section[id] { scroll-margin-top: 6rem; }
+@media (min-width: 1001px) {
+  html[data-theme] body #landing-page #trust .flow__step::after { top: calc(1.25rem + 1.125rem) !important; left: 3.6rem !important; right: 0 !important; width: auto !important; height: 1px !important; background: linear-gradient(90deg, #a5b4fc, #dfe4f0 60%, transparent) !important; }
+  html[data-theme] body #landing-page #trust .flow__step:last-child::after { display: none !important; }
+}
+html[data-theme] body #landing-page #trust .tt > :first-child { display: flex; align-items: center; min-height: 2.75rem; }
+html[data-theme] body #landing-page #trust .tt__big { align-items: baseline; gap: 0.35rem; }
+html[data-theme] body #landing-page #trust .cov__col { position: relative; }
+.cov__pill { position: absolute; top: 1.35rem; right: 1.5rem; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1.3; }
+.cov__pill--yes { background: #dcfce7; color: #166534; box-shadow: inset 0 0 0 1px rgba(22, 101, 52, 0.2); }
+.cov__pill--soon { background: #fef3c7; color: #92400e; box-shadow: inset 0 0 0 1px rgba(146, 64, 14, 0.2); }
+html[data-theme] body #landing-page #trust .cov__note { padding-top: 1rem; border-top: 1px solid #dfe4f0; }
