@@ -14,6 +14,7 @@ import { loadAppLibs } from './app-libs';
 import { initAppA11y } from './app-a11y';
 import { initModules } from './modules';
 import { ModuleTabs } from './src/ui/ModuleTabs';
+import { Methodology } from './src/screens/Methodology';
 import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
 import { initWorkspaceUi } from './workspace-ui';
@@ -6167,67 +6168,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
         async function renderMeasureMethodologyView() {
             const container = document.getElementById('measure-methodology-view');
             if (!container) return;
-            let q: any = null;
-            let tr: any = null;
+            let q: any = null, tr: any = null;
             try { const rep = await (await apiFetch('/api/report?days=90')).json(); q = rep.dataQuality; tr = rep.tagReview; } catch { /* shown as unavailable */ }
-            const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
-            // The seven principles in the order and words of Barcelona Principles V4.0 (AMEC, 2025). Each line says what the platform does and what it does not.
-            const principles = [
-                ['1', 'Setting clear, measurable objectives is a critical prerequisite', 'Measure → Objectives: each has a metric, a target, a scope and a window, tracked against real coverage. Objectives that name an advertising value equivalent are refused. Not yet: a stored review date, which V4 asks for (SMARTER: Evaluated and Reviewed). Review objectives yourself as the work changes.', 'Partial'],
-                ['2', 'Defining and understanding all stakeholder audiences', 'Each article is tagged by AI with the audience it chiefly concerns, and you can filter and report by it. The platform does not run audience research or surveys: enter findings from your own research under Outcomes & Impact.', 'Partial (AI-tagged)'],
-                ['3', 'Measuring all relevant channels', 'Always on: news from about forty Malaysian outlets by RSS, each linked to the original. Optional, when the operator switches them on: GNews, YouTube comments, Reddit, public Telegram channels, Threads search, Bluesky, Google Alerts by email, and a short list of public pages. Not covered: Facebook, Instagram, LinkedIn, TikTok, X, broadcast and podcasts, so results are not the whole conversation.', 'Partial'],
-                ['4', 'Qualitative and quantitative analysis', 'Counts, shares and trends (quantitative) sit beside the linked headlines and your own analyst notes and tag reviews (qualitative). AI tags are suggestions: check them with “Looks right” or correct them, and the accuracy figure below shows how often the AI was right.', 'Partial'],
-                ['5', 'Invalid measures such as AVEs are not used', 'The platform computes no advertising value equivalent. Indicator and objective names that use AVE or its other names (ACE, ASR, EAV, EMV, EVR, MAV, PRV, “earned media value”, “PR value”) are refused. Impact is judged against your objectives, not a notional ad price.', 'Supported'],
-                ['6', 'Reporting outputs, outcomes and impact', 'Outputs and some out-takes are measured from coverage. Out-takes such as survey recall, outcomes and organisational impact are entered by your team, with a date and a source, because coverage cannot show them. Outcomes & Impact checks the balance and says what is missing. Results are described as a contribution, not sole cause.', 'Partial'],
-                ['7', 'Ethics, governance and transparency with data, methods and technology', 'This page discloses sources, method, AI use and limits. Every change is in the audit log, each organisation sees only its own data, AI tags are labelled as estimates, Verify keeps an append-only evidence log, and AI output is never merged into measured figures. Not yet: a written policy for how bot or low-trust social accounts are classified, and a sampling statement per report.', 'Partial'],
-            ];
-            const rows = principles.map(p => `<tr><td>${p[0]}</td><td><strong>${p[1]}</strong><div class="text-secondary">${p[2]}</div></td><td>${statusBadge(p[3] === 'Supported' ? 'Met' : p[3] === 'Partial' ? 'On track' : 'Behind').replace(/>[^<]*</, `>${escapeHtml(p[3])}<`)}</td></tr>`).join('');
-            container.innerHTML = `
-                <div class="view-header"><div>
-                    <h2>Measure: Methodology &amp; Ethics</h2>
-                    <p class="text-secondary">How this platform maps to the AMEC Barcelona Principles V4.0 (2025), and what its data can and cannot tell you.</p>
-                </div></div>
-                <div class="card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Barcelona Principles V4.0: coverage in this platform</h3></div>
-                    <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>#</th><th>Principle and how it is applied</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>
-                <div class="insights-grid">
-                    <div class="card"><div class="card-body pb-0"><h3>Data and method</h3></div><div class="card-body"><div class="ai-report-section"><ul>
-                        <li><strong>Sources:</strong> RSS feeds from about forty Malaysian outlets (the list is in News Sources), each linked to the original article. Social, when the operator enables it: public YouTube comments and Reddit posts through their official APIs, public Telegram channels, Threads search results and Bluesky posts that name a watched client. Social posts are kept 14 days. Which sources a report drew on is your choice to disclose: state it when you share one.</li>
-                        <li><strong>GNews (optional):</strong> when enabled, Malaysian headlines in English, Chinese and Tamil (the service does not support Malay), delayed by up to 12 hours on its free plan. The free plan is for non-commercial use only.</li>
-                        <li><strong>Pulling:</strong> on a schedule (news every 5 minutes) and on demand by organisation owners. A failed run leaves a gap until the next one, so check the freshest article date before reporting.</li>
-                        <li><strong>AI tagging:</strong> an AI model assigns sector, sentiment, audience and risk from the headline only, not the full text. These are estimates, labelled as such, and a person should check them before a report is relied on. Tags you correct are used in your own figures.</li>
-                        <li><strong>De-duplication:</strong> articles are matched by URL. Near-identical headlines are grouped in the Monitor feed, but reports count articles, so a story that many outlets carry counts once per outlet.</li>
-                    </ul></div></div></div>
-                    <div class="card"><div class="card-body pb-0"><h3>Data quality (last 90 days)</h3></div><div class="card-body">
-                        ${q ? `<div class="propagation-metric"><span class="propagation-metric__label">Articles stored</span><span class="propagation-metric__value">${q.total}</span></div>
-                        <div class="propagation-metric"><span class="propagation-metric__label">AI-tagged</span><span class="propagation-metric__value">${pct(q.tagged, q.total)}</span></div>
-                        <div class="propagation-metric"><span class="propagation-metric__label">With audience label</span><span class="propagation-metric__value">${pct(q.withAudience, q.total)}</span></div>` : '<p class="text-secondary">Unavailable right now.</p>'}
-                    </div></div>
-                    <div class="card"><div class="card-body pb-0"><h3>AI tag accuracy (your reviews)</h3></div><div class="card-body">
-                        ${tr ? `<table class="table table-sm"><thead><tr><th>Tag</th><th>Reviewed</th><th>AI was right</th><th>Range*</th></tr></thead><tbody>${['sentiment', 'sector', 'audience'].map(f => `<tr><td>${f}</td><td>${tr[f].reviewed}</td><td>${tr[f].rate === null ? '—' : tr[f].rate + '%'}</td><td>${tr[f].low === null ? '—' : tr[f].low + '–' + tr[f].high + '%'}</td></tr>`).join('')}</tbody></table>
-                        <p class="text-secondary">From the tags your organisation has confirmed or corrected in Client Coverage. *A range that reflects how few reviews there are: with only a handful, treat the figure as indicative. These figures describe the AI's headline tagging, not the quality of any client's coverage.</p>` : '<p class="text-secondary">Unavailable right now.</p>'}
-                    </div></div>
-                    <div class="card"><div class="card-body pb-0"><h3>Evaluation framework: where each stage comes from</h3></div><div class="card-body" style="overflow-x:auto;">
-                        <table class="table table-sm"><thead><tr><th>Stage</th><th>In this platform</th></tr></thead><tbody>
-                            <tr><td>Objectives</td><td>Set per client or for all coverage (Objectives &amp; Report). <em>Measured.</em></td></tr>
-                            <tr><td>Inputs</td><td>Budget, hours and similar. <em>Entered</em> under Outcomes &amp; Impact.</td></tr>
-                            <tr><td>Activities</td><td>Pitches sent and covered (Engage). <em>Measured.</em> Other activities <em>entered</em>.</td></tr>
-                            <tr><td>Outputs</td><td>Mentions, sources and share of voice. <em>Measured</em> from coverage.</td></tr>
-                            <tr><td>Out-takes</td><td>Tone of coverage. <em>Measured.</em> Survey recall or awareness <em>entered</em>.</td></tr>
-                            <tr><td>Outcomes</td><td>Changes in attitude or behaviour. <em>Entered</em> only: coverage cannot show them.</td></tr>
-                            <tr><td>Organisational impact</td><td>Results for the organisation. <em>Entered</em> only, with its date and source.</td></tr>
-                        </tbody></table>
-                    </div></div>
-                    <div class="card" style="grid-column:1 / -1;"><div class="card-body pb-0"><h3>Limits to keep in mind</h3></div><div class="card-body"><div class="ai-report-section"><ul>
-                        <li>Tags are machine-generated from headlines and are sometimes wrong. In Client Coverage you can confirm or correct each mention's sentiment: corrections apply to your own numbers and feed the accuracy figure on this page. Spot-check before using a number in a client report.</li>
-                        <li>Coverage is mainly news, so this is not public opinion and not polling. Outcomes and impact are not measured from coverage: they appear in the report only when your team enters them under Outcomes &amp; Impact.</li>
-                        <li>Sentiment describes the tone of an article, not the opinion of a stakeholder audience.</li>
-                        <li>Small samples (low n) swing wildly; the sample size is shown beside every measured value.</li>
-                        <li><strong>Why no AVE:</strong> the Barcelona Principles say invalid measures such as advertising value equivalents should not be used. AVEs convert coverage into a notional ad price and say nothing about outcome or impact. AMEC lists their other names, such as EMV and PR value: they are the same flawed idea.</li>
-                        <li><strong>Contribution, not attribution:</strong> coverage and entered measures can show that communication contributed to a change. They cannot show it was the only cause, because policy, the economy and competitors also act (Macnamara, MEL Manual, 2024).</li>
-                        <li><strong>Learning:</strong> measurement should end in a decision. After each report, write down what to change in the next plan; V4 asks that learnings feed back into planning.</li>
-                    </ul></div></div></div>
-                </div>
-                <p class="text-secondary" style="margin-top:1rem;">References: AMEC Barcelona Principles V4.0 (2025), amecorg.com; Macnamara, J. (2024), Jim Macnamara’s MEL Manual for Public Communication, CC BY 4.0. Paraphrased; read the originals for the full text.</p>`;
+            renderReact(container, <Methodology quality={q} tagReview={tr} />);
         }
 
         // --- DASHBOARD: one-screen Malaysia overview built from real stored coverage ---

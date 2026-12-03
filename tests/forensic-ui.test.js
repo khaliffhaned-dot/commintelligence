@@ -115,7 +115,7 @@ test('no screen names the AI that did the work: reviewers are A and B, the foote
 });
 
 test('the rest of the app does not say which AI model does what either (methodology page included)', () => {
-    const ui = src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+    const ui = (src + '\n' + fs.readFileSync(new URL('../src/screens/Methodology.tsx', import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
     assert.doesNotMatch(ui, /Llama 3\.3|Llama 3\.2|Workers AI model|\(Llama/);
     assert.match(ui, /an AI model assigns sector, sentiment, audience and risk/);
 });
