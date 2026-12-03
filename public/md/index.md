@@ -6,7 +6,7 @@ The communications intelligence platform for Malaysia
 
 Monitor Malaysian news in English, Bahasa Melayu, 中文 and தமிழ், check claims against the coverage behind them, and report AMEC outcomes without black-box metrics or inflated reach multipliers.
 
-Free for up to 3 clients, by invitation. Every metric links to its source. AI estimates are always labelled.
+Starter plan for up to 3 clients, by invitation. Every metric links to its source. AI estimates are always labelled.
 
 ## What it does
 
@@ -88,11 +88,11 @@ What PRVAIL runs on and with, so you know where your data is handled.
 
 Plans
 
-## Start free, scale as your client list grows
+## Start small, scale as your client list grows
 
 Every plan is a private, secure workspace: invite your team with owner, member and viewer roles, restrict sensitive clients to the right people, and keep each organisation's data separate behind sign-in.
 
-### Free
+### Starter
 
 **Up to 3 clients.** Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end. Each month: 10 claim checks, 50 AI requests and 3 audio clips.
 
@@ -108,7 +108,7 @@ Every plan is a private, secure workspace: invite your team with owner, member a
 
 **Custom.** Unlimited clients, SSO, contractual SLA, API access, dedicated support, and custom data retention. Pricing confirmed after a scoping call.
 
-PRVAIL is in early access, by invitation. Have an invite code? Get started on the free plan — talk to us when you're ready to move up.
+PRVAIL is in early access, by invitation. Have an invite code? Get started on the Starter plan — talk to us when you're ready to move up.
 
 Questions
 
@@ -156,7 +156,7 @@ No. PRVAiL does not calculate or display AVEs. Measurement follows the AMEC Inte
 
 What does it cost, and what are the limits?
 
-Free covers up to 3 clients, Pro up to 25 and Business up to 100. Monthly limits apply to claim checks, AI requests, audio clips and similar heavy actions, and are higher on higher plans. Social buzz is on demand rather than always on.
+Starter covers up to 3 clients, Pro up to 25 and Business up to 100. Monthly limits apply to claim checks, AI requests, audio clips and similar heavy actions, and are higher on higher plans. Social buzz is on demand rather than always on.
 
 What happens if I outgrow a plan?
 

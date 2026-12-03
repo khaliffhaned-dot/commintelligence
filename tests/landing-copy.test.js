@@ -9,9 +9,9 @@ const text = (s) => s.replace(/<[^>]+>/g, '');
 
 
 test('the plan cards state each plan\'s monthly allowances, and they are the real limits', () => {
-    const cards = Object.fromEntries([...html.matchAll(/<div class="trust-card[^"]*"><h3>(Free|Pro|Business)<\/h3><p>([^]*?)<\/p><\/div>/g)].map((m) => [m[1], text(m[2])]));
+    const cards = Object.fromEntries([...html.matchAll(/<div class="trust-card[^"]*"><h3>(Starter|Pro|Business)<\/h3><p>([^]*?)<\/p><\/div>/g)].map((m) => [m[1], text(m[2])]));
     const n = (v) => v.toLocaleString('en-US');
-    for (const [name, key] of [['Free', 'free'], ['Pro', 'pro']]) {
+    for (const [name, key] of [['Starter', 'free'], ['Pro', 'pro']]) {
         const l = PLANS[key].limits;
         assert.ok(cards[name].includes(`Each month: ${n(l.claim_check)} claim checks, ${n(l.ai_request)} AI requests and ${n(l.audio_clip)} audio clips.`), name);
     }
