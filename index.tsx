@@ -6626,12 +6626,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     if (topics.length < 3) { body.innerHTML = '<p class="text-secondary">Not enough headlines in the last 24 hours to pick out topics yet.</p>'; return; }
                     const counts = topics.map((x) => x.n), lo = Math.min(...counts), hi = Math.max(...counts);
                     const bySize = [...topics].sort((a, b) => b.n - a.n), order: any[] = [];
+                    const rankOf = new Map<any, number>(bySize.map((x, k) => [x, k])); // the most mentioned word is red, then orange, amber, green, teal, blue, indigo and violet
                     while (bySize.length) { order.push(bySize.shift()); if (bySize.length) order.push(bySize.pop()); } // big and small alternate, so the cloud reads as scattered
                     body.innerHTML = order.map((x, i) => {
                         const size = 0.85 + 0.95 * ((x.n - lo) / Math.max(1, hi - lo));
                         const tone = (x.net === null ? '' : x.net >= 0.2 ? ' topic--pos' : x.net <= -0.2 ? ' topic--neg topic--alert' : '') + (x.n >= lo + 0.6 * (hi - lo) ? ' topic--hot' : '');
                         const tip = `${x.n} headline${x.n === 1 ? '' : 's'}${x.net === null ? '' : ', average tone ' + (x.net > 0 ? '+' : '') + Math.round(x.net * 100)}`;
-                        return `<button type="button" class="topic${tone}" style="font-size:${size.toFixed(2)}rem;--t:${(5 + (i % 5) * 1.3).toFixed(1)}s;--d:-${((i * 1.7) % 6).toFixed(1)}s" data-term="${escapeHtml(x.term)}" title="${escapeHtml(tip)}">${escapeHtml(x.term)}<span class="sr-only">, ${escapeHtml(tip)}</span></button>`;
+                        const rank = rankOf.get(x) || 0, hue = rank === 0 ? 0 : 1 + ((rank - 1) % 7);
+                        return `<button type="button" class="topic${tone} topic--c${hue}" style="font-size:${size.toFixed(2)}rem;--t:${(5 + (i % 5) * 1.3).toFixed(1)}s;--d:-${((i * 1.7) % 6).toFixed(1)}s" data-term="${escapeHtml(x.term)}" title="${escapeHtml(tip)}">${escapeHtml(x.term)}<span class="sr-only">, ${escapeHtml(tip)}</span></button>`;
                     }).join('');
                     body.querySelectorAll<HTMLElement>('.topic').forEach((b) => b.addEventListener('click', () => { entitySearchPrefill = b.dataset.term || ''; switchView('duediligence-vetting-view'); }));
                 } catch (e: any) { body.innerHTML = `<p class="text-secondary">Topics could not be loaded: ${escapeHtml(e.message || 'try again')}</p>`; }

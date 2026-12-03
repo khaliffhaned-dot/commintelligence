@@ -110,7 +110,7 @@ test('one title per idea: no card repeats another card’s name', () => {
     const titles = [...page.matchAll(/title="([^"]+)"/g)].map((m) => m[1]);
     assert.ok(titles.length >= 5);
     assert.equal(new Set(titles).size, titles.length, `repeated card titles: ${titles.join(', ')}`);
-    assert.match(page, /AI summary of the week/, 'the AI card says it is the AI one');
+    assert.match(page, /AI summary of the day/, 'the AI card says it is the AI one');
     assert.equal((page.match(/This week at a glance/g) || []).length, 0, 'the rules card gave its place to share of voice');
 });
 

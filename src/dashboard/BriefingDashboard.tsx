@@ -369,7 +369,7 @@ export function BriefingDashboard(p: BriefingProps) {
             </div>
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[65fr_35fr]">
                 <div className={'min-w-0 ' + (narTab === 'ai' ? '' : 'max-md:hidden')}>
-                    <Card className="dash-ai-card h-full border-t-2! border-t-indigo-500!" title={<>AI summary of the week <span dangerouslySetInnerHTML={html(p.estimateBadgeHtml)} /></>} sub="Written by an AI model from the stored headlines. Check the sources before acting.">
+                    <Card className="dash-ai-card h-full border-t-2! border-t-indigo-500!" title={<>AI summary of the day <span dangerouslySetInnerHTML={html(p.estimateBadgeHtml)} /></>} sub="Written by an AI model from the stored headlines. Check the sources before acting.">
                         <div id="dash-ai-summary" className="text-sm leading-relaxed text-slate-700 app-dark:text-slate-300"><p className="m-0 text-slate-500">Loading…</p></div>
                     </Card>
                 </div>
