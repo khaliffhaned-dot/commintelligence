@@ -15,7 +15,7 @@ export const HEADLINES: Record<string, { lang: string; label: string; name: stri
 
 /** The line above the headline and the paragraph under it, in each language, so the whole opening changes with the toggle. The Chinese and Tamil wording should be read by a native speaker. */
 export const HERO_COPY: Record<string, { kicker: string; sub: string }> = {
-    en: { kicker: 'The communications intelligence platform for Malaysia', sub: 'Monitor Malaysian news in English, Bahasa Melayu, 中文 and தமிழ், check claims against the coverage behind them, and report AMEC outcomes without black-box metrics or inflated reach multipliers.' },
+    en: { kicker: 'The communications intelligence platform for Malaysia', sub: 'Malaysian news in four languages, collected every 5 minutes. Client mentions are clipped automatically, race, religion and royalty stories are flagged, and daily, weekly and monthly reports are written with their sources, not black-box metrics.' },
     ms: { kicker: 'Platform analitik komunikasi untuk Malaysia', sub: 'Pantau sentimen pasaran secara masa nyata dan terjemahkan data kepada laporan prestasi yang meyakinkan.' },
     zh: { kicker: '马来西亚传播情报平台', sub: '追踪马来语、英语、中文和泰米尔语的马来西亚新闻，对照背后的报道核实说法，并在没有黑箱指标或夸大触及倍数的情况下汇报 AMEC 成果。' },
     ta: { kicker: 'மலேசியாவுக்கான தகவல்தொடர்பு நுண்ணறிவு தளம்', sub: 'மலேசிய செய்திகளை ஆங்கிலம், மலாய், சீனம், தமிழ் மொழிகளில் கண்காணித்து, கூற்றுகளை அவற்றுக்குப் பின்னுள்ள செய்திகளுடன் சரிபார்த்து, கருப்புப்பெட்டி அளவீடுகளோ உயர்த்தப்பட்ட சென்றடைவு பெருக்கிகளோ இன்றி AMEC முடிவுகளை அறிக்கையிடுங்கள்.' },

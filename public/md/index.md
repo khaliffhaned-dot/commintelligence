@@ -4,7 +4,7 @@ The communications intelligence platform for Malaysia
 
 # Know what Malaysia is saying, and validate what your work achieved
 
-Monitor Malaysian news in English, Bahasa Melayu, 中文 and தமிழ், check claims against the coverage behind them, and report AMEC outcomes without black-box metrics or inflated reach multipliers.
+Malaysian news in four languages, collected every 5 minutes. Client mentions are clipped automatically, race, religion and royalty stories are flagged, and daily, weekly and monthly reports are written with their sources, not black-box metrics.
 
 Open to beta testers, by invitation. Every metric links to its source. AI estimates are always labelled.
 
@@ -12,27 +12,31 @@ Falling lines of letters in English, Malay, Chinese and Tamil, with the words PR
 
 ## What it does
 
-Built for Malaysian communications teams, from corporate affairs to agencies. Measurement is structured around the AMEC Integrated Evaluation Framework.
+Start each day with what needs your attention, with the source behind every line. Built for Malaysian corporate-affairs teams and PR agencies. Measurement is structured around the AMEC Integrated Evaluation Framework.
 
-Monitor
+Today
 
-Live Malaysian news in English, Bahasa Melayu, 中文 and தமிழ், tagged by sector and linked to the original. Worldwide social buzz and audio or video clips are added on demand.
+A single screen for what needs action today: stories that name your clients, risk signals, pitches awaiting follow-up and pending approvals, with the last 24 hours of coverage and the week's sentiment above.
 
-Understand
+Coverage
 
-Coverage by state, sector and stakeholder audience, counted from stored articles. Not polls. Ask about your coverage in four languages: answers come only from your own data, with every story numbered to its source.
+News in English, Bahasa Melayu, 中文 and தமிழ் is collected automatically every 5 minutes. Every mention of a client is clipped with a link to the original article, with no manual pulling or pasting. Worldwide social buzz and audio or video clips are added on demand.
+
+Protect
+
+3R Watch flags headlines on race, religion and royalty and identifies which of your clients they name. It is a keyword reading, not a finding: review the story before acting. A holding-statement draft is one click away.
 
 Verify
 
-Check a claim against the coverage behind it. Leads, not verdicts. A flagged item can open a holding-statement draft.
+Check a claim against the coverage behind it. Results are leads, not verdicts, and each links to its source.
 
-Measure
+Report
 
-Objectives against real coverage, in AMEC-aligned reports you can export, built on the Barcelona Principles 4.0. Share an approved report with a client by a private link that you can switch off. No AVEs, ever: ad value equivalents are not used.
+A daily AI summary, plus weekly and monthly reports with a written summary, exportable as PDF. Share an approved report with a client through a private link that you can revoke. No AVEs, ever.
 
-Act
+Respond
 
-Reputation history, holding statements, a media list that finds journalists from their bylines, a pitch tracker with follow-ups, and step-by-step approvals so nothing goes out before the right people sign off.
+Draft statements and pitches, identify journalists from their bylines, track follow-ups and route drafts through approvals so nothing is released unsigned. Ask V.Ai about your own coverage: answers come from your data, with each story cited.
 
 ## Clear about what it knows, and what it doesn't
 
@@ -78,11 +82,13 @@ Being built
 
 Plans
 
-### Become a beta tester
+### Join the early-access programme
 
-PRVAIL is in early access and open to beta testers by invitation. If you have an invite code, you can start testing now.
+PRVAIL is in early access and open to a limited group of Malaysian communications and PR professionals. Add a client's website and its coverage begins to populate within minutes.
 
-Beta testers use the real product and tell us what works and what does not. Your invitation says how long your trial lasts.
+- **What you receive:** the full product, not a demonstration, and direct access to the team building it.
+- **What we ask:** use it on one live client for a week and tell us what is useful and what is not. The Feedback button is available on every screen.
+- **What you influence:** our roadmap. Your invitation states the length of your trial.
 
 Questions or feedback: hello@peranti.app or +60 17-236 2137
 

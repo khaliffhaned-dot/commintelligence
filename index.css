@@ -6626,3 +6626,8 @@ html .vai-fab, html #app-container .vai-fab { width: 4.25rem; height: 3.9rem; ba
 /* V.Ai button is the character picture, no badge behind it */
 html .vai-fab, html #app-container .vai-fab { width: 4rem; height: 4rem; }
 .vai-fab__face img { position: static; inset: auto; width: 100%; height: 100%; object-fit: contain; }
+
+/* Beta box: what testers get and what we ask (white on the green panel) */
+html[data-theme] body #landing-page #plans .lp-beta .lp-beta__list { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: 0.6rem; text-align: left; }
+html[data-theme] body #landing-page #plans .lp-beta .lp-beta__list li { color: #ffffff !important; line-height: 1.55; }
+html[data-theme] body #landing-page #plans .lp-beta .lp-beta__list strong { color: #ffffff !important; font-weight: 700; }
