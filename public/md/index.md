@@ -92,6 +92,14 @@ PRVAIL is in early access and open to a limited group of Malaysian communication
 
 Questions or feedback: hello@peranti.app or +60 17-236 2137
 
+PRVAIL
+
+Know what Malaysia is saying about you, before it spreads.
+
+## Connect
+
+[Muhammad Khaliff on LinkedIn](https://www.linkedin.com/in/muhammadkhaliff) hello@peranti.app +60 17-236 2137
+
 ## Built for Malaysia, with the law in mind
 
 - **PDPA 2010**Personal Data Protection Act 2010
@@ -101,8 +109,6 @@ Questions or feedback: hello@peranti.app or +60 17-236 2137
 The laws we design around. Not a certification or a statement of compliance, and not legal advice.
 
 AI results can be wrong and are not legal, financial or forensic advice. Product names and logos belong to their owners; no endorsement is implied. [Read the full notice](https://peranti.app/responsible-ai.html).
-
-Contact: hello@peranti.app or +60 17-236 2137
 
 © 2026 Quantum Communications. All Rights Reserved.
 

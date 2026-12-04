@@ -6643,3 +6643,20 @@ html[data-theme] body #landing-page #plans .lp-beta .btn-primary:hover { backgro
 /* AI notes: translations and 3R explanations sit under the headline they belong to */
 .ai-acts { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.35rem; }
 .ai-note { margin: 0.4rem 0 0; font-size: 0.875rem; line-height: 1.5; }
+
+/* Marketing footer: brand line, explore links, connect (LinkedIn), then the legal block */
+html[data-theme] body #landing-page .landing-footer { text-align: left; }
+.footer-brand { display: grid; grid-template-columns: 1.6fr 1fr 1.2fr; gap: 2rem 3rem; max-width: 62rem; margin: 0 auto 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border-color); }
+.footer-brand__name { margin: 0 0 0.5rem; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.02em; color: inherit; }
+.footer-brand__line { margin: 0 0 1.25rem; max-width: 22rem; font-size: 1.05rem; line-height: 1.5; color: inherit; }
+.footer-col { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+.footer-col__title { margin: 0 0 0.25rem; font-size: 0.95rem; font-weight: 600; color: inherit; }
+.footer-col a { color: inherit; text-decoration: none; min-height: 1.5rem; }
+.footer-col a:hover, .footer-col a:focus-visible { text-decoration: underline; }
+.footer-linkedin { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.5rem 0.9rem; border: 1px solid currentColor; border-radius: 999px; font-weight: 600; }
+.footer-linkedin__icon { flex: none; }
+.landing-footer .footer-links, .landing-footer .footer-laws, .landing-footer .footer-trial, .landing-footer .footer-copyright { max-width: 62rem; margin-left: auto; margin-right: auto; }
+.landing-footer .footer-links { justify-content: flex-start; }
+@media (max-width: 720px) { .footer-brand { grid-template-columns: 1fr; gap: 1.5rem; } .footer-brand__cta { width: 100%; min-height: 44px; } .footer-linkedin { min-height: 44px; } }
+html[data-theme] body #landing-page .footer-brand__name, html[data-theme] body #landing-page .footer-brand__line, html[data-theme] body #landing-page .footer-col__title, html[data-theme] body #landing-page .footer-col a { color: #000000 !important; }
+html[data-theme] body #landing-page .footer-brand__cta { color: #ffffff !important; }
