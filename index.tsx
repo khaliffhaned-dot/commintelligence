@@ -5495,7 +5495,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="mention-card__source"><span class="badge badge-ghost">${m.kind === 'social' ? 'Social' : 'News'}</span> ${outletMark(m.source)} <span class="text-secondary">· ${new Date(m.publishedAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
                     <p class="mention-card__content"><a href="${escapeHtml(httpUrl(m.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.title)}</a></p>
                     <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(String(m.sentiment).toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
-                    ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}${reviewControl(m)}</div>
+                    ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}${reviewControl(m)}${authState.role !== 'viewer' ? ' <button type="button" class="link-button" data-not-about="1" title="Add words to Ignore stories containing, so look-alike stories stop appearing">Not about this client</button>' : ''}</div>
                     ${headlineActions(m.title, m.url)}
                 </div></li>`;
             const mentionsHtml = !cov ? '' : (cov.latest.map(mentionLi).join('') || '<li class="text-secondary">No mentions in this period.</li>');
@@ -5558,12 +5558,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${insightsHtml}
                 <div class="card" id="cc-social-card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Social buzz, worldwide</h3></div><div class="card-body">
                     <p class="text-secondary" style="margin-top:0;">Live mentions and mood across X, TikTok, YouTube, Reddit and news around the world, for ${escapeHtml(client.name)}. This is global data: a small local brand may show little or nothing, and a name shared with other things can be mixed up with them. Each check uses one credit and is reused for 30 minutes.</p>
-                    <button id="cc-social-go" class="btn btn-outline" type="button">Check social buzz</button> <button id="cc-social-posts" class="btn btn-outline" type="button">Show top posts</button>
+                    <button id="cc-social-go" class="btn btn-outline" type="button">Check social buzz (1 credit)</button> <button id="cc-social-posts" class="btn btn-outline" type="button">Show top posts (same check)</button>
                     <div id="cc-social-out" aria-live="polite" style="margin-top:0.75rem;"></div><div id="cc-social-list" aria-live="polite" style="margin-top:0.75rem;"></div></div></div>
                 <div class="kpi-grid">
                     ${kpi('Mentions', String(cov.mentions), `${cov.news} news · ${cov.social} social${mentionsDelta ? `<br>${mentionsDelta}` : ''}`)}
                     ${kpi('Net sentiment', cov.netSentiment === null ? '—' : (cov.netSentiment > 0 ? '+' : '') + cov.netSentiment, (cov.tagged ? `${cov.tagged} tagged mentions` : 'no tagged mentions yet') + (sentimentDelta ? `<br>${sentimentDelta}` : ''))}
-                    ${kpi('Share of voice', hasRivals && ownShare?.share !== null ? ownShare.share + '%' : '—', hasRivals ? 'against your named competitors' : 'add competitors to compare')}
+                    ${kpi('Share of voice', hasRivals && ownShare?.share !== null ? ownShare.share + '%' : '—', hasRivals ? 'against your named competitors' : (canEdit ? '<button type="button" class="link-button" id="cc-add-rivals">Add competitors to compare</button>' : 'add competitors to compare'))}
                     ${kpi('Top source', cov.topSources[0] ? escapeHtml(cov.topSources[0].source) : '—', cov.topSources[0] ? `${cov.topSources[0].n} mentions` : 'no mentions yet')}
                 </div>
                 <div class="dash-grid">
@@ -5624,6 +5624,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 } catch (err: any) { showToast(err.message, 'error'); btn.disabled = false; }
             });
             document.getElementById('cc-edit')?.addEventListener('click', () => { coverageEditing = true; renderClientCoverageView(); });
+            const editAndFocus = (field: string, msg: string) => { coverageEditing = true; renderClientCoverageView(); setTimeout(() => { const f = document.getElementById(field) as HTMLTextAreaElement | null; if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); showToast(msg); } }, 400); };
+            document.getElementById('cc-add-rivals')?.addEventListener('click', () => editAndFocus('wl-competitors', 'Add one competitor per line, then save the watchlist.'));
+            document.querySelectorAll('[data-not-about]').forEach((el) => el.addEventListener('click', () => editAndFocus('wl-exclude', 'Add a word or phrase from the unrelated story, then save the watchlist.')));
             document.getElementById('cc-social-posts')?.addEventListener('click', async (e) => {
                 const btn = e.currentTarget as HTMLButtonElement, box = document.getElementById('cc-social-list')!;
                 btn.disabled = true; box.innerHTML = '<div class="spinner"></div>';
@@ -5798,7 +5801,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             make('ccDaily', '#cc-daily-chart', {
                 series: [{ name: 'Mentions', data: cov.byDay.map((d: any) => d.n) }],
                 chart: { type: 'bar', height: 260, toolbar: { show: false } }, dataLabels: { enabled: false }, plotOptions: { bar: { columnWidth: '70%' } },
-                xaxis: { categories: cov.byDay.map((d: any) => coverageAxisLabel(d.day, cov.granularity === 'month')), tickAmount: cov.granularity === 'month' ? 12 : 10, ...axisStyle }, yaxis: { ...axisStyle, forceNiceScale: true, labels: { formatter: (v: number) => String(Math.round(v)), style: { colors: 'var(--text-secondary)' } } },
+                xaxis: { categories: cov.byDay.map((d: any) => coverageAxisLabel(d.day, cov.granularity === 'month')), tickAmount: cov.granularity === 'month' ? 12 : 10, labels: { style: { colors: axisColor, fontSize: '11px' }, rotate: -35, rotateAlways: false, hideOverlappingLabels: true, trim: false }, tooltip: { enabled: false } }, yaxis: { ...axisStyle, forceNiceScale: true, labels: { formatter: (v: number) => String(Math.round(v)), style: { colors: 'var(--text-secondary)' } } },
                 colors: ['var(--primary)'],
             });
             const mix = cov.sentiment;
@@ -5876,7 +5879,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <select class="select select-bordered w-full" aria-label="Sentiment tag for this mention" data-review="${id}" data-kind="${kind}" style="width:auto; padding:2px 6px;">${m.sentiment ? '' : '<option value="" selected>Untagged</option>'}${options}</select>
                 ${m.reviewed
                     ? `<span class="text-secondary">checked${m.sentiment !== m.aiSentiment ? `, AI said ${escapeHtml(m.aiSentiment || 'nothing')}` : ''}</span> <button type="button" class="link-button" data-review-undo="${id}" data-kind="${kind}">Undo</button>`
-                    : (m.sentiment ? `<button type="button" class="link-button" data-review-ok="${id}" data-kind="${kind}" data-value="${escapeHtml(m.sentiment)}">Looks right</button>` : '')}
+                    : (m.sentiment ? `<button type="button" class="link-button" title="Confirms the AI tag is right. It then counts as checked in your numbers." data-review-ok="${id}" data-kind="${kind}" data-value="${escapeHtml(m.sentiment)}">Looks right</button>` : '')}
             </span>`;
         };
         function wireReviews(container: HTMLElement, rerender: () => void) {
