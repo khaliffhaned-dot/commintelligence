@@ -10,7 +10,6 @@ import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initNewsTicker } from './news-ticker';
 import { initCtaParticles } from './cta-particles';
-import { initBetaParticles } from './beta-particles';
 import { loadAppLibs } from './app-libs';
 import { initAppA11y } from './app-a11y';
 import { initModules } from './modules';
@@ -8351,7 +8350,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         initNewsTicker(document.getElementById('landing-page') || document);
         initOutletMarks();
         initModulesSelector(document.getElementById('landing-page') || document);
-        const ctaBand = document.querySelector<HTMLElement>('.cta-band'); const betaBox = document.querySelector<HTMLElement>('.lp-beta'); if (betaBox) initBetaParticles(betaBox); if (ctaBand) initCtaParticles(ctaBand);
+        const ctaBand = document.querySelector<HTMLElement>('.cta-band'); if (ctaBand) initCtaParticles(ctaBand);
         setupEventListeners();
         initPublicVai(document);
         initInstall((m) => showToast(m));

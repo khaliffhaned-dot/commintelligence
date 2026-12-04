@@ -7,6 +7,7 @@ import { goFromAttention } from './attention-bridge';
 const api = async (url: string) => {
     const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401) { setTimeout(() => location.reload(), 1200); throw new Error('Your session has ended. Taking you to sign in…'); }
     if (!res.ok) throw new Error(data.error || 'Something went wrong (HTTP ' + res.status + ').');
     return data;
 };

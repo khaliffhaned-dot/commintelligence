@@ -6322,7 +6322,7 @@ html[data-theme] body #landing-page .footer-copyright { margin-block: 0 !importa
 /* ---- Beta tester: a glass surface on a soft teal field ----
    A frosted card (translucent white, a blur of what is behind, a light edge) over a quiet teal-to-ink gradient, so the blur has something
    to show. Where backdrop-filter is not supported the card is a little denser, so the text still reads. */
-.lp-beta { position: relative; margin-top: 2.5rem; padding: 2.5rem 1.25rem; border-radius: 20px; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 12% 8%, rgba(37, 78, 200, 0.55) 0%, transparent 58%), radial-gradient(ellipse at 92% 96%, rgba(1, 0, 102, 0.9) 0%, transparent 60%), linear-gradient(135deg, #040922, #0a1b5e); }
+.lp-beta { position: relative; margin-top: 2.5rem; padding: 2.5rem 1.25rem; border-radius: 20px; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 10% 0%, rgba(16, 110, 82, 0.55) 0%, transparent 60%), radial-gradient(ellipse at 95% 100%, rgba(10, 30, 120, 0.85) 0%, transparent 62%), linear-gradient(135deg, #04201c, #0a2a52 55%, #0a1b5e); }
 .lp-beta::before, .lp-beta::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; filter: blur(2px); }
 .lp-beta::before { width: 14rem; height: 14rem; left: 6%; top: -4rem; background: rgba(94, 234, 212, 0.35); }
 .lp-beta::after { width: 11rem; height: 11rem; right: 8%; bottom: -3rem; background: rgba(255, 255, 255, 0.18); }
@@ -6633,7 +6633,6 @@ html[data-theme] body #landing-page #plans .lp-beta .lp-beta__list li { color: #
 html[data-theme] body #landing-page #plans .lp-beta .lp-beta__list strong { color: #ffffff !important; font-weight: 700; }
 
 /* Early-access box: drifting particles in the flag's colours, with the old circles removed */
-.lp-beta__particles { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .lp-beta::before, .lp-beta::after { display: none; }
 .lp-beta .lp-beta__glass { position: relative; z-index: 1; }
 
