@@ -1790,6 +1790,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             try {
                 const clientName = appState.currentClient?.name || 'a Malaysian company';
+                const orgName = (authState.org && authState.org.name) || 'the agency';
                 const prompt = `
                     As a disinformation analyst for Malaysia, analyze the following content for potential risks, assuming it's related to ${clientName}.
                     Content: "${content}"
@@ -1798,7 +1799,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     1.  "riskScore": An integer from 0 to 100 indicating the overall risk level.
                     2.  "scoreJustification": A brief sentence explaining the score.
                     3.  "overallAssessment": A paragraph summarizing the content's potential for 'fitnah' or disinformation.
-                    4.  "recommendedAction": A short, actionable recommendation (e.g., "Monitor closely," "Prepare holding statement," "Immediate rebuttal required").
+                    4.  "recommendedAction": ONE concrete sentence for the communications team at ${orgName} acting for ${clientName}. It must name ${clientName} and tie to something specific in the content (for example "Prepare a holding statement for ${clientName} on the fee claim, and brief the spokesperson"). Never a bare label like "Monitor closely".
                     5.  "complianceChecks": An array of objects, each representing a check. Include checks for:
                         - "Racial Sensitivity"
                         - "Religious Sensitivity"
