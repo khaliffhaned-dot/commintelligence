@@ -9,7 +9,7 @@ const BRANDS = /\b(royal (?:selangor|malaysian|enfield|dutch|caribbean|mail|bank
 
 const T = {
     royalty: {
-        strong: /\b(yang di-?pertuan agong|ydpa|agong|dymm|duli yang maha mulia|sultan(?:ah)? (?:of|johor|selangor|perak|kedah|kelantan|terengganu|pahang|perlis|negeri sembilan)|permaisuri|tunku mahkota|tengku mahkota|raja muda|titah|majlis raja-?raja|conference of rulers|institusi diraja|royal institution|monarch\w*|lese[- ]majest\w*|derhaka|menghina (?:raja|sultan|agong)|penghinaan (?:raja|sultan|institusi diraja)|insult\w* (?:the )?(?:king|sultan|agong|royal\w*|monarch\w*)|(?:the )?(?:king|sultan|agong) was insulted)\b|最高元首|苏丹|君主|王室/i,
+        strong: /\b(yang di-?pertuan agong|ydpa|agong|dymm|duli yang maha mulia|sultan(?:ah)? (?:of|johor|selangor|perak|kedah|kelantan|terengganu|pahang|perlis|negeri sembilan)|sultan(?:ah)? (?:nazrin|ibrahim|abdullah|sharafuddin|mizan|muhammad v|iskandar|salahuddin|idris|nazrin shah)|tuanku|yamtuan|undang(?: luak)?|permaisuri|tunku mahkota|tengku mahkota|raja muda|titah|majlis raja-?raja|conference of rulers|institusi diraja|royal institution|monarch\w*|lese[- ]majest\w*|derhaka|menghina (?:raja|sultan|agong)|penghinaan (?:raja|sultan|institusi diraja)|insult\w* (?:the )?(?:king|sultan|agong|royal\w*|monarch\w*)|(?:the )?(?:king|sultan|agong) was insulted)\b|最高元首|苏丹|君主|王室/i,
         weak: /\b(raja|sultan|sultanah|tengku|tunku|istana|royal family|royalty|diraja)\b/i,
     },
     religion: {
