@@ -8,7 +8,7 @@ import { isNonEnglish, translateHeadline } from './ai-actions';
 const api = async (url: string) => {
     const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401) { setTimeout(() => location.reload(), 1200); throw new Error('Your session has ended. Taking you to sign in…'); }
+    if (res.status === 401) { window.dispatchEvent(new CustomEvent('prvail-auth-required')); throw new Error('Your session has ended. Please sign in again.'); }
     if (!res.ok) throw new Error(data.error || 'Something went wrong (HTTP ' + res.status + ').');
     return data;
 };

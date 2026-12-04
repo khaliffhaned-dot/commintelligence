@@ -4,7 +4,7 @@ import { isNonEnglish, translateHeadline, explainR3 } from './ai-actions';
 const api = async (url: string) => {
     const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401) { setTimeout(() => location.reload(), 1200); throw new Error('Your session has ended. Taking you to sign in…'); }
+    if (res.status === 401) { window.dispatchEvent(new CustomEvent('prvail-auth-required')); throw new Error('Your session has ended. Please sign in again.'); }
     if (!res.ok) throw new Error(data.error || 'Something went wrong (HTTP ' + res.status + ').');
     return data;
 };
@@ -30,7 +30,7 @@ export async function renderR3View(container: HTMLElement): Promise<void> {
     const load = async () => {
         list.replaceChildren(el('li', 'text-secondary', 'Loading…'));
         try {
-            const d = await api(`/api/r3?days=${days.value}&level=${level.value}${cat.value ? '&cat=' + cat.value : ''}`);
+            const d = await api(`/api/r3?days=${days.value}&scope=${level.value}${cat.value ? '&cat=' + cat.value : ''}`);
             const s = d.summary;
             strip.replaceChildren();
             const b = el('span', 'r3-count' + (s.issuesLast24h ? ' is-hot' : ''), s.issuesLast24h + ' issue' + (s.issuesLast24h === 1 ? '' : 's') + ' in the last 24 hours');

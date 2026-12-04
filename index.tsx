@@ -90,6 +90,7 @@ const canPullNews = () => authState.role === 'owner' && !authState.org?.trialEnd
 /** Minutes until the next scheduled news pull (the cron runs on the hour and the half hour). */
 const historyNote = () => authState.org?.trialEndsAt ? 'Loading history is not available during a trial.' : 'Ask an organisation owner to load the history.';
 
+window.addEventListener('prvail-auth-required', () => { authState.onAuthRequired?.(); });
 async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
     const send = () => fetch(url, { ...init, headers: { 'X-Requested-With': 'fetch', ...((init.headers as any) || {}) }, credentials: 'same-origin' });
     let res = await send();

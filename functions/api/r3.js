@@ -3,7 +3,7 @@ import { clientScope } from '../_lib/clientaccess.js';
 import { compile, parseStored, withClientName } from '../_lib/watchlist.js';
 import { CAT_LABELS, R3_NOTE, detect3R } from '../_lib/r3.js';
 
-// GET /api/r3?days=7&level=issues|all&cat=race|religion|royalty[&summary=1]
+// GET /api/r3?days=7&scope=issues|all&cat=race|religion|royalty[&summary=1]
 // Stories in the stored news that are about race, religion or royalty, with how heated the wording is and which of your clients they name.
 // News is shared; the client names come from this organisation's own clients. summary=1 returns the counts only (the header badge uses it).
 const MAX_ROWS = 5000;
@@ -32,7 +32,8 @@ export async function onRequestGet({ request, env, data }) {
     const watch = clients.map((c) => ({ id: c.id, name: c.name, re: compile(withClientName(parseStored(c.watchlist), c.name)) }));
     const names = (title) => watch.filter((c) => c.re.include && c.re.include.test(title) && !(c.re.exclude && c.re.exclude.test(title))).map((c) => c.name);
 
-    const level = q.get('level') === 'all' ? 'all' : 'issues', cat = CAT_LABELS[q.get('cat')] ? q.get('cat') : null;
+    // "scope" is the parameter name: Cloudflare's edge treats any "?level=" on this domain as an image request and answers 401 before the app runs ("level" is still read for old callers).
+    const level = (q.get('scope') || q.get('level')) === 'all' ? 'all' : 'issues', cat = CAT_LABELS[q.get('cat')] ? q.get('cat') : null;
     const stories = found.filter((s) => (level === 'all' || s.heated) && (!cat || s.cats.includes(cat)))
         .slice(0, 150).map((s) => ({ id: s.id, title: s.title, url: s.url, source: s.source, publishedAt: s.publishedAt, sentiment: s.sentiment, cats: s.cats, heated: s.heated, hits: s.hits, clients: names(s.title) }));
     // stories that name one of your clients come first, then the newest

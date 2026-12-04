@@ -44,12 +44,12 @@ test('/api/r3: counts and lists the stored stories, marks the ones naming a clie
     put('b', 'Muslim and Christian leaders meet for interfaith dialogue', 7200);
     put('c', 'Royal Selangor opens a new store', 100);
     put('d', 'Police probe viral video insulting Sultan of Selangor', 40 * 86400);
-    const r = await api(env, 'r3', 'GET', { cookie: owner.cookie, qs: '?days=7&level=all' });
+    const r = await api(env, 'r3', 'GET', { cookie: owner.cookie, qs: '?days=7&scope=all' });
     assert.equal(r.status, 200);
     assert.deepEqual([r.body.summary.issues, r.body.summary.mentions, r.body.summary.issuesLast24h], [1, 1, 1], 'the old story and the brand are not counted');
     assert.equal(r.body.stories[0].id, 'a'); assert.deepEqual(r.body.stories[0].clients, ['Zorblax']); assert.equal(r.body.stories[0].heated, true);
     assert.equal((await api(env, 'r3', 'GET', { cookie: owner.cookie, qs: '?days=7' })).body.stories.length, 1, 'issues only by default');
-    assert.equal((await api(env, 'r3', 'GET', { cookie: owner.cookie, qs: '?days=7&level=all&cat=religion' })).body.stories.length, 1);
+    assert.equal((await api(env, 'r3', 'GET', { cookie: owner.cookie, qs: '?days=7&scope=all&cat=religion' })).body.stories.length, 1);
     const s = await api(env, 'r3', 'GET', { cookie: owner.cookie, qs: '?days=1&summary=1' });
     assert.equal(s.body.summary.issues, 1); assert.equal(s.body.stories, undefined);
 });
