@@ -6545,3 +6545,18 @@ html[data-theme] body #app-container .sidebar .sub-nav-item.module-active { back
 .att-badge--neutral { background: var(--neutral-bg); color: var(--text-secondary); }
 .att-empty .card-body { padding: 2rem 1.5rem; text-align: center; }
 .att-note { margin-top: 0.5rem; font-size: 0.85rem; }
+
+/* More tools: Engage and Measure stay out of the way until opened */
+.nav-more > summary { cursor: pointer; list-style: none; }
+.nav-more > summary::-webkit-details-marker { display: none; }
+.nav-more > summary::after { content: ' +'; }
+.nav-more[open] > summary::after { content: ' \2212'; }
+
+/* Beta feedback */
+.feedback-open { position: fixed; right: 1rem; bottom: 5.25rem; z-index: 40; padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-md); }
+.feedback-open:hover { border-color: var(--primary); }
+.feedback-open:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.feedback-dialog { position: fixed; inset: 0; margin: auto; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface); color: var(--text-primary); padding: 1.25rem 1.5rem; width: min(32rem, calc(100vw - 2rem)); }
+.feedback-dialog::backdrop { background: rgba(15, 23, 42, 0.55); }
+.feedback-dialog__actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+@media (max-width: 768px) { .feedback-open { bottom: 4.75rem; } }

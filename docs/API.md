@@ -57,6 +57,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/event` | POST | signed in | blocked | automatic | yes | - |
 | `/api/evidence` | GET, POST | signed in | blocked | specific entries | - | - |
 | `/api/feed` | GET | signed in | - | - | - | - |
+| `/api/feedback` | POST, GET | platform admin | blocked | automatic | yes | - |
 | `/api/feeds` | GET, POST, DELETE, PATCH | platform admin | blocked | specific entries | - | - |
 | `/api/health` | GET | anyone | - | - | - | - |
 | `/api/indicator-values` | POST, DELETE | signed in | blocked | automatic | - | - |

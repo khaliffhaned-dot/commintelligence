@@ -5055,7 +5055,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
                 ${owner ? `<div class="card"><div class="card-body pb-0"><h3>Pending invitations (${body.invites.length})</h3></div>
                     <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
-                ${authState.user?.email === 'admin@prvail.local' || authState.user?.platformAdmin ? '<div id="team-access" style="margin-top:1.5rem;"></div><div id="team-trials" style="margin-top:1.5rem;"></div>' : ''}
+                ${authState.user?.email === 'admin@prvail.local' || authState.user?.platformAdmin ? '<div id="team-access" style="margin-top:1.5rem;"></div><div id="team-trials" style="margin-top:1.5rem;"></div><div id="team-feedback" style="margin-top:1.5rem;"></div>' : ''}
                 ${owner ? '<div id="team-org" style="margin-top:1.5rem;"></div>' : ''}
                 <div id="team-plan" style="margin-top:1.5rem;"></div>
                 <div id="team-mfa" style="margin-top:1.5rem;"></div>
@@ -5069,6 +5069,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (trialsEl) renderTrialsCard(trialsEl);
             const accessEl = container.querySelector('#team-access') as HTMLElement | null;
             if (accessEl) renderAccessRequestsCard(accessEl);
+            const feedbackEl = container.querySelector('#team-feedback') as HTMLElement | null;
+            if (feedbackEl) renderFeedbackCard(feedbackEl);
             renderOrgCard(container.querySelector('#team-org') as HTMLElement | null);
             renderPlanCard(container.querySelector('#team-plan') as HTMLElement);
             renderMfaCard(container.querySelector('#team-mfa') as HTMLElement);
@@ -6435,6 +6437,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     else if (a.target.kind === 'view') switchView(a.target.view);
                     else void renderDashboardView();
                 },
+                onWeekly: () => { switchView('client-coverage-view'); let n = 0; const go = () => { const b = document.getElementById('cc-weekly') as HTMLButtonElement | null; if (b) b.click(); else if (++n < 40) setTimeout(go, 250); }; setTimeout(go, 250); },
                 startSteps, onStartGo: (view: string) => { if (view) switchView(view); else void renderDashboardView(); },
             };
             renderReact(container, <BriefingDashboard {...briefing} />);
@@ -7651,7 +7654,54 @@ const AUDIT_LABELS: { [k: string]: string } = {
             await new Promise<void>(resolve => showAuthOverlay(resolve, initial));
         }
 
+        /** Beta feedback: a small button on every screen opens a short form. What is written is saved with the screen the person was on. */
+        function ensureFeedbackButton() {
+            if (document.getElementById('feedback-open')) return;
+            const btn = document.createElement('button');
+            btn.id = 'feedback-open'; btn.type = 'button'; btn.className = 'feedback-open'; btn.textContent = 'Feedback';
+            btn.title = 'Tell us what helped, what confused you, what is missing';
+            const dlg = document.createElement('dialog');
+            dlg.id = 'feedback-dialog'; dlg.className = 'feedback-dialog';
+            dlg.innerHTML = `<form method="dialog" id="feedback-form"><h3>Tell us what you think</h3>
+                <p class="text-secondary">What helped, what confused you, what is missing. A few words is enough.</p>
+                <div class="form-control"><label for="fb-rating">How useful is this so far?</label><select id="fb-rating" class="select select-bordered w-full"><option value="">Choose</option><option value="5">5 - very useful</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1 - not useful</option></select></div>
+                <div class="form-control"><label for="fb-message">Your feedback</label><textarea id="fb-message" class="textarea textarea-bordered w-full" rows="5" maxlength="2000" required></textarea></div>
+                <p class="error-message" id="fb-error" hidden></p>
+                <div class="feedback-dialog__actions"><button type="button" class="btn btn-outline" id="fb-cancel">Cancel</button><button type="submit" class="btn btn-primary" id="fb-send">Send feedback</button></div></form>`;
+            document.body.append(btn, dlg);
+            const screenName = () => { const v = [...document.querySelectorAll('.view')].find((x) => !x.classList.contains('view-hidden')); return v ? v.id : ''; };
+            btn.addEventListener('click', () => { (document.getElementById('fb-error') as HTMLElement).hidden = true; dlg.showModal(); (document.getElementById('fb-message') as HTMLTextAreaElement).focus(); });
+            document.getElementById('fb-cancel')?.addEventListener('click', () => dlg.close());
+            document.getElementById('feedback-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const msg = (document.getElementById('fb-message') as HTMLTextAreaElement).value.trim(), rating = (document.getElementById('fb-rating') as HTMLSelectElement).value;
+                const err = document.getElementById('fb-error') as HTMLElement, send = document.getElementById('fb-send') as HTMLButtonElement;
+                send.disabled = true;
+                try {
+                    const out = await readApiJson(await apiFetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, rating: rating || undefined, screen: screenName() }) }));
+                    if (out.error) throw new Error(out.error);
+                    (document.getElementById('fb-message') as HTMLTextAreaElement).value = ''; dlg.close(); showToast('Thank you. We read every message.', 'success');
+                } catch (ex: any) { err.textContent = ex.message || 'Could not send. Try again.'; err.hidden = false; }
+                send.disabled = false;
+            });
+        }
+
+        /** Site admin only: what testers wrote, newest first. */
+        async function renderFeedbackCard(el: HTMLElement) {
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Tester feedback</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
+            try {
+                const out = await readApiJson(await apiFetch('/api/feedback'));
+                if (out.error) throw new Error(out.error);
+                const when = (ts: number) => new Date(ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+                const rows = (out.feedback as any[]).map((f) => `<tr><td>${when(f.createdAt)}</td><td><strong>${escapeHtml(f.email || '')}</strong><div class="text-secondary">${escapeHtml(f.screen || '')}</div></td><td>${f.rating ? f.rating + '/5' : ''}</td><td>${escapeHtml(f.message)}</td></tr>`).join('');
+                const rated = (out.feedback as any[]).filter((f) => f.rating);
+                const avg = rated.length ? (rated.reduce((s, f) => s + f.rating, 0) / rated.length).toFixed(1) : '';
+                el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Tester feedback (${out.feedback.length})</h3>${avg ? `<p class="text-secondary">Average usefulness ${avg} of 5 from ${rated.length} rating${rated.length === 1 ? '' : 's'}.</p>` : ''}</div><div class="card-body">${rows ? `<table class="data-table"><thead><tr><th>When</th><th>Who and where</th><th>Rating</th><th>What they wrote</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="text-secondary">Nothing yet. The Feedback button is on every screen.</p>'}</div></div>`;
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load feedback: ${escapeHtml(e.message)}</p></div></div>`; }
+        }
+
         function renderUserMenu() {
+            ensureFeedbackButton();
             const el = document.getElementById('user-menu-container');
             if (!el || !authState.user) return;
             const unverified = authState.user.emailVerified === false;
@@ -7751,6 +7801,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 targetView.classList.remove('view-hidden');
                 viewRenderers[viewId]?.();
                 updateSidebar(viewId);
+                if (document.querySelector('#nav-more [data-view="' + viewId + '"]')) (document.getElementById('nav-more') as HTMLDetailsElement | null)?.setAttribute('open', '');
                 updateHeaderTitle(viewId);
                 document.dispatchEvent(new CustomEvent('prvail:view', { detail: { view: viewId } }));
                 // Invalidate map size if switching to map view to fix rendering issues
@@ -7965,6 +8016,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <li><a class="sub-nav-item" data-view="aegis-scenario-view">Scenario Planner</a></li>
                             </ul>
                         </div>
+                        <details class="nav-more" id="nav-more">
+                        <summary class="nav-group nav-more__summary">More tools</summary>
                         <div class="nav-group" role="presentation">Act &amp; measure</div>
                         <div class="nav-pillar">
                             <div class="nav-item" data-parent="amplify">
@@ -7996,6 +8049,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <li><a class="sub-nav-item" data-view="measure-methodology-view">Methodology &amp; Ethics</a></li>
                             </ul>
                         </div>
+                        </details>
                         <div class="nav-group" role="presentation">Team</div>
                         <div class="nav-pillar">
                             <div class="nav-item" data-parent="workspace">

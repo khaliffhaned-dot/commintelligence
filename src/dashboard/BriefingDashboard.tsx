@@ -38,6 +38,8 @@ export interface BriefingProps {
     socialClientName: string | null; taggedPct: number; sourcesText: string;
     /** The setting-up steps, for the first-run walkthrough. `onStartGo` opens the view a step points at ('' means check again). */
     startSteps: StartStep[]; onStartGo: (view: string) => void;
+    /** Opens Client Coverage and builds this client's weekly report as a PDF. */
+    onWeekly: () => void;
     /** Opens the coverage a number stands on, filtered the way the tile says. */
     onEvidence: (e: Evidence) => void;
     /** The busiest day of the week when it had at least twice the usual (median) number of articles; null when no day stands out. */
@@ -313,6 +315,7 @@ export function BriefingDashboard(p: BriefingProps) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2" data-no-pdf>
                     <button id="dash-export-pdf" type="button" className={btnQuiet}>Export PDF</button>
+                    <button id="dash-weekly-report" type="button" className={btnMain} onClick={p.onWeekly} title="A client-ready PDF: the week in numbers, share of voice, what to do next">Weekly report</button>
                 </div>
             </div>
 

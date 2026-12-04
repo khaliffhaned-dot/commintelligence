@@ -128,6 +128,7 @@ const REVIEWED_WITHOUT_ORG = [
     { file: 'functions/_lib/auth.js', startsWith: 'DELETE FROM audit_log WHERE created_at', why: SYSTEM_JOB + ' (audit retention)' },
     { file: 'functions/_lib/auth.js', startsWith: 'DELETE FROM invites WHERE expires_at', why: SYSTEM_JOB },
     { file: 'functions/_lib/auth.js', startsWith: 'DELETE FROM sessions WHERE user_id', why: 'ends one person\'s own sessions (their password changed or they were removed)' },
+    { file: 'functions/api/feedback.js', startsWith: 'SELECT id, email, screen, rating, message, created_at AS createdAt FROM feedback', why: 'site admin only (requireSiteAdmin): reads the testers\' feedback across organisations' },
     { file: 'functions/_lib/autoclip.js', startsWith: 'SELECT id, org_id, name, watchlist FROM clients WHERE archived_at', why: SYSTEM_JOB + ' (auto-clip lists every active client; each clipping is then written under its own org_id)' },
     { file: 'functions/_lib/clientstore.js', startsWith: 'SELECT id, org_id, logo_key FROM clients WHERE archived_at', why: SYSTEM_JOB + ' (the 30-day purge of archived clients)' },
     { file: 'functions/_lib/orgdata.js', startsWith: 'DELETE FROM sessions WHERE user_id', why: 'ends the sessions of a person being erased along with their organisation (they belong to no other)' },

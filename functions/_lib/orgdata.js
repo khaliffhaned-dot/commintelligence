@@ -41,6 +41,7 @@ export const ORG_TABLES = [
     { table: 'evidence_entries' },
     { table: 'verification_cases' }, // migration 0047
     { table: 'clippings' }, // migration 0048
+    { table: 'feedback' }, // migration 0050
     { table: 'vision_analyses' }, // org_id is NULL for the platform's own machine analyses, so those are never matched here
     { table: 'sessions', redact: ['token_hash'], exportAs: null }, // deleted with the organisation, not exported
     { table: 'trial_invites', redact: ['token_hash'], exportAs: null },
