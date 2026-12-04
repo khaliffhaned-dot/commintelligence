@@ -8,6 +8,8 @@ Monitor Malaysian news in English, Bahasa Melayu, 中文 and தமிழ், ch
 
 Open to beta testers, by invitation. Every metric links to its source. AI estimates are always labelled.
 
+Falling lines of letters in English, Malay, Chinese and Tamil, with the words PR, news, sentiment and risk picked out in green and red
+
 ## What it does
 
 Built for Malaysian communications teams, from corporate affairs to agencies. Measurement is structured around the AMEC Integrated Evaluation Framework.

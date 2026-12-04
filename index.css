@@ -6595,3 +6595,7 @@ html[data-theme] body #app-container .sidebar .sub-nav-item.module-active { back
 .today-row__title:hover { text-decoration: underline; }
 .today-row__meta { font-size: 0.875rem; }
 .today-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* Hero picture fills its slot */
+.img-slot--hero { overflow: hidden; background: #000; }
+.img-slot--hero > img { display: block; width: 100%; height: 100%; object-fit: cover; }
