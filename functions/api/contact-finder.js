@@ -41,7 +41,7 @@ async function bylinesFor(env, item) {
     if (!url) return { failed: true };
     let out;
     try {
-        const res = await fetch(url.href, { redirect: 'follow', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PRVAIL/1.0; +https://peranti.app)', Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'en-MY,en;q=0.9,ms;q=0.8' } });
+        const res = await fetch(url.href, { redirect: 'follow', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PRVAIL/1.0; +https://prvail.my)', Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'en-MY,en;q=0.9,ms;q=0.8' } });
         if (res.status === 401 || res.status === 403 || res.status === 429) return { failed: true, refused: true }; // the outlet blocks automated reading; we do not work around that
         if (!res.ok || !/html/i.test(res.headers.get('Content-Type') || 'text/html')) return { failed: true };
         out = { people: extractBylines(await readCapped(res), { host: new URL(res.url || url.href).hostname }) };

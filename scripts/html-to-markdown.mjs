@@ -35,10 +35,10 @@ function absolute(href, baseUrl) {
 
 /**
  * @param {string} html
- * @param {{ baseUrl?: string }} [opts]  base for relative links, e.g. https://peranti.app/
+ * @param {{ baseUrl?: string }} [opts]  base for relative links, e.g. https://prvail.my/
  * @returns {string} Markdown ending with a newline
  */
-export function htmlToMarkdown(html, { baseUrl = 'https://peranti.app/' } = {}) {
+export function htmlToMarkdown(html, { baseUrl = 'https://prvail.my/' } = {}) {
     const body = (/<body[^>]*>([\s\S]*)<\/body>/i.exec(html) || [null, html])[1];
     const tokens = body.matchAll(/<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>|([^<]+)/g);
 

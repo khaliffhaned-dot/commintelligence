@@ -1,5 +1,5 @@
 // Runs the labelled claims against a LIVE deployment and prints accuracy. Uses real AI calls, so it uses your plan quota.
-//   PRVAIL_URL=https://peranti.app PRVAIL_COOKIE="session=..." node eval/run.mjs
+//   PRVAIL_URL=https://prvail.my PRVAIL_COOKIE="session=..." node eval/run.mjs
 // Get the cookie from your browser (DevTools, Application, Cookies, value of "session") after signing in as a test account on a plan with enough quota.
 // Exits 1 if any dangerous mistake occurred or accuracy is below the gate, so it can guard a release.
 import fs from 'node:fs';

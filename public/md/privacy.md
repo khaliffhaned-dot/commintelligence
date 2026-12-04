@@ -52,4 +52,4 @@ You may ask to access or correct your personal data, withdraw consent, or ask us
 We will post changes here and update the date above. Questions: hello@peranti.app.
 
 ---
-Source: https://peranti.app/privacy
+Source: https://prvail.my/privacy

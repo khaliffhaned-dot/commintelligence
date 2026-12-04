@@ -9,7 +9,7 @@
 /api/*
   Cache-Control: no-store
 
-# The Cloudflare Pages addresses serve the same site as peranti.app: keep them out of search so only peranti.app is indexed.
+# The Cloudflare Pages addresses serve the same site as prvail.my: keep them out of search so only prvail.my is indexed.
 https://commet-148.pages.dev/*
   X-Robots-Tag: noindex
 

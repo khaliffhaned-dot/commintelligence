@@ -111,7 +111,7 @@ test('the committed Markdown files are up to date with the HTML pages, and match
     }
     const home = read('public/md/index.md');
     assert.match(home, /^# Know what Malaysia is saying, and validate what your work achieved/m, 'the real headline is there');
-    assert.ok(home.includes('Source: https://peranti.app/'));
+    assert.ok(home.includes('Source: https://prvail.my/'));
     assert.ok(!/Sign in|Open the dashboard/.test(home.replace('Sign in to open the dashboard.', '')), 'buttons are not content');
     assert.ok(read('public/md/privacy.md').includes('| Data | Why |'), 'the privacy table survives');
 });

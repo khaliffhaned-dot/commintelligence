@@ -76,7 +76,7 @@ test('robots.txt: valid per RFC 9309, with explicit AI-crawler rules, the API al
     assert.deepEqual(signals(groupFor(robots, 'GPTBot')), { 'ai-train': 'no', search: 'no', 'ai-input': 'no' });
     for (const g of robots.groups) assert.equal(signals(g)['ai-train'], 'no', 'nobody may train on the content: ' + g.agents.join(', '));
 
-    assert.deepEqual(robots.sitemaps, ['https://peranti.app/sitemap.xml'], 'an absolute URL on the official domain');
+    assert.deepEqual(robots.sitemaps, ['https://prvail.my/sitemap.xml'], 'an absolute URL on the official domain');
     assert.ok(fs.existsSync(path.join(pub, 'sitemap.xml')), 'the sitemap it names exists');
 });
 
@@ -88,7 +88,7 @@ test('sitemap.xml: well formed, official domain only, and every page it lists ex
     assert.ok(locs.length >= 3 && new Set(locs).size === locs.length, 'no duplicates');
     for (const loc of locs) {
         const u = new URL(loc);
-        assert.equal(u.origin, 'https://peranti.app');
+        assert.equal(u.origin, 'https://prvail.my');
         if (u.pathname !== '/') assert.ok(fs.existsSync(path.join(pub, u.pathname.slice(1) + '.html')), loc + ' is a page in public/ (clean URL, no .html)');
     }
     assert.ok(!locs.some((l) => l.includes('/api/')), 'nothing from the API');

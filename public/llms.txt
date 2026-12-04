@@ -4,13 +4,13 @@
 
 ## Pages
 
-- [Home (Markdown)](https://peranti.app/md/index.md): what PRVAiL does and who it is for
-- [Privacy](https://peranti.app/md/privacy.md): how data is handled
-- [Terms](https://peranti.app/md/terms.md): terms of use
-- [Responsible AI](https://peranti.app/responsible-ai.html): how AI is used and labelled
-- [Status](https://peranti.app/status.html): service status
+- [Home (Markdown)](https://prvail.my/md/index.md): what PRVAiL does and who it is for
+- [Privacy](https://prvail.my/md/privacy.md): how data is handled
+- [Terms](https://prvail.my/md/terms.md): terms of use
+- [Responsible AI](https://prvail.my/responsible-ai.html): how AI is used and labelled
+- [Status](https://prvail.my/status.html): service status
 
 ## Notes
 
 - The API under /api/ is for signed-in users and is not for crawling.
-- AI model-training crawlers are not permitted; see https://peranti.app/robots.txt.
+- AI model-training crawlers are not permitted; see https://prvail.my/robots.txt.

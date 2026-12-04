@@ -7,7 +7,7 @@ import { matches, watchTerms } from './livesources.js';
 import { storeFresh, tagItems } from './ingest.js';
 import { archiveItems } from './archive.js';
 
-export const READER_UA = 'PRVAiL-PageReader/1.0 (+https://peranti.app)';
+export const READER_UA = 'PRVAiL-PageReader/1.0 (+https://prvail.my)';
 const MIN_LINKS = 3;
 const ROBOTS_TTL = 6 * 3600;
 

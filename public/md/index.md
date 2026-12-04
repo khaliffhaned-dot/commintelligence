@@ -112,9 +112,9 @@ Know what Malaysia is saying about you, before it spreads.
 
 The laws we design around. Not a certification or a statement of compliance, and not legal advice.
 
-AI results can be wrong and are not legal, financial or forensic advice. Product names and logos belong to their owners; no endorsement is implied. [Read the full notice](https://peranti.app/responsible-ai.html).
+AI results can be wrong and are not legal, financial or forensic advice. Product names and logos belong to their owners; no endorsement is implied. [Read the full notice](https://prvail.my/responsible-ai.html).
 
 © 2026 Quantum Communications. All Rights Reserved.
 
 ---
-Source: https://peranti.app/
+Source: https://prvail.my/

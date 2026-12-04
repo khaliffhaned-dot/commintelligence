@@ -111,7 +111,7 @@ export async function fetchThreads(env, term, fetchFn = fetch) {
 
 /** A Telegram public channel's latest posts. */
 export async function fetchTelegramPublic(handle, fetchFn = fetch) {
-    const res = await fetchFn(`https://t.me/s/${encodeURIComponent(handle)}`, { headers: { 'User-Agent': 'PRVAiL/1.0 (+https://peranti.app)' } });
+    const res = await fetchFn(`https://t.me/s/${encodeURIComponent(handle)}`, { headers: { 'User-Agent': 'PRVAiL/1.0 (+https://prvail.my)' } });
     if (!res.ok) throw new Error('Telegram answered HTTP ' + res.status);
     return parseTelegramPublic(await res.text(), handle);
 }
