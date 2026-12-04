@@ -82,3 +82,15 @@ test('API: client coverage returns the terms, flags the noisy ones, and does not
     assert.equal(byTerm['Acme All Rights Reserved'].warning.kind, 'boilerplate');
     assert.equal(byTerm['Acme Holdings'].stored, false, 'added automatically from the client name, not something the person saved');
 });
+
+test('page names: the full official names in the footer and body are found, in English and Bahasa Malaysia, without the words around them', async () => {
+    const { extractPageNames } = await import('../functions/_lib/site.js');
+    const html = '<body><p>Join the Public Relations Practitioners Society of Malaysia today. SIGN UP NOW &amp; BECOME A PART OF OUR CAUSE REGISTER NOW</p>'
+        + '<footer>PERSATUAN PENGAMAL PERHUBUNGAN AWAM MALAYSIA Menara Prima, B-06-15, Jalan PJU 1/39</footer></body>';
+    const names = extractPageNames(html);
+    assert.ok(names.includes('Public Relations Practitioners Society of Malaysia'), names.join(' | '));
+    assert.ok(names.includes('Persatuan Pengamal Perhubungan Awam Malaysia'), names.join(' | '));
+    assert.equal(names.some((n) => /^join|menara|register/i.test(n)), false);
+    assert.deepEqual(extractPageNames('<p>Maybank is a bank. We love Society.</p>'), []);
+});
+

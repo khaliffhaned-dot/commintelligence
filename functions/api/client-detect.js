@@ -11,9 +11,9 @@ const PER_ORG_PER_HOUR = 30;
 const PER_ORG_PER_DAY = 150; // each call fetches a web page and uses the AI model
 
 /** Every name worth starting a watchlist with: the organisation's own names first, then what the model found. Distinct, at most six. */
-function allNames(org, modelNames = []) {
+function allNames(org, modelNames = [], pageNames = []) {
     const seen = new Set(), out = [];
-    for (const n of [org && org.name, org && org.legalName, ...((org && org.aliases) || []), ...modelNames]) {
+    for (const n of [org && org.name, org && org.legalName, ...pageNames, ...((org && org.aliases) || []), ...modelNames]) {
         const t = String(n || '').trim();
         const k = t.toLowerCase();
         if (t.length >= 2 && !seen.has(k)) { seen.add(k); out.push(t); }
@@ -52,13 +52,13 @@ export async function onRequestPost({ request, env, data }) {
         }
         const d = await detectFromSite(env, site.url);
         const organisation = d.organisation && d.organisation.name ? d.organisation : organisationFromDomain(site.url);
-        return json({ url: site.url, organisation, sector: d.sector, confidence: d.confidence, description: d.description, names: allNames(organisation, d.names), logo: await logoFor(site.url, d.logo), siteName: d.siteName, via: d.via, archivedAt: d.archivedAt, sectors: CLIENT_INDUSTRIES }, 200, { 'Cache-Control': 'no-store' });
+        return json({ url: site.url, organisation, sector: d.sector, confidence: d.confidence, description: d.description, names: allNames(organisation, d.names, d.pageNames), logo: await logoFor(site.url, d.logo), siteName: d.siteName, via: d.via, archivedAt: d.archivedAt, sectors: CLIENT_INDUSTRIES }, 200, { 'Cache-Control': 'no-store' });
     } catch (e) {
         const organisation = e && e.organisation && e.organisation.name ? e.organisation : (site.url ? organisationFromDomain(site.url) : null);
         // A website that cannot be read (it blocks automatic readers, is down, is not a page) is a problem with what the person typed, not a
         // failure of ours, so it is a 422 and never a 502/504: those are what a gateway answers, and an intermediary may replace them with its
         // own page, which the browser cannot read. The body always carries the message and the name the address suggests.
-        if (e instanceof SiteError) return json({ error: e.message, code: e.code, url: site.url, organisation, names: allNames(organisation), logo: await logoFor(site.url, e && e.logo) }, 422);
+        if (e instanceof SiteError) return json({ error: e.message, code: e.code, url: site.url, organisation, names: allNames(organisation, [], e && e.pageNames), logo: await logoFor(site.url, e && e.logo) }, 422);
         console.error('site detection failed', e && e.message);
         return json({ error: 'Could not check the website. Choose the industry yourself.', code: 'failed', url: site.url, organisation, names: allNames(organisation) }, 500);
     }
