@@ -194,6 +194,10 @@ test('direct Qwen is opt-in per task, tried first, and Workers AI stays the fall
         env = makeEnv(() => chat('cf'), { QWEN_API_KEY: 'k', QWEN_DIRECT_TASKS: 'text.draft' });
         out = await route(env, 'text.draft', { messages });
         assert.equal(out.model, MODEL_MAP['text.draft']); assert.equal(out.attempts, 2);
+        // "all" turns it on for every chat task
+        globalThis.fetch = async (url, init) => { seen.push({ url, auth: init.headers.Authorization, body: JSON.parse(init.body) }); return new Response(JSON.stringify({ content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200 }); };
+        env = makeEnv(() => chat('cf'), { QWEN_API_KEY: 'k', QWEN_DIRECT_TASKS: 'all' });
+        assert.equal((await route(env, 'text.insights', { messages })).model, 'qwen:qwen4-max');
         // not a chat task: never routed to Qwen
         env = makeEnv(() => [{ label: 'POSITIVE', score: 0.9 }], { QWEN_API_KEY: 'k', QWEN_DIRECT_TASKS: 'text.sentiment' });
         out = await route(env, 'text.sentiment', { text: 'good' });

@@ -153,8 +153,8 @@ const withTimeout = (p, ms) => {
 export async function route(env, task, input = {}, options = {}) {
     if (!MODEL_MAP[task]) throw new Error(`Unknown AI task "${task}".`);
     let chain = options.models || [MODEL_MAP[task], ...FALLBACKS[task]];
-    // Opt-in: with QWEN_API_KEY set, the tasks named in QWEN_DIRECT_TASKS (comma list, chat tasks only) try Alibaba's Qwen first; Workers AI stays the fallback.
-    if (!options.models && isChat(task) && qwenConfigured(env) && String(env.QWEN_DIRECT_TASKS || '').split(',').map((t) => t.trim()).includes(task)) chain = [QWEN_PREFIX + (env.QWEN_MODEL || 'qwen4-max'), ...chain];
+    // Opt-in: with QWEN_API_KEY set, the tasks named in QWEN_DIRECT_TASKS (comma list, or "all" for every chat task) try Alibaba's Qwen first; Workers AI stays the fallback.
+    if (!options.models && isChat(task) && qwenConfigured(env) && String(env.QWEN_DIRECT_TASKS || '').split(',').map((t) => t.trim()).some((t) => t === task || t === 'all')) chain = [QWEN_PREFIX + (env.QWEN_MODEL || 'qwen4-max'), ...chain];
     const timeoutMs = options.timeoutMs || (task.startsWith('vision.') ? TIMEOUT_MS.vision : task === 'text.draft' ? TIMEOUT_MS.draft : TIMEOUT_MS.default);
     const attempts = [];
     const t0 = Date.now();
