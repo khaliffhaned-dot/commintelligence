@@ -6604,3 +6604,16 @@ html[data-theme] body #app-container .sidebar .sub-nav-item.module-active { back
 /* Map popup: stays inside a phone screen and scrolls instead of running off it */
 .maplibregl-popup.map-spot .maplibregl-popup-content { max-width: min(17rem, 78vw); max-height: 9.5rem; overflow-y: auto; }
 @media (max-width: 640px) { html[data-theme] #app-container .dash-map__spot { max-height: 7rem; } }
+
+/* Today on a phone: two small cards side by side, sentiment below, 44px touch targets, Feedback clear of V.AI */
+@media (max-width: 640px) {
+  .today-grid { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .today-grid > .today-card { padding: 0.75rem; }
+  .today-grid > .today-card:nth-child(2) { order: 3; grid-column: 1 / -1; }
+  .today-big { font-size: 1.9rem; }
+  .today-spark { display: none; }
+  .today-ringwrap { width: 6.5rem; height: 6.5rem; }
+  .today-link { min-height: 44px; display: inline-flex; align-items: center; }
+  .today-row__title { display: inline-block; padding: 0.6rem 0; }
+  .feedback-open { right: auto; left: 1rem; bottom: 1rem; }
+}
