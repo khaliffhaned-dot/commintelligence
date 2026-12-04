@@ -6560,3 +6560,38 @@ html[data-theme] body #app-container .sidebar .sub-nav-item.module-active { back
 .feedback-dialog::backdrop { background: rgba(15, 23, 42, 0.55); }
 .feedback-dialog__actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
 @media (max-width: 768px) { .feedback-open { bottom: 4.75rem; } }
+
+/* Today: summary cards, headlines, quick actions */
+.today-head { margin-bottom: 1rem; }
+.today-head h2 { margin: 0 0 0.25rem; }
+.today-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
+.today-rest { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+.today-card { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.today-card__title { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); }
+.today-big { margin: 0; font-size: 2.25rem; font-weight: 600; line-height: 1.1; }
+.today-big--danger { color: var(--danger); }
+.today-delta, .today-note { margin: 0; font-size: 0.875rem; }
+.today-spark { width: 100%; height: 2.5rem; stroke: var(--success); }
+.today-ringwrap { position: relative; width: 8rem; height: 8rem; margin: 0 auto; }
+.today-ring { width: 100%; height: 100%; }
+.today-ring__pos { stroke: var(--success); }
+.today-ring__neu { stroke: var(--border-color); }
+.today-ring__neg { stroke: var(--danger); }
+.today-ringwrap__mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.today-ringwrap__mid strong { font-size: 1.5rem; font-weight: 600; }
+.today-ringwrap__mid span { font-size: 0.875rem; }
+.today-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; font-size: 0.875rem; }
+.today-legend__row { display: flex; align-items: center; gap: 0.5rem; }
+.today-legend__label { flex: 1; }
+.today-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--border-color); }
+.today-dot--pos { background: var(--success); }
+.today-dot--neg { background: var(--danger); }
+.today-link { align-self: flex-start; margin-top: auto; padding: 0.25rem 0; border: 0; background: none; color: var(--primary); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.today-link:hover { text-decoration: underline; }
+.today-list { list-style: none; margin: 0; padding: 0; }
+.today-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--border-color); }
+.today-row:first-child { border-top: 0; }
+.today-row__title, .today-row__title:visited { flex: 1 1 60%; color: var(--text-primary); font-weight: 500; text-decoration: none; }
+.today-row__title:hover { text-decoration: underline; }
+.today-row__meta { font-size: 0.875rem; }
+.today-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
