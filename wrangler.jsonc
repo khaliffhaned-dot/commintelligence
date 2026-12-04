@@ -74,6 +74,10 @@
   // from an uploaded video in R2 and hand them to the vision and Whisper models. Nothing calls env.MEDIA yet.
   "media": { "binding": "MEDIA" },
 
+  // Outbound email (trial confirmations, sign-in links, invitations) through Cloudflare Email Service. The sender domain peranti.app is onboarded;
+  // functions/_lib/email.js uses this binding first and EMAIL_FROM (hello@peranti.app) as the sender. The old MAIL_RELAY_* path is only a fallback.
+  "send_email": [{ "name": "EMAIL" }],
+
   "analytics_engine_datasets": [
     {
       "binding": "METRICS",
