@@ -5525,7 +5525,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <td>${t.warning ? `<span class="badge badge-ghost">${t.warning.kind === 'boilerplate' ? 'Not a name' : 'Too broad'}</span> <span class="text-secondary">${escapeHtml(t.warning.note)}</span>` : ''}</td>
                 </tr>`).join('');
             const termsCard = !wl || !cov ? '' : `<details id="cc-terms" class="card cc-details" style="margin-bottom:1.5rem;" ${zero || noisy.length ? 'open' : ''}>
-                <summary class="card-body pb-0"><h3>Search terms (${cov.terms.length})</h3>${noisy.length ? `<span class="badge badge-ghost">${noisy.length} to check</span>` : ''}</summary>
+                <summary class="card-body pb-0"><h3>Search terms (${cov.terms.length})</h3>${cov.terms[0] ? `<span class="text-secondary cc-terms-peek">${escapeHtml(cov.terms[0].term)}${cov.terms.length > 1 ? ` +${cov.terms.length - 1}` : ''} · ${cov.terms.reduce((n: number, t: any) => n + (t.mentions || 0), 0)} matches</span>` : ''}${noisy.length ? `<span class="badge badge-ghost">${noisy.length} to check</span>` : ''}</summary>
                 <div class="card-body" style="overflow-x:auto;">
                     <table class="table table-sm"><thead><tr><th>Term</th><th>Matches</th><th>Notes</th></tr></thead><tbody>${termRows}</tbody></table>
                     ${noisy.length && canEdit ? `<button id="cc-clean-terms" class="btn btn-outline" type="button" style="margin-top:0.75rem;">Remove ${noisy.length} noisy term${noisy.length === 1 ? '' : 's'}</button> <span id="cc-clean-msg" class="error-message" role="alert"></span>` : ''}

@@ -6654,3 +6654,13 @@ html[data-theme] body #landing-page .landing-footer { text-align: left; }
 @media (max-width: 720px) { .footer-brand { grid-template-columns: 1fr; gap: 1.5rem; } .footer-brand__cta { width: 100%; min-height: 44px; } .footer-linkedin { min-height: 44px; } }
 html[data-theme] body #landing-page .footer-brand__name, html[data-theme] body #landing-page .footer-brand__line, html[data-theme] body #landing-page .footer-col__title, html[data-theme] body #landing-page .footer-col a { color: #000000 !important; }
 html[data-theme] body #landing-page .footer-brand__cta { color: #ffffff !important; }
+
+/* Mobile: the V.Ai button floats over the page, so the page ends above it, and its summary line stays readable when a section is closed. */
+.cc-terms-peek { font-size: 0.85rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 768px) {
+  html[data-theme] #app-container .main-content { padding-bottom: calc(76px + 4.5rem + env(safe-area-inset-bottom)); }
+  html .vai-fab, html #app-container .vai-fab { width: 3.25rem; height: 3.25rem; }
+  .cc-details > summary { flex-wrap: wrap; }
+  .mention-card__footer, .mention-card-body { min-width: 0; }
+  .mention-card-body .link-button { margin-right: 0.15rem; }
+}
