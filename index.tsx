@@ -7791,7 +7791,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         function getActiveView(): string {
              const activeLink = document.querySelector('.sub-nav-item.active');
-             return activeLink ? activeLink.getAttribute('data-view') || 'dashboard-overview-view' : 'dashboard-overview-view';
+             return activeLink ? activeLink.getAttribute('data-view') || 'attention-view' : 'attention-view';
         }
 
         function switchView(viewId: string) {
@@ -7965,8 +7965,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                             <ul class="sub-nav-list open">
-                                <li><a class="sub-nav-item" data-view="attention-view">Today</a></li>
-                                <li><a class="sub-nav-item active" data-view="dashboard-overview-view">Overview</a></li>
+                                <li><a class="sub-nav-item active" data-view="attention-view">Today</a></li>
+                                <li><a class="sub-nav-item" data-view="dashboard-overview-view">Overview</a></li>
                                 <li><a class="sub-nav-item" data-view="client-coverage-view">Client Coverage</a></li>
                                 <li><a class="sub-nav-item" data-view="client-portfolio-view">All Clients</a></li>
                             </ul>
@@ -8149,7 +8149,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             try {
                 await fetchClients();
                 updateClientSwitcher();
-                switchView('dashboard-overview-view');
+                switchView('attention-view'); // Today is the first screen after sign-in or registration
                 appState.isInitialized = true;
                 // A brand-new workspace opens the guided setup once; it can be reopened from the Get started card.
                 const wizardSeen = (() => { try { return localStorage.getItem('prvail.wizard.done') === '1'; } catch { return true; } })();
