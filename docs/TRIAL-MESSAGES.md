@@ -1,6 +1,6 @@
 # Trial invitation messages: LinkedIn and WhatsApp
 
-Fill the `{...}` parts yourself. Send each one personally and one at a time. Make one trial link per person (Trials tab), and paste it in only when you send.
+The admin workspace Trials tab can write these for you: after you create links, pick who it is for and where you will send it. The text below is the same, for reference. Fill the `{...}` parts yourself. Send each one personally and one at a time. Make one trial link per person (Trials tab), and paste it in only when you send.
 Keep the honest notes in. Registration with the relevant Malaysian authorities is in progress, and AI results are estimates.
 
 Do not send these through bulk or automation tools: LinkedIn limits and can restrict accounts that do. WhatsApp is for people who already know you.
@@ -12,6 +12,7 @@ Do not send these through bulk or automation tools: LinkedIn limits and can rest
 | PR or comms agency | Many clients, one place; reports that save hours | A |
 | In-house corporate comms | Their organisation's name, risks, briefing | B |
 | Government, politics or NGO comms | Names, parties, issues, claim checks | C |
+| Reputable person (senior or public figure) | Respect, privacy, a personal walkthrough | D |
 
 ---
 
@@ -85,6 +86,28 @@ https://peranti.app
 #PR #Malaysia #MediaMonitoring #Communications
 
 ---
+
+### D, reputable person
+
+**Connection request:** Dear {title and name}, I respect your work. I build PRVAIL, a Malaysian media monitoring tool, and would value your perspective. May I connect?
+
+**Message after they accept:**
+Dear {title and name},
+
+Thank you for connecting. I will be brief. I'm building PRVAIL, a media monitoring platform made for Malaysia. It shows what Malaysian news and social are saying about you and your organisation, with a short daily briefing and every figure linked to its source.
+
+I would be honoured if you would try it privately. The link below opens your own {days}-day trial space, works once, and nothing in it is shared with anyone. If it helps, I can walk you through it personally in fifteen minutes.
+
+{trial link}
+
+It is a trial version, registration with the relevant Malaysian authorities is in progress, and AI results are estimates, so please double-check anything important.
+
+With respect,
+{your name}
+
+**WhatsApp:** Dear {title and name}, this is {your name}. I built PRVAIL, a media monitoring platform made for Malaysia. With respect, may I offer you a private {days}-day trial space? It works once and nothing in it is shared: {trial link} It is a trial version and AI results are estimates, so please double-check anything important. I would be glad to walk you through it personally. Thank you.
+
+Tips: use the honorific they use themselves; send a first line only if you do not know them well and share the link after they reply; never post their name publicly without asking.
 
 ## WhatsApp (only for people who know you)
 

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
 */
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages, rowGroups, unionRect } from './report-layout';
+import { buildInvite, AUDIENCES as INVITE_AUDIENCES, CHANNELS as INVITE_CHANNELS } from './invite-messages';
 import { buildBriefingPdf, buildClaimPdf, buildClipPdf, buildCoveragePdf, buildImagePdf, decodeEntities, type BriefingModel, type ClaimModel, type CoverageModel } from './report-briefing';
 /** The last Image Analysis result, for its PDF. */
 let lastVisual: { description: string; objects: string[]; brandSafety: string; imageUrl: string } | null = null;
@@ -4851,7 +4852,28 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 box.innerHTML = `<div class="card" role="status"><div class="card-body">
                     <p><strong>${out.links.length} link${out.links.length === 1 ? '' : 's'} created.</strong> Copy them now: they cannot be shown again. Each works once and must be used within ${out.linkValidDays} days.</p>
                     <textarea id="trial-links-text" class="input input-bordered w-full" rows="${Math.min(out.links.length + 1, 12)}" readonly aria-label="Trial links">${escapeHtml(text)}</textarea>
-                    <button id="trial-links-copy" class="btn btn-primary" style="margin-top:0.5rem;">Copy all</button></div></div>`;
+                    <button id="trial-links-copy" class="btn btn-primary" style="margin-top:0.5rem;">Copy all</button>
+                    <h4 style="margin-top:1.25rem;">Write the message for each person</h4>
+                    <p class="text-secondary">Pick who it is for and where you will send it. The name, trial length and link are filled in. Send it yourself; nothing is sent from here.</p>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:0.75rem;">
+                        <div class="form-control"><label for="inv-sender">Your name</label><input id="inv-sender" class="input input-bordered w-full" maxlength="60" value="${escapeHtml(String(authState.user?.name || ''))}"></div>
+                        <div class="form-control"><label for="inv-audience">Who is it for</label><select id="inv-audience" class="select select-bordered w-full">${INVITE_AUDIENCES.map((a) => '<option value="' + a.id + '">' + escapeHtml(a.label) + '</option>').join('')}</select></div>
+                        <div class="form-control"><label for="inv-channel">Where you will send it</label><select id="inv-channel" class="select select-bordered w-full">${INVITE_CHANNELS.map((c) => '<option value="' + c.id + '">' + escapeHtml(c.label) + '</option>').join('')}</select></div>
+                    </div>
+                    <div id="inv-list" style="margin-top:0.75rem;"></div></div></div>`;
+                const paintInvites = () => {
+                    const g = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+                    const list = document.getElementById('inv-list')!;
+                    list.innerHTML = out.links.map((l: any, idx: number) => '<div style="margin-bottom:0.75rem;"><label for="inv-m' + idx + '"><strong>' + escapeHtml(l.label || 'Message ' + (idx + 1)) + '</strong></label>'
+                        + '<textarea id="inv-m' + idx + '" class="input input-bordered w-full" rows="9" readonly>' + escapeHtml(buildInvite({ channel: g('inv-channel') as any, audience: g('inv-audience') as any, name: String(l.label || ''), days: out.days, link: l.link, sender: g('inv-sender') })) + '</textarea>'
+                        + '<button type="button" class="btn btn-outline" data-inv-copy="' + idx + '" style="margin-top:0.25rem;">Copy message</button></div>').join('');
+                    list.querySelectorAll('[data-inv-copy]').forEach((b) => b.addEventListener('click', async () => {
+                        const ta = document.getElementById('inv-m' + (b as HTMLElement).dataset.invCopy) as HTMLTextAreaElement;
+                        try { await navigator.clipboard.writeText(ta.value); showToast('Message copied.'); } catch { ta.select(); showToast('Press Ctrl+C to copy.'); }
+                    }));
+                };
+                ['inv-sender', 'inv-audience', 'inv-channel'].forEach((id) => document.getElementById(id)?.addEventListener('input', paintInvites));
+                paintInvites();
                 document.getElementById('trial-links-copy')?.addEventListener('click', async () => {
                     const ta = document.getElementById('trial-links-text') as HTMLTextAreaElement;
                     try { await navigator.clipboard.writeText(ta.value); showToast('Links copied.'); } catch { ta.select(); showToast('Press Ctrl+C to copy.'); }
