@@ -6,8 +6,8 @@ import { MODEL_MAP } from '../functions/_lib/ai-router.js';
 const NOW = Math.floor(Date.now() / 1000);
 
 test('each AI feature runs on its own model', () => {
-    const used = [MODEL_MAP['text.summarize'], MODEL_MAP['text.explain'], MODEL_MAP['translation'], MODEL_MAP['text.embeddings']];
-    assert.equal(new Set(used).size, 4, used.join(', '));
+    const used = [MODEL_MAP['text.summarize'], MODEL_MAP['text.explain'], MODEL_MAP['translation'], MODEL_MAP['text.embeddings'], MODEL_MAP['text.insights']];
+    assert.equal(new Set(used).size, 5, used.join(', '));
 });
 
 test('translate: a Malay headline goes through the translation model; English is returned unchanged; empty and signed-out are refused', async () => {
@@ -34,4 +34,27 @@ test('r3-explain: explains one flagged story with the explain model, never a leg
     assert.equal((await api(env, 'r3-explain', 'POST', { cookie: u.cookie, body: { id: 'r2' } })).status, 400);
     assert.equal((await api(env, 'r3-explain', 'POST', { cookie: u.cookie, body: { id: 'nope' } })).status, 404);
     assert.equal((await api(env, 'r3-explain', 'POST', { cookie: '', body: { id: 'r1' } })).status, 401);
+});
+
+test('transcribe: falls back to the original Whisper when the preferred model fails, and reads its timed VTT', async () => {
+    const { transcribe, parseTranscription, parseVtt } = await import('../functions/_lib/audio.js');
+    const calls = [];
+    const env = makeEnv({ ai: { run: async (model) => { calls.push(model); if (model.includes('turbo')) throw new Error('down'); return { text: 'Hello. World.', vtt: 'WEBVTT\n\n00:00.000 --> 00:02.000\nHello.\n\n00:02.000 --> 00:04.500\nWorld.\n' }; } } });
+    const out = await transcribe(env, new Uint8Array([1, 2, 3]), 'en', 'o1');
+    assert.deepEqual(calls, ['@cf/openai/whisper-large-v3-turbo', '@cf/openai/whisper']);
+    const { segments, durationSec } = parseTranscription(out, 3);
+    assert.equal(segments.length, 2); assert.equal(segments[1].start, 2); assert.equal(durationSec, 5);
+    assert.equal(parseVtt('WEBVTT\n\n01:02:03.500 --> 01:02:05.000\nLate line').length, 1);
+});
+
+test('audio-insights: chapters and talking points kept, a quote that is not in the transcript is dropped, other organisations get 404', async () => {
+    const reply = { response: JSON.stringify({ chapters: [{ t: 0, title: 'Opening' }, { t: 30, title: 'Fees' }], quotes: [{ t: 30, text: 'We will not raise fees this year' }, { t: 40, text: 'An invented sentence nobody said' }], talkingPoints: ['Fees'] }) };
+    const env = makeEnv({ ai: { run: async () => reply } });
+    const u = await bizSignUp(env, { orgName: 'Alpha Comms' });
+    const orgId = (await api(env, 'auth/me', 'GET', { cookie: u.cookie })).body.org.id;
+    env.sql.prepare('INSERT INTO audio_transcripts (id, org_id, source, kind, language, duration_sec, segments, topics, created_at) VALUES (?,?,?,?,?,?,?,?,?)').run('a1', orgId, 'Radio', 'audio', 'en', 60, JSON.stringify([{ start: 0, text: 'Welcome to the show.' }, { start: 30, text: 'We will not raise fees this year, the minister said.' }]), '[]', NOW);
+    const r = await api(env, 'audio-insights', 'POST', { cookie: u.cookie, body: { id: 'a1' } });
+    assert.equal(r.status, 200); assert.equal(r.body.chapters.length, 2); assert.equal(r.body.quotes.length, 1); assert.match(r.body.quotes[0].text, /not raise fees/);
+    const other = await bizSignUp(env, { orgName: 'Beta Comms' });
+    assert.equal((await api(env, 'audio-insights', 'POST', { cookie: other.cookie, body: { id: 'a1' } })).status, 404);
 });

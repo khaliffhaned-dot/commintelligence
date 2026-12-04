@@ -3861,7 +3861,8 @@ Return a single valid JSON object with these keys:
                             ${t.kind === 'video' ? `<p class="text-secondary" style="margin-top:0;">A video clip, analysed through what is said, plus on-screen text and logos in six frames. ${t.hasVideo ? 'The video plays below.' : 'Only its sound was kept, so playback is of the sound.'}</p>` : ''}
                             ${t.summary ? `<p>${escapeHtml(t.summary)}</p>` : ''}
                             ${(t.topics || []).length ? `<ul class="pf-flags">${(t.topics as string[]).map((x) => `<li class="pf-flag">${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
-                            <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">${estimateBadge()} The summary and topics are written by AI from the transcript. Check them before you use them.</p></div></div>` : ''}
+                            <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">${estimateBadge()} The summary and topics are written by AI from the transcript. Check them before you use them.</p>
+                            <p style="margin:0.75rem 0 0;"><button type="button" id="au-insights-btn" class="btn btn-outline btn-sm">Chapters and key quotes</button></p><div id="au-insights" aria-live="polite"></div></div></div>` : ''}
                         <div class="card"><div class="card-body">
                             ${t.hasStream && !t.hasVideo ? '<div id="au-stream" class="au-stream" role="region" aria-label="Video player" aria-live="polite"><p class="text-secondary">Loading the video…</p></div>' : ''}${t.hasVideo ? `<video id="au-el" class="au-video" controls playsinline preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}&video=1"></video>` : t.hasAudio ? `<audio id="au-el" preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}"></audio>` : '<p class="vcard__warn" role="note">The audio file is not available for this clip. The transcript is shown without playback.</p>'}
                             <div class="au-track"><div class="au-ribbon" aria-hidden="true">${ribbonHtml}</div><div class="au-ticks">${tickHtml}</div>
@@ -3913,6 +3914,22 @@ Return a single valid JSON object with these keys:
             body.querySelectorAll<HTMLElement>('[data-mention]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.mention!)));
             body.querySelectorAll<HTMLElement>('[data-tick]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.tick!)));
             body.querySelectorAll<HTMLElement>('[data-jump]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.jump!)));
+            {
+                const ib = body.querySelector<HTMLButtonElement>('#au-insights-btn'), io = body.querySelector<HTMLElement>('#au-insights');
+                if (ib && io) ib.addEventListener('click', async () => {
+                    ib.disabled = true; io.innerHTML = '<p class="text-secondary">Writing chapters and quotes…</p>';
+                    try {
+                        const r = await readApiJson(await apiFetch('/api/audio-insights', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }));
+                        const at = (s: number) => `<button type="button" class="link-button" data-seek="${s}">${fmtAudioTime(s)}</button>`;
+                        io.innerHTML = (r.chapters.length ? '<h4>Chapters</h4><ul>' + r.chapters.map((c: any) => `<li>${at(c.t)} ${escapeHtml(c.title)}</li>`).join('') + '</ul>' : '')
+                            + (r.quotes.length ? '<h4>Key quotes</h4><ul>' + r.quotes.map((q: any) => `<li>${at(q.t)} “${escapeHtml(q.text)}”</li>`).join('') + '</ul>' : '')
+                            + (r.talkingPoints.length ? '<h4>Be ready to respond to</h4><ul>' + r.talkingPoints.map((p: string) => `<li>${escapeHtml(p)}</li>`).join('') + '</ul>' : '')
+                            + `<p class="text-secondary" style="font-size:0.8rem;">${escapeHtml(r.note)}</p>`;
+                        io.querySelectorAll<HTMLElement>('[data-seek]').forEach((sb) => sb.addEventListener('click', () => { seekTo(Number(sb.dataset.seek)); if (el && el.paused) toggle(); }));
+                    } catch (e: any) { io.innerHTML = errorHtml(e.message); }
+                    ib.disabled = false;
+                });
+            }
             body.querySelectorAll<HTMLElement>('[data-seek]').forEach((b) => b.addEventListener('click', () => { seekTo(Number(b.dataset.seek)); if (el && el.paused) toggle(); }));
             body.querySelectorAll<HTMLElement>('[data-filter]').forEach((b) => b.addEventListener('click', () => { audioFilter = b.dataset.filter as 'all' | 'Positive' | 'Negative'; showAudioClip(body, list, fail); }));
             // Keeps this clip (its summary, topics and mentions) in the Clippings library; saving it twice opens the same clipping.
