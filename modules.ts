@@ -7,9 +7,10 @@ export type ModuleTab = { view: string; label: string };
 export type Module = { name: string; tabs: ModuleTab[] };
 
 export const MODULES: Module[] = [
-    { name: 'Today', tabs: [{ view: 'attention-view', label: 'What needs attention' }] },
-    { name: 'Client Coverage', tabs: [{ view: 'client-coverage-view', label: 'This client' }, { view: 'client-portfolio-view', label: 'All clients' }] },
-    { name: 'Feed & Clippings', tabs: [{ view: 'signal-feed-view', label: 'Real-time feed' }, { view: 'signal-clippings-view', label: 'Clippings' }] },
+    // Today: what needs doing now, and the week in numbers with the Weekly report.
+    { name: 'Today', tabs: [{ view: 'attention-view', label: 'What needs attention' }, { view: 'dashboard-overview-view', label: 'This week' }] },
+    // Coverage: everything said about a client in one place. Clippings fill themselves from the stories that name the client; All news is the wider feed.
+    { name: 'Coverage', tabs: [{ view: 'client-coverage-view', label: 'This client' }, { view: 'signal-clippings-view', label: 'Clippings' }, { view: 'signal-feed-view', label: 'All news' }, { view: 'client-portfolio-view', label: 'All clients' }] },
     { name: 'Audio & Images', tabs: [{ view: 'signal-audio-view', label: 'Audio and video' }, { view: 'signal-image-analysis-view', label: 'Images' }] },
     { name: 'Map & Sectors', tabs: [{ view: 'nusapulse-map-view', label: 'Regional map' }, { view: 'nusapulse-insights-view', label: 'Sector analysis' }] },
     { name: 'Verify', tabs: [{ view: 'veritas-claim-view', label: 'Claim check' }, { view: 'veritas-cases-view', label: 'Case files' }] },

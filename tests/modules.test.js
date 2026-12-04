@@ -10,7 +10,7 @@ const app = read('../index.tsx');
 test('every module names real screens of the app, each screen is in at most one module, and each module has two or more tabs', () => {
     const seen = new Set();
     for (const m of M.MODULES) {
-        assert.ok(m.tabs.length >= 2 || m.name === 'Today', m.name); // Today is one screen on purpose (Morning Attention); every other module groups two or more
+        assert.ok(m.tabs.length >= 2, m.name);
         for (const t of m.tabs) {
             assert.ok(app.includes(`data-view="${t.view}"`), `${t.view} is a screen in the menu`);
             assert.ok(app.includes(`id="${t.view}"`), `${t.view} has a container`);
@@ -21,10 +21,11 @@ test('every module names real screens of the app, each screen is in at most one 
 });
 
 test('moduleOf finds the module of a screen, and a screen that stands alone has none', () => {
-    assert.equal(M.moduleOf('signal-clippings-view').name, 'Feed & Clippings');
+    assert.equal(M.moduleOf('signal-clippings-view').name, 'Coverage');
+    assert.equal(M.moduleOf('signal-feed-view').name, 'Coverage');
+    assert.equal(M.moduleOf('dashboard-overview-view').name, 'Today');
     assert.equal(M.moduleOf('measure-indicators-view').name, 'Objectives & Impact');
     assert.equal(M.moduleOf('engage-newsroom-view'), undefined);
-    assert.equal(M.moduleOf('dashboard-overview-view'), undefined);
 });
 
 test('the app wires modules in: a tab bar in the main area, an event after each screen change, and the header title keeps the screen\'s own name', () => {
