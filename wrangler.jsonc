@@ -71,13 +71,8 @@
     }
   ],
 
-  // Media Transformations (beta, not billed during beta; afterwards $0.50 per 1,000 operations, 5,000 free a month). Lets the app take frames and audio
-  // from an uploaded video in R2 and hand them to the vision and Whisper models. Nothing calls env.MEDIA yet.
-  "media": { "binding": "MEDIA" },
-
-  // Outbound email (trial confirmations, sign-in links, invitations) through Cloudflare Email Service. The sender domain peranti.app is onboarded;
-  // functions/_lib/email.js uses this binding first and EMAIL_FROM (hello@peranti.app) as the sender. The old MAIL_RELAY_* path is only a fallback.
-  "send_email": [{ "name": "EMAIL" }],
+  // The MEDIA (Media Transformations) and EMAIL (send_email) bindings are not allowed in a Pages config file: the build rejects them.
+  // Add them in the dashboard instead: Pages project > Settings > Bindings. email.js uses EMAIL when it exists and falls back to MAIL_RELAY_*.
 
   "analytics_engine_datasets": [
     {
