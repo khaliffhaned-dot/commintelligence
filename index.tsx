@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
 */
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages, rowGroups, unionRect } from './report-layout';
-import { buildBriefingPdf, buildClaimPdf, buildCoveragePdf, buildImagePdf, type BriefingModel, type ClaimModel, type CoverageModel } from './report-briefing';
+import { buildBriefingPdf, buildClaimPdf, buildClipPdf, buildCoveragePdf, buildImagePdf, decodeEntities, type BriefingModel, type ClaimModel, type CoverageModel } from './report-briefing';
 /** The last Image Analysis result, for its PDF. */
 let lastVisual: { description: string; objects: string[]; brandSafety: string; imageUrl: string } | null = null;
 import { verifyCredentials } from './c2pa-verify';
@@ -3740,12 +3740,13 @@ Return a single valid JSON object with these keys:
 
         // --- AUDIO COVERAGE: play a clip, read the transcript with brand mentions highlighted, jump to any mention ---
         let audioFilter: 'all' | 'Positive' | 'Negative' = 'all';
+        let audioPdfClip: { t: any; segs: AudioSegment[]; mentions: AudioMention[] } | null = null; // the clip on screen, for Export PDF
         let audioCurrentId: string | null = null;
 
         async function renderAudioView() {
             const container = document.getElementById('signal-audio-view');
             if (!container) return;
-            container.innerHTML = `<div class="view-header"><div><h2>Monitor: Audio Coverage</h2><p class="text-secondary">Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.</p></div></div>
+            container.innerHTML = `<div class="view-header"><div><h2>Monitor: Audio Coverage</h2><p class="text-secondary">Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.</p></div><button type="button" id="au-pdf" class="btn btn-outline">Export PDF</button></div>
                 <details class="card pnew" id="au-add" style="margin-bottom:1rem;"><summary class="card-body pb-0"><h3>Add a clip</h3></summary><div class="card-body">
                     <p class="text-secondary">Upload a broadcast or podcast clip, or a video clip (audio up to 8 MB; video up to about 4 minutes). For a video, its sound and six still frames are taken in your browser, and the video itself is not uploaded. AI transcribes the sound, your clients' names are searched for, and each spoken mention is rated, with a short summary and topics. The frames are checked for on-screen text and logos, which can reveal a client that is shown but never spoken; those are marked "On screen" and are not rated. Only six moments are looked at, so something shown between them is missed. This takes about a minute. Check the transcript before you rely on it.</p>
                     <div class="cmp-fields">
@@ -3758,6 +3759,27 @@ Return a single valid JSON object with these keys:
                     <button id="au-link-go" class="btn btn-outline" type="button">Fetch and transcribe</button> <span id="au-link-msg" class="text-secondary" role="status"></span>
                 </div></details>
                 <div id="au-body"><div class="card"><div class="card-body"><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--chart"></div><div class="skeleton skeleton--row"></div></div></div></div>`;
+            // Export PDF: a written report of the clip on screen (summary, next step for the client, mentions, chapters, quotes, transcript), not a picture of the player.
+            document.getElementById('au-pdf')?.addEventListener('click', (ev) => runDataReport(ev.currentTarget as HTMLButtonElement, async () => {
+                const c = audioPdfClip;
+                if (!c) throw new Error('Open a clip first.');
+                let ins: any = {};
+                try { const r = await apiFetch('/api/audio-insights', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.t.id }) }); const o = await r.json(); if (r.ok) ins = o; } catch { /* the report is still written without chapters and a next step */ }
+                const now = new Date(), tm = (s: number) => fmtAudioTime(Number(s) || 0);
+                const clientName = appState.currentClient?.name || (ins.clients && ins.clients.length === 1 ? ins.clients[0] : '');
+                const spokenOrScreen = (m: AudioMention) => (m as any).via === 'screen';
+                buildClipPdf(jspdf.jsPDF, {
+                    org: authState.org?.name || '', client: clientName, reference: reportReference(now), generated: now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+                    kind: c.t.kind === 'video' ? 'video' : 'audio', source: c.t.source || '', language: c.t.language || 'auto', durationSec: c.t.durationSec || 0,
+                    addedLabel: c.t.createdAt ? new Date(c.t.createdAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '',
+                    summary: decodeEntities(c.t.summary || ''), topics: (c.t.topics || []).map((x: string) => decodeEntities(x)),
+                    mentions: c.mentions.map((m) => ({ time: tm(m.startSec), entity: m.entity, sentiment: m.sentiment, confidence: m.confidence != null && !spokenOrScreen(m) ? Math.round(Number(m.confidence) * 100) + '%' : '', via: (m as any).via || 'speech', context: decodeEntities(m.context || '') })),
+                    chapters: (ins.chapters || []).map((x: any) => ({ time: tm(x.t), title: decodeEntities(x.title) })), quotes: (ins.quotes || []).map((x: any) => ({ time: tm(x.t), text: decodeEntities(x.text) })),
+                    talkingPoints: (ins.talkingPoints || []).map((x: string) => decodeEntities(x)), action: decodeEntities(ins.action || ''), clients: ins.clients || [],
+                    transcript: c.segs.map((s) => ({ time: tm(s.start), text: decodeEntities(s.text) })),
+                    onScreen: c.mentions.filter(spokenOrScreen).map((m) => decodeEntities(m.context || '')).filter(Boolean),
+                }).save(reportFileName(c.t.kind === 'video' ? 'Video Coverage' : 'Audio Coverage', clientName, now));
+            }));
             document.getElementById('au-upload')?.addEventListener('click', async (ev) => {
                 const btn = ev.currentTarget as HTMLButtonElement, msg = document.getElementById('au-msg')!;
                 const file = (document.getElementById('au-file') as HTMLInputElement).files?.[0];
@@ -3848,6 +3870,7 @@ Return a single valid JSON object with these keys:
             } catch (e: any) { fail(e.message, () => showAudioClip(body, list, fail)); return; }
             const t = det.transcript, mentions: AudioMention[] = det.mentions || [];
             const segs: AudioSegment[] = t.segments || [];
+            audioPdfClip = { t, segs, mentions };
             const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const markOf = (s: string) => AUDIO_MARK[(s as 'Positive') || 'Neutral'] || AUDIO_MARK.Neutral;
             const mentionBtn = (m: AudioMention, text: string) => { const k = markOf(m.sentiment); return `<button type="button" class="au-mention au-mention--${k.cls}" data-mention="${escapeHtml(m.id)}" aria-label="${escapeHtml(audioMentionLabel(m))}" title="${escapeHtml((m.context || '') + (m.confidence != null ? ` (confidence ${Math.round(m.confidence * 100)}%)` : ''))}">${escapeHtml(text)}<span class="au-mention__mark" aria-hidden="true"> ${k.symbol}</span></button>`; };

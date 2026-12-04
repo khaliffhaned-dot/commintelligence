@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { api, makeEnv, bizSignUp } from './helpers.js';
+import { api, makeEnv, bizSignUp, site } from './helpers.js';
 import { MODEL_MAP } from '../functions/_lib/ai-router.js';
 
 const NOW = Math.floor(Date.now() / 1000);
@@ -57,4 +57,22 @@ test('audio-insights: chapters and talking points kept, a quote that is not in t
     assert.equal(r.status, 200); assert.equal(r.body.chapters.length, 2); assert.equal(r.body.quotes.length, 1); assert.match(r.body.quotes[0].text, /not raise fees/);
     const other = await bizSignUp(env, { orgName: 'Beta Comms' });
     assert.equal((await api(env, 'audio-insights', 'POST', { cookie: other.cookie, body: { id: 'a1' } })).status, 404);
+});
+
+test('summaries name the organisation and the clients: Today briefing and clip insights put them in the prompt', async () => {
+    const prompts = [];
+    const env = makeEnv({ ai: { run: async (m, input) => { prompts.push(JSON.stringify(input)); return { response: JSON.stringify({ summary: 'ok.', action: 'Prepare a statement for Maybank.', chapters: [], quotes: [], talkingPoints: [] }) }; } } });
+    const u = await bizSignUp(env, { orgName: 'Alpha Comms' });
+    const orgId = (await api(env, 'auth/me', 'GET', { cookie: u.cookie })).body.org.id;
+    env.sql.prepare('INSERT INTO items (id, title, url, source, published_at, fetched_at, sector, sentiment, classified) VALUES (?,?,?,?,?,?,?,?,1)').run('s1', 'Maybank raises fees', 'https://x.test/s1', 'The Star', NOW - 600, NOW - 600, 'Banking & Finance', 'Negative');
+    await api(env, 'clients', 'POST', { cookie: u.cookie, body: site('Maybank') });
+    const r = await api(env, 'ai-summary', 'GET', { cookie: u.cookie });
+    assert.equal(r.status, 200); assert.match(r.body.action, /Maybank/);
+    const sent = prompts.join(' ');
+    assert.match(sent, /Alpha Comms/); assert.match(sent, /names client: Maybank/);
+    env.sql.prepare('INSERT INTO audio_transcripts (id, org_id, source, kind, language, duration_sec, segments, topics, created_at) VALUES (?,?,?,?,?,?,?,?,?)').run('c1', orgId, 'Radio', 'audio', 'en', 60, JSON.stringify([{ start: 0, text: 'Maybank will raise fees.' }]), '[]', NOW);
+    env.sql.prepare('INSERT INTO audio_mentions (id, org_id, transcript_id, entity, context, start_sec, sentiment) VALUES (?,?,?,?,?,?,?)').run('m1', orgId, 'c1', 'Maybank', 'Maybank will raise fees.', 0, 'Negative');
+    const i = await api(env, 'audio-insights', 'POST', { cookie: u.cookie, body: { id: 'c1' } });
+    assert.equal(i.status, 200); assert.deepEqual(i.body.clients, ['Maybank']); assert.match(i.body.action, /Maybank/);
+    assert.match(prompts[prompts.length - 1], /Maybank: 1 mention/);
 });

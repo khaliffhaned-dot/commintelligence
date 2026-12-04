@@ -461,3 +461,67 @@ export function buildImagePdf(jsPDF: any, m: ImageModel): any {
     ]);
     return k.finish('Visual Intelligence Report', m.client, m.reference, m.org);
 }
+
+// ==================================================================== Audio and video clip
+export interface ClipModel {
+    org: string; client: string; reference: string; generated: string;
+    kind: 'audio' | 'video'; source: string; language: string; durationSec: number; addedLabel: string;
+    summary: string; topics: string[];
+    mentions: { time: string; entity: string; sentiment: string; confidence: string; via: string; context: string }[];
+    chapters: { time: string; title: string }[]; quotes: { time: string; text: string }[]; talkingPoints: string[];
+    action: string; clients: string[];
+    transcript: { time: string; text: string }[];
+    onScreen: string[];
+}
+
+export function buildClipPdf(jsPDF: any, m: ClipModel): any {
+    const k = new Kit(jsPDF);
+    const isVideo = m.kind === 'video';
+    const title = isVideo ? 'Video Coverage' : 'Audio Coverage';
+    const count = (s: string) => m.mentions.filter((x) => x.sentiment === s && x.via !== 'screen').length;
+    const spoken = m.mentions.filter((x) => x.via !== 'screen'), screen = m.mentions.filter((x) => x.via === 'screen');
+    const pos = count('Positive'), neu = count('Neutral'), neg = count('Negative');
+    const dur = `${Math.floor(m.durationSec / 60)}:${String(Math.round(m.durationSec % 60)).padStart(2, '0')}`;
+    k.cover(title, `${m.source || 'Clip'}: what was said${isVideo ? ' and shown' : ''}, and what it means for ${m.client || m.org || 'your organisation'}`, [['Organisation', m.org], ['Client', m.client], ['Source', m.source], ['Length', dur], ['Added', m.addedLabel], ['Prepared', m.generated], ['Reference', m.reference]]);
+
+    // The point first: what to do, for whom.
+    const who = m.clients.length ? m.clients.join(', ') : '';
+    k.statusBox(who ? `Recommended next step for ${who}` : 'Recommended next step', neg ? C.neg : C.amber,
+        m.action ? `${m.action} (AI estimate)` : who ? `${who} ${m.clients.length === 1 ? 'is' : 'are'} named in this clip. Listen to the passages below before deciding what to do.` : 'None of your clients are named in this clip. Chapters and quotes below show what was covered.');
+    k.kpis([
+        { label: 'Length', value: dur, sub: isVideo ? 'video, read through its sound' : 'audio' },
+        { label: 'Client mentions', value: String(spoken.length), sub: spoken.length ? `${pos} positive, ${neu} neutral, ${neg} negative` : 'in the spoken words', tone: neg > pos ? 'bad' : pos > neg ? 'good' : '' },
+        { label: isVideo ? 'Seen on screen' : 'Chapters', value: String(isVideo ? screen.length : m.chapters.length), sub: isVideo ? 'client names or logos in six frames' : 'topic changes' },
+        { label: 'Language', value: m.language && m.language !== 'auto' ? m.language.toUpperCase() : 'Auto', sub: 'as set when added' },
+    ]);
+
+    if (m.summary) { k.sub('Summary'); k.y += k.para(`${m.summary} (AI estimate)`, M, CONTENT_W, 10.5, 'normal', C.ink) + 8; }
+    if (m.topics.length) { k.sub('Topics'); k.bullets(m.topics.map((t) => ({ text: t }))); k.y += 4; }
+    if (spoken.length) k.mixBar({ Positive: pos, Neutral: neu, Negative: neg }, 'How the clip speaks about your clients');
+
+    if (m.chapters.length || m.quotes.length || m.talkingPoints.length) {
+        k.newPage();
+        if (m.chapters.length) { k.heading('Chapters', 'Where the clip changes subject. Times are from the start.'); k.table(['Time', 'Topic'], m.chapters.map((c) => [c.time, c.title]), [0.14, 0.86]); }
+        if (m.quotes.length) { k.sub('Key quotes'); k.table(['Time', 'Said'], m.quotes.map((q) => [q.time, `“${q.text}”`]), [0.14, 0.86]); }
+        if (m.talkingPoints.length) { k.sub('Be ready to respond to'); k.bullets(m.talkingPoints.map((t) => ({ text: t }))); }
+    }
+
+    if (m.mentions.length) {
+        k.newPage();
+        k.heading('Where your clients are named', 'Each mention with its time, the AI rating of how it was said, and the passage. Listen before you rely on a rating.');
+        k.table(['Time', 'Client', 'Rating', 'Passage'], m.mentions.map((x) => [x.time, x.entity, x.via === 'screen' ? 'On screen' : `${x.sentiment}${x.confidence ? ' ' + x.confidence : ''}`, x.context]), [0.09, 0.19, 0.17, 0.55]);
+    }
+    if (m.onScreen.length) { k.sub('Text and logos seen on screen'); k.bullets(m.onScreen.map((t) => ({ text: t }))); }
+
+    if (m.transcript.length) {
+        k.newPage();
+        k.heading('Transcript', 'Machine transcription. Names and numbers can be wrong: check them against the recording.');
+        k.table(['Time', 'Text'], m.transcript.map((t) => [t.time, t.text]), [0.1, 0.9]);
+    }
+    k.about([
+        ['How this was made', 'The sound was transcribed by an AI speech model. Your clients’ names were searched for in the transcript, and each mention was rated by an AI model. For video, still frames were read for on-screen text and logos; these are marked as seen on screen and carry no rating.'],
+        ['Limits to keep in mind', 'Transcripts, ratings, chapters, quotes and the recommended next step are AI estimates. Quotes are checked against the transcript word for word, but the transcript itself can contain errors. Confirm with the recording before you quote or respond.'],
+        ['This report', `Reference ${m.reference}. Prepared ${m.generated}${m.org ? ` for ${m.org}` : ''}. Confidential: for the organisation named above.`],
+    ]);
+    return k.finish(title, m.client, m.reference, m.org);
+}

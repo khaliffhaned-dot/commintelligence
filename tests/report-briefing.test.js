@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { transformSync } from 'esbuild';
 
 const code = transformSync(fs.readFileSync(new URL('../report-briefing.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }).code;
-const { niceMax, percentParts, latinOnly, buildBriefingPdf, buildCoveragePdf, buildClaimPdf, buildImagePdf } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { niceMax, percentParts, latinOnly, buildBriefingPdf, buildCoveragePdf, buildClaimPdf, buildImagePdf, buildClipPdf } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
 /** A stand-in for jsPDF that records the text drawn on each page. */
 function FakePdf() {
@@ -177,4 +177,26 @@ test('two-column object list: a name that wraps never overlaps the next row', ()
     const lastWrapLine = Math.max(...doc.pages.flat().filter((t) => /notes$|card from/.test(t.s)).map((t) => t.y));
     assert.ok(rows[rows.length - 1] > lastWrapLine, 'the second row starts below the wrapped first item');
     assert.ok(ys.length);
+});
+
+const clip = (o = {}) => ({ org: 'Alpha Comms', client: 'Maybank', reference: 'PRV-1', generated: '4 December 2026', kind: 'video', source: 'Radio Hits', language: 'en', durationSec: 125, addedLabel: '3 Dec 2026',
+    summary: 'The host discusses bank fees.', topics: ['Fees', 'Savings'],
+    mentions: [{ time: '0:30', entity: 'Maybank', sentiment: 'Negative', confidence: '80%', via: 'speech', context: 'Maybank will raise fees' }, { time: '1:10', entity: 'Maybank', sentiment: 'Neutral', confidence: '', via: 'screen', context: 'On screen: Maybank logo' }],
+    chapters: [{ time: '0:00', title: 'Opening' }], quotes: [{ time: '0:30', text: 'We will raise fees' }], talkingPoints: ['Fee changes'],
+    action: 'Prepare a holding statement for Maybank on the fee change before the 6pm bulletin.', clients: ['Maybank'], transcript: [{ time: '0:00', text: 'Welcome to the show.' }], onScreen: ['On screen: Maybank logo'], ...o });
+
+test('buildClipPdf: a written report with the next step for the client first, then summary, mentions, chapters, quotes and transcript', () => {
+    const text = allText(buildClipPdf(function () { return FakePdf(); }, clip()));
+    for (const s of ['Video Coverage', 'RECOMMENDED NEXT STEP FOR MAYBANK', 'Prepare a holding statement for Maybank', 'Summary', 'Chapters', 'Key quotes', 'Where your clients are named', 'On screen', 'Transcript', 'Be ready to respond to']) assert.ok(text.includes(s), `has "${s}"`);
+    assert.ok(text.indexOf('Prepare a holding statement') < text.indexOf('Chapters'), 'the next step comes first');
+});
+
+test('buildClipPdf: with no client named it says so and still builds; audio is titled Audio Coverage', () => {
+    const text = allText(buildClipPdf(function () { return FakePdf(); }, clip({ kind: 'audio', action: '', clients: [], mentions: [], onScreen: [], client: '' })));
+    assert.ok(text.includes('Audio Coverage') && text.includes('None of your clients are named in this clip'));
+});
+
+test('the audio screen exports a written clip report, not a screenshot', () => {
+    const src = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    assert.ok(src.includes('id="au-pdf"') && src.includes('buildClipPdf(jspdf.jsPDF,'));
 });

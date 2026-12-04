@@ -25,12 +25,21 @@ export async function onRequestPost({ request, env, data }) {
     const quota = await consume(env, auth, 'ai_request');
     if (!quota.ok) return limitResponse(quota, 'ai_request');
 
+    // Who the clip names: the organisation's own clients found in it, and how they were spoken of, so the next step is about them.
+    const { results: ms } = await env.DB.prepare('SELECT entity, sentiment FROM audio_mentions WHERE transcript_id = ? AND org_id = ?').bind(id, orgId).all();
+    const byClient = {};
+    for (const m of ms || []) { const e = byClient[m.entity] || (byClient[m.entity] = { n: 0, Positive: 0, Neutral: 0, Negative: 0 }); e.n++; e[m.sentiment] = (e[m.sentiment] || 0) + 1; }
+    const clientLines = Object.entries(byClient).map(([name, e]) => `${name}: ${e.n} mention${e.n === 1 ? '' : 's'} (${e.Positive} positive, ${e.Neutral} neutral, ${e.Negative} negative)`);
+    const orgName = String((auth.org && auth.org.name) || '').slice(0, 80);
     const transcript = segments.map((s) => `[${mmss(Number(s.start) || 0)}] ${String(s.text).slice(0, 400)}`).join('\n').slice(0, 14000);
     const prompt = `You are helping a Malaysian PR team review a broadcast or podcast. Using ONLY the timed transcript below, return JSON:
 {"chapters":[{"t":<start seconds>,"title":"<short title>"}] (3 to 8 chapters, in time order),
 "quotes":[{"t":<start seconds>,"text":"<an exact sentence from the transcript>"}] (up to 4 quotes a spokesperson or a journalist would want to know about),
-"talkingPoints":["<one short point a client should be ready to respond to>"] (up to 4)}
+"talkingPoints":["<one short point a client should be ready to respond to>"] (up to 4),
+"action":"<ONE sentence: the next step for ${orgName || 'the communications team'}, naming the client it is for>"}
 Copy quotes word for word. Do not add facts. Do not say whether anything is unlawful.
+Organisation: ${orgName || 'not named'}.
+Clients named in this clip: ${clientLines.length ? clientLines.join('; ') : "none of the organisation's clients are named"}. The action must name a client from this list when there is one; if there is none, make it about what the organisation should watch or prepare, and say no client is named.
 
 Transcript:
 ${transcript}`;
@@ -46,7 +55,8 @@ ${transcript}`;
         const quotes = (Array.isArray(obj.quotes) ? obj.quotes : []).map((q) => ({ t: Math.min(max, Math.max(0, Math.round(Number(q && q.t) || 0))), text: String((q && q.text) || '').replace(/\s+/g, ' ').trim().slice(0, 300) }))
             .filter((q) => q.text.length > 8 && whole.includes(norm(q.text))).slice(0, 4);
         const talkingPoints = (Array.isArray(obj.talkingPoints) ? obj.talkingPoints : []).map((p) => String(p).replace(/\s+/g, ' ').trim().slice(0, 200)).filter(Boolean).slice(0, 4);
-        return json({ chapters, quotes, talkingPoints, model, note: 'AI estimate from the transcript. Quotes are checked against the transcript word for word.' }, 200, { 'Cache-Control': 'no-store' });
+        const action = String(obj.action || '').replace(/s+/g, ' ').trim().slice(0, 300);
+        return json({ chapters, quotes, talkingPoints, action, clients: Object.keys(byClient), model, note: 'AI estimate from the transcript. Quotes are checked against the transcript word for word.' }, 200, { 'Cache-Control': 'no-store' });
     } catch (e) {
         console.error('audio insights failed', (e && e.message) || e);
         return json({ error: 'The insights could not be written. Try again shortly.' }, 502);
