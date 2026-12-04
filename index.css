@@ -6670,3 +6670,6 @@ html[data-theme] body #landing-page .footer-brand__cta { color: #ffffff !importa
   .sub-nav-list li:has(> [data-desk]) { display: none; }
   .nav-pillar:not(:has(.sub-nav-list li:not(:has(> [data-desk])))) { display: none; }
 }
+
+.desk-note { display: none; }
+@media (max-width: 768px) { .desk-note { display: block; margin: 1rem 0.75rem 0.5rem; padding: 0.75rem; border: 1px dashed var(--border-color); border-radius: var(--radius-md); font-size: 0.85rem; line-height: 1.45; color: var(--text-secondary); } }

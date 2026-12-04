@@ -27,7 +27,7 @@ test('the phone offers fewer screens: desktop-only entries exist in the menu, an
     const { readFileSync } = await import('node:fs');
     const app = readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
     for (const v of DESKTOP_ONLY) assert.match(app, new RegExp(`class="sub-nav-item[^"]*" data-view="${v}"`), v + ' is not a menu entry');
-    for (const v of ['attention-view', 'dashboard-overview-view', 'client-coverage-view', 'signal-feed-view', 'veritas-claim-view', 'aegis-3r-view', 'aegis-reputation-view']) assert.ok(!DESKTOP_ONLY.includes(v), v + ' must stay on the phone');
+    for (const v of ['attention-view', 'dashboard-overview-view', 'client-coverage-view', 'signal-feed-view', 'veritas-claim-view', 'aegis-3r-view', 'aegis-reputation-view', 'signal-audio-view', 'signal-image-analysis-view']) assert.ok(!DESKTOP_ONLY.includes(v), v + ' must stay on the phone');
     const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     assert.match(css, /\[data-desk\]\) \{ display: none; \}/);
 });

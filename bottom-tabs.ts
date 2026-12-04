@@ -15,7 +15,7 @@ export const TABS: { view: string; label: string; icon: string }[] = [
  * are left out of the phone's menu. They still open from a link or Search, so nothing breaks; they are just not offered.
  */
 export const DESKTOP_ONLY = [
-    'client-portfolio-view', 'signal-clippings-view', 'signal-audio-view', 'signal-image-analysis-view', 'nusapulse-map-view', 'nusapulse-insights-view',
+    'client-portfolio-view', 'signal-clippings-view', 'nusapulse-map-view', 'nusapulse-insights-view',
     'veritas-cases-view', 'aegis-scenario-view', 'amplify-campaign-view', 'amplify-composer-view', 'engage-newsroom-view', 'outreach-pitches-view',
     'outreach-contacts-view', 'measure-objectives-view', 'measure-indicators-view', 'workspace-workflow-view', 'team-members-view', 'workspace-feeds-view',
 ];
@@ -40,6 +40,8 @@ export function initBottomTabs(go: (view: string) => void, root: Document = docu
     if (!main || !header || root.getElementById('bottom-tabs')) return false;
 
     markDesktopOnly(root);
+    const navEl = root.querySelector('.sidebar__nav');
+    if (navEl && !root.getElementById('desk-note')) { const p = root.createElement('p'); p.id = 'desk-note'; p.className = 'desk-note'; p.textContent = 'Full features are on the desktop: campaigns, composer, newsroom, pitches, the map, sector analysis, reports and team settings.'; navEl.appendChild(p); }
     const nav = root.createElement('nav');
     nav.id = 'bottom-tabs'; nav.className = 'bottom-tabs'; nav.setAttribute('aria-label', 'Main');
     const buttons = TABS.map((t) => {
