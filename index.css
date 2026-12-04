@@ -6690,3 +6690,15 @@ html[data-theme] body #landing-page .footer-brand__cta { color: #ffffff !importa
 .auth-card #auth-submit { min-height: 52px; border-radius: 999px; font-weight: 700; margin-top: 0.5rem; }
 .auth-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; justify-content: center; margin-top: 1.25rem; }
 @media (max-width: 480px) { .auth-card .card-body { padding: 1.75rem 1.25rem 1.5rem; } }
+
+/* Shorter sign-up form */
+.auth-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+@media (max-width: 480px) { .auth-row { grid-template-columns: 1fr; gap: 0; } }
+.auth-card .form-control { margin-bottom: 0.75rem; }
+.auth-card .card-body { padding: 1.5rem 1.75rem; }
+.auth-invite { margin: 0 0 0.75rem; }
+.auth-invite summary { cursor: pointer; font-weight: 600; margin-bottom: 0.5rem; }
+.auth-consent { display: grid; gap: 0.6rem; }
+.auth-consent label { display: flex !important; gap: 0.5rem; align-items: flex-start; font-weight: 400 !important; font-size: 0.875rem; margin: 0 !important; }
+.auth-consent input { margin-top: 0.25rem; }
+.auth-consent .text-secondary[lang="ms"] { display: block; font-size: 0.8rem; margin-top: 0.2rem; }
