@@ -70,6 +70,10 @@
     }
   ],
 
+  // Media Transformations (beta, not billed during beta; afterwards $0.50 per 1,000 operations, 5,000 free a month). Lets the app take frames and audio
+  // from an uploaded video in R2 and hand them to the vision and Whisper models. Nothing calls env.MEDIA yet.
+  "media": { "binding": "MEDIA" },
+
   "analytics_engine_datasets": [
     {
       "binding": "METRICS",
