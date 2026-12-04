@@ -35,7 +35,7 @@ export function robotsAllows(txt, path, agent = 'prvail-pagereader') {
     return !best || best.allow;
 }
 
-async function robotsOk(env, url, fetchFn) {
+export async function robotsOk(env, url, fetchFn) {
     const u = new URL(url); const key = 'robots:' + u.host;
     let txt = env.CACHE ? await env.CACHE.get(key).catch(() => null) : null;
     if (txt === null) {

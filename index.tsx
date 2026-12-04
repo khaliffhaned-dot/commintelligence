@@ -5161,7 +5161,29 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 return;
             }
             const refresh = () => { void renderFeedsView(); };
-            renderReact(container, <NewsSources feeds={body.feeds || []} actions={{
+            // Find more sources: an AI model suggests sites, the server checks each has a real feed, and the operator adds the ones they want.
+            container.innerHTML = '<section id="feeds-discover" class="card"><div class="card-body"></div></section><div id="feeds-main"></div>';
+            const disc = container.querySelector('#feeds-discover .card-body') as HTMLElement;
+            disc.innerHTML = '<h3>Find more sources with AI</h3><p class="text-secondary">An AI model suggests Malaysian news sites, blogs, forums and community pages. Each is checked here first: it must allow readers and publish a working feed. Nothing is added until you add it.</p><div class="au-pick"><label for="disc-focus" class="sr-only">Focus (optional)</label><input id="disc-focus" class="input input-bordered" maxlength="120" placeholder="Focus, for example property, banking or Sabah (optional)" /> <button type="button" id="disc-go" class="btn btn-primary">Find sources</button></div><div id="disc-out" aria-live="polite"></div>';
+            const out = disc.querySelector('#disc-out') as HTMLElement;
+            (disc.querySelector('#disc-go') as HTMLButtonElement).addEventListener('click', async (ev) => {
+                const go = ev.currentTarget as HTMLButtonElement; go.disabled = true;
+                out.innerHTML = '<p class="text-secondary">Searching and checking sites. This can take up to a minute…</p>';
+                try {
+                    const r = await readApiJson(await apiFetch('/api/feeds-discover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ focus: (disc.querySelector('#disc-focus') as HTMLInputElement).value }) }));
+                    if (r.error) throw new Error(r.error);
+                    out.innerHTML = (r.candidates.length ? '<ul class="dash-list">' + r.candidates.map((c: any, i: number) => `<li class="dash-headline"><strong>${escapeHtml(c.name)}</strong> <span class="text-secondary">(${escapeHtml(c.kind)}, ${c.items} recent items)</span><div class="text-secondary">${escapeHtml(c.feedUrl)}</div><button type="button" class="btn btn-outline btn-sm" data-add="${i}">Add this source</button></li>`).join('') + '</ul>' : '<p>No new working feeds were found this time.</p>')
+                        + (r.skipped.length ? `<details><summary>${r.skipped.length} suggestions were skipped</summary><ul>${r.skipped.map((s: any) => `<li>${escapeHtml(s.name)}: ${escapeHtml(s.reason)}</li>`).join('')}</ul></details>` : '');
+                    out.querySelectorAll<HTMLButtonElement>('[data-add]').forEach((b) => b.addEventListener('click', async () => {
+                        const c = r.candidates[Number(b.dataset.add)]; b.disabled = true;
+                        const res = await apiFetch('/api/feeds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: c.name, url: c.feedUrl }) });
+                        const o = await readApiJson(res);
+                        if (!res.ok || o.error) { showToast(o.error || 'Could not add the source.', 'error'); b.disabled = false; } else { showToast('Source added.'); b.textContent = 'Added'; }
+                    }));
+                } catch (e: any) { out.innerHTML = errorHtml(e.message); }
+                go.disabled = false;
+            });
+            renderReact(container.querySelector('#feeds-main') as HTMLElement, <NewsSources feeds={body.feeds || []} actions={{
                 add: async (input) => {
                     const res = await apiFetch('/api/feeds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
                     const out = await readApiJson(res);
