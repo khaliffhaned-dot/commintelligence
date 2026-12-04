@@ -98,7 +98,7 @@ Know what Malaysia is saying about you, before it spreads.
 
 ## Connect
 
-[Muhammad Khaliff on LinkedIn](https://www.linkedin.com/in/muhammadkhaliff) hello@peranti.app +60 17-236 2137
+[Muhammad Khaliff on LinkedIn](https://www.linkedin.com/in/muhammadkhaliff) [YouTube @mkh5839](https://www.youtube.com/@mkh5839) hello@peranti.app +60 17-236 2137
 
 ## Built for Malaysia, with the law in mind
 
