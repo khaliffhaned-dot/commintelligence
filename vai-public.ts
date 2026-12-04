@@ -1,7 +1,7 @@
 // V.Ai on the landing page: a floating button that opens a small chat about PRVAiL itself.
 // It is built only when the button is first used, so it adds nothing to the page's first load. Each question is one GET to
 // /api/public/vai (the public area is read-only); there is no history, no account and nothing about anyone's data in it.
-// The button is a gold tengkolok drawn inline, with the name on its band.
+// The button shows /vai.png (the V.Ai character in a gold tengkolok); a gold tengkolok drawn inline is the fallback.
 
 export const SUGGESTIONS = ['What does PRVAiL do?', 'How do I get access?', 'Which outlets and languages do you cover?'];
 
@@ -9,13 +9,18 @@ export function fabContent(doc: Document): HTMLElement {
     // A gold tengkolok (the Malay royal headdress): a folded songket cloth with a peaked crest, with the name on its band.
     const span = doc.createElement('span');
     span.className = 'vai-fab__face';
-    span.innerHTML = '<svg viewBox="0 0 68 62" width="68" height="62" aria-hidden="true" focusable="false">'
+    const gold = '<svg viewBox="0 0 68 62" width="68" height="62" aria-hidden="true" focusable="false">'
         + '<defs><linearGradient id="vai-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7dc7a"/><stop offset="0.5" stop-color="#d9a826"/><stop offset="1" stop-color="#9a6b0f"/></linearGradient></defs>'
         + '<path d="M8 36C6 22 18 10 34 9C40 3 50 2 58 5C54 13 58 24 60 36Z" fill="url(#vai-gold)" stroke="#6f4d08" stroke-width="1.2" stroke-linejoin="round"/>'
         + '<path d="M16 34C16 24 24 15 36 13M26 35C25 26 31 18 42 14M38 35C37 27 41 20 50 16M49 35C49 28 51 23 56 19" fill="none" stroke="#7a5409" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>'
         + '<path d="M4 38C4 33 14 31 34 31C54 31 64 33 64 38L64 49C64 55 50 58 34 58C18 58 4 55 4 49Z" fill="url(#vai-gold)" stroke="#6f4d08" stroke-width="1.2" stroke-linejoin="round"/>'
         + '<path d="M7 41C20 44 48 44 61 41" fill="none" stroke="#f7dc7a" stroke-width="1" opacity="0.8"/>'
         + '<text x="34" y="52" text-anchor="middle" font-family="inherit" font-size="13" font-weight="700" fill="#2f2004">V.Ai</text></svg>';
+    // The picture is /vai.png (V.Ai in a gold tengkolok, background removed); the drawn tengkolok shows if it cannot load.
+    const img = doc.createElement('img');
+    img.src = '/vai.png'; img.alt = ''; img.width = 58; img.height = 85; img.decoding = 'async';
+    img.addEventListener('error', () => { img.remove(); span.innerHTML = gold; }, { once: true });
+    span.append(img);
     return span;
 }
 
