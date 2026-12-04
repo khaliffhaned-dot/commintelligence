@@ -114,11 +114,11 @@ test('one title per idea: no card repeats another card’s name', () => {
     assert.equal((page.match(/This week at a glance/g) || []).length, 0, 'the rules card gave its place to share of voice');
 });
 
-test('no dual-axis chart, and each chart answers one question: tone by day as stacked columns, sector tone as diverging bars, outlets as one-hue bars', () => {
+test('no dual-axis chart, and each chart answers one question: tone by day as stacked areas, sector tone as diverging bars, outlets as a donut', () => {
     const fn = app.slice(app.indexOf("make('dashTrend'"), app.indexOf('// RAG query'));
     assert.ok(fn.length > 100);
     assert.ok(!/opposite: true/.test(fn), 'no second y-axis');
-    assert.match(fn, /type: 'bar', height: 280, stacked: true/, 'columns split by tone, so the shift shows in the colours');
+    assert.match(fn, /type: 'area', height: 280, stacked: true/, 'smooth stacked areas split by tone, so the shift shows in the colours');
     assert.ok(!app.includes("make('dashNet'"), 'the net-sentiment line was folded into the columns');
     assert.match(app, /colors: \{ ranges: \[\{ from: -100, to: -1, color: PAL\.neg \}, \{ from: 0, to: 0, color: PAL\.neu \}, \{ from: 1, to: 100, color: PAL\.pos \}\] \}/, 'sector bars are vermilion left of zero, teal right');
     assert.match(app, /r\.total >= MIN_SECTOR_SAMPLE/, 'a sector with too few articles has no bar');

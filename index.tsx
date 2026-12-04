@@ -6780,12 +6780,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (toneByDay.some((t) => t.pos + t.neu + t.neg > 0)) {
                 make('dashTrend', '#dash-trend-chart', {
                     series: [{ name: 'Positive', data: toneByDay.map((t) => t.pos) }, { name: 'Neutral', data: toneByDay.map((t) => t.neu) }, { name: 'Negative', data: toneByDay.map((t) => t.neg) }],
-                    chart: { ...baseChart, id: 'dashVolume', type: 'bar', height: 280, stacked: true },
+                    chart: { ...baseChart, id: 'dashVolume', type: 'area', height: 280, stacked: true },
                     // a day with at least twice the usual articles is flagged on the chart, as in the card's header
                     ...(spikeIdx >= 0 ? { annotations: { xaxis: [{ x: label(axisDays[spikeIdx]), borderColor: '#d97706', strokeDashArray: 3, label: { text: 'Spike', orientation: 'horizontal', borderWidth: 0, style: { background: '#d97706', color: '#ffffff', fontSize: '10px', fontWeight: 600 } } }] } } : {}),
-                    plotOptions: { bar: { columnWidth: '56%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
-                    stroke: { width: 2, colors: [PAL.surface] }, dataLabels: { enabled: false },
-                    colors: [PAL.pos, PAL.neu, PAL.neg], fill: { opacity: 1 }, grid: quietGrid,
+                    // smooth stacked areas with a soft gradient: the tone mix and the day's total rise and fall together
+                    stroke: { curve: 'smooth', width: 3 }, dataLabels: { enabled: false },
+                    markers: { size: 4, strokeWidth: 2, strokeColors: PAL.surface, hover: { size: 6 } },
+                    colors: [PAL.pos, PAL.neu, PAL.neg], fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.75, opacityTo: 0.15, stops: [0, 95, 100] } }, grid: quietGrid,
                     legend: { position: 'top', horizontalAlign: 'left', fontSize: '12px', labels: { colors: axisColor }, markers: { size: 5, shape: 'circle' }, itemMargin: { horizontal: 8 } },
                     xaxis: { categories: axisDays.map(label), ...quietAxis, ...axisStyle },
                     yaxis: { min: 0, forceNiceScale: true, tickAmount: 4, labels: { ...axisStyle.labels, ...gutter, formatter: wholeNumber } },
@@ -6885,15 +6886,17 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const box = document.getElementById('dash-outlet-chart');
                 if (box) box.innerHTML = `<ul class="m-0 flex list-none flex-col gap-3 p-0">${outlets.map((x: any) => `<li data-evidence-source="${escapeHtml(x.source)}" tabindex="0" role="button" class="cursor-pointer"><div class="flex items-baseline justify-between gap-3 text-sm"><span class="truncate text-slate-700 app-dark:text-slate-200">${escapeHtml(x.source)}</span><span class="tabular-nums font-semibold text-slate-900 app-dark:text-slate-50">${x.n}</span></div><div class="mt-1 h-2.5 rounded-full bg-slate-100 app-dark:bg-slate-800"><div class="h-2.5 rounded-full" style="width:${Math.max(3, Math.round((x.n / top) * 100))}%;background:${PAL.volume}"></div></div></li>`).join('')}</ul>`;
             } else if (outlets.length) {
+                // Share of the week's stored articles by outlet, as a donut with the total in the middle; a slice opens that outlet's headlines.
+                const ramp = ['#6366F1', '#0EA5E9', '#14B8A6', '#8B5CF6', '#F59E0B', '#EC4899', '#06B6D4', '#3B82F6'];
+                const outletTotal = outlets.reduce((t: number, o: any) => t + o.n, 0);
                 make('dashOutlets', '#dash-outlet-chart', {
-                    series: [{ name: 'Articles', data: outlets.map((o: any) => o.n) }],
-                    chart: { ...baseChart, type: 'bar', height: Math.max(180, outlets.length * 34 + 40), events: { dataPointSelection: (_e: any, _c: any, cfg: any) => { const r = outlets[cfg.dataPointIndex]; if (r) void openEvidenceDrawer({ title: r.source + ': recent headlines', source: String(r.source) }); } } },
-                    plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, borderRadiusApplication: 'end' } },
-                    dataLabels: { enabled: true, style: { fontSize: '11px', fontWeight: 700, colors: ['#ffffff'] }, offsetX: 0 }, stroke: { width: 0 },
-                    colors: [PAL.volume], grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
-                    xaxis: { categories: outlets.map((o: any) => o.source), ...quietAxis, labels: { show: false } },
-                    yaxis: { labels: { style: { colors: axisColor, fontSize: '12px' }, maxWidth: 140 } }, legend: { show: false },
-                    tooltip: { y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
+                    series: outlets.map((o: any) => o.n), labels: outlets.map((o: any) => o.source),
+                    chart: { ...baseChart, type: 'donut', height: 300, events: { dataPointSelection: (_e: any, _c: any, cfg: any) => { const r = outlets[cfg.dataPointIndex]; if (r) void openEvidenceDrawer({ title: r.source + ': recent headlines', source: String(r.source) }); } } },
+                    colors: ramp, stroke: { width: 3, colors: [PAL.surface] }, dataLabels: { enabled: false },
+                    plotOptions: { pie: { expandOnClick: true, donut: { size: '66%', labels: { show: true, name: { show: true, fontSize: '13px', color: axisColor }, value: { show: true, fontSize: '24px', fontWeight: 700, color: PAL.ink, formatter: (v: any) => String(Math.round(Number(v))) }, total: { show: true, showAlways: true, label: 'Articles', color: axisColor, formatter: () => String(outletTotal) } } } } },
+                    legend: { position: 'right', fontSize: '12px', labels: { colors: axisColor }, markers: { size: 5 }, itemMargin: { vertical: 3 }, formatter: (name: string, o: any) => name + '  ' + outlets[o.seriesIndex].n },
+                    responsive: [{ breakpoint: 1100, options: { legend: { position: 'bottom' } } }],
+                    tooltip: { y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'} (${Math.round((v / (outletTotal || 1)) * 100)}%)` } },
                 });
             } else emptyNote('#dash-outlet-chart', 'No outlet data yet.');
 
