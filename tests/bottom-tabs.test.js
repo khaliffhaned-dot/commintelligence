@@ -21,3 +21,13 @@ test('the bar only forwards to what exists, clears the home indicator, and the s
     assert.match(css, /\.bottom-tabs, \.mobile-strip \{ display: none; \}/, 'not on a wide screen');
     assert.match(read('../index.tsx'), /initBottomTabs\(\(view\) => switchView\(view\)\)/);
 });
+
+test('the phone offers fewer screens: desktop-only entries exist in the menu, and the daily ones are never hidden', async () => {
+    const { DESKTOP_ONLY } = await import('../bottom-tabs.ts');
+    const { readFileSync } = await import('node:fs');
+    const app = readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    for (const v of DESKTOP_ONLY) assert.match(app, new RegExp(`class="sub-nav-item[^"]*" data-view="${v}"`), v + ' is not a menu entry');
+    for (const v of ['attention-view', 'dashboard-overview-view', 'client-coverage-view', 'signal-feed-view', 'veritas-claim-view', 'aegis-3r-view', 'aegis-reputation-view']) assert.ok(!DESKTOP_ONLY.includes(v), v + ' must stay on the phone');
+    const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    assert.match(css, /\[data-desk\]\) \{ display: none; \}/);
+});

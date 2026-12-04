@@ -9,6 +9,24 @@ export const TABS: { view: string; label: string; icon: string }[] = [
     { view: 'dashboard-assistant-view', label: 'V.Ai', icon: 'M21 12a8 8 0 01-11.5 7.2L4 20l1-4.5A8 8 0 1121 12z' },
 ];
 
+/**
+ * Screens kept for the desktop. The phone is for checking and reacting: the briefing, coverage, the feed, claim checks, 3R and reputation alerts and
+ * V.Ai. Building (campaigns, composer, pitches, newsroom), analysis that needs room (map, sectors, images, audio, clippings), planning and team admin
+ * are left out of the phone's menu. They still open from a link or Search, so nothing breaks; they are just not offered.
+ */
+export const DESKTOP_ONLY = [
+    'client-portfolio-view', 'signal-clippings-view', 'signal-audio-view', 'signal-image-analysis-view', 'nusapulse-map-view', 'nusapulse-insights-view',
+    'veritas-cases-view', 'aegis-scenario-view', 'amplify-campaign-view', 'amplify-composer-view', 'engage-newsroom-view', 'outreach-pitches-view',
+    'outreach-contacts-view', 'measure-objectives-view', 'measure-indicators-view', 'workspace-workflow-view', 'team-members-view', 'workspace-feeds-view',
+];
+
+/** Tags the menu entries for those screens; the stylesheet hides them on a phone. */
+export function markDesktopOnly(root: Document = document): number {
+    let n = 0;
+    root.querySelectorAll<HTMLElement>('.sub-nav-item[data-view]').forEach((a) => { if (DESKTOP_ONLY.includes(a.dataset.view || '')) { a.setAttribute('data-desk', ''); n++; } });
+    return n;
+}
+
 /** Which tab, if any, a visible view belongs to. */
 export function tabFor(viewId: string | null): string | null {
     return TABS.some((t) => t.view === viewId) ? viewId : null;
@@ -21,6 +39,7 @@ export function initBottomTabs(go: (view: string) => void, root: Document = docu
     const header = root.querySelector('.main-wrapper > .header');
     if (!main || !header || root.getElementById('bottom-tabs')) return false;
 
+    markDesktopOnly(root);
     const nav = root.createElement('nav');
     nav.id = 'bottom-tabs'; nav.className = 'bottom-tabs'; nav.setAttribute('aria-label', 'Main');
     const buttons = TABS.map((t) => {

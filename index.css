@@ -6664,3 +6664,9 @@ html[data-theme] body #landing-page .footer-brand__cta { color: #ffffff !importa
   .mention-card__footer, .mention-card-body { min-width: 0; }
   .mention-card-body .link-button { margin-right: 0.15rem; }
 }
+
+/* Fewer features on the phone: menu entries tagged data-desk (bottom-tabs.ts) are hidden, and a menu group left with nothing is hidden too. */
+@media (max-width: 768px) {
+  .sub-nav-list li:has(> [data-desk]) { display: none; }
+  .nav-pillar:not(:has(.sub-nav-list li:not(:has(> [data-desk])))) { display: none; }
+}
