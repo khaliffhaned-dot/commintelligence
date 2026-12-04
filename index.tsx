@@ -2149,11 +2149,19 @@ document.addEventListener('DOMContentLoaded', () => {
          * Reads a client's website when its address is entered and suggests the industry (and the names the business is known by).
          * It only suggests: the person can change anything, and a choice they made themselves is never overwritten.
          */
+        /** A complete address (host with a real ending, optional https:// and path), as opposed to one still being typed. */
+        const looksLikeFullUrl = (v: string) => /^(https?:\/\/)?[^\s/?#:@]+\.[a-z]{2,}(\/\S*)?$/i.test(v.trim());
+        /** Runs `run` by itself when a full address is pasted, or when typing has paused for a moment on one. Blur and Enter stay as they were. */
+        const autoOnFullUrl = (input: HTMLInputElement | null, run: () => void) => {
+            let t = 0;
+            input?.addEventListener('input', () => { window.clearTimeout(t); t = window.setTimeout(() => { if (looksLikeFullUrl(input.value)) run(); }, 800); });
+            input?.addEventListener('paste', () => { window.clearTimeout(t); window.setTimeout(() => { if (looksLikeFullUrl(input.value)) run(); }, 0); });
+        };
         function wireSiteDetect(cfg: { website: string; status: string; industry: string; name?: string; namesBox?: string; namesList?: string; namesCheck?: string }) {
             const el = <T extends HTMLElement>(id?: string) => (id ? document.getElementById(id) : null) as T | null;
             const site = el<HTMLInputElement>(cfg.website), status = el(cfg.status), select = el<HTMLSelectElement>(cfg.industry);
             const nameInput = el<HTMLInputElement>(cfg.name), box = el(cfg.namesBox), list = el(cfg.namesList), check = el<HTMLInputElement>(cfg.namesCheck);
-            let touched = false, last = '', seq = 0, names: string[] = [], autoName = '';
+            let touched = false, last = '', seq = 0, names: string[] = [], autoName = '', pending: Promise<void> = Promise.resolve();
             select?.addEventListener('change', () => { touched = true; });
             /** Puts the detected organisation name in the name box, unless the person has typed their own. A name we filled in ourselves is replaced if the address changes to another company. */
             const fillName = (n?: string | null) => {
@@ -2222,7 +2230,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 describeBox.classList.toggle('hidden', !show);
             };
-            const detect = async (force = false) => {
+            const detect = (force = false): Promise<void> => (pending = detectNow(force));
+            const detectNow = async (force = false) => {
                 if (!site || !select) return;
                 const url = site.value.trim();
                 // Any form of address: "citaglobal.my", "www.citaglobal.my/about" or a full https:// one. The server adds https:// and tidies it.
@@ -2274,8 +2283,11 @@ document.addEventListener('DOMContentLoaded', () => {
             };
             site?.addEventListener('blur', () => { void detect(); });
             site?.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); void detect(); } });
+            autoOnFullUrl(site, () => { void detect(); });
             return {
                 detect,
+                /** Resolves when the check now running (if any) has finished, so a save never goes ahead with the names still being read. */
+                whenDone: () => pending,
                 /** Names to start a watchlist with, when the person left the box ticked. */
                 suggestedNames: () => (check && !check.checked ? [] : names),
                 reset: (opts: { url?: string; message?: string } = {}) => { touched = false; seq++; last = opts.url || ''; names = []; autoName = ''; box?.classList.add('hidden'); busyOff(); showDescribe(false); say(opts.message ?? ''); },
@@ -2505,8 +2517,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p id="wz-error" class="error-message" role="alert"></p>
                     <div class="wizard__actions"><button type="button" class="btn btn-outline" id="wz-back">Back</button><button type="button" class="btn btn-primary" id="wz-next">Continue</button></div>`);
                 const site = dlg.querySelector<HTMLInputElement>('#wz-site')!, name = dlg.querySelector<HTMLInputElement>('#wz-name')!, ind = dlg.querySelector<HTMLSelectElement>('#wz-industry')!, status = dlg.querySelector<HTMLElement>('#wz-status')!, err = dlg.querySelector<HTMLElement>('#wz-error')!;
-                let last = '';
-                const detect = async () => {
+                let last = '', pendingWz: Promise<void> = Promise.resolve();
+                const detect = (): Promise<void> => (pendingWz = detectWz());
+                const detectWz = async () => {
                     const url = site.value.trim();
                     if (!url || url === last) return;
                     last = url; status.textContent = 'Reading the website…';
@@ -2521,9 +2534,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     } catch { status.textContent = 'Could not read the website. Fill in the name and industry yourself.'; }
                 };
                 site.addEventListener('blur', () => { void detect(); });
+                autoOnFullUrl(site, () => { void detect(); });
                 dlg.querySelector('#wz-back')?.addEventListener('click', stepStart);
-                dlg.querySelector('#wz-next')?.addEventListener('click', () => {
+                dlg.querySelector('#wz-next')?.addEventListener('click', async () => {
                     err.textContent = '';
+                    await pendingWz.catch(() => undefined); // the site may still be being read
                     if (!site.value.trim()) { err.textContent = "Enter the client's website address."; site.focus(); return; }
                     if (!name.value.trim()) { err.textContent = 'Enter the client name.'; name.focus(); return; }
                     if (!ind.value) { err.textContent = "Choose the client's industry."; ind.focus(); return; }
@@ -8495,6 +8510,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (!website) { showToast("Enter the client's website address.", 'error'); return; }
                 if (!name) { showToast('Enter the client name.', 'error'); return; }
                 if (!industry) { showToast("Choose the client's industry.", 'error'); return; }
+                btn.disabled = true;
+                await addSiteDetect.whenDone().catch(() => undefined); // the site may still be being read
+                btn.disabled = false;
                 const found = addSiteDetect.suggestedNames();
                 const include = [...new Set([name, ...found])];
                 const competitors = ((document.getElementById('add-client-competitors-input') as HTMLInputElement | null)?.value || '').split(/[,;\n]/).map((t) => t.trim()).filter((t) => t.length >= 2).slice(0, 5).map((n) => ({ name: n, terms: [n] }));

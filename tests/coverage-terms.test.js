@@ -94,3 +94,14 @@ test('page names: the full official names in the footer and body are found, in E
     assert.deepEqual(extractPageNames('<p>Maybank is a bank. We love Society.</p>'), []);
 });
 
+
+test('detect on a full address: pasting or pausing on one starts the check, and saving waits for a check still running', async () => {
+    const { readFileSync } = await import('node:fs');
+    const app = readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    assert.equal((app.match(/autoOnFullUrl\(site,/g) || []).length, 2, 'the add form and the wizard both detect by themselves');
+    assert.match(app, /await addSiteDetect\.whenDone\(\)/);
+    assert.match(app, /await pendingWz\.catch/);
+    const re = /^(https?:\/\/)?[^\s/?#:@]+\.[a-z]{2,}(\/\S*)?$/i;
+    for (const ok of ['https://practitioners.my', 'www.maybank.com.my/about', 'tm.com.my']) assert.ok(re.test(ok), ok);
+    for (const bad of ['practitioners', 'https://prac', 'maybank.c', 'two words.com']) assert.ok(!re.test(bad), bad);
+});
