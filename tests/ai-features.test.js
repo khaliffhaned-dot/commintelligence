@@ -115,3 +115,17 @@ test('client research: reads only public pages, stores a profile with its source
         assert.equal((await api(env, 'client-research', 'POST', { cookie: other.cookie, body: { clientId: c.body.id } })).status, 404);
     } finally { globalThis.fetch = real; }
 });
+
+test('AMEC guide: a dedicated model answers from the empty stages, steps are cleaned, no AI means 503, bad client 404', async () => {
+    const prompts = [];
+    const reply = { response: JSON.stringify({ answer: 'Outputs are not results.', steps: [{ title: 'Set an objective', where: 'Objectives & Report', how: 'Pick a metric and a target.', example: 'Example: 60% positive' }, { title: '' }], gap: 'Outcomes are empty.' }) };
+    const env = makeEnv({ ai: { run: async (m, input) => { prompts.push(m + ' ' + JSON.stringify(input)); return reply; } } });
+    const u = await bizSignUp(env, { orgName: 'Alpha Comms' });
+    const r = await api(env, 'amec-guide', 'POST', { cookie: u.cookie, body: { question: 'How do I show outcomes?', stages: [{ key: 'outputs', items: 12 }, { key: 'outcomes', items: 0 }], objectives: 1 } });
+    assert.equal(r.status, 200); assert.equal(r.body.steps.length, 1); assert.equal(r.body.steps[0].where, 'Objectives & Report');
+    assert.match(prompts.join(' '), /deepseek/); assert.match(prompts.join(' '), /Empty stages: objectives, inputs, activities, outtakes, outcomes, impact/); assert.match(prompts.join(' '), /never recommend advertising value equivalents/);
+    assert.equal((await api(env, 'amec-guide', 'POST', { cookie: u.cookie, body: { clientId: 'nope' } })).status, 404);
+    assert.equal((await api(env, 'amec-guide', 'POST', { cookie: '', body: {} })).status, 401);
+    const none = makeEnv({}); const n = await bizSignUp(none, { orgName: 'Beta Comms' });
+    assert.equal((await api(none, 'amec-guide', 'POST', { cookie: n.cookie, body: {} })).status, 503);
+});

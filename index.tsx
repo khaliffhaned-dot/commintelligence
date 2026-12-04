@@ -6075,6 +6075,26 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
 
                     ${renderChainHtml(report.chain || [])}
+                    <div class="card amec-guide" style="margin-bottom:1.5rem;">
+                        <div class="card-body">
+                            <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+                                <img src="/amec-ai.png" alt="" width="72" height="72" style="border-radius:50%;flex:none;" decoding="async">
+                                <div style="flex:1;min-width:14rem;"><h3 style="margin:0;">AMEC guide <span class="amec-stage-tag">AI estimate</span></h3>
+                                <p class="text-secondary" style="margin:.25rem 0 0;">Ask how AMEC works, or what to add to get a real result. It reads which stages of your chain are still empty and tells you, step by step, what to enter and where.</p></div>
+                            </div>
+                            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin:0.75rem 0;">
+                                <button type="button" class="btn btn-outline" data-amec-q="What should I add first to get a meaningful AMEC result?">What should I add first?</button>
+                                <button type="button" class="btn btn-outline" data-amec-q="Explain outputs, outtakes, outcomes and impact in plain words, with an example for my work.">Explain the stages</button>
+                                <button type="button" class="btn btn-outline" data-amec-q="How do I show a real outcome, not just coverage?">Show a real outcome</button>
+                            </div>
+                            <form id="amec-guide-form" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                                <label for="amec-guide-q" class="sr-only">Ask the AMEC guide</label>
+                                <input id="amec-guide-q" class="input input-bordered" style="flex:1;min-width:14rem;" maxlength="600" placeholder="Ask anything about measuring this client">
+                                <button class="btn btn-primary" type="submit">Ask</button>
+                            </form>
+                            <div id="amec-guide-out" role="status" aria-live="polite" style="margin-top:0.75rem;"></div>
+                        </div>
+                    </div>
                     <div class="card" style="margin-bottom:1.5rem;">
                         <div class="card-body pb-0"><h3>AI assistant <span class="amec-stage-tag">Estimate</span></h3></div>
                         <div class="card-body">
@@ -6117,6 +6137,24 @@ const AUDIT_LABELS: { [k: string]: string } = {
             wireMeasureScope(renderMeasureObjectivesView);
             document.getElementById('measure-days')?.addEventListener('change', (e) => { measureDays = Number((e.target as HTMLSelectElement).value); renderMeasureObjectivesView(); });
 
+            // The AMEC guide: explains AMEC and gives the steps to enter what is missing, from the empty stages of this chain.
+            const guideOut = document.getElementById('amec-guide-out');
+            const askGuide = async (question: string) => {
+                if (!guideOut) return;
+                guideOut.innerHTML = '<div class="spinner"></div> Thinking…';
+                try {
+                    const stages = (report.chain || []).map((st: any) => ({ key: st.key, items: (st.items || []).length, entered: (st.items || []).filter((i: any) => i.source === 'entered').length }));
+                    const res = await apiFetch('/api/amec-guide', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, clientId: measureClientId || undefined, stages, objectives: (report.impact?.objectives || []).length }) });
+                    const d = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(d.error || 'The guide could not answer.');
+                    guideOut.innerHTML = '<p>' + escapeHtml(d.answer || '') + '</p>'
+                        + (d.gap ? '<p><strong>Fill first:</strong> ' + escapeHtml(d.gap) + '</p>' : '')
+                        + (d.steps && d.steps.length ? '<ol>' + d.steps.map((x: any) => '<li><strong>' + escapeHtml(x.title) + '</strong>' + (x.where ? ' <span class="text-secondary">in ' + escapeHtml(x.where) + '</span>' : '') + (x.how ? '<div>' + escapeHtml(x.how) + '</div>' : '') + (x.example ? '<div class="text-secondary">' + escapeHtml(x.example) + '</div>' : '') + '</li>').join('') + '</ol>' : '')
+                        + '<p class="text-secondary">' + estimateBadge() + ' Guidance, not a result. The numbers you enter must come from your own measurement.</p>';
+                } catch (e: any) { guideOut.innerHTML = '<p class="error-message">' + escapeHtml(e.message) + '</p>'; }
+            };
+            document.querySelectorAll('[data-amec-q]').forEach(b => b.addEventListener('click', () => askGuide((b as HTMLElement).dataset.amecQ || '')));
+            document.getElementById('amec-guide-form')?.addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('amec-guide-q') as HTMLInputElement; askGuide(i.value.trim()); });
             // AI assistant for AMEC
             const aiOut = document.getElementById('ai-amec-output');
             document.getElementById('ai-suggest-objectives')?.addEventListener('click', async () => {

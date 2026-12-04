@@ -12,6 +12,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/ai-summary` | GET | signed in | - | - | - | - |
 | `/api/ai` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/alerts` | GET | signed in | - | - | - | - |
+| `/api/amec-guide` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/approvals` | GET, POST, PATCH | signed in | blocked | specific entries | - | - |
 | `/api/archive` | GET | signed in | - | - | yes | - |
 | `/api/assistant` | POST | signed in | yes (asks only; reads) | exempt (see middleware) | yes | yes |
