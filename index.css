@@ -6702,3 +6702,6 @@ html[data-theme] body #landing-page .footer-brand__cta { color: #ffffff !importa
 .auth-consent label { display: flex !important; gap: 0.5rem; align-items: flex-start; font-weight: 400 !important; font-size: 0.875rem; margin: 0 !important; }
 .auth-consent input { margin-top: 0.25rem; }
 .auth-consent .text-secondary[lang="ms"] { display: block; font-size: 0.8rem; margin-top: 0.2rem; }
+
+/* App logo (the PRVAIL wordmark stays on the landing page) */
+.sidebar__logo { display: block; height: 44px; width: auto; max-width: 100%; object-fit: contain; }
