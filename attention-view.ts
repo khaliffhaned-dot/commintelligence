@@ -179,7 +179,7 @@ export async function renderAttentionView(container: HTMLElement): Promise<void>
     const brief = card('AI briefing');
     brief.appendChild(el('p', 'text-secondary', 'Writing the briefing…'));
     rest.appendChild(brief);
-    api('/api/ai-summary').then((s: any) => {
+    api('/api/ai-summary' + ((window as any).__prvailClientId ? '?clientId=' + encodeURIComponent((window as any).__prvailClientId) : '')).then((s: any) => {
         brief.replaceChildren(el('h3', 'today-card__title', 'AI briefing'));
         brief.appendChild(el('p', '', s.summary));
         if (s.action) brief.appendChild(el('p', 'today-note', 'Suggested next step: ' + s.action));

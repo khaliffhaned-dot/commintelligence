@@ -76,3 +76,17 @@ test('summaries name the organisation and the clients: Today briefing and clip i
     assert.equal(i.status, 200); assert.deepEqual(i.body.clients, ['Maybank']); assert.match(i.body.action, /Maybank/);
     assert.match(prompts[prompts.length - 1], /Maybank: 1 mention/);
 });
+
+test('the briefing for a selected client puts that client\'s headlines first and writes the step for them', async () => {
+    const prompts = [];
+    const env = makeEnv({ ai: { run: async (m, input) => { prompts.push(JSON.stringify(input)); return { response: JSON.stringify({ summary: 'ok.', action: 'Brief the Maybank spokesperson.' }) }; } } });
+    const u = await bizSignUp(env, { orgName: 'Alpha Comms' });
+    const ins = env.sql.prepare('INSERT INTO items (id, title, url, source, published_at, fetched_at, sector, sentiment, classified) VALUES (?,?,?,?,?,?,?,?,1)');
+    ins.run('f1', 'Weather turns wet', 'https://x.test/f1', 'The Star', NOW - 60, NOW - 60, 'Other', 'Neutral');
+    ins.run('f2', 'Maybank raises fees', 'https://x.test/f2', 'The Star', NOW - 600, NOW - 600, 'Banking & Finance', 'Negative');
+    const c = await api(env, 'clients', 'POST', { cookie: u.cookie, body: site('Maybank') });
+    const r = await api(env, 'ai-summary', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id });
+    assert.equal(r.status, 200);
+    const sent = prompts.join(' ');
+    assert.match(sent, /briefing is for the client Maybank/); assert.ok(sent.indexOf('Maybank raises fees') < sent.indexOf('Weather turns wet'));
+});

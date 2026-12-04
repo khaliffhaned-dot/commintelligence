@@ -280,6 +280,8 @@ const appState = {
     signalFeedIntervalId: null as any, // To manage the real-time feed simulation
     modalLogoDataUrl: null as string | null, // Temp storage for logo uploads
 };
+// The Today screen reads the selected client from here, so its briefing is written for that client.
+Object.defineProperty(window, '__prvailClientId', { get: () => appState.currentClientId });
 
 
 
@@ -6738,7 +6740,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // AI summary
             const summaryEl = document.getElementById('dash-ai-summary');
             if (summaryEl) {
-                apiFetch('/api/ai-summary').then(r => r.json()).then((s: any) => {
+                apiFetch('/api/ai-summary' + (appState.currentClientId ? '?clientId=' + encodeURIComponent(appState.currentClientId) : '')).then(r => r.json()).then((s: any) => {
                     summaryEl.innerHTML = s.summary
                         ? `<p>${escapeHtml(s.summary)}</p>${s.action ? `<p style="margin-top:0.5rem;"><strong>Suggested next step:</strong> ${escapeHtml(s.action)}</p>` : ''}<p class="text-secondary" style="margin-top:0.5rem;font-size:0.8rem;">Based on ${s.grounded || 0} headlines. AI estimate and suggestion; check before acting.</p>`
                         : `<p class="text-secondary">${escapeHtml(s.error || 'No summary available.')}</p>`;
