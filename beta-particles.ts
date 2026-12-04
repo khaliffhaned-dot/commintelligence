@@ -6,7 +6,7 @@ import { advance } from './landing-bg';
 export const FLAG = [
     { rgb: '204, 0, 1', weight: 0.26 },      // red
     { rgb: '255, 255, 255', weight: 0.34 },  // white
-    { rgb: '1, 0, 102', weight: 0.16 },      // blue, given a pale ring so it reads on the dark green
+    { rgb: '1, 0, 102', weight: 0.16 },      // blue, given a pale ring so it reads on the dark blue
     { rgb: '255, 204, 0', weight: 0.24 },    // yellow
 ] as const;
 
@@ -34,7 +34,7 @@ export function initBetaParticles(box: HTMLElement): void {
     const ctx = canvas.getContext('2d');
     if (!ctx) { canvas.remove(); return; }
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let w = 0, h = 0, ps: FlagParticle[] = [], raf = 0, last = 0, running = false, onScreen = false;
+    let w = 0, h = 0, ps: FlagParticle[] = [], raf = 0, last = 0, running = false, onScreen = false, scan = 0;
 
     const size = () => {
         const dpr = Math.min(window.devicePixelRatio || 1, 2), r = box.getBoundingClientRect();
@@ -46,18 +46,28 @@ export function initBetaParticles(box: HTMLElement): void {
     };
     const draw = () => {
         ctx.clearRect(0, 0, w, h);
+        // a faint circuit-board grid and one slow scan band
+        ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(120, 160, 255, 0.07)'; ctx.beginPath();
+        for (let x = 0; x <= w; x += 32) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h); }
+        for (let y = 0; y <= h; y += 32) { ctx.moveTo(0, y + 0.5); ctx.lineTo(w, y + 0.5); }
+        ctx.stroke();
+        const sy = scan % (h + 160) - 80, g = ctx.createLinearGradient(0, sy - 60, 0, sy + 60);
+        g.addColorStop(0, 'rgba(120, 160, 255, 0)'); g.addColorStop(0.5, 'rgba(120, 160, 255, 0.10)'); g.addColorStop(1, 'rgba(120, 160, 255, 0)');
+        ctx.fillStyle = g; ctx.fillRect(0, sy - 60, w, 120);
         const reach = Math.min(150, Math.max(100, w / 7)), m2 = reach * reach;
         ctx.lineWidth = 1;
         for (let a = 0; a < ps.length; a++) for (let b = a + 1; b < ps.length; b++) {
             const dx = ps[a].x - ps[b].x, dy = ps[a].y - ps[b].y, d2 = dx * dx + dy * dy;
             if (d2 >= m2) continue;
-            ctx.strokeStyle = `rgba(255, 255, 255, ${((1 - Math.sqrt(d2) / reach) * 0.16).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(147, 180, 255, ${((1 - Math.sqrt(d2) / reach) * 0.28).toFixed(3)})`;
             ctx.beginPath(); ctx.moveTo(ps[a].x, ps[a].y); ctx.lineTo(ps[b].x, ps[b].y); ctx.stroke();
         }
         for (const p of ps) {
             const rgb = FLAG[p.c].rgb;
-            ctx.fillStyle = `rgba(${rgb}, 0.85)`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
-            if (p.c === 2) { ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)'; ctx.stroke(); }
+            ctx.fillStyle = `rgba(${rgb}, 0.9)`; ctx.beginPath();
+            if (p.r > 2.8) ctx.rect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); else ctx.arc(p.x, p.y, p.r, 0, 6.2832); // nodes: squares and dots
+            ctx.fill();
+            if (p.c === 2) { ctx.strokeStyle = 'rgba(160, 190, 255, 0.7)'; ctx.stroke(); }
         }
     };
     const frame = (now: number) => {
@@ -65,7 +75,7 @@ export function initBetaParticles(box: HTMLElement): void {
         raf = requestAnimationFrame(frame);
         if (now - last < 33) return;
         const dt = last ? (now - last) / 1000 : 0; last = now;
-        advance(ps as any, dt, w, h); draw();
+        advance(ps as any, dt, w, h); scan += dt * 40; draw();
     };
     const start = () => { if (reduced || running || !onScreen || document.hidden) return; running = true; last = 0; raf = requestAnimationFrame(frame); };
     const stop = () => { running = false; cancelAnimationFrame(raf); };
