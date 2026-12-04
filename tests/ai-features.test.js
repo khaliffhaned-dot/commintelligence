@@ -90,3 +90,28 @@ test('the briefing for a selected client puts that client\'s headlines first and
     const sent = prompts.join(' ');
     assert.match(sent, /briefing is for the client Maybank/); assert.ok(sent.indexOf('Maybank raises fees') < sent.indexOf('Weather turns wet'));
 });
+
+test('client research: reads only public pages, stores a profile with its sources, never invents, other organisations cannot read it', async () => {
+    const reply = { response: JSON.stringify({ kind: 'political party', summary: 'A Malaysian party.', people: ['Ali Bin Abu'], watch: ['Parti Contoh'], risks: [] }) };
+    const env = makeEnv({ ai: { run: async () => reply } });
+    const u = await bizSignUp(env, { orgName: 'Alpha Comms' });
+    const c = await api(env, 'clients', 'POST', { cookie: u.cookie, body: site('Parti Contoh') });
+    const rss = '<rss><channel><item><title>Parti Contoh holds assembly</title><link>https://news.example.com/a</link><source>The Star</source></item></channel></rss>';
+    const real = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+        const u = String(url);
+        if (u.includes('news.google.com')) return new Response(rss, { status: 200 });
+        if (u.includes('wikipedia.org/w/api')) return new Response('["x",[],[],[]]', { status: 200 });
+        return new Response('<html><title>Parti Contoh</title><body><h1>Welcome</h1></body></html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+    };
+    try {
+        assert.equal((await api(env, 'client-research', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id })).body.research, null);
+        const r = await api(env, 'client-research', 'POST', { cookie: u.cookie, body: { clientId: c.body.id } });
+        assert.equal(r.status, 200); assert.equal(r.body.research.kind, 'political party'); assert.deepEqual(r.body.research.people, ['Ali Bin Abu']);
+        assert.ok(r.body.research.sources.some((s) => s.url === 'https://news.example.com/a'));
+        assert.equal((await api(env, 'client-research', 'GET', { cookie: u.cookie, qs: '?clientId=' + c.body.id })).body.research.kind, 'political party');
+        const other = await bizSignUp(env, { orgName: 'Beta Comms' });
+        assert.equal((await api(env, 'client-research', 'GET', { cookie: other.cookie, qs: '?clientId=' + c.body.id })).status, 404);
+        assert.equal((await api(env, 'client-research', 'POST', { cookie: other.cookie, body: { clientId: c.body.id } })).status, 404);
+    } finally { globalThis.fetch = real; }
+});

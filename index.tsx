@@ -2426,11 +2426,41 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch { showToast(failure, 'error'); return { ok: false, data: {} }; }
         }
 
+        /** The online profile of a client: shown on Client Coverage, with a button to run (or re-run) the research. */
+        async function paintClientResearch(box: HTMLElement, clientId: string, runNow = false) {
+            const draw = (r: any, note = '') => {
+                const li = (a: string[]) => (a || []).map(x => '<li>' + escapeHtml(x) + '</li>').join('');
+                box.innerHTML = '<div class="card" style="margin-bottom:1rem;"><div class="card-body">'
+                    + '<div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center;"><h3 style="margin:0;">Online research</h3><button id="cc-research-run" type="button" class="btn btn-outline">' + (r ? 'Research again' : 'Research online') + '</button></div>'
+                    + (r ? '<p class="text-secondary" style="margin:.5rem 0;">' + escapeHtml(r.kind || '') + '. AI estimate from public pages; check the links before acting.</p><p>' + escapeHtml(r.summary || '') + '</p>'
+                        + (r.people && r.people.length ? '<p><strong>People:</strong> ' + escapeHtml(r.people.join(', ')) + '</p>' : '')
+                        + (r.watch && r.watch.length ? '<p><strong>Worth monitoring:</strong> ' + escapeHtml(r.watch.join(', ')) + '</p>' : '')
+                        + (r.risks && r.risks.length ? '<p><strong>Sensitivities:</strong></p><ul>' + li(r.risks) + '</ul>' : '')
+                        + (r.sources && r.sources.length ? '<details><summary>Read ' + r.sources.length + ' online sources</summary><ul>' + r.sources.map((x: any) => '<li><a href="' + escapeHtml(x.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(x.label) + '</a></li>').join('') + '</ul></details>' : '')
+                        : '<p class="text-secondary" style="margin:.5rem 0;">' + escapeHtml(note || 'Let the AI read the website of this client, public news and an encyclopedia entry, and write up who they are and what to monitor.') + '</p>')
+                    + '</div></div>';
+                box.querySelector('#cc-research-run')?.addEventListener('click', () => run());
+            };
+            const run = async () => {
+                box.innerHTML = '<div class="card" style="margin-bottom:1rem;"><div class="card-body"><h3 style="margin:0 0 .5rem;">Online research</h3><p class="text-secondary" role="status">Reading the website, public news and encyclopedia entries…</p></div></div>';
+                try {
+                    const res = await apiFetch('/api/client-research', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId }) });
+                    const d = await res.json().catch(() => ({}));
+                    if (!res.ok) { draw(null, d.error || 'The research could not be completed.'); return; }
+                    draw(d.research);
+                } catch { draw(null, 'The research could not be completed.'); }
+            };
+            if (runNow) { await run(); return; }
+            try { const res = await apiFetch('/api/client-research?clientId=' + encodeURIComponent(clientId)); const d = await res.json().catch(() => ({})); draw(d && d.research ? d.research : null); } catch { draw(null); }
+        }
+
         async function handleAddClient(name: string, industry: string, logoUrl: string | null, website: string, watchlist?: any, homeState?: string | null): Promise<boolean> {
             const r = await clientRequest('/api/clients', 'POST', { name, industry, website, logoUrl, ...(homeState ? { homeState } : {}), ...(watchlist ? { watchlist } : {}) }, 'Failed to add client.');
             if (!r.ok) return false;
             await fetchClients();
             if (!appState.currentClientId) { appState.currentClientId = r.data.id; updateCurrentClient(); }
+            // Whatever was added (company, person, party, NGO) with its web address is researched online in the background; the profile is on Client Coverage.
+            if (website && r.data.id) apiFetch('/api/client-research', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId: r.data.id }) }).catch(() => {});
             showToast(watchlist ? 'Client added with a starting watchlist.' : "Client added successfully.", "success");
             renderClientsView();
             updateClientSwitcher();
@@ -5492,6 +5522,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         ${cov && !zero ? '<button id="cc-export-csv" class="btn btn-outline" type="button">Export CSV</button><button id="cc-export-pdf" class="btn btn-outline" type="button">Export PDF</button><button id="cc-weekly" class="btn btn-outline" type="button">Weekly report</button><button id="cc-monthly" class="btn btn-outline" type="button">Monthly report</button>' : ''}
                     </div>` : ''}
                 </div>
+                <div id="cc-research"></div>
                 ${coverageRange ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body"><form id="cc-range-form" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
                     <div class="form-control" style="margin:0;"><label for="cc-from">From</label><input id="cc-from" type="date" class="input input-bordered w-full" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.from)}" required></div>
                     <div class="form-control" style="margin:0;"><label for="cc-to">To (included)</label><input id="cc-to" type="date" class="input input-bordered w-full" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.to)}" required></div>
@@ -5640,6 +5671,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (kind !== 'Client Coverage') model.title = kind === 'Weekly Report' ? 'Weekly Report' : 'Monthly Report';
                 buildCoveragePdf(jspdf.jsPDF, model).save(reportFileName(kind, client.name, now));
             }));
+            { const rb = document.getElementById('cc-research'); if (rb && client.website) paintClientResearch(rb, client.id); }
             // One click for the weekly or monthly report: switch to that period, and the report is built as soon as the numbers are on screen.
             for (const [bid, days] of [['cc-weekly', 7], ['cc-monthly', 30]] as [string, number][]) {
                 document.getElementById(bid)?.addEventListener('click', () => {

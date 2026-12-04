@@ -44,6 +44,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/client-coverage` | GET, POST | signed in | blocked | exempt (see middleware) | yes | - |
 | `/api/client-detect` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/client-logo` | GET | signed in | - | - | - | - |
+| `/api/client-research` | GET, POST | signed in | blocked | automatic | yes | yes |
 | `/api/clients` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | yes |
 | `/api/clippings` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/contact-finder` | GET, POST | signed in | blocked | exempt (see middleware) | yes | - |
