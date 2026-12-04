@@ -4,7 +4,7 @@
 //   const { result, model, latencyMs, cost } = await route(env, 'text.tagging', { messages }, { orgId });
 //
 // Every call goes through runAI, so AI Gateway, its fallback and the Analytics Engine metric ("ai.call") all apply.
-import { runAIDetailed } from './airun.js';
+import { runAIDetailed, QWEN_PREFIX, qwenConfigured } from './airun.js';
 
 // The preferred model for each task. Chosen by testing on Malaysian headlines and drafts in English, Malay, Chinese and Tamil (Nov 2026):
 // Llama 3.3 70B tags as accurately as the bigger models and is the fastest; SEA-LION v4 (AI Singapore, tuned for Southeast Asian languages)
@@ -83,6 +83,7 @@ export class AIRouteError extends Error {
 function adapt(task, model, input) {
     const preset = PRESETS[task] || {};
     // DeepSeek reasons at high effort by default, which is slow for a draft.
+    if (model.startsWith(QWEN_PREFIX)) return isChat(task) ? { ...preset, ...input } : null;
     if (model === DEEPSEEK) return { ...preset, ...input, reasoning_effort: 'low' };
     if (model === MODEL_MAP[task]) return { ...preset, ...input };
     // Fallbacks
@@ -151,7 +152,9 @@ const withTimeout = (p, ms) => {
  */
 export async function route(env, task, input = {}, options = {}) {
     if (!MODEL_MAP[task]) throw new Error(`Unknown AI task "${task}".`);
-    const chain = options.models || [MODEL_MAP[task], ...FALLBACKS[task]];
+    let chain = options.models || [MODEL_MAP[task], ...FALLBACKS[task]];
+    // Opt-in: with QWEN_API_KEY set, the tasks named in QWEN_DIRECT_TASKS (comma list, chat tasks only) try Alibaba's Qwen first; Workers AI stays the fallback.
+    if (!options.models && isChat(task) && qwenConfigured(env) && String(env.QWEN_DIRECT_TASKS || '').split(',').map((t) => t.trim()).includes(task)) chain = [QWEN_PREFIX + (env.QWEN_MODEL || 'qwen4-max'), ...chain];
     const timeoutMs = options.timeoutMs || (task.startsWith('vision.') ? TIMEOUT_MS.vision : task === 'text.draft' ? TIMEOUT_MS.draft : TIMEOUT_MS.default);
     const attempts = [];
     const t0 = Date.now();

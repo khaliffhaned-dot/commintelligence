@@ -24,7 +24,30 @@ function normalize(out) {
     return out;
 }
 
+/** Model ids that start with "qwen:" go straight to Alibaba's Qwen API (OpenAI-compatible); the key is the QWEN_API_KEY secret. Text chat only. */
+export const QWEN_PREFIX = 'qwen:';
+export const qwenConfigured = (env) => !!env.QWEN_API_KEY;
+async function callQwen(env, model, input) {
+    if (!env.QWEN_API_KEY) throw new Error('QWEN_API_KEY is not set');
+    // Qwen Cloud's Anthropic-style Messages API: POST {base}/v1/messages
+    const base = String(env.QWEN_BASE_URL || 'https://ap-southeast-1.maas.qwencloudapi.com/apps/anthropic').replace(/\/+$/, '');
+    if (!/^https:\/\//.test(base)) throw new Error('QWEN_BASE_URL must be https');
+    if (!Array.isArray(input.messages)) throw new Error('Qwen direct takes chat messages only');
+    const system = input.messages.filter((m) => m.role === 'system').map((m) => String(m.content)).join('\n\n');
+    const messages = input.messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) }));
+    const body = { model: model.slice(QWEN_PREFIX.length), max_tokens: input.max_tokens || 1024, messages };
+    if (system) body.system = system;
+    if (typeof input.temperature === 'number') body.temperature = input.temperature;
+    const r = await fetch(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': env.QWEN_API_KEY, Authorization: 'Bearer ' + env.QWEN_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('qwen_' + r.status);
+    const j = await r.json();
+    const text = (Array.isArray(j.content) ? j.content : []).filter((b) => b && b.type === 'text').map((b) => b.text).join('');
+    // Reshaped like the Workers AI chat models, so the rest of the router reads it unchanged.
+    return { choices: [{ message: { content: text } }], usage: { prompt_tokens: j.usage && j.usage.input_tokens, completion_tokens: j.usage && j.usage.output_tokens } };
+}
+
 async function callWithGateway(env, model, input, cacheTtlSeconds) {
+    if (model.startsWith(QWEN_PREFIX)) return callQwen(env, model, input);
     const opts = { gateway: { id: env.AI_GATEWAY_ID || 'default', cacheTtl: cacheTtlSeconds } };
 
     if (gatewayState !== 'off') {
@@ -56,7 +79,7 @@ function usageOf(raw, input, result) {
  * A metrics failure never breaks the call.
  */
 export async function runAIDetailed(env, model, input, cacheTtlSeconds = 600, meta = {}) {
-    if (!env.AI) throw new Error('Workers AI binding (AI) is missing');
+    if (!env.AI && !model.startsWith(QWEN_PREFIX)) throw new Error('Workers AI binding (AI) is missing');
     const t0 = Date.now();
     let raw;
     try {
@@ -75,7 +98,7 @@ export async function runAIDetailed(env, model, input, cacheTtlSeconds = 600, me
 
 /** Like runAIDetailed, but returns the model's whole reply (with tool_calls / choices) instead of only its text. For tool-using agents. */
 export async function runAIRaw(env, model, input, meta = {}) {
-    if (!env.AI) throw new Error('Workers AI binding (AI) is missing');
+    if (!env.AI && !model.startsWith(QWEN_PREFIX)) throw new Error('Workers AI binding (AI) is missing');
     const t0 = Date.now();
     let raw;
     try {

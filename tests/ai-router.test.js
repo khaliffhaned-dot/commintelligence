@@ -173,3 +173,30 @@ test('text.draft: SEA-LION first, then DeepSeek (asked to reason briefly), then 
     assert.equal(seen[1].input.reasoning_effort, 'low');
     assert.ok(!Object.values(MODEL_MAP).some((m) => /kimi-k2\.6|llama-3\.1-8b/.test(m)), 'no model Cloudflare no longer lists');
 });
+
+test('direct Qwen is opt-in per task, tried first, and Workers AI stays the fallback', async () => {
+    const realFetch = globalThis.fetch;
+    const seen = [];
+    globalThis.fetch = async (url, init) => { seen.push({ url, auth: init.headers.Authorization, body: JSON.parse(init.body) }); return new Response(JSON.stringify({ content: [{ type: 'thinking', thinking: '..' }, { type: 'text', text: 'qwen says hi' }], usage: { input_tokens: 5, output_tokens: 3 } }), { status: 200 }); };
+    try {
+        const messages = [{ role: 'user', content: 'hello' }];
+        // key set but the task is not listed: Workers AI answers, Qwen is never called
+        let env = makeEnv(() => chat('cf'), { QWEN_API_KEY: 'k' });
+        let out = await route(env, 'text.draft', { messages });
+        assert.equal(out.model, MODEL_MAP['text.draft']); assert.equal(seen.length, 0);
+        // listed: Qwen answers first, with the key sent only in the header
+        env = makeEnv(() => chat('cf'), { QWEN_API_KEY: 'k', QWEN_DIRECT_TASKS: 'text.draft, text.insights', QWEN_MODEL: 'qwen-max' });
+        out = await route(env, 'text.draft', { messages });
+        assert.equal(out.model, 'qwen:qwen-max');
+        assert.equal(seen[0].auth, 'Bearer k'); assert.match(seen[0].url, /\/apps\/anthropic\/v1\/messages$/); assert.equal(out.result, 'qwen says hi'); assert.equal(seen[0].body.model, 'qwen-max'); assert.equal(env.calls.length, 0);
+        // Qwen fails: Workers AI takes over
+        globalThis.fetch = async () => new Response('no', { status: 500 });
+        env = makeEnv(() => chat('cf'), { QWEN_API_KEY: 'k', QWEN_DIRECT_TASKS: 'text.draft' });
+        out = await route(env, 'text.draft', { messages });
+        assert.equal(out.model, MODEL_MAP['text.draft']); assert.equal(out.attempts, 2);
+        // not a chat task: never routed to Qwen
+        env = makeEnv(() => [{ label: 'POSITIVE', score: 0.9 }], { QWEN_API_KEY: 'k', QWEN_DIRECT_TASKS: 'text.sentiment' });
+        out = await route(env, 'text.sentiment', { text: 'good' });
+        assert.equal(out.model, MODEL_MAP['text.sentiment']);
+    } finally { globalThis.fetch = realFetch; }
+});
