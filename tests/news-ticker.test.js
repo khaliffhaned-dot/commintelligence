@@ -105,7 +105,7 @@ test('the strip is built from text and real links, hidden when there is nothing,
     // above the hero, below the header, hidden until it has something
     assert.ok(html.indexOf('id="news-strap"') > html.indexOf('</header>') && html.indexOf('id="news-strap"') < html.indexOf('<main class="landing-hero lp-hero">'), 'directly above the hero');
     assert.match(html, /<section class="news-strap" id="news-strap" aria-label="Latest Malaysian headlines" hidden>/);
-    assert.match(html, /class="news-strap__pause" aria-pressed="false"/, 'a pause control for anything that moves');
+    assert.ok(!/news-strap__pause/.test(html + css + src), 'no pause button: the strip runs without stopping');
     assert.match(app, /initNewsTicker\(document\.getElementById\('landing-page'\) \|\| document\)/);
     assert.match(css, /\.news-strap:hover \.news-strap__track[^{]*\{ animation-play-state: paused; \}/, 'pauses under the pointer');
     assert.match(css, /prefers-reduced-motion: reduce\) \{[^]*?\.news-strap__track \{ animation: none; \}/, 'does not move for anyone who asked for less motion');

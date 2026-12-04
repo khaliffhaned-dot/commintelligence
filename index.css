@@ -5046,17 +5046,14 @@ html[data-theme="dark"] #app-container .dash-strap time { color: #cbd5e1; }
 .news-strap__src { flex: none; font-weight: 700; color: #e2e8f0; }
 .is-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .news-strap__ago { flex: none; font-size: 0.75rem; color: #cbd5e1; }
-.news-strap__pause { flex: none; padding: 0 1rem; background: #1e293b; color: #ffffff; border: 0; border-left: 1px solid #334155; font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
-.news-strap__pause:hover { background: #334155; }
-.news-strap__pause:focus-visible { outline: 2px solid #f59e0b; outline-offset: -2px; }
-.news-strap:hover .news-strap__track, .news-strap:focus-within .news-strap__track, .news-strap.is-paused .news-strap__track { animation-play-state: paused; }
+.news-strap:hover .news-strap__track, .news-strap:focus-within .news-strap__track { animation-play-state: paused; }
 @keyframes news-run { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 @media (prefers-reduced-motion: reduce) {
   /* no sliding: the headlines sit in a row that can be scrolled by hand, and only one copy of the list is shown */
   .news-strap__viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
   .news-strap__track { animation: none; }
   .news-strap__item.is-copy { display: none; }
-  .news-strap__pause, .news-strap.is-live .news-strap__dot { display: none; animation: none; }
+  .news-strap.is-live .news-strap__dot { animation: none; }
 }
 @media (max-width: 640px) { .news-strap__time { display: none; } .news-strap__label { padding: 0 0.75rem; } }
 
@@ -5068,7 +5065,6 @@ html[data-theme] #landing-page .news-strap .news-strap__src { color: #e2e8f0; }
 html[data-theme] #landing-page .news-strap .news-strap__ago,
 html[data-theme] #landing-page .news-strap .news-strap__time { color: #cbd5e1; }
 html[data-theme] #landing-page .news-strap .news-strap__live,
-html[data-theme] #landing-page .news-strap .news-strap__pause { color: #ffffff; }
 
 /* ---- An outlet shown as its own logo (outlet-mark.ts) ----
    The logo sits on a small white pad with a hairline so a dark or transparent mark reads on any surface. The outlet's name is still in the
@@ -6368,15 +6364,13 @@ html[data-theme] body #landing-page #plans .lp-beta .btn-primary.btn-lg:not(.cta
 
 /* ---- The headline strip, light: a frosted white band with black type ---- */
 html[data-theme] body #landing-page .news-strap { background: rgba(255, 255, 255, 0.72) !important; -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%); border-bottom: 1px solid var(--lp-line, #d5dedb); color: #000000; }
-html[data-theme] body #landing-page .news-strap, html[data-theme] body #landing-page .news-strap :is(a, span, time, button, strong, .news-strap__title, .news-strap__src, .news-strap__ago, .news-strap__time, .news-strap__live, .news-strap__pause) { color: #000000 !important; }
+html[data-theme] body #landing-page .news-strap, html[data-theme] body #landing-page .news-strap :is(a, span, time, button, strong, .news-strap__title, .news-strap__src, .news-strap__ago, .news-strap__time, .news-strap__live) { color: #000000 !important; }
 html[data-theme] body #landing-page .news-strap .news-strap__label { background: rgba(255, 255, 255, 0.55) !important; }
-html[data-theme] body #landing-page .news-strap .news-strap__pause { background: transparent !important; border-left: 1px solid var(--lp-line, #d5dedb) !important; }
-html[data-theme] body #landing-page .news-strap .news-strap__pause:hover { background: rgba(0, 0, 0, 0.06) !important; }
 html[data-theme] body #landing-page .news-strap .news-strap__logo { background: none !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }
 html[data-theme] body #landing-page .news-strap .news-strap__item a:focus-visible { outline-color: #000000; }
 
 /* ---- Touch targets: at least 44 px high on the landing page ---- */
-html[data-theme] body #landing-page :is(.nav-request, .nav-signin, .landing-nav__link, .news-strap__pause, .footer-links a, .footer-links .footer-install, .lang-toggle button, .skip-link) { min-height: 44px; display: inline-flex; align-items: center; }
+html[data-theme] body #landing-page :is(.nav-request, .nav-signin, .landing-nav__link, .footer-links a, .footer-links .footer-install, .lang-toggle button, .skip-link) { min-height: 44px; display: inline-flex; align-items: center; }
 html[data-theme] body #landing-page .news-strap { min-height: 2.75rem; }
 html[data-theme] body #landing-page .news-strap__item a { min-height: 44px; }
 html[data-theme] body #landing-page .lp-hero .lang-toggle button { padding-block: 0 !important; }

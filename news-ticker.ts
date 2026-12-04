@@ -7,7 +7,7 @@
 // ago it was published. The strip says "Live" only while its newest story is under 90 minutes old; after that it says "Latest", so the
 // word is never a claim the data does not support.
 //
-// Motion is optional by design: there is a Pause button, it pauses under the pointer or keyboard focus, and for anyone who has asked their
+// Motion is optional by design: it runs without stopping, pausing only under the pointer or keyboard focus so a headline can be clicked, and for anyone who has asked their
 // system for less motion it does not move at all and can be scrolled by hand instead.
 
 /** A headline as text: numeric and common named entities (such as &#8217;) turned into the characters they stand for. Some feeds arrive double-encoded. */
@@ -116,16 +116,7 @@ export async function loadStrap(root: ParentNode, fetchFn: typeof fetch = fetch,
 export function initNewsTicker(root: ParentNode = document): void {
     const strap = root.querySelector<HTMLElement>('#news-strap');
     if (!strap) return;
-    const pause = strap.querySelector<HTMLButtonElement>('.news-strap__pause');
-    pause?.addEventListener('click', () => {
-        const on = strap.classList.toggle('is-paused');
-        pause.setAttribute('aria-pressed', String(on));
-        pause.textContent = on ? 'Play' : 'Pause';
-        pause.setAttribute('aria-label', on ? 'Play the headlines' : 'Pause the headlines');
-    });
     void loadStrap(root);
-    // The strip moves for ten seconds and then holds still, so it does not compete with the page for attention; Play starts it again.
-    setTimeout(() => { if (!strap.classList.contains('is-paused')) pause?.click(); }, 10000);
     // refreshed while the page stays open, and not while the tab is hidden
     setInterval(() => { if (!document.hidden) void loadStrap(root); }, REFRESH_MS);
 }
