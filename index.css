@@ -6632,6 +6632,7 @@ html[data-theme] body #landing-page #plans .lp-beta .lp-beta__list { list-style:
 html[data-theme] body #landing-page #plans .lp-beta .lp-beta__list li { color: #ffffff !important; line-height: 1.55; }
 html[data-theme] body #landing-page #plans .lp-beta .lp-beta__list strong { color: #ffffff !important; font-weight: 700; }
 
-/* Early-access box: faint falling characters behind the glass card */
-.lp-beta__matrix { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+/* Early-access box: drifting particles in the flag's colours, with the old circles removed */
+.lp-beta__particles { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.lp-beta::before, .lp-beta::after { display: none; }
 .lp-beta .lp-beta__glass { position: relative; z-index: 1; }
