@@ -7658,6 +7658,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 overlay.innerHTML = `
                     <div class="auth-card card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
                         <div class="card-body">
+                            ${(mode === 'login' || mode === 'signup') && !trialToken ? `<div class="auth-tabs" role="tablist" aria-label="Account"><button type="button" role="tab" class="auth-tab${mode === 'login' ? ' is-on' : ''}" aria-selected="${mode === 'login'}" data-mode="login">Sign in</button><button type="button" role="tab" class="auth-tab${mode === 'signup' ? ' is-on' : ''}" aria-selected="${mode === 'signup'}" data-mode="signup">Create account</button></div>` : ''}
                             <h2 id="auth-title">${titles[mode]}</h2>
                             <p class="text-secondary">${blurb}</p>
                             ${notice ? `<p class="success-message" role="status">${escapeHtml(notice)}</p>` : ''}

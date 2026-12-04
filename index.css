@@ -6673,3 +6673,20 @@ html[data-theme] body #landing-page .footer-brand__cta { color: #ffffff !importa
 
 .desk-note { display: none; }
 @media (max-width: 768px) { .desk-note { display: block; margin: 1rem 0.75rem 0.5rem; padding: 0.75rem; border: 1px dashed var(--border-color); border-radius: var(--radius-md); font-size: 0.85rem; line-height: 1.45; color: var(--text-secondary); } }
+
+/* Sign-in: roomy, rounded and quiet. Tabs switch between signing in and creating an account (same screens as before). */
+#auth-overlay { padding: 1.5rem; }
+.auth-card { width: min(460px, 100%); border-radius: 24px; }
+.auth-card .card-body { padding: 2.25rem 2rem 2rem; display: grid; gap: 0.25rem; }
+.auth-card h2 { font-size: 1.6rem; line-height: 1.2; margin: 0.5rem 0 0.25rem; }
+.auth-card .text-secondary { line-height: 1.5; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface-light, transparent); }
+.auth-tab { min-height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--text-secondary); font-weight: 600; font-size: 0.95rem; cursor: pointer; }
+.auth-tab.is-on { background: var(--text-primary); color: var(--surface); }
+.auth-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.auth-card .form-control { margin-bottom: 1rem; }
+.auth-card .form-control label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
+.auth-card input:not([type="checkbox"]) { min-height: 52px; padding: 0 1.1rem; border-radius: 999px; }
+.auth-card #auth-submit { min-height: 52px; border-radius: 999px; font-weight: 700; margin-top: 0.5rem; }
+.auth-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; justify-content: center; margin-top: 1.25rem; }
+@media (max-width: 480px) { .auth-card .card-body { padding: 1.75rem 1.25rem 1.5rem; } }
