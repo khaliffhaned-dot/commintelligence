@@ -92,6 +92,9 @@ export async function mountCityMaps(opts: MountOptions): Promise<any[]> {
             });
         } catch { return fallback(present, opts); }
         map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+        // Start collapsed to the "i" button (the credit stays one tap away, as the map licences require).
+        const collapseCredit = () => el.querySelectorAll('.maplibregl-ctrl-attrib').forEach((c) => { c.classList.remove('maplibregl-compact-show'); c.removeAttribute('open'); });
+        map.once('load', collapseCredit); setTimeout(collapseCredit, 600);
         map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
         maps.push(map);
 
