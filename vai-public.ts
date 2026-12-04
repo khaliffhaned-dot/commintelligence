@@ -18,7 +18,7 @@ export function fabContent(doc: Document): HTMLElement {
         + '<text x="34" y="52" text-anchor="middle" font-family="inherit" font-size="13" font-weight="700" fill="#2f2004">V.Ai</text></svg>';
     // The picture is /vai.png (V.Ai in a gold tengkolok, background removed); the drawn tengkolok shows if it cannot load.
     const img = doc.createElement('img');
-    img.src = '/vai.png'; img.alt = ''; img.width = 64; img.height = 64; img.decoding = 'async';
+    img.src = '/vai.png?v=2'; img.alt = ''; img.width = 64; img.height = 64; img.decoding = 'async';
     img.addEventListener('error', () => { img.remove(); span.innerHTML = gold; }, { once: true });
     span.append(img);
     return span;
