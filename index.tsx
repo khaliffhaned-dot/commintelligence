@@ -7966,7 +7966,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                             <ul class="sub-nav-list open">
                                 <li><a class="sub-nav-item active" data-view="attention-view">Today</a></li>
-                                <li><a class="sub-nav-item" data-view="dashboard-overview-view">Overview</a></li>
+                                <li><a class="sub-nav-item" data-view="dashboard-overview-view">This week</a></li>
                                 <li><a class="sub-nav-item" data-view="client-coverage-view">Client Coverage</a></li>
                                 <li><a class="sub-nav-item" data-view="client-portfolio-view">All Clients</a></li>
                             </ul>
