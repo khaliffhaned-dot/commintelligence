@@ -3,6 +3,7 @@
 // Action buttons store context and open the matching screen via attention-bridge.
 
 import { goFromAttention } from './attention-bridge';
+import { isNonEnglish, translateHeadline } from './ai-actions';
 
 const api = async (url: string) => {
     const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
@@ -174,6 +175,17 @@ export async function renderAttentionView(container: HTMLElement): Promise<void>
     c3.append(ul3, link('Open 3R', 'aegis-3r-view'));
     grid.appendChild(c3);
 
+    // AI briefing: a short written read of the last 24 hours with one suggested next step. Loaded after the screen, so a slow model never holds it up.
+    const brief = card('AI briefing');
+    brief.appendChild(el('p', 'text-secondary', 'Writing the briefing…'));
+    rest.appendChild(brief);
+    api('/api/ai-summary').then((s: any) => {
+        brief.replaceChildren(el('h3', 'today-card__title', 'AI briefing'));
+        brief.appendChild(el('p', '', s.summary));
+        if (s.action) brief.appendChild(el('p', 'today-note', 'Suggested next step: ' + s.action));
+        brief.appendChild(el('p', 'text-secondary today-note', 'AI estimate from the last 24 hours of headlines. Read the originals before acting.'));
+    }).catch((e: Error) => { brief.replaceChildren(el('h3', 'today-card__title', 'AI briefing'), el('p', 'text-secondary', 'The briefing is not available right now. ' + e.message)); });
+
     // Latest headlines
     if (ov && Array.isArray(ov.latest) && ov.latest.length) {
         const sec = card('Latest headlines');
@@ -183,6 +195,11 @@ export async function renderAttentionView(container: HTMLElement): Promise<void>
             const a = el('a', 'today-row__title', it.title);
             a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
             li.append(a, el('span', 'text-secondary today-row__meta', [it.source, it.publishedAt ? ago(it.publishedAt) : ''].filter(Boolean).join(' · ')));
+            if (isNonEnglish(String(it.title))) {
+                const tr = el('button', 'link-button', 'Translate'); tr.type = 'button';
+                tr.addEventListener('click', () => { void translateHeadline(tr, li.lastElementChild as HTMLElement, String(it.title)); });
+                li.appendChild(tr);
+            }
             if (it.sentiment) li.appendChild(el('span', 'att-badge att-badge--' + (it.sentiment === 'Negative' ? 'danger' : it.sentiment === 'Positive' ? 'info' : 'neutral'), it.sentiment));
             list.appendChild(li);
         }

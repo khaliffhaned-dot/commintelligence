@@ -81,6 +81,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/public/vai` | GET | anyone | - | - | yes | - |
 | `/api/pull-social` | POST | signed in; owner for some actions | blocked | automatic | - | - |
 | `/api/pull` | POST | signed in; owner for some actions | blocked | specific entries | - | - |
+| `/api/r3-explain` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/r3` | GET | signed in | - | - | - | - |
 | `/api/rag` | POST, PUT | signed in | blocked | automatic | - | - |
 | `/api/regions` | GET | signed in | - | - | - | - |
@@ -103,6 +104,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/tasks` | GET, POST, PATCH, DELETE | signed in | blocked | automatic | - | - |
 | `/api/team` | GET, POST, DELETE, PATCH | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/topics` | GET | signed in | - | - | - | - |
+| `/api/translate` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/trials` | GET, POST, PATCH, DELETE | platform admin | blocked | specific entries | - | - |
 | `/api/vision/analyze` | POST, GET | cron secret | - | n/a (system) | - | - |
 | `/api/waitlist` | GET, PATCH, DELETE | platform admin | blocked | automatic | - | - |

@@ -1,5 +1,6 @@
 // Protect: 3R Watch. Coverage about Race, Religion and Royalty, newest and most heated first, with the clients each story names.
 // Built with DOM calls, not markup strings. It is a keyword reading of headlines: a mention is not a finding, and it is not legal advice.
+import { isNonEnglish, translateHeadline, explainR3 } from './ai-actions';
 const api = async (url: string) => {
     const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
     const data = await res.json().catch(() => ({}));
@@ -44,7 +45,17 @@ export async function renderR3View(container: HTMLElement): Promise<void> {
                 for (const c of st.cats) tags.appendChild(el('span', 'r3-tag r3-tag--' + c, d.labels[c] || c));
                 tags.appendChild(el('span', 'r3-tag ' + (st.heated ? 'r3-tag--issue' : ''), st.heated ? 'Issue: heated wording' : 'Mention'));
                 for (const n of st.clients) tags.appendChild(el('span', 'client-chip', 'Names ' + n));
-                li.append(a, meta, tags); list.appendChild(li);
+                li.append(a, meta, tags);
+                const acts = el('div', 'ai-acts');
+                const why = el('button', 'link-button', 'Why flagged?'); why.type = 'button';
+                why.addEventListener('click', () => { void explainR3(why, acts, String(st.id)); });
+                acts.appendChild(why);
+                if (isNonEnglish(String(st.title))) {
+                    const tr = el('button', 'link-button', 'Translate'); tr.type = 'button';
+                    tr.addEventListener('click', () => { void translateHeadline(tr, acts, decode(String(st.title))); });
+                    acts.appendChild(tr);
+                }
+                li.appendChild(acts); list.appendChild(li);
             }
         } catch (e: any) { list.replaceChildren(el('li', 'error-message', e.message)); }
     };

@@ -9,6 +9,7 @@ let lastVisual: { description: string; objects: string[]; brandSafety: string; i
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { initNewsTicker } from './news-ticker';
+import { translateHeadline } from './ai-actions';
 import { initCtaParticles } from './cta-particles';
 import { loadAppLibs } from './app-libs';
 import { initAppA11y } from './app-a11y';
@@ -6976,11 +6977,17 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 + `<button type="button" class="link-button" data-action-search="${t}">Find coverage</button>`
                 + `<button type="button" class="link-button" data-action-pitch="${t}">Draft a pitch</button>`
                 + `<button type="button" class="link-button" data-action-risk="${t}">Plan a response</button>`
+                + (/[一-鿿஀-௿]/.test(String(title || '')) || (String(title || '').toLowerCase().match(/(yang|dan|untuk|dengan|akan|dalam|kerajaan|negeri|projek|syarikat|bagi|pada|oleh|telah|kata|tidak|ini|itu|rakyat|menteri)/g) || []).length >= 2 ? `<button type="button" class="link-button" data-action-translate="${t}">Translate to English</button>` : '')
                 + (sourceUrl ? `<button type="button" class="link-button" data-action-task-title="${t}" data-action-task-url="${sourceUrl}" aria-label="Create follow-up task: ${t}">Create follow-up task</button>` : '')
                 + `</span></details>`;
         }
         /** Wires the headline action buttons inside a container so they jump to the right module, prefilled. */
         function wireHeadlineActions(container: HTMLElement) {
+            container.querySelectorAll<HTMLElement>('[data-action-translate]').forEach(b => b.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                const menu = b.closest('details') as HTMLElement | null;
+                if (menu) void translateHeadline(b, menu, b.dataset.actionTranslate || '');
+            }));
             container.querySelectorAll<HTMLElement>('[data-action-claim]').forEach(b => b.addEventListener('click', (e) => {
                 e.preventDefault(); e.stopPropagation();
                 claimCheckPrefill = b.dataset.actionClaim || '';

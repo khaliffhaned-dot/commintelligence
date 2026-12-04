@@ -6639,3 +6639,7 @@ html[data-theme] body #landing-page #plans .lp-beta .lp-beta__list strong { colo
 /* Early-access box in dark royal blue: a technical frame around the glass card */
 html[data-theme] body #landing-page .lp-beta__glass { border-color: rgba(147, 180, 255, 0.5); box-shadow: 0 0 0 1px rgba(60, 100, 255, 0.18), 0 24px 60px -24px rgba(0, 8, 60, 0.8), inset 0 0 40px rgba(60, 100, 255, 0.12); }
 html[data-theme] body #landing-page #plans .lp-beta .btn-primary:hover { background: #dbe6ff !important; }
+
+/* AI notes: translations and 3R explanations sit under the headline they belong to */
+.ai-acts { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.35rem; }
+.ai-note { margin: 0.4rem 0 0; font-size: 0.875rem; line-height: 1.5; }

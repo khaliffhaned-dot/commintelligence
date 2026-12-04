@@ -29,6 +29,7 @@ test('the model map is the one specified, task by task', () => {
         'vision.query': '@cf/qwen/qwen3.8-27b',
         'vision.deep': '@cf/qwen/qwen3.8-27b',
         'vision.ai_detect': '@cf/qwen/qwen3.8-27b',
+        'text.explain': '@cf/meta/llama-4-scout-17b-16e-instruct',
         'translation': '@cf/meta/m2m100-1.2b',
         'code.extract': '@cf/qwen/qwen2.5-coder-32b-instruct',
     });
