@@ -20,8 +20,8 @@
   // Secrets (MAIL_RELAY_SECRET and the others) stay in the dashboard. The mailer Worker sends from its own fixed address; EMAIL_FROM only has to be set.
   "vars": {
     "MAIL_RELAY_URL": "https://prvail-mailer.khaliffhaned.workers.dev",
-    // The onboarded sending domain is hello.peranti.app; hello@peranti.app stays the public contact address.
-    "EMAIL_FROM": "noreply@hello.peranti.app",
+    // The onboarded sending domain is prvail.my (sent through the Email Service REST API: CF_EMAIL_TOKEN secret, CF_ACCOUNT_ID variable).
+    "EMAIL_FROM": "noreply@prvail.my",
     // Image reviewers (chosen by a Nov 2026 test on an AI-made frame): A is Qwen 3.8 (code default), B Mistral Small 3.1, C Inkling 2 Small.
     "AI_VISION_MODEL_B": "@cf/mistralai/mistral-small-3.1-24b-instruct",
     "AI_VISION_MODEL_C": "@cf/thinkingmachines/inkling-2-small",
