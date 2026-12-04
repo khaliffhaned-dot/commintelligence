@@ -8,7 +8,8 @@
 // Cloudflare Pages projects cannot hold a send_email binding, so the second way is what runs in production.
 const hasBinding = (env) => !!(env.EMAIL && typeof env.EMAIL.send === 'function' && env.EMAIL_FROM);
 // Cloudflare Email Service REST API: CF_EMAIL_TOKEN (a secret: an API token with only the Email Sending permission), CF_ACCOUNT_ID and EMAIL_FROM.
-const hasRest = (env) => !!(env.CF_EMAIL_TOKEN && env.CF_ACCOUNT_ID && env.EMAIL_FROM);
+const accountId = (env) => env.CF_ACCOUNT_ID || env.CF_EMAIL_ID; // either name works
+const hasRest = (env) => !!(env.CF_EMAIL_TOKEN && accountId(env) && env.EMAIL_FROM);
 const hasRelay = (env) => !!(env.MAIL_RELAY_URL && env.MAIL_RELAY_SECRET && env.EMAIL_FROM);
 export const emailConfigured = (env) => hasBinding(env) || hasRest(env) || hasRelay(env);
 
@@ -18,7 +19,7 @@ export async function sendEmail(env, { to, subject, text, html }) {
     try {
         if (hasBinding(env)) { await env.EMAIL.send({ to, from: env.EMAIL_FROM, subject, text, html: html || undefined }); return { sent: true }; }
         if (hasRest(env)) {
-            const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/email/sending/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.CF_EMAIL_TOKEN}` }, body: JSON.stringify({ to, from: env.EMAIL_FROM, subject, text, html: html || undefined }) });
+            const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId(env))}/email/sending/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.CF_EMAIL_TOKEN}` }, body: JSON.stringify({ to, from: env.EMAIL_FROM, subject, text, html: html || undefined }) });
             if (!r.ok) { let code = 'rest_' + r.status; try { const j = await r.json(); const e0 = j && j.errors && j.errors[0]; if (e0 && (e0.code || e0.message)) code = String(e0.code || e0.message).slice(0, 40); } catch { /* not JSON */ } console.error('email rest refused', r.status, code); return { sent: false, reason: code }; }
             return { sent: true };
         }

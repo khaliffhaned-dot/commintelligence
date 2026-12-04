@@ -50,6 +50,7 @@ test('email can be sent through the Cloudflare Email Service REST API with a tok
     const env = { CF_EMAIL_TOKEN: 'tok', CF_ACCOUNT_ID: 'acc123', EMAIL_FROM: 'noreply@prvail.my' };
     assert.equal(emailConfigured(env), true);
     assert.equal(emailConfigured({ CF_EMAIL_TOKEN: 'tok', EMAIL_FROM: 'x@y.my' }), false, 'needs the account id too');
+    assert.equal(emailConfigured({ CF_EMAIL_TOKEN: 'tok', CF_EMAIL_ID: 'acc123', EMAIL_FROM: 'x@y.my' }), true, 'CF_EMAIL_ID is accepted as the account id');
     const real = globalThis.fetch; let seen;
     globalThis.fetch = async (url, init) => { seen = { url, init }; return new Response(JSON.stringify({ success: true }), { status: 200 }); };
     try {
