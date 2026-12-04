@@ -49,7 +49,7 @@ export function buildInvite(i: InviteInput): string {
             const ask = vip
                 ? `I would be honoured if you would try it privately. The link below opens your own ${d}-day trial space, works once, and nothing in it is shared with anyone. If it helps, I can also walk you through it personally in fifteen minutes.`
                 : `Could I give you a private trial link? It opens a ${d}-day trial and works once. I'd value honest feedback more than praise.`;
-            return `${open}\n\nI'm building PRVAIL, a media monitoring and PR platform made for Malaysia. It gives you ${WHAT[i.audience]}.\n\n${ask}\n\n${i.link}\n\n${NOTE}\n\n${vip ? 'With respect' : 'Thank you'},\n${me}`;
+            return `${open}\n\nI'm building PRVAIL, a media monitoring and PR platform made for Malaysia. It gives you ${WHAT[i.audience]}. I lead Ethics and Standards on a subcommittee of the Public Relations Practitioners Society of Malaysia; PRVAIL is my personal project and independent of the Society.\n\n${ask}\n\n${i.link}\n\n${NOTE}\n\n${vip ? 'With respect' : 'Thank you'},\n${me}`;
         }
         case 'whatsapp-bm': return vip
             ? `Assalamualaikum / salam sejahtera ${n}. Saya ${me}. Saya bina PRVAIL, platform pemantauan media untuk Malaysia: ${WHAT_BM.vip}. Dengan segala hormat, sudi cuba ruang percubaan peribadi ${d} hari ini (sekali guna)? ${i.link}\n${NOTE_BM} Saya juga boleh bantu menerangkannya secara peribadi. Terima kasih.`

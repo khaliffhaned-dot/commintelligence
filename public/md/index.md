@@ -40,6 +40,10 @@ Draft statements and pitches, identify journalists from their bylines, track fol
 
 ## Clear about what it knows, and what it doesn't
 
+Built by
+
+M. Khalif, a Malaysian PR practitioner who leads Ethics and Standards on a subcommittee of the Public Relations Practitioners Society of Malaysia. PRVAIL is his personal project, independent of the Society.
+
 Sources
 
 Every figure links to the stored article behind it.
