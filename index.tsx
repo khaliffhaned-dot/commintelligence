@@ -212,10 +212,10 @@ function escapeAiStrings(v: any): any {
     return v;
 }
 
-declare var L: any;
-declare var ApexCharts: any;
-declare var html2canvas: any;
-declare var jspdf: any;
+declare let L: any;
+declare let ApexCharts: any;
+declare let html2canvas: any;
+declare let jspdf: any;
 
 /**
  * html2canvas 1.4 cannot read the colour() form browsers return for color-mix() styles, and stops with "unsupported color function", so the
@@ -460,7 +460,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // --- Charts Initialization ---
                 if (appState.charts['sentiment']) appState.charts['sentiment'].destroy();
-                var sentimentOptions = {
+                const sentimentOptions = {
                     series: data.sentimentOverTime.series,
                     chart: { type: 'bar', height: 350, stacked: true, toolbar: { show: false } },
                     plotOptions: { bar: { horizontal: false, columnWidth: '55%' }, },
@@ -476,7 +476,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 appState.charts['sentiment'].render();
 
                 if (appState.charts['topics']) appState.charts['topics'].destroy();
-                var topicsOptions = {
+                const topicsOptions = {
                     series: data.keyTopics.series,
                     chart: { type: 'donut', height: 350 },
                     labels: data.keyTopics.labels,
@@ -489,7 +489,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 appState.charts['topics'].render();
                 
                 if (appState.charts['buzz']) appState.charts['buzz'].destroy();
-                var buzzOptions = {
+                const buzzOptions = {
                     series: [{ name: 'Buzz Score', data: data.regionalSentiment.map((r: any) => r.buzz) }],
                     chart: { type: 'bar', height: 350, toolbar: { show: false } },
                     plotOptions: { bar: { borderRadius: 4, horizontal: true, } },
@@ -504,7 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 appState.charts['buzz'].render();
             } else if (type === 'insights') {
                 if (appState.charts['sov']) appState.charts['sov'].destroy();
-                var sovOptions = {
+                const sovOptions = {
                   series: data.shareOfVoice.series,
                   chart: { type: 'pie', height: 350 },
                   labels: data.shareOfVoice.labels,
@@ -517,7 +517,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 appState.charts['sov'].render();
 
                 if (appState.charts['sentimentComp']) appState.charts['sentimentComp'].destroy();
-                var sentimentCompOptions = {
+                const sentimentCompOptions = {
                     series: data.sentimentComparison.series,
                     chart: { type: 'bar', height: 350, toolbar: { show: false } },
                     plotOptions: { bar: { horizontal: false, columnWidth: '60%', endingShape: 'rounded' }, },
@@ -7412,7 +7412,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const keyOf = (i: any) => by === 'month' ? new Date(i.publishedAt * 1000).toISOString().slice(0, 7)
                 : by === 'sentiment' ? (i.sentiment || 'Untagged') : by === 'source' ? (i.source || 'Unknown') : (i.sector || 'Untagged');
             for (const i of items) { const k = keyOf(i); (map.get(k) || map.set(k, []).get(k)!).push(i); }
-            let groups = [...map.entries()].map(([key, list]) => ({
+            const groups = [...map.entries()].map(([key, list]) => ({
                 key, items: list,
                 label: by === 'month' ? new Date(key + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : key,
                 year: by === 'month' ? key.slice(0, 4) : undefined,

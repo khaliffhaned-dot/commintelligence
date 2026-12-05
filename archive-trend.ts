@@ -2,7 +2,7 @@
 // with share of voice when the client has competitors. Self-contained: index.tsx only places the slot and calls mountArchiveTrend().
 // When the archive is switched off, the card says so plainly and makes no further requests.
 
-declare var ApexCharts: any;
+declare let ApexCharts: any;
 
 export type Granularity = 'year' | 'month';
 export interface ArchivePoint { period: string; mentions: number; netSentiment: number | null; shareOfVoice: number | null; sentiment: { positive: number; neutral: number; negative: number } }
