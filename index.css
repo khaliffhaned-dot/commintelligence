@@ -6705,3 +6705,9 @@ html[data-theme] body #landing-page .footer-brand__cta { color: #ffffff !importa
 
 /* App logo (the PRVAIL wordmark stays on the landing page) */
 .sidebar__logo { display: block; height: 44px; width: auto; max-width: 100%; object-fit: contain; }
+
+/* Logo beside the PRVAiL wordmark (landing header and PDF covers) */
+.landing-brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; color: inherit; }
+.landing-brand__mark { height: 34px; width: auto; display: block; }
+.pdf-brand { display: flex; align-items: center; gap: 10px; }
+.pdf-brand__logo { height: 28px; width: auto; display: block; }

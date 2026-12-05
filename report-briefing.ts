@@ -3,6 +3,7 @@
 // which the built-in PDF fonts cannot show, is drawn into a small image by the browser instead (see `scriptImage`).
 // Three reports share one kit, so they read as one family: the Executive Briefing, Client Coverage and Claim Check.
 
+import { LOGO_PNG, LOGO_RATIO } from './pdf-logo';
 export interface BriefingDay { label: string; n: number; net: number | null }
 export interface BriefingSector { name: string; pos: number; neu: number; neg: number; total: number }
 export interface BriefingItem { title: string; url: string; source: string; publishedAt: number; sector?: string; sentiment?: string; extra?: string }
@@ -101,8 +102,8 @@ class Kit {
     cover(title: string, subtitle: string, meta: [string, string][]) {
         const d = this.doc;
         this.color(C.amber, 'fill'); d.rect(M, 40, 56, 4, 'F');
-        this.font(11, 'bold', C.ink); d.text('PRVAIL', M, 64);
-        this.font(9, 'normal', C.muted); d.text('Communications intelligence report', M, 78);
+        d.addImage(LOGO_PNG, 'PNG', M, 47, 40, 40 * LOGO_RATIO); this.font(11, 'bold', C.ink); d.text('PRVAIL', M + 46, 71);
+        this.font(9, 'normal', C.muted); d.text('Communications intelligence report', M, 96);
         this.font(30, 'bold', C.ink); d.text(title, M, 118);
         this.y = 126; this.y += this.para(subtitle, M, CONTENT_W, 12, 'normal', C.body, 1.3) + 10;
         const rows = meta.filter(([, v]) => v);
@@ -204,7 +205,7 @@ class Kit {
         const d = this.doc, pages = d.internal.getNumberOfPages();
         for (let p = 1; p <= pages; p++) {
             d.setPage(p);
-            if (p > 1) { this.font(8, 'bold', C.amber); d.text('PRVAIL', M, 34); this.font(8, 'normal', C.muted); d.text(`${title}${client && latinOnly(client) ? '  ·  ' + client : ''}`, PAGE_W - M, 34, { align: 'right' }); this.color(C.line, 'draw'); d.setLineWidth(0.5); d.line(M, 42, PAGE_W - M, 42); }
+            if (p > 1) { d.addImage(LOGO_PNG, 'PNG', M, 24, 20, 20 * LOGO_RATIO); this.font(8, 'bold', C.amber); d.text('PRVAIL', M + 25, 34); this.font(8, 'normal', C.muted); d.text(`${title}${client && latinOnly(client) ? '  ·  ' + client : ''}`, PAGE_W - M, 34, { align: 'right' }); this.color(C.line, 'draw'); d.setLineWidth(0.5); d.line(M, 42, PAGE_W - M, 42); }
             this.color(C.line, 'draw'); d.setLineWidth(0.5); d.line(M, PAGE_H - 36, PAGE_W - M, PAGE_H - 36);
             this.font(7.5, 'normal', C.muted); d.text(`Ref ${reference}`, M, PAGE_H - 24); d.text(`Confidential${org && latinOnly(org) ? '  ·  ' + org : ''}`, PAGE_W / 2, PAGE_H - 24, { align: 'center' }); d.text(`Page ${p} of ${pages}`, PAGE_W - M, PAGE_H - 24, { align: 'right' });
         }

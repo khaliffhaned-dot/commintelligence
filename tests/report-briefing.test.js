@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { transformSync } from 'esbuild';
 
-const code = transformSync(fs.readFileSync(new URL('../report-briefing.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }).code;
+const logoStub = "const LOGO_PNG = 'data:image/png;base64,AA=='; const LOGO_RATIO = 0.6;\n";
+const code = transformSync(fs.readFileSync(new URL('../report-briefing.ts', import.meta.url), 'utf8').replace(/^import \{ LOGO_PNG, LOGO_RATIO \} from '\.\/pdf-logo';\r?\n/m, logoStub), { loader: 'ts', format: 'esm' }).code;
 const { niceMax, percentParts, latinOnly, buildBriefingPdf, buildCoveragePdf, buildClaimPdf, buildImagePdf, buildClipPdf } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
 /** A stand-in for jsPDF that records the text drawn on each page. */
@@ -13,6 +14,7 @@ function FakePdf() {
         internal: { getNumberOfPages: () => pages.length },
         addPage() { pages.push([]); page = pages.length; },
         setPage(p) { page = p; },
+        addImage() {},
         text(s, x, y) { pages[page - 1].push({ s: String(s), x, y }); },
         splitTextToSize: (s, w) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (t.length * 5 > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; },
         getTextWidth: (s) => String(s).length * 5,
