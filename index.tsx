@@ -7482,7 +7482,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const plan = await readApiJson(res);
             if (plan.error) throw new Error(plan.error);
             const todo = plan.windows.filter((w: any) => !w.done);
-            let found = 0, capped = 0, failed: string[] = [];
+            let found = 0, capped = 0; const failed: string[] = [];
             for (let n = 0; n < todo.length; n++) {
                 if (repBackfillCancel) return { stopped: true, found, capped, failed };
                 const w = todo[n];
