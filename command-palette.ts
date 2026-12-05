@@ -1,4 +1,6 @@
 // A keyboard command palette (Ctrl+K or Cmd+K): jump to any module, switch client, or flip the theme without hunting through the menu.
+import { escapeHtml as esc } from './escape';
+
 export type Command = { id: string; label: string; group: string; hint?: string; run: () => void };
 
 /** Orders commands for a query: starts-with beats word-starts-with beats contains beats letters-in-order. No query keeps the given order. Non-matches are dropped. */
@@ -17,8 +19,6 @@ export function rankCommands<T extends { label: string; group: string }>(items: 
     };
     return items.map((it, i) => ({ it, s: score(it), i })).filter((x) => x.s >= 0).sort((a, b) => a.s - b.s || a.i - b.i).map((x) => x.it);
 }
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 export function initCommandPalette(getCommands: () => Command[], enabled: () => boolean = () => true) {
     let root: HTMLElement | null = null, opener: HTMLElement | null = null, shown: Command[] = [], active = 0;

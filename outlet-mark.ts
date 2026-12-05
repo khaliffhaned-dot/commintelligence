@@ -5,7 +5,7 @@
 // still hears "New Straits Times"), and shown in place of the logo for an outlet that has none or whose image fails to load. A tooltip
 // carries the name either way.
 
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+import { escapeHtml as esc } from './escape';
 
 /** HTML for an outlet: its logo, with its name as the fallback. Empty for an empty name. */
 export function outletMark(name: unknown, size = 20): string {
