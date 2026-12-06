@@ -313,6 +313,10 @@ export function BriefingDashboard(p: BriefingProps) {
                     <p className="mt-1 mb-0 text-sm text-slate-500 app-dark:text-slate-400">{p.orgName ? `${p.orgName} · ` : ''}News coverage from the last 7 days{p.updatedAgo ? `, updated ${p.updatedAgo}` : ''}.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2" data-no-pdf>
+                    {/* Arrange is where the layout can be changed; it only shows handles, it never moves anything by itself */}
+                    {editing && <button type="button" className={btnQuiet} onClick={reset} disabled={isDefault}>Reset layout</button>}
+                    <button type="button" className={`${btnQuiet} ${editing ? 'border-amber-500! bg-amber-50!' : ''}`} aria-pressed={editing} onClick={() => setEditing(!editing)}
+                        title="Move the sections and the four numbers into the order you prefer. Kept in this browser only.">{editing ? 'Done arranging' : 'Arrange'}</button>
                     <button id="dash-export-pdf" type="button" className={btnQuiet}>Export PDF</button>
                     <button id="dash-weekly-report" type="button" className={btnMain} onClick={p.onWeekly} title="A client-ready PDF: the week in numbers, share of voice, what to do next">Weekly report</button>
                 </div>

@@ -67,10 +67,10 @@ test('storage that refuses is reported, not thrown', () => {
 
 test('the page offers the arrangement three ways, keeps handles out of the PDF, and says when the browser would not keep it', () => {
     const comp = fs.readFileSync(new URL('../src/dashboard/BriefingDashboard.tsx', import.meta.url), 'utf8');
-    assert.ok(!/>{editing ? 'Done arranging' : 'Arrange'}</.test(comp), 'the Arrange button was removed from the header');
+    assert.match(comp, /aria-pressed=\{editing\}/, 'a toggle, with its state announced');
     assert.match(comp, /draggable aria-hidden="true"/, 'drag with a pointer');
     assert.match(comp, /aria-label=\{`Move \$\{label\} \$\{prev\}`\}/, 'arrow buttons for keyboard and touch');
-    assert.ok(!/>Reset layout</.test(comp), 'and so was its Reset button');
+    assert.match(comp, /Reset layout/);
     assert.match(comp, /'data-no-pdf': true/, 'handles never reach the PDF');
     assert.match(comp, /ONE structure in both modes/, 'toggling Arrange must not remount the charts');
     assert.match(comp, /aria-live="polite" data-no-pdf>\{said\}/, 'each move is announced');
