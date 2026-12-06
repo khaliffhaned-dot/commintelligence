@@ -158,6 +158,21 @@ test.describe('Brand', () => {
   });
 });
 
+test.describe('Layout', () => {
+  test('no horizontal overflow at desktop, tablet or phone, and phone keeps the recommended actions', async ({ page, context }) => {
+    await page.addInitScript(() => { try { localStorage.setItem('prvail.dash.start.tour', '1'); } catch { /* storage blocked */ } });
+    await signIn(page, context);
+    for (const w of [1280, 820, 390]) {
+      await page.setViewportSize({ width: w, height: 844 });
+      await page.getByRole('tab', { name: 'This week' }).click();
+      await expect(page.locator('#dash-export-content')).toBeVisible({ timeout: 60000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `overflow at ${w}px`).toBe(w);
+    }
+    // The actions used to vanish below 12rem, leaving phone users numbers with nothing to do.
+    await expect(page.locator('[aria-label="Needs you"]').first()).toBeVisible();
+  });
+});
+
 test.describe('Session', () => {
   test('a returning visitor with a valid session enters without pressing Sign in', async ({ page, context }) => {
     await signIn(page, context, { waitForBoot: false });

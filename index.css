@@ -3778,7 +3778,7 @@ html[data-theme] #landing-page .pipe__num { background: var(--lp-accent); color:
   html[data-theme="dark"] #app-container .main-content { background: radial-gradient(ellipse at top right, rgba(99, 102, 241, 0.14), transparent 55%), radial-gradient(ellipse at bottom left, rgba(20, 184, 166, 0.09), transparent 50%), var(--background); }
   html[data-theme] #app-container .main-content { padding: 1.25rem 1.75rem 1.5rem; }
 
-  .app-footer { display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex: none; padding: 0.55rem 1rem; border-top: 1px solid var(--glass-edge); background: var(--surface-light); color: var(--text-secondary); font-size: 0.72rem; text-align: center; }
+  .app-footer { display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex: none; padding: 0.55rem 6rem 0.55rem 1rem; border-top: 1px solid var(--glass-edge); background: var(--surface-light); color: var(--text-secondary); font-size: 0.72rem; text-align: center; }
   .app-footer__sep { opacity: 0.6; }
 
   /* Collapsed: an 80px rail of icons. The text stays in the page for screen readers (font-size 0) and each row keeps its icon. */

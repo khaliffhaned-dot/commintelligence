@@ -121,7 +121,7 @@ function KpiTile({ k, onEvidence, actions, onAction }: { k: BriefingKpi; onEvide
                                 title={`${s.name}: ${s.total} tagged article${s.total === 1 ? '' : 's'} (${s.pct}%)`}
                                 className="flex w-full items-center gap-1.5 rounded px-0.5 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">
                                 <span className="w-28 shrink-0 truncate text-left">{s.name}</span>
-                                <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100 app-dark:bg-slate-800"><span className="block h-full bg-teal-600 app-dark:bg-teal-400" style={{ width: `${s.pct}%` }} /></span>
+                                <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100 @max-[13rem]:hidden app-dark:bg-slate-800"><span className="block h-full bg-teal-600 app-dark:bg-teal-400" style={{ width: `${s.pct}%` }} /></span>
                                 <span className="shrink-0 tabular-nums">{s.pct}%</span>
                             </button>
                         </li>
@@ -202,7 +202,7 @@ function TileActions({ actions, onAction }: { actions: Action[]; onAction: (a: A
     // accessible name; the click opens the evidence. The headline wraps to two lines instead of truncating: every title in
     // dashboard-actions.ts fits in two, and a tooltip cannot be reached on touch, so an ellipsis hid the action from phone users.
     return (
-        <div className="mt-1 flex flex-col gap-1 border-t border-slate-100 pt-2 @max-[12rem]:hidden app-dark:border-slate-800" data-goto="" data-no-pdf aria-label="Needs you">
+        <div className="mt-1 flex flex-col gap-1 border-t border-slate-100 pt-2 app-dark:border-slate-800" data-goto="" data-no-pdf aria-label="Needs you">
             {actions.map((a, i) => {
                 const st = LEVEL_STYLE[a.level];
                 return (
