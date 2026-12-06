@@ -65,15 +65,12 @@ test('storage that refuses is reported, not thrown', () => {
     assert.equal(sameOrder(B, [...B]), true);
 });
 
-test('the page offers the arrangement three ways, keeps handles out of the PDF, and says when the browser would not keep it', () => {
+test('the arranging controls are gone outright, not left behind a flag that can never turn true', () => {
     const comp = fs.readFileSync(new URL('../src/dashboard/BriefingDashboard.tsx', import.meta.url), 'utf8');
-    assert.match(comp, /aria-pressed=\{editing\}/, 'a toggle, with its state announced');
-    assert.match(comp, /draggable aria-hidden="true"/, 'drag with a pointer');
-    assert.match(comp, /aria-label=\{`Move \$\{label\} \$\{prev\}`\}/, 'arrow buttons for keyboard and touch');
-    assert.match(comp, /Reset layout/);
-    assert.match(comp, /'data-no-pdf': true/, 'handles never reach the PDF');
-    assert.match(comp, /ONE structure in both modes/, 'toggling Arrange must not remount the charts');
-    assert.match(comp, /aria-live="polite" data-no-pdf>\{said\}/, 'each move is announced');
-    assert.match(comp, /This browser would not keep the order/, 'a refusal by storage is not silent');
-    assert.match(comp, /m\.resize\(\)/, 'a moved map is told its box changed');
+    assert.ok(!/>Arrange</.test(comp) && !/>Reset layout</.test(comp), 'neither button is in the header');
+    assert.ok(!/editing/.test(comp), 'no handles, drop targets or PDF guard left gated on an editing flag');
+    assert.ok(!/draggable|onDrop=|onMove=|moveBlock|moveKpi|setSaid/.test(comp), 'and no machinery left to move a section with');
+    // The order someone saved before the controls went is still read back, so the page does not rearrange itself under them.
+    assert.match(comp, /import \{ loadLayout \} from '\.\.\/\.\.\/dashboard-order';/);
+    assert.ok(!/setLayout/.test(comp), 'read once: nothing can write the order back');
 });
