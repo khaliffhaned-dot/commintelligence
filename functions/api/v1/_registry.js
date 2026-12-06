@@ -70,42 +70,43 @@ import * as r66 from '../org.js';
 import * as r67 from '../org-data.js';
 import * as r68 from '../overview.js';
 import * as r69 from '../period-summary.js';
-import * as r70 from '../pitches.js';
-import * as r71 from '../plan.js';
-import * as r72 from '../public/outlet-icon.js';
-import * as r73 from '../public/ticker.js';
-import * as r74 from '../public/vai.js';
-import * as r75 from '../pull.js';
-import * as r76 from '../pull-social.js';
-import * as r77 from '../r3.js';
-import * as r78 from '../r3-explain.js';
-import * as r79 from '../rag.js';
-import * as r80 from '../regions.js';
-import * as r81 from '../report.js';
-import * as r82 from '../report-shares.js';
-import * as r83 from '../reputation.js';
-import * as r84 from '../risk.js';
-import * as r85 from '../search.js';
-import * as r86 from '../sectors.js';
-import * as r87 from '../semantic.js';
-import * as r88 from '../sessions.js';
-import * as r89 from '../snapshots.js';
-import * as r90 from '../social.js';
-import * as r91 from '../social-pulse.js';
-import * as r92 from '../speech.js';
-import * as r93 from '../spike-rules.js';
-import * as r94 from '../stats.js';
-import * as r95 from '../stream.js';
-import * as r96 from '../tag-reviews.js';
-import * as r97 from '../tasks.js';
-import * as r98 from '../team.js';
-import * as r99 from '../topics.js';
-import * as r100 from '../translate.js';
-import * as r101 from '../trials.js';
-import * as r102 from '../vision/analyze.js';
-import * as r103 from '../waitlist.js';
-import * as r104 from '../webhooks.js';
-import * as r105 from '../whatsapp.js';
+import * as r70 from '../pilot-digest.js';
+import * as r71 from '../pitches.js';
+import * as r72 from '../plan.js';
+import * as r73 from '../public/outlet-icon.js';
+import * as r74 from '../public/ticker.js';
+import * as r75 from '../public/vai.js';
+import * as r76 from '../pull.js';
+import * as r77 from '../pull-social.js';
+import * as r78 from '../r3.js';
+import * as r79 from '../r3-explain.js';
+import * as r80 from '../rag.js';
+import * as r81 from '../regions.js';
+import * as r82 from '../report.js';
+import * as r83 from '../report-shares.js';
+import * as r84 from '../reputation.js';
+import * as r85 from '../risk.js';
+import * as r86 from '../search.js';
+import * as r87 from '../sectors.js';
+import * as r88 from '../semantic.js';
+import * as r89 from '../sessions.js';
+import * as r90 from '../snapshots.js';
+import * as r91 from '../social.js';
+import * as r92 from '../social-pulse.js';
+import * as r93 from '../speech.js';
+import * as r94 from '../spike-rules.js';
+import * as r95 from '../stats.js';
+import * as r96 from '../stream.js';
+import * as r97 from '../tag-reviews.js';
+import * as r98 from '../tasks.js';
+import * as r99 from '../team.js';
+import * as r100 from '../topics.js';
+import * as r101 from '../translate.js';
+import * as r102 from '../trials.js';
+import * as r103 from '../vision/analyze.js';
+import * as r104 from '../waitlist.js';
+import * as r105 from '../webhooks.js';
+import * as r106 from '../whatsapp.js';
 
 export const ROUTES = {
     '/api/admin/erase-tenant': r0,
@@ -178,40 +179,41 @@ export const ROUTES = {
     '/api/org-data': r67,
     '/api/overview': r68,
     '/api/period-summary': r69,
-    '/api/pitches': r70,
-    '/api/plan': r71,
-    '/api/public/outlet-icon': r72,
-    '/api/public/ticker': r73,
-    '/api/public/vai': r74,
-    '/api/pull': r75,
-    '/api/pull-social': r76,
-    '/api/r3': r77,
-    '/api/r3-explain': r78,
-    '/api/rag': r79,
-    '/api/regions': r80,
-    '/api/report': r81,
-    '/api/report-shares': r82,
-    '/api/reputation': r83,
-    '/api/risk': r84,
-    '/api/search': r85,
-    '/api/sectors': r86,
-    '/api/semantic': r87,
-    '/api/sessions': r88,
-    '/api/snapshots': r89,
-    '/api/social': r90,
-    '/api/social-pulse': r91,
-    '/api/speech': r92,
-    '/api/spike-rules': r93,
-    '/api/stats': r94,
-    '/api/stream': r95,
-    '/api/tag-reviews': r96,
-    '/api/tasks': r97,
-    '/api/team': r98,
-    '/api/topics': r99,
-    '/api/translate': r100,
-    '/api/trials': r101,
-    '/api/vision/analyze': r102,
-    '/api/waitlist': r103,
-    '/api/webhooks': r104,
-    '/api/whatsapp': r105,
+    '/api/pilot-digest': r70,
+    '/api/pitches': r71,
+    '/api/plan': r72,
+    '/api/public/outlet-icon': r73,
+    '/api/public/ticker': r74,
+    '/api/public/vai': r75,
+    '/api/pull': r76,
+    '/api/pull-social': r77,
+    '/api/r3': r78,
+    '/api/r3-explain': r79,
+    '/api/rag': r80,
+    '/api/regions': r81,
+    '/api/report': r82,
+    '/api/report-shares': r83,
+    '/api/reputation': r84,
+    '/api/risk': r85,
+    '/api/search': r86,
+    '/api/sectors': r87,
+    '/api/semantic': r88,
+    '/api/sessions': r89,
+    '/api/snapshots': r90,
+    '/api/social': r91,
+    '/api/social-pulse': r92,
+    '/api/speech': r93,
+    '/api/spike-rules': r94,
+    '/api/stats': r95,
+    '/api/stream': r96,
+    '/api/tag-reviews': r97,
+    '/api/tasks': r98,
+    '/api/team': r99,
+    '/api/topics': r100,
+    '/api/translate': r101,
+    '/api/trials': r102,
+    '/api/vision/analyze': r103,
+    '/api/waitlist': r104,
+    '/api/webhooks': r105,
+    '/api/whatsapp': r106,
 };

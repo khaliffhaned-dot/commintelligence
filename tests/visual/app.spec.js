@@ -74,6 +74,12 @@ test.describe('Executive Briefing', () => {
     await expect(rows.first()).toContainText('%');
   });
 
+  // The client-link loop: with no approved report it must say what is missing, not fail silently or share live data.
+  test('the client link button explains what is missing when no report is approved', async ({ page }) => {
+    await page.locator('#dash-client-link').click();
+    await expect(page.getByText('No approved report yet.')).toBeVisible({ timeout: 15000 });
+  });
+
   // Clipped to the first screen: the map below pulls live tiles, which would make a full-page baseline flaky.
   test('the briefing as a beta tester first sees it', async ({ page }) => {
     await page.locator('#dash-trend-chart svg').first().waitFor({ timeout: 60000 });

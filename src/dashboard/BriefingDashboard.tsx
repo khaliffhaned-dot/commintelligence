@@ -40,6 +40,8 @@ export interface BriefingProps {
     startSteps: StartStep[]; onStartGo: (view: string) => void;
     /** Opens Client Coverage and builds this client's weekly report as a PDF. */
     onWeekly: () => void;
+    /** Creates a read-only link to the latest approved saved report, for the client to open. */
+    onClientLink: () => void;
     /** Opens the coverage a number stands on, filtered the way the tile says. */
     onEvidence: (e: Evidence) => void;
     /** The busiest day of the week when it had at least twice the usual (median) number of articles; null when no day stands out. */
@@ -273,6 +275,7 @@ export function BriefingDashboard(p: BriefingProps) {
                     <p className="mt-1 mb-0 text-sm text-slate-500 app-dark:text-slate-400">{p.orgName ? `${p.orgName} · ` : ''}News coverage from the last 7 days{p.updatedAgo ? `, updated ${p.updatedAgo}` : ''}.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2" data-no-pdf>
+                    <button id="dash-client-link" type="button" className={btnQuiet} onClick={p.onClientLink} title="A read-only link to the latest approved report, for your client to open">Client link</button>
                     <button id="dash-export-pdf" type="button" className={btnQuiet}>Export PDF</button>
                     <button id="dash-weekly-report" type="button" className={btnMain} onClick={p.onWeekly} title="A client-ready PDF: the week in numbers, share of voice, what to do next">Weekly report</button>
                 </div>

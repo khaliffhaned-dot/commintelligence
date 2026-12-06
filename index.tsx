@@ -3887,6 +3887,36 @@ Return a single valid JSON object with these keys:
         const optionList = (items: string[], blank: string) => `<option value="">${blank}</option>` + items.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('');
         let measureDays = 30;
 
+        /** A read-only client link to the latest approved saved report. The link is shown once here; only its hash is kept. */
+        async function shareClientLink() {
+            try {
+                const list = await readApiJson(await apiFetch('/api/snapshots'));
+                if (list.error) throw new Error(list.error);
+                const approved = (list.snapshots || []).find((s: any) => s.approval);
+                if (!approved) { showToast('No approved report yet. Save and approve one in Measure, then share it with your client.', 'error'); return; }
+                const who = (appState.currentClient && appState.currentClient.name) || (authState.org && authState.org.name) || 'Client';
+                const out = await readApiJson(await apiFetch('/api/report-shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: approved.key, title: `${who} — communications report` }) }));
+                if (out.error) throw new Error(out.error);
+                showClientLink(out.url, out.expiresAt);
+            } catch (e: any) { showToast(e.message || 'Could not create the client link.', 'error'); }
+        }
+
+        function showClientLink(url: string, expiresAt: number) {
+            document.getElementById('client-link-dialog')?.remove();
+            const dlg = document.createElement('dialog');
+            dlg.id = 'client-link-dialog'; dlg.className = 'feedback-dialog';
+            dlg.innerHTML = `<form method="dialog"><h3>Client link</h3>
+                <p class="text-secondary">Read-only, frozen at the approved report. It expires ${new Date(expiresAt * 1000).toLocaleDateString('en-MY', { dateStyle: 'medium' })}. The link is shown once; copy it now.</p>
+                <div class="form-control"><input id="client-link-url" class="input input-bordered w-full" readonly value="${escapeHtml(url)}"></div>
+                <div class="feedback-dialog__actions"><button type="button" class="btn btn-outline" id="client-link-copy">Copy link</button><button type="submit" class="btn btn-primary">Done</button></div></form>`;
+            document.body.append(dlg);
+            dlg.querySelector('#client-link-copy')!.addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(url); showToast('Client link copied.'); } catch { (dlg.querySelector('#client-link-url') as HTMLInputElement).select(); showToast('Copy failed — the link is selected; copy it manually.', 'error'); }
+            });
+            dlg.showModal();
+            (dlg.querySelector('#client-link-url') as HTMLInputElement).select();
+        }
+
         /** Saved report snapshots kept in Cloudflare R2, so results can be shown over time. */
         function setupSnapshots(container: HTMLElement) {
             container.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:1.5rem;"><div class="card-body pb-0"><h3>Saved snapshots</h3></div><div class="card-body">
@@ -6439,6 +6469,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     else void renderDashboardView();
                 },
                 onWeekly: () => { switchView('client-coverage-view'); let n = 0; const go = () => { const b = document.getElementById('cc-weekly') as HTMLButtonElement | null; if (b) b.click(); else if (++n < 40) setTimeout(go, 250); }; setTimeout(go, 250); },
+                onClientLink: () => { void shareClientLink(); },
                 startSteps, onStartGo: (view: string) => { if (view) switchView(view); else void renderDashboardView(); },
             };
             renderReact(container, <BriefingDashboard {...briefing} />);

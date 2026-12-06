@@ -71,6 +71,7 @@ Monitored today
 - Malaysian news outlets
 - Google News Malaysia
 - YouTube comments and Reddit*
+- WhatsApp groups your client pairs§
 - Social buzz: X, TikTok, YouTube, Reddit, Instagram†
 - Broadcast, podcast and video clips you add‡
 
@@ -79,10 +80,9 @@ Being built
 ### Coming soon
 
 - Facebook
-- WhatsApp
 - Live broadcast capture
 
-* When connected. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
+* When connected. § Only the client's own paired WhatsApp Business number; private groups are never scraped. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
 
 Plans
 
