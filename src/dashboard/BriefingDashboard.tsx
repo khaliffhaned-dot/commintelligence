@@ -20,7 +20,7 @@ import { loadLayout } from '../../dashboard-order';
 export type Tone = 'good' | 'bad' | '';
 /** Which coverage a number stands on: the filter that opens it, and what the link says. */
 export interface Evidence { label: string; sentiment?: string; sector?: string }
-export interface BriefingKpi { label: string; value: string; sub: string; detail: string; tone?: Tone; text?: boolean; sparkHtml?: string; icon: 'pulse' | 'stack' | 'alert' | 'bars'; attentionHtml?: string; evidence?: Evidence }
+export interface BriefingKpi { label: string; value: string; sub: string; detail: string; tone?: Tone; text?: boolean; sparkHtml?: string; icon: 'pulse' | 'stack' | 'alert' | 'bars'; attentionHtml?: string; sectors?: { name: string; total: number; pct: number }[]; evidence?: Evidence }
 export interface BriefingProps {
     orgName: string; updatedAgo: string;
     staleNote: string; noData: boolean; alertHtml: string;
@@ -110,6 +110,22 @@ function KpiTile({ k, onEvidence, actions, onAction }: { k: BriefingKpi; onEvide
                 {k.sparkHtml && <span className="shrink-0 opacity-80 @max-[13rem]:hidden" dangerouslySetInnerHTML={html(k.sparkHtml)} />}
             </div>
             <span className="text-xs leading-snug text-slate-500 @max-[9.5rem]:hidden app-dark:text-slate-400">{k.sub}</span>
+            {/* The sector mix fills what would otherwise be empty height in the shortest tile, and each row opens its own coverage. */}
+            {k.sectors && k.sectors.length > 0 && (
+                <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[11px] text-slate-600 app-dark:text-slate-300" data-goto="">
+                    {k.sectors.map((s) => (
+                        <li key={s.name}>
+                            <button type="button" onClick={() => onEvidence({ label: `See ${s.name} coverage`, sector: s.name })}
+                                title={`${s.name}: ${s.total} tagged article${s.total === 1 ? '' : 's'} (${s.pct}%)`}
+                                className="flex w-full items-center gap-1.5 rounded px-0.5 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">
+                                <span className="w-28 shrink-0 truncate text-left">{s.name}</span>
+                                <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100 app-dark:bg-slate-800"><span className="block h-full bg-teal-600 app-dark:bg-teal-400" style={{ width: `${s.pct}%` }} /></span>
+                                <span className="shrink-0 tabular-nums">{s.pct}%</span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
             <TileActions actions={actions} onAction={onAction} />
             <EvidenceLink ev={k.evidence} />
         </div>

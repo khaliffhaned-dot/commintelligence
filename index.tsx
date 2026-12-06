@@ -6419,6 +6419,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         sub: tagged ? `${mix.Negative} of ${tagged} tagged articles` : 'of tagged articles', detail: 'Share of tagged articles marked Negative. Tags are AI estimates from headlines.', attentionHtml: watchHtml, evidence: { label: 'See the negative coverage', sentiment: 'Negative' } },
                     { label: 'Top sector', value: namedSectors[0] ? namedSectors[0].name : '—', text: true, icon: 'bars',
                         sub: namedSectors[0] ? `${namedSectors[0].total} tagged articles` : 'No data yet',
+                        sectors: namedSectors.slice(0, 3).map((s) => ({ name: s.name, total: s.total, pct: tagged ? Math.round((s.total / tagged) * 100) : 0 })),
                         detail: namedSectors[0] ? 'Most covered named sector this week. General news tagged “Other” is left out.' : 'Pull coverage to see sector distribution.',
                         evidence: namedSectors[0] ? { label: `See ${namedSectors[0].name} coverage`, sector: namedSectors[0].name } : undefined },
                 ],

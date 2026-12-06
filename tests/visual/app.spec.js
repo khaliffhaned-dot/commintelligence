@@ -65,6 +65,15 @@ test.describe('Executive Briefing', () => {
     }
   });
 
+  // The shortest tile used to carry ~126px of empty height; it now shows the sector mix, and each row opens its own coverage.
+  test('the top sector tile fills its height with a clickable sector mix', async ({ page }) => {
+    const tile = page.locator('[data-kpi-row] .kpi--alive').filter({ hasText: 'Top sector' });
+    const rows = tile.locator('ul[data-goto] li button');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.first()).toContainText('Banking & Finance');
+    await expect(rows.first()).toContainText('%');
+  });
+
   // Clipped to the first screen: the map below pulls live tiles, which would make a full-page baseline flaky.
   test('the briefing as a beta tester first sees it', async ({ page }) => {
     await page.locator('#dash-trend-chart svg').first().waitFor({ timeout: 60000 });
