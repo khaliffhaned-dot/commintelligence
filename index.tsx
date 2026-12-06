@@ -87,8 +87,6 @@ function trialLeft(): string | null {
 }
 /** Loading history uses shared quotas: owners only, and not during a trial. */
 const canLoadHistory = () => authState.role === 'owner' && !authState.org?.trialEndsAt;
-/** Only an owner outside a trial may start a news pull (the server refuses the rest); everyone else gets the scheduled pulls. */
-const canPullNews = () => authState.role === 'owner' && !authState.org?.trialEndsAt;
 /** Minutes until the next scheduled news pull (the cron runs on the hour and the half hour). */
 const historyNote = () => authState.org?.trialEndsAt ? 'Loading history is not available during a trial.' : 'Ask an organisation owner to load the history.';
 
@@ -1847,10 +1845,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const container = document.getElementById('vetting-results-container');
             if (!container) return;
 
-            const circumference = 2 * Math.PI * 45;
-            const offset = circumference - (data.riskScore / 100) * circumference;
-            const scoreColor = data.riskScore > 70 ? 'var(--danger)' : data.riskScore > 40 ? 'var(--warning)' : 'var(--info)';
-
             const complianceHtml = data.complianceChecks.map((check: any) => `
                 <div class="compliance-card compliance-card--${String(check.severity).toLowerCase().replace(/[^a-z-]/g, '')}">
                     <div class="compliance-card-body pb-0">
@@ -2908,44 +2902,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         
-        /** Renders Insights: Sector Analysis View */
-        function renderNusaPulseInsightsContent(data: any) {
-             const container = document.getElementById('nusapulse-insights-view');
-            if (!container || !appState.currentClient) { showToast('Add a client first, so the draft is written for them.', 'error'); return; }
-            container.innerHTML = `
-                <div class="view-header">
-                    <div>
-                        <h2>Monitor: Sector Analysis</h2>
-                        <p class="text-secondary">Competitive intelligence for ${escapeHtml(appState.currentClient.name)}.</p>
-                    </div>
-                    <button id="export-insights-pdf-button" class="btn btn-outline">Export as PDF</button>
-                </div>
-                <div class="insights-grid" id="insights-export-content">
-                    <div class="card">
-                        <div class="card-body pb-0"><h3>Share of Voice</h3></div>
-                        <div id="sov-chart" class="card-body"></div>
-                    </div>
-                    <div class="card">
-                        <div class="card-body pb-0"><h3>Sentiment Comparison</h3></div>
-                        <div id="sentiment-comparison-chart" class="card-body"></div>
-                    </div>
-                    <div class="card" style="grid-column: 1 / -1;">
-                        <div class="card-body pb-0"><h3>Key Competitor Insights</h3></div>
-                        <div class="card-body"><p>${data.competitorInsights}</p></div>
-                    </div>
-                </div>
-            `;
-            document.getElementById('export-insights-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
-                'insights-export-content',
-                'export-insights-pdf-button',
-                'Sector Analysis Report',
-                { subtitle: 'Coverage by sector', notes: ['Sector statistics come from stored coverage. Written commentary in this report is AI-assisted and should be reviewed by a person.'] }
-            ));
-            initializeMapAndCharts(data, 'insights');
-        }
-
-        
-
         /** Renders Protect: Scenario Planner View */
         function renderAegisScenarioView() {
             const container = document.getElementById('aegis-scenario-view');
@@ -6473,9 +6429,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 .sort((a, b) => b.total - a.total).slice(0, 8);
             const otherCount = sectorMap.Other ? sectorMap.Other.pos + sectorMap.Other.neu + sectorMap.Other.neg : 0;
 
-            const kpi = (label: string, value: string, sub: string, tone = '', goto = '', spark = '', detail = '') =>
-                `<div class="card kpi kpi--alive${goto ? ' kpi--link' : ''}"${goto ? ` role="button" tabindex="0" data-goto="${goto}"` : ' role="button" tabindex="0"'} data-detail="${escapeHtml(detail || sub)}"><div class="kpi__label">${label}</div><div class="kpi__row"><div class="kpi__value ${tone}">${value}</div>${spark}</div><div class="kpi__sub">${sub}</div><div class="kpi__detail" hidden>${detail || sub}</div></div>`;
-            const netTone = net === null ? '' : net > 5 ? 'kpi__value--good' : net < -5 ? 'kpi__value--bad' : '';
             const stale = !d.lastPull || (Date.now() / 1000 - d.lastPull) > 3600;
 
             const trendN = d.trendDays || 7, nowTs = Math.floor(Date.now() / 1000);
@@ -6487,12 +6440,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const sparkNet = sparkline(dailyNet, `Net sentiment per day over the last ${trendN} days: ${dailyNet.map((v) => (v === null ? 'no coverage' : v)).join(', ')}`, net === null ? '' : net > 5 ? 'good' : net < -5 ? 'bad' : '');
             const share = (n: number) => (tagged ? Math.round((n / tagged) * 100) : 0);
             const mixParts: [string, string, number][] = [['Positive', 'pos', mix.Positive], ['Neutral', 'neu', mix.Neutral], ['Negative', 'neg', mix.Negative]];
-            const leadCard = `<div class="card kpi kpi--lead"><div class="kpi__label">Net sentiment, last 7 days</div>
-                <div class="kpi__row"><div class="kpi__value ${netTone}">${net === null ? '—' : (net > 0 ? '+' : '') + net}</div>${sparkNet}</div>
-                <div class="kpi__sub">${tagged ? `Positive minus negative, across ${tagged} tagged articles` : 'No tagged articles yet'}</div>
-                ${tagged ? `<div class="sentbar" role="img" aria-label="${mixParts.map(([l, , n]) => `${l} ${share(n)}%`).join(', ')}">${mixParts.filter(([, , n]) => n > 0).map(([l, k, n]) => `<span class="sentbar__${k}" style="width:${(n / tagged) * 100}%" title="${l}: ${n}"></span>`).join('')}</div>
-                <ul class="sentbar__legend">${mixParts.map(([l, k, n]) => `<li><span class="sentbar__swatch sentbar__swatch--${k}"></span>${l} ${share(n)}% <span class="text-secondary">(${n})</span></li>`).join('')}</ul>` : ''}</div>`;
-
             // the language of a headline, read from its characters and a few Malay function words, so the pills can filter by it
             const MALAY = /\b(dan|yang|untuk|dengan|dalam|akan|tidak|kepada|oleh|pada|ini|itu|kata|kerajaan|mahkamah|polis|banjir|bagi|lebih|selepas|negara|projek|ahli)\b/gi;
             const headlineLang = (t: string) => /[\u4e00-\u9fff]/.test(t) ? 'zh' : /[\u0B80-\u0BFF]/.test(t) ? 'ta' : ((String(t).match(MALAY) || []).length >= 2 ? 'ms' : 'en');
@@ -6805,7 +6752,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             // Trend: volume columns + net sentiment line, over exactly the last `trendDays` calendar days, so the axis always
             // matches the "last 7 days" label even on days with no coverage (those show as a zero bar and a gap in the line).
-            const axisTitle = { style: { color: axisColor, fontWeight: 500 } }; // ApexCharts does not theme axis titles itself
             const trendDays = d.trendDays || 7;
             const byDay = new Map<string, any>((d.trend || []).map((r: any) => [r.day, r]));
             const ymdUTC = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 10);
@@ -8374,7 +8320,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // Sidebar Navigation
             document.querySelectorAll('.nav-item').forEach(item => {
                 item.addEventListener('click', () => {
-                    const parentId = item.getAttribute('data-parent');
                     const subList = item.nextElementSibling as HTMLElement | null;
 
                     const isOpen = item.classList.contains('open');
@@ -8448,16 +8393,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const infoModalOverlay = document.getElementById('info-modal-overlay');
             const infoModalClose = document.getElementById('info-modal-close');
 
-            const showInfoModal = (title: string, content: string) => {
-                const titleEl = document.getElementById('info-modal-title');
-                const contentEl = document.getElementById('info-modal-content');
-                if (titleEl && contentEl && infoModalOverlay) {
-                    titleEl.textContent = title;
-                    contentEl.innerHTML = content;
-                    infoModalOverlay.classList.add('visible');
-                }
-            };
-            
             const hideInfoModal = () => {
                 infoModalOverlay?.classList.remove('visible');
             };
