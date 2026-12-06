@@ -52,6 +52,20 @@ test.describe('Executive Briefing', () => {
     await expect(page.getByRole('button', { name: 'Weekly report' })).toBeVisible();
   });
 
+  // The tiles used to truncate these to one line, so the action was unreadable without a hover — which touch does not have.
+  // Covers both the NOTE/WATCH action rows and the evidence call-to-action at the foot of each tile.
+  test('every action and evidence label in the tiles is readable in full, not clipped', async ({ page }) => {
+    const labels = page.locator('[data-kpi-row] span.line-clamp-2');
+    await expect(labels.first()).toBeVisible();
+    const n = await labels.count();
+    expect(n).toBeGreaterThan(3);
+    for (let i = 0; i < n; i++) {
+      const m = await labels.nth(i).evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight }));
+      expect(m.sw, `label ${i} overflows horizontally`).toBeLessThanOrEqual(m.cw + 1);
+      expect(m.sh, `label ${i} is clipped vertically`).toBeLessThanOrEqual(m.ch + 1);
+    }
+  });
+
   // Clipped to the first screen: the map below pulls live tiles, which would make a full-page baseline flaky.
   test('the briefing as a beta tester first sees it', async ({ page }) => {
     await page.locator('#dash-trend-chart svg').first().waitFor({ timeout: 60000 });

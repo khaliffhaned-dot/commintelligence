@@ -91,7 +91,7 @@ function EvidenceLink({ ev }: { ev?: Evidence }) {
     if (!ev) return null;
     return (
         <span aria-hidden="true" className="mt-auto inline-flex min-w-0 items-center gap-1 pt-2 text-xs font-medium text-amber-700 group-hover:underline app-dark:text-amber-400">
-            <span className="min-w-0 truncate @max-[11rem]:hidden">{ev.label}</span>
+            <span className="line-clamp-2 min-w-0 @max-[11rem]:hidden">{ev.label}</span>
             <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M12 5l7 7-7 7" /></svg>
         </span>
     );
@@ -181,7 +181,8 @@ const LEVEL_STYLE: Record<Level, { word: string; bar: string; tag: string; pulse
 function TileActions({ actions, onAction }: { actions: Action[]; onAction: (a: Action) => void }) {
     if (!actions.length) return null;
     // One row per line so a tile stays compact: the level word, the headline of the line, an arrow. The "why" is in the tooltip and the
-    // accessible name; the click opens the evidence.
+    // accessible name; the click opens the evidence. The headline wraps to two lines instead of truncating: every title in
+    // dashboard-actions.ts fits in two, and a tooltip cannot be reached on touch, so an ellipsis hid the action from phone users.
     return (
         <div className="mt-1 flex flex-col gap-1 border-t border-slate-100 pt-2 @max-[12rem]:hidden app-dark:border-slate-800" data-goto="" data-no-pdf aria-label="Needs you">
             {actions.map((a, i) => {
@@ -192,7 +193,7 @@ function TileActions({ actions, onAction }: { actions: Action[]; onAction: (a: A
                         className={`-mx-1 flex min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[11px] hover:underline ${st.row}`}>
                         <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${st.bar} ${st.pulse}`} />
                         <span className={`shrink-0 text-[9px] font-bold tracking-wider uppercase ${st.tag}`}>{st.word}</span>
-                        <span className="min-w-0 flex-1 truncate font-medium text-slate-900 app-dark:text-slate-100">{a.title}</span>
+                        <span className="line-clamp-2 min-w-0 flex-1 font-medium text-slate-900 app-dark:text-slate-100">{a.title}</span>
                         <span aria-hidden="true" className="shrink-0 text-amber-700 app-dark:text-amber-400">→</span>
                     </button>
                 );
