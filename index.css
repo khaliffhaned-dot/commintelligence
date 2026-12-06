@@ -6713,3 +6713,12 @@ html[data-theme] body #landing-page .footer-brand__cta { color: #ffffff !importa
 .landing-brand__mark { height: 34px; width: auto; display: block; }
 .pdf-brand { display: flex; align-items: center; gap: 10px; }
 .pdf-brand__logo { height: 28px; width: auto; display: block; }
+
+/* Data density: scannable rows on desktop, roomy touch rows on phones. Column ratios and the AMEC board are untouched. */
+html[data-theme] #app-container .table tbody tr:nth-child(even) td { background: color-mix(in oklab, var(--surface-light) 45%, transparent); }
+html[data-theme] #app-container .table tbody td { padding-block: 0.55rem; }
+html[data-theme] #app-container .table thead th { padding-block: 0.5rem; }
+html[data-theme] #app-container .table tbody tr:hover td, html[data-theme] #app-container .table tbody tr:focus-within td { background: color-mix(in oklab, var(--surface-light) 85%, transparent); }
+html[data-theme] #app-container .table td[colspan] { padding: 2rem 1rem; text-align: center; color: var(--text-secondary); }
+html[data-theme="dark"] #app-container .table thead th { background: var(--surface); }
+@media (max-width: 640px) { html[data-theme] #app-container .table tbody td { padding-block: 0.85rem; } }

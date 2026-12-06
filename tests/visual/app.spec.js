@@ -197,6 +197,9 @@ test.describe('Invite blast', () => {
     const card = page.locator('#team-access');
     await expect(card.locator('[data-access-invite]').first()).toBeVisible({ timeout: 30000 });
     await expect(card.locator('[data-access-invite-bulk]')).toBeVisible();
+    // Data density: a sticky head and tightened desktop rows on the real table.
+    expect(await card.locator('table thead th').first().evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+    expect(await card.locator('table tbody td').first().evaluate((el) => getComputedStyle(el).paddingTop)).toBe('8.8px');
     // The harness has no mail relay, so the honest outcome is a clear refusal, not a silent success.
     await card.locator('[data-access-invite]').first().click();
     await expect(page.getByText('Outbound email is not configured.')).toBeVisible({ timeout: 15000 });
