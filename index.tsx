@@ -7532,7 +7532,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 </div></div>
                 <div id="rep-results">${loadingHtml('Loading coverage…')}</div>`;
             const out = container.querySelector('#rep-results') as HTMLElement;
-            const progress = container.querySelector('#rep-progress') as HTMLElement;
+            // The progress region is looked up by id on every update rather than captured here: the backfill runs for minutes while the
+            // person keeps using the app, and returning to this view rebuilds the markup, so a captured node could already be detached.
             const loadBtn = container.querySelector('#rep-load-history') as HTMLButtonElement | null; // absent for members
             const stopBtn = container.querySelector('#rep-cancel-history') as HTMLButtonElement | null;
 
