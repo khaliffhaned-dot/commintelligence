@@ -9,7 +9,7 @@
     "build": "node scripts/build-markdown.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "check:migrations": "node --no-warnings scripts/check-migrations.mjs",
     "docs:api": "node --no-warnings scripts/route-map.mjs",
     "build:registry": "node --no-warnings scripts/build-api-registry.mjs",
