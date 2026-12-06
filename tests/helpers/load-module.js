@@ -8,9 +8,10 @@
 import fs from 'node:fs';
 import { transformSync } from 'esbuild';
 
-// The escape.ts one-liner, written out here so tests need no build step. Must stay behaviourally identical to escape.ts;
-// tests/escape-parity.test.js asserts the two agree on hostile inputs.
-const ESCAPE_INLINE = `const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));`;
+// The escape.ts one-liner, written out here so tests need no build step. Must stay behaviourally identical to escape.ts, which
+// exports the same function under both names — every module imports it as `{ escapeHtml as esc }`, so both have to exist here.
+const ESCAPE_INLINE = `const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = escapeHtml;`;
 
 /** Rewrite `import { escapeHtml [as x] } from './escape'` (any relative form) into the inline copy. */
 export const inlineEscapeImports = (src) => src.replace(

@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { transformSync } from 'esbuild';
+import { loadTsModule } from './helpers/load-module.js';
 
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-// esbuild bundles the module's own imports (./escape) into the emitted code, so it stays loadable as a data: URL.
-const M = await import('data:text/javascript;base64,' + Buffer.from(transformSync(read('../outlet-mark.ts'), { loader: 'ts', format: 'esm', bundle: true }).code).toString('base64'));
+const M = await loadTsModule(import.meta.url, '../outlet-mark.ts');
 
 test('an outlet is its logo, with its name still in the markup as the fallback and for screen readers', () => {
     const h = M.outletMark('New Straits Times');

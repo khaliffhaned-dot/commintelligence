@@ -48,7 +48,7 @@
       "database_name": "commet-intel",
       "database_id": "cc47c154-7607-47a5-b3b2-17ad89b26373"
     }
-  ]
+  ],
 
   "kv_namespaces": [
     {
@@ -93,41 +93,4 @@
   "limits": {
     "cpu_ms": 30000
   }
-}
-{
-  // ...
-  "observability": {
-    "enabled": true,
-    "head_sampling_rate": 1,
-    "redact_query_string": false,
-    "logs": {
-      "enabled": true,
-      "head_sampling_rate": 1,
-      "invocation_logs": true,
-      "persist": true
-    },
-    "traces": {
-      "enabled": false,
-      "head_sampling_rate": 1,
-      "persist": true
-    },
-    "issue_detection": {
-      "enabled": true
-    }
-  },
-  // ...
-}
-{
-  // ...
-  "vars": {
-    "APP_URL": "https://prvail.my",
-    "EMAIL_ALLOWED_SENDERS": "googlealerts-noreply@google.com",
-    "EMAIL_INTAKE": "on",
-    "K2_ENDPOINT": "https://eb5ca6f3132e4b989a8982b88c10230b.k2.cloudflarestorage.com",
-    "LIVE_ALERTS": "on",
-    "LIVE_SOURCES": "off",
-    "PAGE_SOURCES": "",
-    "TELEGRAM_PUBLIC_CHANNELS": ""
-  },
-  // ...
 }
