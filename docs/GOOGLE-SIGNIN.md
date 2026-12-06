@@ -13,7 +13,7 @@ How it behaves:
 ## Turning it on
 
 1. In the Google Cloud Console, open **APIs and services, Credentials, Create credentials, OAuth client ID**. If asked, set up the consent screen first (app name, support email, and your domain).
-2. Choose **Web application**. Under **Authorized JavaScript origins** add `https://peranti.app` (and any other address the app is served from). No redirect URI is needed.
+2. Choose **Web application**. Under **Authorized JavaScript origins** add `https://prvail.my` (and any other address the app is served from). No redirect URI is needed.
 3. Copy the **Client ID** (it ends in `.apps.googleusercontent.com`). It is public, not a secret.
 4. In Cloudflare, add it to the Pages project as a plain variable named `GOOGLE_CLIENT_ID` (Production), then redeploy.
 

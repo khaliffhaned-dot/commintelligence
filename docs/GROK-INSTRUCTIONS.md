@@ -1,11 +1,11 @@
 # Instructions for Grok: continue the PRVAiL front-end migration
 
-You are continuing work on PRVAiL (peranti.app), a Malaysian communications-intelligence app. Repo: `commintelligence` (branch `main`). Read this whole file before changing anything.
+You are continuing work on PRVAiL (prvail.my), a Malaysian communications-intelligence app. Repo: `commintelligence` (branch `main`). Read this whole file before changing anything.
 
 ## Goal
 Move the front end from hand-written HTML-string rendering (`index.tsx`, ~8,000 lines) to **React 19 + Vite 6 + Tailwind v4**, one screen at a time. Behaviour, wording and look must not change. Never do a big-bang rewrite.
 
-## Already done (pushed, `main` = `ef7d0e6`)
+## Already done (pushed; `main` advances — check `git log --oneline` for the current head)
 - `src/ui/ModuleTabs.tsx`: module tab bar (listens for the `prvail:view` event, clicks the matching `.sub-nav-item`).
 - `src/screens/Methodology.tsx`: Measure > Methodology & Ethics.
 - `src/screens/NewsSources.tsx`: Workspace > News Sources.

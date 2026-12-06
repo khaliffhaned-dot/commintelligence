@@ -44,13 +44,13 @@ Severity is about risk to a paying customer base, not to today's handful of user
 | M2 | `items` and `social_posts` are shared across tenants. | Fine for public news. Confirm no tenant-specific tagging or client data is ever written to them. |
 | M3 | CSP allows scripts from unpkg, cdnjs and jsdelivr and `style-src 'unsafe-inline'`; no Subresource Integrity. | Supply-chain exposure. Self-host libraries. |
 | M4 | The rate limiter (`allowAttempt`) does a D1 read and write per request. | Adds D1 load on every limited call. Move hot limits to a Durable Object or KV counter at scale. |
-| M5 | Roles are only owner/member. Member cap is a constant (`MAX_MEMBERS = 20`), not per plan. | Needs viewer/admin roles and per-plan seats for team sales. (roleLabel already accepts 'viewer'.) |
+| M5 | ~~Roles are only owner/member.~~ Viewer is implemented and enforced centrally in the API middleware (observed 2026-12-06); owners invite viewers from Team. Member cap is still a constant (`MAX_MEMBERS = 20`), not per plan. | Remaining gap: per-plan seats and an admin role between owner and member, for team sales. |
 | M6 | `index.tsx` is a single large file with all views (8,395 lines as of 2026-12-06), and no UI tests. | Slows every change and hides regressions. It is also why the eager JS bundle is 1,061 kB: every view ships on first load. Split by view. |
 | M7 | Claim Check verdict quality is unmeasured. | Headline-only evidence, an LLM judge, no evaluation set. Build a labelled set of local rumours and track accuracy before selling it. |
 
 ### Low
 
-- Naming is inconsistent (`commet`, `commet-intel`, package name `prvail-|-communications-intelligence`, domain `peranti.app`, brand PRVAiL). The move to `prvail.my` left 52 `peranti.app` references behind. The contact address was left deliberately; the service URLs were not — `ARCHITECTURE.md:3` still says the app is "served at https://peranti.app" and `docs/RUNBOOK.md:7-8` health-checks that host, so anyone following the runbook checks the wrong domain.
+- Naming is inconsistent (`commet`, `commet-intel`, package name `prvail-|-communications-intelligence`, brand PRVAiL). The move to `prvail.my` left `peranti.app` references behind; the service URLs in `ARCHITECTURE.md`, `docs/RUNBOOK.md` and `docs/GOOGLE-SIGNIN.md` were corrected to `prvail.my` on 2026-12-07. The contact address `hello@peranti.app` was left deliberately (it still routes); `prvail.my` now has its own routing, so moving the contact is a copy decision, not a fix.
 - The local `vite build` fails when the repo sits inside OneDrive (file-read error). Keep the repo outside synced folders.
 - No status page or uptime alerting. Analytics Engine metrics exist but nothing watches them.
 
@@ -139,7 +139,7 @@ npx wrangler d1 migrations apply commet-intel --remote
 6. ~~Feed manageability~~ Done (D1 table + `/api/feeds` + health tracking).
 
 **Phase 2: sellable to teams (4 to 8 weeks)**
-1. Viewer and admin roles; seats per plan.
+1. Admin role and seats per plan (the viewer role already shipped).
 2. MFA (TOTP) for owners; replace the shared admin passcode with named platform admins.
 3. Self-hosted front-end libraries and a tightened CSP.
 4. Split `index.tsx` by view; add UI smoke tests.
@@ -149,7 +149,7 @@ npx wrangler d1 migrations apply commet-intel --remote
 
 **Phase 3: enterprise and scale**
 1. SSO (SAML/OIDC), audit-log export, data-residency statement.
-2. Public API with per-org keys and the same quota system.
+2. ~~Public API with per-org keys~~ exists (`functions/api/keys.js`: SHA-256-hashed `prv_` keys, middleware auth, a readable-route allowlist and per-key limits). Remaining: public documentation and tying keys to the same plan quota system.
 3. Move hot counters off D1; alerting and a status page.
 
 ## Open decision: billing provider
