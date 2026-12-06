@@ -30,7 +30,6 @@ const LLAMA_70B = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const SEA_LION = '@cf/aisingapore/gemma-sea-lion-v4-27b-it'; // replaces Llama 3.1 8B, which Cloudflare no longer lists
 const DEEPSEEK = '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
 const LLAMA_VISION = '@cf/meta/llama-3.2-11b-vision-instruct';
-const MOONDREAM = '@cf/moondream/moondream3.1-9B-A2B';
 const LLAMA4_SCOUT = '@cf/meta/llama-4-scout-17b-16e-instruct';
 
 // Tried in order after the preferred model fails. A model only appears here if its answer can be put in the same shape, so the caller

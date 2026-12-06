@@ -16,7 +16,7 @@ export async function checkSecondFactor(env, user, code) {
         return r.meta && r.meta.changes === 1 ? { ok: true, method: 'recovery' } : { ok: false, method: null };
     }
     let secret;
-    try { secret = await decryptSecret(env, user.totp_secret_enc); } catch (e) { console.error('mfa secret could not be decrypted (is MFA_ENCRYPTION_KEY unchanged?)'); return { ok: false, method: null }; }
+    try { secret = await decryptSecret(env, user.totp_secret_enc); } catch { console.error('mfa secret could not be decrypted (is MFA_ENCRYPTION_KEY unchanged?)'); return { ok: false, method: null }; }
     const step = await verifyTotp(secret, code, { lastStep: user.totp_last_step || 0 });
     if (step === null) return { ok: false, method: null };
     const r = await env.DB.prepare('UPDATE users SET totp_last_step = ? WHERE id = ? AND totp_last_step < ?').bind(step, user.id, step).run();

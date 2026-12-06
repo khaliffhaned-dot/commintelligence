@@ -6,7 +6,7 @@ import { auditAs } from '../_lib/audit.js';
 import { classify } from '../_lib/classify.js';
 import { containsAny } from '../_lib/sqltext.js';
 import { compile, parseStored, withClientName } from '../_lib/watchlist.js';
-import { buildQuery, fetchGdelt, quarterWindows, MIN_GAP_SECONDS, RATE_LIMIT_BACKOFF_SECONDS, HISTORY_YEARS } from '../_lib/gdelt.js';
+import { buildQuery, fetchGdelt, quarterWindows, MIN_GAP_SECONDS, RATE_LIMIT_BACKOFF_SECONDS } from '../_lib/gdelt.js';
 
 const STEPS_PER_HOUR = 200;  // per organisation: a full all-time run is about 48 windows plus tagging
 const TAG_BATCH = 12, TAG_BATCHES_PER_STEP = 3;

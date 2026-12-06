@@ -81,7 +81,7 @@ export function htmlToMarkdown(html, { baseUrl = 'https://prvail.my/' } = {}) {
     };
 
     for (const m of tokens) {
-        const [whole, closing, rawTag, attrs = '', text] = m;
+        const [, closing, rawTag, attrs = '', text] = m;
         if (text !== undefined) { if (!skip) inline += decodeEntities(text); continue; }
         if (!rawTag) continue; // comment
         const tag = rawTag.toLowerCase();

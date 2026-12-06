@@ -53,7 +53,7 @@ export async function renderClippingsView(container: HTMLElement, clients: { id:
     const layout = el('div', 'cs-layout'); const left = el('div', 'cs-list card'); const right = el('div', 'cs-detail');
     layout.append(left, right);
     container.append(head, strip, bar, layout);
-    let current: string | null = null, last: any[] = [];
+    let current: string | null = null;
 
     const msg = (host: HTMLElement, text: string, bad = false) => { let m = host.querySelector<HTMLElement>('.cs-msg'); if (!m) { m = el('p', 'cs-msg'); m.setAttribute('role', 'status'); host.appendChild(m); } m.className = 'cs-msg ' + (bad ? 'error-message' : 'text-secondary'); m.textContent = text; };
     const qs = () => { const p = new URLSearchParams(); if (search.value.trim()) p.set('q', search.value.trim()); if (kind.value) p.set('kind', kind.value); if (sent.value) p.set('sentiment', sent.value); if (who.value) p.set('clientId', who.value); if (from.value) p.set('from', from.value); if (to.value) p.set('to', to.value); return p.toString(); };
@@ -155,7 +155,6 @@ export async function renderClippingsView(container: HTMLElement, clients: { id:
         const body = el('div', 'card-body');
         try {
             const d = await api('/api/clippings' + (qs() ? '?' + qs() : ''));
-            last = d.clippings;
             strip.replaceChildren();
             const s = d.stats; const parts = [s.total + ' clippings', ...Object.entries(s.byKind).map(([k2, n]) => `${n} ${label(KINDS, k2).toLowerCase()}`), `${s.bySentiment.Positive} positive, ${s.bySentiment.Neutral} neutral, ${s.bySentiment.Negative} negative, ${s.bySentiment.Untagged} not set`];
             strip.appendChild(el('span', '', parts.join(' · ')));

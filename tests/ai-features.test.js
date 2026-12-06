@@ -25,7 +25,7 @@ test('translate: a Malay headline goes through the translation model; English is
 
 test('r3-explain: explains one flagged story with the explain model, never a legal verdict; an unflagged or unknown story is refused', async () => {
     const seen = [];
-    const env = makeEnv({ ai: { run: async (model, input) => { seen.push(model); return { response: 'Flagged for royalty wording. Check the story itself. This is an estimate.' }; } } });
+    const env = makeEnv({ ai: { run: async (model) => { seen.push(model); return { response: 'Flagged for royalty wording. Check the story itself. This is an estimate.' }; } } });
     const u = await bizSignUp(env, { orgName: 'Alpha Comms' });
     const ins = (id, title) => env.sql.prepare('INSERT INTO items (id, title, url, source, published_at, fetched_at, classified) VALUES (?,?,?,?,?,?,1)').run(id, title, 'https://x.test/' + id, 'The Star', NOW - 600, NOW - 600);
     ins('r1', 'Police report lodged over insult to Sultan Ibrahim'); ins('r2', 'Bank posts record profit');

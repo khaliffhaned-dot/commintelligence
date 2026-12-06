@@ -1,6 +1,6 @@
 import { json } from '../_lib/intel.js';
 import { route } from '../_lib/ai-router.js';
-import { embedTexts, EMBED_DIM } from '../_lib/semantic.js';
+import { embedTexts } from '../_lib/semantic.js';
 
 // POST /api/rag { query, topK? } -> retrieve from R2 docs + generate answer
 // PUT /api/rag { key, content } -> store a document in R2 and embed it

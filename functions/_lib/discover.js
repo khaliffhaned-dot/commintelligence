@@ -83,5 +83,5 @@ export async function findFeed(env, siteUrl, fetchFn = fetch) {
             } catch { /* try the next */ }
         }
         return { reason: 'no working RSS or Atom feed found' };
-    } catch (e) { return { reason: 'the site could not be reached' }; }
+    } catch { return { reason: 'the site could not be reached' }; }
 }

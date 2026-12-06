@@ -116,7 +116,7 @@ test('backfill: validation, tenant isolation, rate limit and AI tagging of the c
     const a = await signUp(env, { orgName: 'Agency A' });
     const b = await signUp(env, { orgName: 'Agency B' });
     const clientId = await setup(env, a.cookie);
-    const bare = (await api(env, 'clients', 'POST', { cookie: a.cookie, body: site('No Watchlist') })).body.id;
+    await api(env, 'clients', 'POST', { cookie: a.cookie, body: site('No Watchlist') }); // wanted for its side effect: a client that has no watchlist
     const post = (cookie, body) => api(env, 'backfill', 'POST', { cookie, body });
 
     assert.equal((await post(a.cookie, { action: 'fetch', window: 0 })).status, 400, 'clientId required');

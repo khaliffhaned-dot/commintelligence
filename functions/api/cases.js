@@ -1,7 +1,7 @@
 import { json } from '../_lib/intel.js';
 import { auditAs } from '../_lib/audit.js';
 import { body, clip, cleanUrl, now } from '../_lib/workflow.js';
-import { LANGUAGES, MEDIA_TYPES, STATUSES, STRENGTHS, assess } from '../_lib/cases.js';
+import { LANGUAGES, MEDIA_TYPES, STATUSES, assess } from '../_lib/cases.js';
 
 // Verify case files: a piece of media put through a recorded review. Evidence lives in /api/evidence (subject kind "case") and is never edited.
 // GET   /api/cases[?status=]        -> { cases } newest activity first, with counts of evidence and of independent sources

@@ -206,7 +206,6 @@ const btn = 'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-
 // must hold are marked important (the ! suffix).
 const btnQuiet = `${btn} border-slate-200! bg-white! text-slate-700! hover:bg-slate-50! app-dark:border-slate-700! app-dark:bg-slate-900! app-dark:text-slate-200! app-dark:hover:bg-slate-800!`;
 const btnMain = `${btn} border-slate-900! bg-slate-900! text-white! hover:bg-slate-700! app-dark:border-amber-400! app-dark:bg-amber-400! app-dark:text-slate-950! app-dark:hover:bg-amber-300!`;
-const label = 'text-xs font-semibold text-slate-700 app-dark:text-slate-300';
 
 // ---- Arranging ----
 // Every section of the briefing, and each of the four key numbers, can be moved by the person using it. The page stays as it was until

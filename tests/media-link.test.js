@@ -31,7 +31,7 @@ test('fetchMedia: reads a direct audio file, takes the type from the response or
 
 test('fetchMedia: a redirect is followed only to another public https address', async () => {
     let n = 0;
-    const toPublic = (url) => (n++ === 0 ? new Response(null, { status: 302, headers: { location: 'https://files.example.org/real.mp3' } }) : new Response(Buffer.from('ok'), { headers: { 'content-type': 'audio/mpeg' } }));
+    const toPublic = () => (n++ === 0 ? new Response(null, { status: 302, headers: { location: 'https://files.example.org/real.mp3' } }) : new Response(Buffer.from('ok'), { headers: { 'content-type': 'audio/mpeg' } }));
     assert.equal((await fetchMedia('https://short.example.com/x', { max: 100, fetchFn: toPublic })).host, 'files.example.org');
     for (const loc of ['http://files.example.org/a.mp3', 'https://127.0.0.1/a.mp3', 'https://www.youtube.com/watch?v=1']) {
         await assert.rejects(fetchMedia('https://short.example.com/x', { max: 100, fetchFn: () => new Response(null, { status: 302, headers: { location: loc } }) }), (e) => /./.test(e.message), loc);

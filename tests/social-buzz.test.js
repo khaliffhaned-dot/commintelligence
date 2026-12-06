@@ -54,7 +54,7 @@ test('route: not set up says so plainly; only the client\'s own name or watchlis
     assert.deepEqual([r.status, r.body.code], [503, 'not_configured']);
     env.LUNARCRUSH_API_KEY = 'k';
     const realFetch = globalThis.fetch;
-    globalThis.fetch = async (url) => ({ status: 200, ok: true, json: async () => ({ data: { num_posts: 2, interactions_24h: 10, num_contributors: 2 } }) });
+    globalThis.fetch = async () => ({ status: 200, ok: true, json: async () => ({ data: { num_posts: 2, interactions_24h: 10, num_contributors: 2 } }) });
     try {
         assert.equal((await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: `?clientId=${id}&term=bitcoin` })).status, 400, 'a free-typed topic is refused');
         assert.equal((await api(env, 'social-pulse', 'GET', {})).status, 401);
@@ -129,7 +129,7 @@ test('posts: friendly network names, up to 8 posts with web-address links only, 
     assert.equal(posts[1].url, null, 'only web addresses become links');
     assert.deepEqual(parsePosts({ data: [{}] }), []);
     const calls = [];
-    const f = async (url, init) => { calls.push(url); return { status: 200, ok: true, json: async () => ({ data: [{ post_title: 'x', post_link: 'https://a.test/1' }] }) }; };
+    const f = async (url) => { calls.push(url); return { status: 200, ok: true, json: async () => ({ data: [{ post_title: 'x', post_link: 'https://a.test/1' }] }) }; };
     assert.equal((await fetchPosts({ LUNARCRUSH_API_KEY: 'k' }, 'umno', f)).length, 1);
     assert.equal(calls[0], 'https://lunarcrush.com/api4/public/topic/umno/posts/v1');
     assert.deepEqual(await fetchPosts({ LUNARCRUSH_API_KEY: 'k' }, 'x', async () => ({ status: 404, ok: false, json: async () => ({}) })), []);

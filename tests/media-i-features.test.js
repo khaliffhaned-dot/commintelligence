@@ -5,7 +5,6 @@ import { cleanRule, evaluateSpike, runSpikes } from '../functions/_lib/spike.js'
 import { newKey, bearerKey } from '../functions/_lib/apikeys.js';
 
 const NOW = () => Math.floor(Date.now() / 1000);
-const DAY = 86400;
 function addClient(env, org, name = 'Petronas') {
     const id = crypto.randomUUID();
     env.sql.prepare('INSERT INTO clients (id, org_id, name, industry, created_at, updated_at) VALUES (?,?,?,?,?,?)').run(id, org.id, name, 'Energy', NOW(), NOW());

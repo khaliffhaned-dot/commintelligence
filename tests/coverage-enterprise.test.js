@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { transformSync } from 'esbuild';
 import { api, makeEnv, signUp, site } from './helpers.js';
-import { findMentions, fetchCandidates, analyze, summarize } from '../functions/_lib/watchlist.js';
+import { findMentions, fetchCandidates, summarize } from '../functions/_lib/watchlist.js';
 
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const I = await import('data:text/javascript;base64,' + Buffer.from(transformSync(read('../coverage-insights.ts'), { loader: 'ts', format: 'esm' }).code).toString('base64'));

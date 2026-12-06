@@ -67,7 +67,7 @@ async function computeClientObjective(db, obj) {
         ).bind(obj.org_id, obj.client_id, since).first();
         waPos = wa?.pos || 0;
         waNeg = wa?.neg || 0;
-    } catch (_) { /* table may not exist yet */ }
+    } catch { /* table may not exist yet */ }
 
     let sov;
     let note;

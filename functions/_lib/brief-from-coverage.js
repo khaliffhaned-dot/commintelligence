@@ -5,7 +5,7 @@
 // The brief is advisory only: it summarises what the stored items say, never invents facts.
 
 import { loadClient } from './clientaccess.js';
-import { ALL_TIME_DAYS, fetchCandidates, findMentions, parseStored, withClientName } from './watchlist.js';
+import { fetchCandidates, findMentions, parseStored, withClientName } from './watchlist.js';
 
 const MAX_ITEMS = 12;          // enough context without blowing the brief length
 const MAX_TITLE = 180;
