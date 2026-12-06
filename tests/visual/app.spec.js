@@ -1,0 +1,87 @@
+import { test, expect } from '@playwright/test';
+
+// The signed-in app, against the harness: real middleware, real route handlers, a seeded organisation, client and headlines.
+// This is the coverage the source-pattern tests in tests/*.test.js cannot give: they read the component as text, so they
+// confirm markup exists, not that a person can use it.
+
+/** The harness hands out a session cookie at /__login and redirects; take the cookie without following the redirect. */
+async function signIn(page, context) {
+  const res = await context.request.get('http://127.0.0.1:8788/__login', { maxRedirects: 0 });
+  const raw = res.headers()['set-cookie'];
+  expect(raw, 'the harness must issue a session cookie').toBeTruthy();
+  const pair = raw.split(';')[0];
+  const eq = pair.indexOf('=');
+  // url, not domain: a Domain attribute may not be an IP literal, so Chromium would drop the cookie.
+  await context.addCookies([{ name: pair.slice(0, eq).trim(), value: pair.slice(eq + 1).trim(), url: 'http://127.0.0.1:4173/' }]);
+  await page.goto('/');
+  // A valid session alone does not open the app: ensureSignedIn() runs only from a [data-launch] click, or from an
+  // email link carrying ?trial=|invite=|reset=|verify=|magic=. So a returning visitor must press Sign in.
+  await page.locator('[data-launch]').first().click();
+  await expect(page.locator('#app-container')).toBeVisible({ timeout: 60000 });
+  // initializeApp() runs after the chart/map libraries load and draws the Attention view. Clicking a tab before it finishes
+  // gets clobbered: the view switches, then initialization redraws over it and the briefing ends up rendered but hidden.
+  await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeVisible({ timeout: 60000 });
+}
+
+test.describe('Executive Briefing', () => {
+  test.beforeEach(async ({ page, context }) => {
+    // The first-run walkthrough is a modal dialog that overlays the briefing and intercepts clicks. Mark it seen so these
+    // tests exercise the returning-user path; the tour itself is covered separately below.
+    await page.addInitScript(() => { try { localStorage.setItem('prvail.dash.start.tour', '1'); } catch { /* storage blocked */ } });
+    await signIn(page, context);
+    // Today opens on the Attention view. The Executive Briefing is the second tab (modules.ts: dashboard-overview-view).
+    await page.getByRole('tab', { name: 'This week' }).click();
+    await expect(page.locator('#dash-export-content')).toBeVisible({ timeout: 60000 });
+  });
+
+  test('the briefing renders with the four key numbers and the live list', async ({ page }) => {
+    await expect(page.locator('#landing-page')).toBeHidden();
+    await expect(page.locator('[data-kpi-row]')).toBeVisible();
+    await expect(page.locator('.dash-live')).toBeVisible();
+    await expect(page.locator('#dash-region-map')).toBeVisible();
+    // The charts are drawn by index.tsx after React commits, so wait for one to actually produce SVG.
+    await expect(page.locator('#dash-trend-chart svg').first()).toBeVisible({ timeout: 60000 });
+  });
+
+  // Verifies 544b0e5 in a browser. tests/dashboard-order.test.js can only assert the source text is absent.
+  test('the arranging controls are gone from the rendered page', async ({ page }) => {
+    await expect(page.getByRole('button', { name: 'Arrange' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Reset layout' })).toHaveCount(0);
+    await expect(page.locator('[draggable]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Export PDF' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Weekly report' })).toBeVisible();
+  });
+
+  // Clipped to the first screen: the map below pulls live tiles, which would make a full-page baseline flaky.
+  test('the briefing as a beta tester first sees it', async ({ page }) => {
+    await page.locator('#dash-trend-chart svg').first().waitFor({ timeout: 60000 });
+    await page.waitForTimeout(1500);
+    await expect(page).toHaveScreenshot('briefing-light.png', {
+      fullPage: false,
+      clip: { x: 0, y: 0, width: 1280, height: 900 },
+    });
+  });
+});
+
+// What a brand-new beta tester meets on their first sign-in, before they have seen anything.
+test.describe('First run', () => {
+  test('the walkthrough opens once, and Skip for now dismisses it for good', async ({ page, context }) => {
+    await signIn(page, context);
+    // The walkthrough lives in the briefing, not the Attention view that Today opens on.
+    await page.getByRole('tab', { name: 'This week' }).click();
+    await expect(page.locator('#dash-export-content')).toBeVisible({ timeout: 60000 });
+    const skip = page.getByRole('button', { name: 'Skip for now' });
+    await expect(skip).toBeVisible({ timeout: 60000 });
+    await skip.click();
+    await expect(skip).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('prvail.dash.start.tour'))).toBe('1');
+    // It must not come back on the next visit.
+    await page.reload();
+    await page.locator('[data-launch]').first().click();
+    await expect(page.locator('#app-container')).toBeVisible({ timeout: 60000 });
+    await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeVisible({ timeout: 60000 });
+    await page.getByRole('tab', { name: 'This week' }).click();
+    await expect(page.locator('#dash-export-content')).toBeVisible({ timeout: 60000 });
+    await expect(page.getByRole('button', { name: 'Skip for now' })).toHaveCount(0);
+  });
+});

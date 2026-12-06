@@ -15,7 +15,9 @@
     "build:registry": "node --no-warnings scripts/build-api-registry.mjs",
     "verify": "npm run check:migrations && npm run typecheck && npm run lint && npm test",
     "test": "node --no-warnings --test \"tests/*.test.js\"",
+    "pretest:visual": "npm run build",
     "test:visual": "playwright test",
+    "pretest:visual:update": "npm run build",
     "test:visual:update": "playwright test --update-snapshots"
   },
   "engines": {
