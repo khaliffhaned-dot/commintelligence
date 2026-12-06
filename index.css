@@ -3785,7 +3785,7 @@ html[data-theme] #landing-page .pipe__num { background: var(--lp-accent); color:
   body.sidebar-collapsed #app-container .sidebar { width: 5rem; }
   body.sidebar-collapsed #app-container .sidebar__header { padding: 1rem 0; display: flex; justify-content: center; }
   body.sidebar-collapsed #app-container .sidebar__logo-wrapper, body.sidebar-collapsed #app-container .sidebar__tagline { display: none; }
-  body.sidebar-collapsed #app-container .sidebar__header::before { content: "V"; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font: 800 1.25rem Inter, system-ui, sans-serif; color: #020617; background: linear-gradient(135deg, #fbbf24, #f97316); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2); }
+  body.sidebar-collapsed #app-container .sidebar__header::before { content: ""; width: 40px; height: 40px; flex: none; display: block; background: url('/logo.png?v=1') center / contain no-repeat; }
   body.sidebar-collapsed #app-container .sidebar__nav { padding: 0.5rem 0.5rem 1rem; }
   body.sidebar-collapsed #app-container .sidebar__account { display: none; }
 }

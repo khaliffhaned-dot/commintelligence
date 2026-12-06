@@ -28,6 +28,7 @@ test('guided setup opens once for a new workspace with no clients, can be reopen
     assert.match(css, /dialog\.wizard \{ border: 0;/);
 });
 
-test('the collapsed sidebar shows the V of the wordmark, not a P', () => {
-    assert.match(css, /sidebar-collapsed #app-container \.sidebar__header::before \{ content: "V";/);
+test('the collapsed sidebar shows the brand mark, not a letter tile', () => {
+    assert.match(css, /sidebar-collapsed #app-container \.sidebar__header::before \{ content: "";/);
+    assert.match(css, /sidebar-collapsed #app-container \.sidebar__header::before \{[^}]*url\('\/logo\.png/);
 });

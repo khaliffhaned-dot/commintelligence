@@ -171,6 +171,14 @@ test.describe('Layout', () => {
     // The actions used to vanish below 12rem, leaving phone users numbers with nothing to do.
     await expect(page.locator('[aria-label="Needs you"]').first()).toBeVisible();
   });
+
+  test('the collapsed rail carries the brand mark, not a letter tile', async ({ page, context }) => {
+    await signIn(page, context);
+    await page.locator('#sidebar-collapse').click();
+    await expect(page.locator('body')).toHaveClass(/sidebar-collapsed/);
+    const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.sidebar__header'), '::before').backgroundImage);
+    expect(bg).toContain('logo.png');
+  });
 });
 
 test.describe('Invite blast', () => {
