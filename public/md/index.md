@@ -1,5 +1,7 @@
 PRAi
 
+Early access open for Malaysian comms teams
+
 The communications intelligence platform for Malaysia
 
 # Know what Malaysia is saying, and validate what your work achieved
@@ -8,7 +10,7 @@ Malaysian news in four languages, collected every 5 minutes. Client mentions are
 
 Open to beta testers, by invitation. Every metric links to its source. AI estimates are always labelled.
 
-Falling lines of letters in English, Malay, Chinese and Tamil, with the words PR, news, sentiment and risk picked out in green and red
+The Executive Briefing for a demo client: net sentiment, articles, negative share and top sector, each with its recommended action and the coverage behind it
 
 ## What it does
 

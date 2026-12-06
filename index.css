@@ -6219,25 +6219,28 @@ html[data-theme] body #landing-page .btn-outline { background: transparent !impo
 html[data-theme] body #landing-page .btn-outline:hover { background: var(--lp-ink) !important; color: #ffffff !important; }
 html[data-theme] body #landing-page :is(a, button, summary):focus-visible { outline: 3px solid var(--lp-teal); outline-offset: 2px; }
 
-/* hero */
-html[data-theme] body #landing-page .lp-hero { display: grid !important; grid-template-columns: 1fr; gap: 2.5rem; align-items: center; max-width: 64rem; margin: 0 auto !important; padding: 4rem 1.5rem 3.5rem !important; text-align: left !important; background: none !important; }
-html[data-theme] body #landing-page .lp-hero .hero-copy { grid-column: 1 !important; grid-row: 1 !important; min-width: 0; text-align: left !important; }
-html[data-theme] body #landing-page .lp-hero .img-slot--hero { grid-column: 1 !important; grid-row: 2 !important; }
-html[data-theme] body #landing-page .lp-kicker { margin: 0 0 1rem !important; font-size: 1rem !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; text-align: left !important; color: var(--lp-teal) !important; }
-html[data-theme] body #landing-page .lp-hero .hero-headline { max-width: 21ch !important; margin: 0 0 1.25rem !important; min-height: 0 !important; font-size: clamp(2.4rem, 1.2rem + 2.9vw, 3.4rem) !important; font-weight: 700 !important; line-height: 1.06 !important; letter-spacing: -0.03em !important; text-align: left !important; text-wrap: balance; color: var(--lp-ink) !important; }
+/* hero: a centred composition — pill, headline, dual CTA, then a tilted shot of the real product */
+html[data-theme] body #landing-page .lp-hero-wrap { background: radial-gradient(60rem 30rem at 50% -6rem, rgba(15, 118, 110, 0.10), transparent 70%), radial-gradient(40rem 22rem at 84% 14rem, rgba(13, 148, 136, 0.07), transparent 70%); }
+html[data-theme] body #landing-page .lp-hero { display: flex !important; flex-direction: column; align-items: center; gap: 0; max-width: 64rem; margin: 0 auto !important; padding: 4rem 1.5rem 3.5rem !important; text-align: center !important; background: none !important; }
+html[data-theme] body #landing-page .lp-hero .hero-copy { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center !important; }
+html[data-theme] body #landing-page .lp-pill { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0 0 1.25rem; padding: 0.4rem 0.95rem; border: 1px solid var(--lp-line); border-radius: 999px; background: #ffffff; color: var(--lp-mute); font-size: 0.85rem; font-weight: 600; }
+html[data-theme] body #landing-page .lp-pill__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--lp-teal); }
+html[data-theme] body #landing-page .lp-kicker { margin: 0 0 1rem !important; font-size: 1rem !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; text-align: center !important; color: var(--lp-teal) !important; }
+html[data-theme] body #landing-page .lp-hero .hero-headline { max-width: 24ch !important; margin: 0 auto 1.25rem !important; min-height: 0 !important; font-size: clamp(2.6rem, 1.2rem + 3.4vw, 4rem) !important; font-weight: 700 !important; line-height: 1.06 !important; letter-spacing: -0.03em !important; text-align: center !important; text-wrap: balance; color: var(--lp-ink) !important; }
 html[data-theme] body #landing-page .lp-hero .hero-headline .ai-highlight { color: var(--lp-red) !important; -webkit-text-fill-color: var(--lp-red) !important; }
-html[data-theme] body #landing-page .lp-hero .lang-toggle { display: inline-flex !important; gap: 1.1rem !important; margin: 0 0 1.5rem !important; padding: 0 !important; border: 0 !important; background: none !important; border-radius: 0 !important; }
+html[data-theme] body #landing-page .lp-hero .lang-toggle { display: inline-flex !important; gap: 1.1rem !important; margin: 0 auto 1.5rem !important; padding: 0 !important; border: 0 !important; background: none !important; border-radius: 0 !important; }
 html[data-theme] body #landing-page .lp-hero .lang-toggle button { padding: 0.1rem 0 !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: none !important; color: var(--lp-mute) !important; font-size: 0.95rem !important; font-weight: 600 !important; cursor: pointer; }
 html[data-theme] body #landing-page .lp-hero .lang-toggle button[aria-pressed="true"] { color: var(--lp-ink) !important; border-bottom-color: var(--lp-teal) !important; }
-html[data-theme] body #landing-page .lp-hero .hero-subheadline { max-width: 34rem !important; margin: 0 0 1.75rem !important; font-size: 1.15rem !important; line-height: 1.65 !important; text-align: left !important; color: var(--lp-mute) !important; }
-html[data-theme] body #landing-page .lp-hero .hero-cta { display: flex; flex-wrap: wrap; gap: 0.75rem !important; justify-content: flex-start !important; margin: 0 0 1.25rem !important; }
+html[data-theme] body #landing-page .lp-hero .hero-subheadline { max-width: 40rem !important; margin: 0 auto 1.75rem !important; font-size: 1.15rem !important; line-height: 1.65 !important; text-align: center !important; color: var(--lp-mute) !important; }
+html[data-theme] body #landing-page .lp-hero .hero-cta { display: flex; flex-wrap: wrap; gap: 0.75rem !important; justify-content: center !important; margin: 0 0 1.25rem !important; }
 html[data-theme] body #landing-page .lp-hero .hero-cta .btn { padding: 0.8rem 1.4rem !important; font-size: 1rem !important; }
-html[data-theme] body #landing-page .lp-hero .hero-note { margin: 0 !important; font-size: 0.9rem !important; line-height: 1.6; text-align: left !important; color: var(--lp-mute) !important; }
+html[data-theme] body #landing-page .lp-hero .hero-note { margin: 0 !important; font-size: 0.9rem !important; line-height: 1.6; text-align: center !important; color: var(--lp-mute) !important; }
 .img-slot { display: block; border-radius: 16px; background: #e8eeec; border: 1px solid var(--lp-line, #d5dedb); }
-.img-slot--hero { aspect-ratio: 3 / 4; width: 100%; max-width: 22rem; }
+.img-slot--hero { aspect-ratio: 16 / 10; width: 100%; max-width: 56rem; margin: 3rem auto 0; overflow: hidden; box-shadow: 0 24px 60px rgba(14, 26, 31, 0.16); transform: perspective(1400px) rotateX(6deg); transform-origin: top center; }
+.img-slot--hero img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+@media (max-width: 640px) { .img-slot--hero { transform: none; } }
 @media (min-width: 900px) {
-  html[data-theme] body #landing-page .lp-hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 3rem; padding: 5.5rem 1.5rem 5rem !important; }
-  html[data-theme] body #landing-page .lp-hero .img-slot--hero { grid-column: 2 !important; grid-row: 1 !important; }
+  html[data-theme] body #landing-page .lp-hero { padding: 5.5rem 1.5rem 5rem !important; }
 }
 
 /* sections: a narrow column and a ledger */
@@ -6313,7 +6316,7 @@ html[data-theme] body #landing-page .footer-trial { margin-block: 0 1.5rem !impo
 html[data-theme] body #landing-page .footer-trial a { color: var(--lp-teal); text-decoration: underline; }
 html[data-theme] body #landing-page .footer-copyright { margin-block: 0 !important; text-align: left !important; font-size: 0.85rem !important; color: var(--lp-mute) !important; }
 @media (min-width: 800px) { html[data-theme] body #landing-page .footer-laws__list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2rem !important; } html[data-theme] body #landing-page .footer-laws__list li { border-top: 0; } }
-@media (min-width: 900px) { html[data-theme] body #landing-page .lp-hero .img-slot--hero { justify-self: end; max-width: 24rem; } }
+@media (min-width: 900px) { html[data-theme] body #landing-page .lp-hero .img-slot--hero { justify-self: center; max-width: 56rem; } }
 
 /* ---- Beta tester: a glass surface on a soft teal field ----
    A frosted card (translucent white, a blur of what is behind, a light edge) over a quiet teal-to-ink gradient, so the blur has something
