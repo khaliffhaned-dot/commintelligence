@@ -9,10 +9,11 @@
     "build": "node scripts/build-markdown.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
     "check:migrations": "node --no-warnings scripts/check-migrations.mjs",
     "docs:api": "node --no-warnings scripts/route-map.mjs",
     "build:registry": "node --no-warnings scripts/build-api-registry.mjs",
-    "verify": "npm run check:migrations && npm run typecheck && npm test",
+    "verify": "npm run check:migrations && npm run typecheck && npm run lint && npm test",
     "test": "node --no-warnings --test \"tests/*.test.js\"",
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots"
