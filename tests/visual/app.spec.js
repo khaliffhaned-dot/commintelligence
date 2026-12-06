@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 // confirm markup exists, not that a person can use it.
 
 /** The harness hands out a session cookie at /__login and redirects; take the cookie without following the redirect. */
-async function signIn(page, context) {
+async function signIn(page, context, { waitForBoot = true } = {}) {
   const res = await context.request.get('http://127.0.0.1:8788/__login', { maxRedirects: 0 });
   const raw = res.headers()['set-cookie'];
   expect(raw, 'the harness must issue a session cookie').toBeTruthy();
@@ -18,9 +18,9 @@ async function signIn(page, context) {
   // email link carrying ?trial=|invite=|reset=|verify=|magic=. So a returning visitor must press Sign in.
   await page.locator('[data-launch]').first().click();
   await expect(page.locator('#app-container')).toBeVisible({ timeout: 60000 });
-  // initializeApp() runs after the chart/map libraries load and draws the Attention view. Clicking a tab before it finishes
-  // gets clobbered: the view switches, then initialization redraws over it and the briefing ends up rendered but hidden.
-  await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeVisible({ timeout: 60000 });
+  // initializeApp() runs after the chart/map libraries load. Waiting for the Attention view's Quick actions heading means boot
+  // has finished, so a later tab click cannot race it. Pass waitForBoot: false to click during boot deliberately.
+  if (waitForBoot) await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeVisible({ timeout: 60000 });
 }
 
 test.describe('Executive Briefing', () => {
@@ -97,5 +97,30 @@ test.describe('First run', () => {
     await page.getByRole('tab', { name: 'This week' }).click();
     await expect(page.locator('#dash-export-content')).toBeVisible({ timeout: 60000 });
     await expect(page.getByRole('button', { name: 'Skip for now' })).toHaveCount(0);
+  });
+});
+
+// A click during boot must survive. initializeApp() used to call switchView('attention-view') unconditionally after
+// fetchClients(), which redrew over a tab the person had already chosen and left the briefing rendered but hidden.
+test.describe('Boot', () => {
+  test('a tab chosen while the libraries load is not redrawn over', async ({ page, context }) => {
+    await page.addInitScript(() => { try { localStorage.setItem('prvail.dash.start.tour', '1'); } catch { /* storage blocked */ } });
+    // Hold /api/clients so fetchClients() inside initializeApp() is still pending when the tab is clicked. Left to real timing
+    // the window is a few milliseconds wide and the click usually lands after boot, so the race would not reproduce.
+    await page.route('**/api/clients**', async (route) => {
+      await new Promise((r) => setTimeout(r, 2000));
+      await route.continue();
+    });
+    // initializeApp() switches view immediately after fetchClients() resolves, so wait for that response before judging the
+    // final state. Asserting straight after the click would pass even while broken: the clobber had not happened yet.
+    const clientsDone = page.waitForResponse('**/api/clients**');
+    await signIn(page, context, { waitForBoot: false });
+    await page.getByRole('tab', { name: 'This week' }).click();
+    await expect(page.locator('#dash-export-content')).toBeVisible({ timeout: 60000 });
+    await clientsDone;
+    await page.waitForTimeout(300);
+    // The chosen view must still be the one on screen after boot, not just present in the DOM.
+    await expect(page.locator('#dash-export-content')).toBeVisible();
+    expect(await page.evaluate(() => document.querySelector('.sub-nav-item.active')?.getAttribute('data-view'))).toBe('dashboard-overview-view');
   });
 });

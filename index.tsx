@@ -8159,7 +8159,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
             try {
                 await fetchClients();
                 updateClientSwitcher();
-                switchView('attention-view'); // Today is the first screen after sign-in or registration
+                // Today is the first screen after sign-in or registration, unless the person already navigated while the libraries
+                // were loading: setupEventListeners() runs before this, so a click in that window must survive, not be redrawn over.
+                // getActiveView() falls back to attention-view when nothing is active, which is the usual case.
+                switchView(getActiveView());
                 appState.isInitialized = true;
                 // A brand-new workspace opens the guided setup once; it can be reopened from the Get started card.
                 const wizardSeen = (() => { try { return localStorage.getItem('prvail.wizard.done') === '1'; } catch { return true; } })();
