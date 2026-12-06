@@ -5611,34 +5611,34 @@ html[data-theme] body #landing-page #plans .plan-allow { display: block; margin-
    secondary text and rules, light gray #d3d3d3 for dividers, white for surfaces. The coloured washes, per-card hues, glints and the
    multicolour call to action are removed; the stamped word and the logos keep their own colours because they carry meaning. Type is unchanged. */
 html[data-theme] body #landing-page {
-  --e-accent: #4f46e5; --e-accent-text: #ffffff; --e-btn: #4f46e5; --e-btn-text: #ffffff; --e-line: #d3d3d3; --e-muted: #475569; --e-panel: #f3f4f5;
+  --e-accent: var(--brand-teal); --e-accent-text: #ffffff; --e-btn: var(--brand-teal); --e-btn-text: #ffffff; --e-line: #d3d3d3; --e-muted: #475569; --e-panel: #f3f4f5;
 }
 html[data-theme] body #landing-page .hero-light { background: #f3f4f5 !important; }
 html[data-theme] body #landing-page .hero-light::before, html[data-theme] body #landing-page .hero-light::after { content: none; }
 html[data-theme] body #landing-page .section-kicker { color: #5b6b7b !important; letter-spacing: 0.14em; }
-html[data-theme] body #landing-page .btn-primary:not(.cta-band .btn-primary) { background: #4f46e5 !important; border-color: #4f46e5 !important; color: #ffffff !important; }
+html[data-theme] body #landing-page .btn-primary:not(.cta-band .btn-primary) { background: var(--brand-teal) !important; border-color: var(--brand-teal) !important; color: #ffffff !important; }
 html[data-theme] body #landing-page .hero-cta .btn-outline { background: #ffffff !important; border: 1px solid #d3d3d3 !important; color: #36454f !important; }
 html[data-theme] body #landing-page .news-strap { background: #36454f; }
 
 /* modules: one hue */
-html[data-theme] body #landing-page #modules .feature-card { --h: #4f46e5 !important; background: #ffffff !important; border: 1px solid #d3d3d3 !important; border-top: 3px solid #4f46e5 !important; box-shadow: none !important; }
+html[data-theme] body #landing-page #modules .feature-card { --h: var(--brand-teal) !important; background: #ffffff !important; border: 1px solid #d3d3d3 !important; border-top: 3px solid var(--brand-teal) !important; box-shadow: none !important; }
 html[data-theme] body #landing-page #modules .feature-card:hover { box-shadow: 0 8px 20px rgba(54, 69, 79, 0.1) !important; }
-html[data-theme] body #landing-page #modules .feature-card__icon { background: #4f46e5 !important; }
+html[data-theme] body #landing-page #modules .feature-card__icon { background: var(--brand-teal) !important; }
 html[data-theme] body #landing-page #modules .feature-card__tag { color: #5b6b7b !important; }
 
 /* tour */
 html[data-theme] body #landing-page .tour__frame { background: #ffffff; border: 1px solid #d3d3d3; box-shadow: 0 12px 32px rgba(54, 69, 79, 0.1); }
 html[data-theme] body #landing-page .tour__tabs { background: #f3f4f5; box-shadow: none; }
-html[data-theme] body #landing-page .tour__frame .kpi, html[data-theme] body #landing-page .tour__frame .kpi:nth-child(n) { border-top-color: #4f46e5 !important; box-shadow: none; border: 1px solid #d3d3d3 !important; border-top: 3px solid #4f46e5 !important; }
+html[data-theme] body #landing-page .tour__frame .kpi, html[data-theme] body #landing-page .tour__frame .kpi:nth-child(n) { border-top-color: var(--brand-teal) !important; box-shadow: none; border: 1px solid #d3d3d3 !important; border-top: 3px solid var(--brand-teal) !important; }
 
 /* trust */
 html[data-theme] body #landing-page .flow::before { background: #d3d3d3; opacity: 1; }
 html[data-theme] body #landing-page .flow__step { background: #ffffff; backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid #d3d3d3; box-shadow: none; }
-html[data-theme] body #landing-page .flow__step:nth-child(n)::before { background: #4f46e5; }
-html[data-theme] body #landing-page .tt:nth-child(n) { --tt: #4f46e5; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #4f46e5; box-shadow: none; }
+html[data-theme] body #landing-page .flow__step:nth-child(n)::before { background: var(--brand-teal); }
+html[data-theme] body #landing-page .tt:nth-child(n) { --tt: var(--brand-teal); background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid var(--brand-teal); box-shadow: none; }
 
 /* plans */
-html[data-theme] body #landing-page #plans .trust-card:nth-child(n) { --h: #4f46e5; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #4f46e5; box-shadow: none; }
+html[data-theme] body #landing-page #plans .trust-card:nth-child(n) { --h: var(--brand-teal); background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid var(--brand-teal); box-shadow: none; }
 html[data-theme] body #landing-page #plans .plan-allow { color: #55646f; border-top-color: #d3d3d3; }
 
 /* closing call to action: charcoal, no colour wash */
@@ -5655,12 +5655,12 @@ html[data-theme] body #landing-page .cta-band .btn-primary:hover { background: #
    them says what is not held yet, so nothing here reads as a certification or a customer claim. */
 html[data-theme] body #landing-page .enterprise { padding: clamp(3rem, 7vw, 5rem) 2rem; }
 html[data-theme] body #landing-page .enterprise__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; margin-top: 2rem; text-align: left; }
-html[data-theme] body #landing-page .enterprise__col { padding: 1.75rem; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid #4f46e5; border-radius: 18px; }
+html[data-theme] body #landing-page .enterprise__col { padding: 1.75rem; background: #ffffff; border: 1px solid #d3d3d3; border-top: 3px solid var(--brand-teal); border-radius: 18px; }
 html[data-theme] body #landing-page .enterprise__col--ask { background: #f3f4f5; }
 html[data-theme] body #landing-page .enterprise__col h3 { margin: 0 0 0.9rem; font-size: 1.1rem; color: #36454f; }
 html[data-theme] body #landing-page .enterprise__col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.7rem; }
 html[data-theme] body #landing-page .enterprise__col li { position: relative; padding-left: 1.25rem; font-size: 0.93rem; line-height: 1.5; color: #55646f; }
-html[data-theme] body #landing-page .enterprise__col li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 0.5rem; height: 0.5rem; border-radius: 2px; background: #4f46e5; }
+html[data-theme] body #landing-page .enterprise__col li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 0.5rem; height: 0.5rem; border-radius: 2px; background: var(--brand-teal); }
 html[data-theme] body #landing-page .enterprise__col li strong { color: #1f2a31; }
 html[data-theme] body #landing-page .enterprise__honest { margin: 1rem 0 1.25rem; padding-top: 1rem; border-top: 1px dashed #b8bfc5; font-size: 0.85rem; color: #55646f; }
 
@@ -5674,7 +5674,7 @@ html[data-theme] #app-container #dash-export-content :is(section, .kpi--alive, a
 html[data-theme] #app-container #dash-export-content .kpi--alive { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 html[data-theme] #app-container #dash-export-content .kpi--alive:hover { transform: none; border-color: color-mix(in oklab, #0f172a 24%, #ffffff); box-shadow: 0 1px 1px rgba(15, 23, 42, 0.05), 0 14px 28px -10px rgba(15, 23, 42, 0.18); }
 html[data-theme="dark"] #app-container #dash-export-content :is(section, .kpi--alive, aside) { border-color: rgba(148, 163, 184, 0.2); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px -10px rgba(0, 0, 0, 0.5); }
-html[data-theme] #app-container :is(a, button, [role="button"], input, select, textarea, summary):focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; border-radius: 8px; }
+html[data-theme] #app-container :is(a, button, [role="button"], input, select, textarea, summary):focus-visible { outline: 2px solid var(--brand-teal); outline-offset: 2px; border-radius: 8px; }
 html[data-theme="dark"] #app-container :is(a, button, [role="button"], input, select, textarea, summary):focus-visible { outline-color: #e2e8f0; }
 html[data-theme] #app-container h1, html[data-theme] #app-container h2, html[data-theme] #app-container h3 { text-wrap: balance; }
 html[data-theme] #app-container p { text-wrap: pretty; }
@@ -5688,12 +5688,12 @@ html[data-theme] #app-container p { text-wrap: pretty; }
    ====================================================================================================================================== */
 html[data-theme="light"] body {
     --background: #f3f4f5; --surface: #ffffff; --surface-light: #f3f4f5; --border-color: #d3d3d3; --text-primary: #0f172a; --text-secondary: #475569;
-    --primary: #4f46e5; --app-accent: #4f46e5; --app-accent-text: #ffffff; --app-ink: #4338ca; --glass-edge: #d3d3d3;
+    --primary: var(--brand-teal); --app-accent: var(--brand-teal); --app-accent-text: #ffffff; --app-ink: #115e59; --glass-edge: #d3d3d3;
     --glass-shadow: 0 1px 1px rgba(31, 42, 49, 0.04), 0 8px 20px -10px rgba(31, 42, 49, 0.12); --glass-shadow-hover: 0 1px 1px rgba(31, 42, 49, 0.05), 0 14px 28px -12px rgba(31, 42, 49, 0.2);
 }
 html[data-theme="dark"] body {
     --background: #161d21; --surface: #1f2a31; --surface-light: #26343c; --border-color: #3a4a54; --text-primary: #eef1f3; --text-secondary: #b6c0c7;
-    --primary: #a5b4fc; --app-accent: #a5b4fc; --app-accent-text: #1e1b4b; --app-ink: #c7d2fe; --glass-edge: #3a4a54;
+    --primary: var(--brand-teal); --app-accent: var(--brand-teal); --app-accent-text: #020617; --app-ink: #5eead4; --glass-edge: #3a4a54;
 }
 html[data-theme] body #app-container .sidebar__title-v { color: transparent; }
 html[data-theme] #app-container a:not(.btn):not(.sub-nav-item):not(.nav-item), html[data-theme] #app-container .link-button { color: var(--app-ink); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--app-ink) 35%, transparent); text-underline-offset: 0.2em; }
@@ -5777,8 +5777,8 @@ html[data-theme] #app-container #dash-export-content > div:first-child { positio
   html[data-theme] body #landing-page .msel__tab strong { font-size: 1rem; color: #1f2a31; }
   html[data-theme] body #landing-page .msel__tab span { font-size: 0.78rem; color: #5b6b7b; }
   html[data-theme] body #landing-page .msel__tab:hover { background: #ffffff; border-color: #d3d3d3; }
-  html[data-theme] body #landing-page .msel__tab[aria-selected="true"] { background: #ffffff; border-color: #d3d3d3; border-left-color: #4f46e5; box-shadow: 0 6px 16px -8px rgba(31, 42, 49, 0.2); }
-  html[data-theme] body #landing-page .msel__tab:focus-visible, html[data-theme] body #landing-page .msel__panel:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+  html[data-theme] body #landing-page .msel__tab[aria-selected="true"] { background: #ffffff; border-color: #d3d3d3; border-left-color: var(--brand-teal); box-shadow: 0 6px 16px -8px rgba(31, 42, 49, 0.2); }
+  html[data-theme] body #landing-page .msel__tab:focus-visible, html[data-theme] body #landing-page .msel__panel:focus-visible { outline: 2px solid var(--brand-teal); outline-offset: 2px; }
   html[data-theme] body #landing-page .msel__panel .feature-card { grid-column: auto !important; padding: 2rem !important; min-height: 16rem; }
   html[data-theme] body #landing-page .msel__panel .feature-card__title { font-size: 1.6rem; }
   html[data-theme] body #landing-page .msel__panel .feature-card__description { font-size: 1.02rem; max-width: 52ch; }
@@ -6159,12 +6159,12 @@ li.mention-card > .ws-pick { position: absolute; top: 0.75rem; right: 0.75rem; w
    same indigo as the landing page's buttons, so the app and the landing page read as one product. */
 /* Tailwind keeps its !important utilities in a layer, and for !important the earliest layer wins over unlayered rules, so these sit in the first layer. */
 @layer theme {
-html[data-theme="light"] body #app-container :is(.bg-slate-900\!, .hover\:bg-slate-700\!:hover) { background-color: #4f46e5 !important; }
-html[data-theme="light"] body #app-container .border-slate-900\! { border-color: #4f46e5 !important; }
+html[data-theme="light"] body #app-container :is(.bg-slate-900\!, .hover\:bg-slate-700\!:hover) { background-color: var(--brand-teal) !important; }
+html[data-theme="light"] body #app-container .border-slate-900\! { border-color: var(--brand-teal) !important; }
 html[data-theme="light"] body #app-container .bg-slate-900\!:hover { background-color: #4338ca !important; }
 }
-html[data-theme="light"] body #app-container .sidebar .sub-nav-item.active { background: #4f46e5; color: #ffffff; }
-html[data-theme="light"] body #app-container .segmented__btn[aria-pressed="true"] { background: #4f46e5; }
+html[data-theme="light"] body #app-container .sidebar .sub-nav-item.active { background: var(--brand-teal); color: #ffffff; }
+html[data-theme="light"] body #app-container .segmented__btn[aria-pressed="true"] { background: var(--brand-teal); }
 
 /* ---- Topics & entities: coloured by rank ----
    The most mentioned word is red, then orange, amber, green, teal, blue, indigo and violet. Plain bold words, no pills. */
@@ -6181,7 +6181,7 @@ html[data-theme] #app-container .topic.topic--c4 { color: #0f766e !important; }
 html[data-theme="dark"] #app-container .topic.topic--c4 { color: #2dd4bf !important; }
 html[data-theme] #app-container .topic.topic--c5 { color: #1d4ed8 !important; }
 html[data-theme="dark"] #app-container .topic.topic--c5 { color: #60a5fa !important; }
-html[data-theme] #app-container .topic.topic--c6 { color: #4f46e5 !important; }
+html[data-theme] #app-container .topic.topic--c6 { color: var(--brand-teal) !important; }
 html[data-theme="dark"] #app-container .topic.topic--c6 { color: #a5b4fc !important; }
 html[data-theme] #app-container .topic.topic--c7 { color: #7e22ce !important; }
 html[data-theme="dark"] #app-container .topic.topic--c7 { color: #c084fc !important; }
@@ -6203,7 +6203,7 @@ html[data-theme] body #landing-page .cta-band__glass { position: relative; z-ind
    the one word "validate", amber #92400e for what is still being built. Type: IBM Plex Sans, sentence case, no labels in capitals.
    Nothing on the page is sample data: the only live thing is the strip of real headlines. Pictures are empty slots (.img-slot).
    ====================================================================================================================================== */
-html[data-theme] body #landing-page { --lp-ink: #0e1a1f; --lp-chalk: #f5f7f6; --lp-teal: #0b6b63; --lp-teal-d: #08524c; --lp-red: #b42318; --lp-amber: #92400e; --lp-line: #d5dedb; --lp-mute: #43545a; background: var(--lp-chalk); color: var(--lp-ink); }
+html[data-theme] body #landing-page { --lp-ink: #0e1a1f; --lp-chalk: #f5f7f6; --lp-teal: var(--brand-teal); --lp-teal-d: #115e59; --lp-red: #b42318; --lp-amber: #92400e; --lp-line: #d5dedb; --lp-mute: #43545a; background: var(--lp-chalk); color: var(--lp-ink); }
 
 /* header and buttons */
 html[data-theme] body #landing-page .landing-header { background: #ffffff !important; border-bottom: 1px solid var(--lp-line); box-shadow: none !important; }
@@ -6377,7 +6377,7 @@ html[data-theme] body #landing-page .lp-hero .lang-toggle button { padding-block
 html[data-theme] body #landing-page .btn { min-height: 44px; }
 
 /* App: buttons written with the plain bg-slate-900 utility (the walkthrough, small actions) take the same indigo as the rest */
-html[data-theme="light"] body :is(button, a).bg-slate-900 { background-color: #4f46e5; color: #ffffff; }
+html[data-theme="light"] body :is(button, a).bg-slate-900 { background-color: var(--brand-teal); color: #ffffff; }
 html[data-theme="light"] body :is(button, a).bg-slate-900:hover { background-color: #4338ca; }
 
 /* ---- Critique fixes: contact lines and a language switch that looks pressable ---- */

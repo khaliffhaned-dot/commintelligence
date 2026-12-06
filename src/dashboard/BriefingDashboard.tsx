@@ -206,7 +206,7 @@ const btn = 'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-
 // The app's older stylesheet (unlayered) colours every button, and unlayered rules beat Tailwind's layered utilities, so the colours that
 // must hold are marked important (the ! suffix).
 const btnQuiet = `${btn} border-slate-200! bg-white! text-slate-700! hover:bg-slate-50! app-dark:border-slate-700! app-dark:bg-slate-900! app-dark:text-slate-200! app-dark:hover:bg-slate-800!`;
-const btnMain = `${btn} border-slate-900! bg-slate-900! text-white! hover:bg-slate-700! app-dark:border-amber-400! app-dark:bg-amber-400! app-dark:text-slate-950! app-dark:hover:bg-amber-300!`;
+const btnMain = `${btn} border-slate-900! bg-slate-900! text-white! hover:bg-slate-700! app-dark:border-teal-400! app-dark:bg-teal-400! app-dark:text-slate-950! app-dark:hover:bg-teal-300!`;
 
 // ---- Section order ----
 // The sections and the four key numbers render in the order declared here. An order this browser stored before the arranging controls were

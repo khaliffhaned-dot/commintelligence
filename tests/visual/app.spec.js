@@ -123,6 +123,26 @@ test.describe('Boot', () => {
   });
 });
 
+test.describe('Brand', () => {
+  // One teal primary across the landing and the app; indigo #6366F1 stays reserved for AI-assisted content.
+  test('landing CTA, app active nav and the primary button share the brand teal; AI keeps indigo', async ({ page, context }) => {
+    const TEAL = 'rgb(15, 118, 110)'; // #0F766E, the contrast-tested --brand-teal
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    expect(await page.locator('.nav-request').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(TEAL);
+
+    await page.addInitScript(() => { try { localStorage.setItem('prvail.dash.start.tour', '1'); } catch { /* storage blocked */ } });
+    await signIn(page, context);
+    await page.getByRole('tab', { name: 'This week' }).click();
+    await expect(page.locator('#dash-export-content')).toBeVisible({ timeout: 60000 });
+    expect(await page.locator('.sub-nav-item.active').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(TEAL);
+    expect(await page.locator('#dash-weekly-report').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(TEAL);
+    // Tailwind v4 serialises indigo-500 as oklch; older builds as rgb. Both are #6366F1.
+    const aiBorder = await page.locator('.dash-ai-card').evaluate((el) => getComputedStyle(el).borderTopColor);
+    expect(['rgb(99, 102, 241)', 'oklch(0.585 0.233 277.117)']).toContain(aiBorder);
+  });
+});
+
 test.describe('Session', () => {
   test('a returning visitor with a valid session enters without pressing Sign in', async ({ page, context }) => {
     await signIn(page, context, { waitForBoot: false });
