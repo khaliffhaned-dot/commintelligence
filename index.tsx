@@ -1543,7 +1543,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const row = (k: string, v: string) => (v ? `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>` : '');
                 const coverHtml = (toc: { title: string; page: number }[]) => `
                     <div class="pdf-accent"></div>
-                    <div class="pdf-brand"><img class="pdf-brand__logo" src="${LOGO_PNG}" alt="">PRVAIL</div>
+                    <div class="pdf-brand"><img class="pdf-brand__logo" src="${LOGO_PNG}" alt="">PR<span class="wm-v">V</span>AiL</div>
                     <p class="pdf-kicker">Communications intelligence report</p>
                     <h1>${esc(reportName)}</h1>
                     ${options.subtitle ? `<p class="pdf-sub">${esc(options.subtitle)}</p>` : ''}
@@ -1554,7 +1554,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const aboutNotes = (options.notes || []).map((n) => `<li>${esc(n)}</li>`).join('');
                 const aboutHtml = `
                     <div class="pdf-accent"></div>
-                    <div class="pdf-brand"><img class="pdf-brand__logo" src="${LOGO_PNG}" alt="">PRVAIL</div>
+                    <div class="pdf-brand"><img class="pdf-brand__logo" src="${LOGO_PNG}" alt="">PR<span class="wm-v">V</span>AiL</div>
                     <h1>About this report</h1>
                     <h2>Where the data comes from</h2>
                     <p>Coverage is collected from Malaysian news outlets and stored with a link to the original article. Counts, shares and trends are calculated from that stored coverage for the period shown on each page.</p>
@@ -1628,7 +1628,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Running header and footer on every page after the cover.
                 for (let p = coverSheets.length + 1; p <= total; p++) {
                     pdf.setPage(p);
-                    pdf.addImage(LOGO_PNG, 'PNG', MARGIN, 17, 20, 20 * LOGO_RATIO); pdf.setFontSize(8); pdf.setTextColor(185, 28, 28); pdf.setFont('helvetica', 'bold'); pdf.text('PRVAIL', MARGIN + 25, 28);
+                    pdf.addImage(LOGO_PNG, 'PNG', MARGIN, 17, 20, 20 * LOGO_RATIO); pdf.setFontSize(8); pdf.setFont('helvetica', 'bold');
+                    let brandX = MARGIN + 25; pdf.setTextColor(15, 23, 42); pdf.text('PR', brandX, 28); brandX += pdf.getTextWidth('PR');
+                    pdf.setTextColor(15, 118, 110); pdf.text('V', brandX, 28); brandX += pdf.getTextWidth('V');
+                    pdf.setTextColor(15, 23, 42); pdf.text('AiL', brandX, 28);
                     pdf.setTextColor(100, 116, 139); pdf.setFont('helvetica', 'normal'); pdf.text(client ? `${reportName}  |  ${client}` : reportName, PAGE_W - MARGIN, 28, { align: 'right', maxWidth: PAGE_W - 2 * MARGIN - 60 });
                     pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(0.4); pdf.line(MARGIN, 36, PAGE_W - MARGIN, 36); pdf.line(MARGIN, PAGE_H - 32, PAGE_W - MARGIN, PAGE_H - 32);
                     pdf.setFontSize(7.5); pdf.setTextColor(100, 116, 139); pdf.text(`Ref ${ref}`, MARGIN, PAGE_H - 20); pdf.text(org ? `Confidential  |  ${org}` : 'Confidential', PAGE_W / 2, PAGE_H - 20, { align: 'center', maxWidth: PAGE_W - 2 * MARGIN - 200 }); pdf.text(`Page ${p} of ${total}`, PAGE_W - MARGIN, PAGE_H - 20, { align: 'right' });

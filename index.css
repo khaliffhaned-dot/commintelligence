@@ -1322,7 +1322,7 @@ body.dark .sentiment-tag--neutral { color: #d5d8dc; }
 .pdf-sheet h2 { font-size: 12px; margin: 12px 0 4px; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
 .pdf-sheet p, .pdf-sheet li { font-size: 12px; line-height: 1.5; color: #334155; }
 .pdf-sheet ul { padding-left: 16px; margin: 4px 0; }
-.pdf-brand { font-weight: 800; font-size: 16px; letter-spacing: 0.06em; color: #b91c1c; }
+.pdf-brand { font-weight: 800; font-size: 16px; letter-spacing: 0.06em; color: #0f172a; }
 .pdf-kicker { margin: 16px 0 0; font-size: 11px; color: #64748b; letter-spacing: 0.04em; text-transform: uppercase; }
 .pdf-sub { font-size: 14px !important; color: #475569 !important; margin: 0 0 14px; }
 .pdf-meta { border-collapse: collapse; margin: 8px 0 4px; font-size: 12px; width: 100%; }
@@ -4342,8 +4342,7 @@ html[data-theme] body #landing-page .hero-headline .ai-highlight { font-family: 
 /* Brand accent: yellow into orange, on the highlighted headline word and the logo's V. Deeper tones on the light theme keep the large word readable. */
 html[data-theme] body #landing-page .hero-headline .ai-highlight { color: transparent !important; -webkit-text-fill-color: transparent !important; background: linear-gradient(90deg, #d97706, #ea580c) !important; -webkit-background-clip: text !important; background-clip: text !important; padding: 0 0.08em; }
 html[data-theme="dark"] body #landing-page .hero-headline .ai-highlight { background: linear-gradient(90deg, #fde047, #fb923c) !important; -webkit-background-clip: text !important; background-clip: text !important; }
-html[data-theme] body :is(.wm-v, .sidebar__title-v) { display: inline-block; color: transparent !important; -webkit-text-fill-color: transparent !important; background: linear-gradient(180deg, #fbbf24, #ea580c) !important; -webkit-background-clip: text !important; background-clip: text !important; }
-html[data-theme="dark"] body :is(.wm-v, .sidebar__title-v) { background: linear-gradient(180deg, #fde047, #f97316) !important; -webkit-background-clip: text !important; background-clip: text !important; }
+html[data-theme] body :is(.wm-v, .sidebar__title-v) { display: inline-block; color: var(--brand-teal) !important; -webkit-text-fill-color: var(--brand-teal) !important; background: none !important; }
 
 /* PDF sheets are always dark text on white, whatever the app theme: the theme's heading colours must never reach them (white headings vanished on the cover and the About page). */
 html[data-theme] body .pdf-sheet :is(h1, h2, h3, h4, strong, b, th) { color: #0f172a !important; }
@@ -4357,7 +4356,7 @@ html[data-theme] body .pdf-sheet h2 { font-size: 10.5px; letter-spacing: 0.08em;
 html[data-theme] body .pdf-sheet p, html[data-theme] body .pdf-sheet li { font-size: 11px; line-height: 1.55; }
 html[data-theme] body .pdf-sheet .pdf-accent { width: 64px; height: 4px; background: linear-gradient(90deg, #b91c1c, #f59e0b); border-radius: 2px; }
 html[data-theme] body .pdf-sheet .pdf-brand { font-size: 15px; letter-spacing: 0.12em; color: #0f172a; }
-html[data-theme] body .pdf-sheet .pdf-brand::first-letter { color: #b91c1c; }
+html[data-theme] body .pdf-sheet .pdf-brand .wm-v { color: #0F766E; }
 html[data-theme] body .pdf-sheet .pdf-meta { background: #f8fafc; border-radius: 8px; padding: 6px 14px; margin: 14px 0 10px; font-size: 11px; border-collapse: separate; border-spacing: 0 2px; }
 html[data-theme] body .pdf-sheet .pdf-meta th { padding: 5px 16px 5px 12px; color: #64748b !important; font-weight: 500; }
 html[data-theme] body .pdf-sheet .pdf-meta td { padding: 5px 12px 5px 0; }
@@ -4938,7 +4937,7 @@ html[data-theme] #app-container .sub-nav-item { padding-left: 1.9rem; white-spac
 /* The mark alone: the amber V, with PRVAiL kept as the accessible name. */
 html[data-theme] #landing-page .landing-logo { display: inline-flex; align-items: center; justify-content: center; font-size: 0; line-height: 1; }
 html[data-theme] #landing-page .landing-logo > *:not(.wm-v) { display: none; }
-html[data-theme] #landing-page .landing-logo .wm-v { display: inline-block; font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; color: var(--app-accent, #f59e0b) !important; }
+html[data-theme] #landing-page .landing-logo .wm-v { display: inline-block; font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; color: var(--lp-teal) !important; }
 /* Slim, but wide enough for the longest item ("Client Coverage") to stay on one line. */
 html[data-theme] #app-container .sidebar { width: 224px; }
 html[data-theme] #app-container .sub-nav-item { padding-left: 1.5rem; font-size: 0.84rem; }
@@ -5080,7 +5079,7 @@ html[data-theme] #landing-page .news-strap .news-strap__live,
 html[data-theme] body #app-container .sidebar { background: #0b1220; border-right: 1px solid #1e293b; color: #e2e8f0; }
 html[data-theme] body #app-container .sidebar__header { border-bottom: 1px solid #1e293b; }
 html[data-theme] body #app-container .sidebar__title { color: #ffffff; letter-spacing: 0.04em; }
-html[data-theme] body #app-container .sidebar__title-v { color: #f59e0b; }
+html[data-theme] body #app-container .sidebar__title-v { color: var(--brand-teal); }
 html[data-theme] body #app-container .sidebar__tagline { color: #94a3b8; opacity: 1; }
 
 html[data-theme] body #app-container .nav-pillar > .nav-item { color: #cbd5e1; background: transparent; border-left: 0; border-radius: 10px; font-weight: 600; transition: background-color 0.15s ease, color 0.15s ease; }
@@ -5695,7 +5694,7 @@ html[data-theme="dark"] body {
     --background: #161d21; --surface: #1f2a31; --surface-light: #26343c; --border-color: #3a4a54; --text-primary: #eef1f3; --text-secondary: #b6c0c7;
     --primary: var(--brand-teal); --app-accent: var(--brand-teal); --app-accent-text: #020617; --app-ink: #5eead4; --glass-edge: #3a4a54;
 }
-html[data-theme] body #app-container .sidebar__title-v { color: transparent; }
+html[data-theme] body #app-container .sidebar__title-v { color: var(--brand-teal); }
 html[data-theme] #app-container a:not(.btn):not(.sub-nav-item):not(.nav-item), html[data-theme] #app-container .link-button { color: var(--app-ink); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--app-ink) 35%, transparent); text-underline-offset: 0.2em; }
 
 /* cards */

@@ -145,6 +145,8 @@ test.describe('Brand', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     expect(await page.locator('.nav-request').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(TEAL);
+    // The wordmark V is teal on the landing too, not the old amber gradient.
+    expect(await page.locator('.landing-logo .wm-v').evaluate((el) => getComputedStyle(el).color)).toBe(TEAL);
 
     await page.addInitScript(() => { try { localStorage.setItem('prvail.dash.start.tour', '1'); } catch { /* storage blocked */ } });
     await signIn(page, context);

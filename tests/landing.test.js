@@ -157,7 +157,7 @@ test('app: no trial banner above the signed-in app; the AI disclaimer and legal 
 test('the opening paragraph and the line above the headline change with the language toggle, and English is exactly what the page says', () => {
     assert.deepEqual(Object.keys(HERO_COPY), ['en', 'ms', 'zh', 'ta']);
     for (const [k, c] of Object.entries(HERO_COPY)) assert.ok(c.kicker.length > 5 && c.sub.length > 20, k);
-    assert.equal(HERO_COPY.ms.sub, 'Pantau sentimen pasaran secara masa nyata dan terjemahkan data kepada laporan prestasi yang meyakinkan.');
+    assert.equal(HERO_COPY.ms.sub, 'Berita Malaysia dalam empat bahasa, dikumpul setiap lima minit. Setiap sebutan klien dipetik bersama sumbernya, setiap cerita perkauman, agama dan diraja ditanda, dan setiap laporan ditulis dengan bukti di sebaliknya — bukan metrik kotak hitam.');
     const clean = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     assert.equal(clean((html.match(/<p class="hero-subheadline[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.sub);
     assert.equal(clean((html.match(/<p class="section-kicker[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.kicker);

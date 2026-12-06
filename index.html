@@ -31,7 +31,7 @@
     <!-- The hero headline is set in the 700 weight and the navigation in 500: both are fetched now, not when the stylesheet reaches them, so the headline does not re-wrap when the font arrives (a layout shift of 0.99 in Lighthouse). -->
     <link rel="preload" href="/fonts/ibm-plex-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/ibm-plex-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
     <link rel="preload" href="/api/public/ticker" as="fetch" crossorigin="anonymous">
 </head>
 <body>
@@ -65,7 +65,7 @@
         <div class="lp-hero-wrap">
         <main class="landing-hero lp-hero">
             <div class="hero-copy lp-hero__copy">
-            <p class="lp-pill"><span class="lp-pill__dot" aria-hidden="true"></span>Early access open for Malaysian comms teams</p>
+            <p class="lp-pill"><span class="lp-pill__dot" aria-hidden="true"></span>Early access open · for Malaysian comms teams</p>
             <p class="section-kicker lp-kicker">The communications intelligence platform for Malaysia</p>
             <h1 class="hero-headline">Know what Malaysia is saying, and <span class="ai-highlight">validate</span> what your work achieved</h1>
             <div class="lang-toggle" role="group" aria-label="Show the headline in another language">
@@ -74,12 +74,12 @@
                 <button type="button" data-lang-btn="zh" aria-pressed="false" lang="zh-Hans">中文</button>
                 <button type="button" data-lang-btn="ta" aria-pressed="false" lang="ta">தமிழ்</button>
             </div>
-            <p class="hero-subheadline">Malaysian news in four languages, collected every 5 minutes. Client mentions are clipped automatically, race, religion and royalty stories are flagged, and daily, weekly and monthly reports are written with their sources, not black-box metrics.</p>
+            <p class="hero-subheadline">Malaysian news in four languages, collected every five minutes. Every client mention is clipped with its source, every race, religion and royalty story is flagged, and every report is written with the evidence behind it — not black-box metrics.</p>
             <div class="hero-cta">
                 <button type="button" class="btn btn-primary btn-lg" data-request-access>Request early access</button>
-                <a class="btn btn-outline btn-lg" href="#product">See what it does</a>
+                <a class="btn btn-outline btn-lg" href="#product">See it in action</a>
             </div>
-            <p class="hero-note">Open to beta testers, by invitation. Every metric links to its source. AI estimates are always labelled.</p>
+            <p class="hero-note">By invitation, for beta testers. Every figure links to its source, and every AI estimate is labelled as one.</p>
             </div>
             <div class="img-slot img-slot--hero"><img src="/product-briefing.png" width="1028" height="640" alt="The Executive Briefing for a demo client: net sentiment, articles, negative share and top sector, each with its recommended action and the coverage behind it" fetchpriority="high" decoding="async"></div>
         </main>

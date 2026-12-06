@@ -15,10 +15,10 @@ export const HEADLINES: Record<string, { lang: string; label: string; name: stri
 
 /** The line above the headline and the paragraph under it, in each language, so the whole opening changes with the toggle. The Chinese and Tamil wording should be read by a native speaker. */
 export const HERO_COPY: Record<string, { kicker: string; sub: string }> = {
-    en: { kicker: 'The communications intelligence platform for Malaysia', sub: 'Malaysian news in four languages, collected every 5 minutes. Client mentions are clipped automatically, race, religion and royalty stories are flagged, and daily, weekly and monthly reports are written with their sources, not black-box metrics.' },
-    ms: { kicker: 'Platform analitik komunikasi untuk Malaysia', sub: 'Pantau sentimen pasaran secara masa nyata dan terjemahkan data kepada laporan prestasi yang meyakinkan.' },
-    zh: { kicker: '马来西亚传播情报平台', sub: '追踪马来语、英语、中文和泰米尔语的马来西亚新闻，对照背后的报道核实说法，并在没有黑箱指标或夸大触及倍数的情况下汇报 AMEC 成果。' },
-    ta: { kicker: 'மலேசியாவுக்கான தகவல்தொடர்பு நுண்ணறிவு தளம்', sub: 'மலேசிய செய்திகளை ஆங்கிலம், மலாய், சீனம், தமிழ் மொழிகளில் கண்காணித்து, கூற்றுகளை அவற்றுக்குப் பின்னுள்ள செய்திகளுடன் சரிபார்த்து, கருப்புப்பெட்டி அளவீடுகளோ உயர்த்தப்பட்ட சென்றடைவு பெருக்கிகளோ இன்றி AMEC முடிவுகளை அறிக்கையிடுங்கள்.' },
+    en: { kicker: 'The communications intelligence platform for Malaysia', sub: 'Malaysian news in four languages, collected every five minutes. Every client mention is clipped with its source, every race, religion and royalty story is flagged, and every report is written with the evidence behind it — not black-box metrics.' },
+    ms: { kicker: 'Platform analitik komunikasi untuk Malaysia', sub: 'Berita Malaysia dalam empat bahasa, dikumpul setiap lima minit. Setiap sebutan klien dipetik bersama sumbernya, setiap cerita perkauman, agama dan diraja ditanda, dan setiap laporan ditulis dengan bukti di sebaliknya — bukan metrik kotak hitam.' },
+    zh: { kicker: '马来西亚传播情报平台', sub: '每五分钟收集马来语、英语、中文和泰米尔语的马来西亚新闻。每条客户提及都附有来源，每条涉及种族、宗教与王室的报道都被标记，每份报告都写明背后的证据——而非黑箱指标。' },
+    ta: { kicker: 'மலேசியாவுக்கான தகவல்தொடர்பு நுண்ணறிவு தளம்', sub: 'ஐந்து நிமிடங்களுக்கு ஒருமுறை நான்கு மொழிகளில் மலேசிய செய்திகள் சேகரிக்கப்படுகின்றன. ஒவ்வொரு வாடிக்கையாளர் குறிப்பும் அதன் ஆதாரத்துடன் பதிவு செய்யப்படுகிறது, இனம், மதம், அரசு தொடர்பான ஒவ்வொரு செய்தியும் குறிக்கப்படுகிறது, ஒவ்வொரு அறிக்கையும் அதன் பின்னணியில் உள்ள சான்றுகளுடன் எழுதப்படுகிறது — கருப்புப்பெட்டி அளவீடுகள் அல்ல.' },
 };
 
 /** The seven checks of the image review, in the order the sample scan walks through them, and what each one found in the sample. */
