@@ -61,7 +61,9 @@ not report source configuration; check the Social & forums view's configured fla
 `hello@` rules, all forwarding to a personal mailbox. That is inbound only: intake additionally needs the `alert@` rule's
 action changed to *Send to a Worker* (`commet-workflow`), and the Worker deployed. None of this configures **outbound**
 sending — the relay or Cloudflare Email Service secrets are separate and remain unconfirmed, so nothing here should be read
-as evidence that the app can send mail.
+as evidence that the app can send mail. The Worker that holds the `send_email` binding Pages cannot hold is `mail-relay/`
+(deploy steps in its `wrangler.jsonc`); until it is deployed and `MAIL_RELAY_URL`, `MAIL_RELAY_SECRET` and `EMAIL_FROM` are
+set on the Pages project, `sendEmail` returns `not_configured` and callers fall back to a copyable link.
 
 ## What we refuse, and why
 
