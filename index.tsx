@@ -4651,9 +4651,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <td><strong>${escapeHtml(r.email)}</strong><div class="text-secondary">${escapeHtml(r.role)}</div></td>
                 <td>${when(r.createdAt)}</td>
                 <td>${r.contactedAt ? `<span class="badge badge-success">Contacted ${when(r.contactedAt)}</span>` : '<span class="badge badge-ghost">Waiting</span>'}</td>
-                <td class="access-actions">${r.contactedAt ? '' : `<button class="btn btn-primary" data-access-trial="${escapeHtml(r.id)}" data-email="${escapeHtml(r.email)}">Create trial link</button> <button class="btn btn-outline" data-access-contacted="${escapeHtml(r.id)}">Mark as contacted</button> `}<button class="btn btn-outline" data-access-remove="${escapeHtml(r.id)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No requests yet. They appear here when someone uses Request early access on the landing page.</td></tr>';
+                <td class="access-actions">${r.contactedAt ? '' : `<button class="btn btn-primary" data-access-invite="${escapeHtml(r.id)}">Send invite</button> <button class="btn btn-outline" data-access-trial="${escapeHtml(r.id)}" data-email="${escapeHtml(r.email)}">Create trial link</button> <button class="btn btn-outline" data-access-contacted="${escapeHtml(r.id)}">Mark as contacted</button> `}<button class="btn btn-outline" data-access-remove="${escapeHtml(r.id)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No requests yet. They appear here when someone uses Request early access on the landing page.</td></tr>';
             el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Early-access requests (${waiting} waiting)</h3></div><div class="card-body" style="overflow-x:auto;">
-                <p class="text-secondary">People who asked for an invite. Send each a trial link from the list below, then mark the request as contacted. Remove a request when the person asks for their data to be deleted.</p>
+                <p class="text-secondary">People who asked for an invite. <strong>Send invite</strong> emails a personal trial link and marks the person contacted; the bulk button does the next ten still waiting. Create trial link remains for handing a link over by hand. Remove a request when the person asks for their data to be deleted.</p>
+                <p><button class="btn btn-outline" data-access-invite-bulk ${waiting ? '' : 'disabled'}>Invite next 10 waiting by email</button></p>
                 <table class="table table-sm"><thead><tr><th>Person</th><th>Asked</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>
             </div></div>`;
             // One click makes a trial link for this person (the default trial length, 7 days, labelled with their address) and offers to copy it or open an email with it.
@@ -4686,6 +4687,19 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (out.error) { showToast(out.error, 'error'); return; }
                 showToast('Request removed.'); renderAccessRequestsCard(el);
             })));
+            // The blast: the server creates the personal trial link, emails it, and marks contacted only if the mail went.
+            const invite = async (body: any, btn: HTMLButtonElement) => {
+                btn.disabled = true;
+                try {
+                    const out = await readApiJson(await apiFetch('/api/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+                    if (out.error) throw new Error(out.error);
+                    const n = (out.sent || []).length, f = (out.failed || []).length;
+                    showToast(f ? `${n} sent, ${f} failed (${out.failed[0].reason}). Nothing was marked contacted for the failures.` : `${n} invite${n === 1 ? '' : 's'} sent by email.`, f ? 'error' : undefined);
+                    renderAccessRequestsCard(el);
+                } catch (e: any) { showToast(e.message || 'Could not send the invite.', 'error'); btn.disabled = false; }
+            };
+            el.querySelectorAll<HTMLElement>('[data-access-invite]').forEach((b) => b.addEventListener('click', () => invite({ id: b.dataset.accessInvite }, b as HTMLButtonElement)));
+            el.querySelector<HTMLElement>('[data-access-invite-bulk]')?.addEventListener('click', (ev) => invite({ count: 10 }, ev.currentTarget as HTMLButtonElement));
         }
 
         /** Site admin only: create trial links and manage the trials they started. */

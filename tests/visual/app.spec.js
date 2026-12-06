@@ -173,6 +173,26 @@ test.describe('Layout', () => {
   });
 });
 
+test.describe('Invite blast', () => {
+  test('the admin waitlist card offers Send invite and says plainly when outbound mail is unconfigured', async ({ page, context }) => {
+    await page.addInitScript(() => { try { localStorage.setItem('prvail.wizard.done', '1'); } catch { /* storage blocked */ } });
+    await context.request.post('http://127.0.0.1:4173/api/auth/waitlist', { data: { email: 'blast@example.com', role: 'PR agency', acceptTerms: true } });
+    const res = await context.request.post('http://127.0.0.1:4173/api/auth/admin', { data: { passcode: 'harness-passcode-1' } });
+    const pair = res.headers()['set-cookie'].split(';')[0];
+    const eq = pair.indexOf('=');
+    await context.addCookies([{ name: pair.slice(0, eq).trim(), value: pair.slice(eq + 1).trim(), url: 'http://127.0.0.1:4173/' }]);
+    await page.goto('/');
+    await expect(page.locator('#app-container')).toBeVisible({ timeout: 60000 });
+    await page.evaluate(() => document.querySelector('.sub-nav-item[data-view="team-members-view"]').click());
+    const card = page.locator('#team-access');
+    await expect(card.locator('[data-access-invite]').first()).toBeVisible({ timeout: 30000 });
+    await expect(card.locator('[data-access-invite-bulk]')).toBeVisible();
+    // The harness has no mail relay, so the honest outcome is a clear refusal, not a silent success.
+    await card.locator('[data-access-invite]').first().click();
+    await expect(page.getByText('Outbound email is not configured.')).toBeVisible({ timeout: 15000 });
+  });
+});
+
 test.describe('Session', () => {
   test('a returning visitor with a valid session enters without pressing Sign in', async ({ page, context }) => {
     await signIn(page, context, { waitForBoot: false });

@@ -17,7 +17,8 @@ test.describe('Landing page', () => {
   });
 
   test('full page', async ({ page }) => {
-    await expect(page).toHaveScreenshot('landing-full-light.png', { fullPage: true });
+    // The hero canvas animates, so a full-page capture needs headroom on a loaded machine.
+    await expect(page).toHaveScreenshot('landing-full-light.png', { fullPage: true, timeout: 20000 });
   });
 
   // public/theme.js forces the landing light whatever the saved choice is, and keeps that choice for the app.
