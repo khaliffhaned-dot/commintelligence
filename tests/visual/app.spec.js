@@ -14,9 +14,8 @@ async function signIn(page, context, { waitForBoot = true } = {}) {
   // url, not domain: a Domain attribute may not be an IP literal, so Chromium would drop the cookie.
   await context.addCookies([{ name: pair.slice(0, eq).trim(), value: pair.slice(eq + 1).trim(), url: 'http://127.0.0.1:4173/' }]);
   await page.goto('/');
-  // A valid session alone does not open the app: ensureSignedIn() runs only from a [data-launch] click, or from an
-  // email link carrying ?trial=|invite=|reset=|verify=|magic=. So a returning visitor must press Sign in.
-  await page.locator('[data-launch]').first().click();
+  // A valid session now enters the app on load, without a click on Sign in. No click here: pressing it as well would race
+  // the quiet /api/auth/me check and could enter the app twice.
   await expect(page.locator('#app-container')).toBeVisible({ timeout: 60000 });
   // initializeApp() runs after the chart/map libraries load. Waiting for the Attention view's Quick actions heading means boot
   // has finished, so a later tab click cannot race it. Pass waitForBoot: false to click during boot deliberately.
@@ -91,7 +90,6 @@ test.describe('First run', () => {
     expect(await page.evaluate(() => localStorage.getItem('prvail.dash.start.tour'))).toBe('1');
     // It must not come back on the next visit.
     await page.reload();
-    await page.locator('[data-launch]').first().click();
     await expect(page.locator('#app-container')).toBeVisible({ timeout: 60000 });
     await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeVisible({ timeout: 60000 });
     await page.getByRole('tab', { name: 'This week' }).click();
@@ -122,5 +120,22 @@ test.describe('Boot', () => {
     // The chosen view must still be the one on screen after boot, not just present in the DOM.
     await expect(page.locator('#dash-export-content')).toBeVisible();
     expect(await page.evaluate(() => document.querySelector('.sub-nav-item.active')?.getAttribute('data-view'))).toBe('dashboard-overview-view');
+  });
+});
+
+test.describe('Session', () => {
+  test('a returning visitor with a valid session enters without pressing Sign in', async ({ page, context }) => {
+    await signIn(page, context, { waitForBoot: false });
+    await expect(page.locator('#landing-page')).toBeHidden();
+    await expect(page.locator('#app-container')).toBeVisible();
+  });
+
+  test('a signed-out visitor keeps the landing page, with no sign-in dialog forced on them', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('#landing-page')).toBeVisible();
+    await expect(page.locator('#app-container')).toBeHidden();
+    await expect(page.locator('#auth-overlay')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
   });
 });

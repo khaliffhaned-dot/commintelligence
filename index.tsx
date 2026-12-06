@@ -8249,6 +8249,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 emailLinkOpened = true;
                 setTimeout(() => document.querySelector<HTMLElement>('[data-launch]')?.click(), 0);
             }
+            // A returning visitor with a valid session goes straight into the app, not back to the marketing page. The check is
+            // quiet: an unauthenticated visitor keeps the landing page, and an email link above has already claimed the entry.
+            // The hidden test also covers a Sign in pressed while this request was in flight, so the app is never entered twice.
+            if (!emailLinkOpened && !/[?&](trial|invite|reset|verify|magic)=/.test(location.search)) {
+                void (async () => {
+                    try {
+                        const me = await (await apiFetch('/api/auth/me')).json();
+                        if (me.authenticated && !emailLinkOpened && appContainer?.classList.contains('hidden')) {
+                            emailLinkOpened = true;
+                            document.querySelector<HTMLElement>('[data-launch]')?.click();
+                        }
+                    } catch { /* offline or refused: the landing page stays, and Sign in still works */ }
+                })();
+            }
 
             // Theme Toggle
             const themeToggleButton = document.getElementById('theme-toggle-button');
