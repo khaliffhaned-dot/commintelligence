@@ -2901,6 +2901,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let d: any;
             try { d = await readApiJson(await apiFetch('/api/newsroom')); if (d.error) throw new Error(d.error); } catch (e: any) { body.innerHTML = errorHtml(e.message); return; }
             const owner = !!d.canPublish, room = d.newsroom;
+            container.dataset.nrSetup = room ? '' : '1';
             const url = room ? `${location.origin}/n/${room.slug}` : '';
             const when = (t: number | null) => (t ? new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
             const badge = (st: string) => st === 'published' ? '<span class="ep-badge ep-badge--verified">Published</span>' : st === 'pending' ? '<span class="ep-badge ep-badge--estimate">Awaiting approval</span>' : '<span class="ep-badge ep-badge--unverified">Draft</span>';
@@ -2910,16 +2911,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="nr-actions">
                     <button class="btn btn-outline" data-nr-edit="${escapeHtml(x.id)}">Edit</button>
                     ${x.status === 'draft' ? `<button class="btn btn-outline" data-nr-act="submit" data-id="${escapeHtml(x.id)}">Send for approval</button>` : ''}
-                    ${owner && x.status !== 'published' ? `<button class="btn btn-primary" data-nr-act="publish" data-id="${escapeHtml(x.id)}">Approve and publish</button>` : ''}
+                    ${owner && room && x.status !== 'published' ? `<button class="btn btn-primary" data-nr-act="publish" data-id="${escapeHtml(x.id)}">Approve and publish</button>` : ''}
                     ${owner && x.status === 'pending' ? `<button class="btn btn-outline" data-nr-act="reject" data-id="${escapeHtml(x.id)}">Return to draft</button>` : ''}
                     ${owner && x.status === 'published' ? `<button class="btn btn-outline" data-nr-act="unpublish" data-id="${escapeHtml(x.id)}">Unpublish</button>` : ''}
                     <button class="btn btn-outline" data-nr-del="${escapeHtml(x.id)}">Delete</button>
-                </td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No releases yet. Write the first one below.</td></tr>';
-            body.innerHTML = `
+                </td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No releases yet. <button class="btn btn-primary" data-nr-new>Write the first release</button></td></tr>';
+            const awaiting = (d.posts || []).filter((x: any) => x.status === 'pending').length;
+            const hint = !room ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body"><strong>Step 1: choose your newsroom address.</strong> ${owner ? 'Open Newsroom Settings and press Create newsroom. Then write a release.' : 'An organisation owner needs to do this before anything can be published.'}</div></div>`
+                : awaiting && owner ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body"><strong>${awaiting} release${awaiting === 1 ? ' is' : 's are'} waiting for your approval.</strong> Press Approve and publish to make ${awaiting === 1 ? 'it' : 'them'} public, or Return to draft to send ${awaiting === 1 ? 'it' : 'them'} back.</div></div>` : '';
+            body.innerHTML = `${hint}
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Newsroom page</h3></div><div class="card-body">
                     ${room ? `<p>Public address: <a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(url)}</a></p>` : '<p class="text-secondary">Not set up yet. Choose an address to give your organisation a public newsroom.</p>'}
                     ${owner ? `<div class="nr-settings">
-                        <div class="form-control"><label for="nr-slug">Address (${escapeHtml(location.origin)}/n/…)</label><input id="nr-slug" class="input" maxlength="40" value="${escapeHtml(room?.slug || '')}" placeholder="your-organisation"></div>
+                        <div class="form-control"><label for="nr-slug">Address (${escapeHtml(location.origin)}/n/…)</label><input id="nr-slug" class="input" maxlength="40" value="${escapeHtml(room?.slug || (authState.org?.name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40))}" placeholder="your-organisation"></div>
                         <div class="form-control"><label for="nr-name">Name shown on the page</label><input id="nr-name" class="input" maxlength="120" value="${escapeHtml(room?.name || authState.org?.name || '')}"></div>
                         <div class="form-control"><label for="nr-email">Press contact email (optional)</label><input id="nr-email" class="input" type="email" value="${escapeHtml(room?.contactEmail || '')}"></div>
                         <div class="form-control"><label for="nr-about">About (optional)</label><textarea id="nr-about" class="textarea" maxlength="1200">${escapeHtml(room?.about || '')}</textarea></div>
@@ -2942,18 +2946,22 @@ document.addEventListener('DOMContentLoaded', () => {
             const set = (id: string, v: string) => { (body.querySelector<HTMLInputElement | HTMLTextAreaElement>('#' + id)!).value = v; };
             const call = async (url2: string, method: string, payload?: any) => { const o = await readApiJson(await apiFetch(url2, { method, headers: { 'Content-Type': 'application/json' }, ...(payload ? { body: JSON.stringify(payload) } : {}) })); if (o.error) throw new Error(o.error); return o; };
             body.querySelector('#nr-save-settings')?.addEventListener('click', async () => {
-                try { await call('/api/newsroom', 'PUT', { slug: val('nr-slug').trim().toLowerCase(), name: val('nr-name'), contactEmail: val('nr-email'), about: val('nr-about') }); showToast('Newsroom saved.'); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
+                try { await call('/api/newsroom', 'PUT', { slug: val('nr-slug').trim().toLowerCase(), name: val('nr-name'), contactEmail: val('nr-email'), about: val('nr-about') }); showToast('Newsroom saved. Now write your first release.'); container.dataset.nrTab = '0'; renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
             });
             body.querySelector('#nr-save')?.addEventListener('click', async () => {
                 const id = val('nr-id'), payload = { title: val('nr-title'), summary: val('nr-summary'), body: val('nr-text'), clientId: appState.currentClientId || null };
-                try { if (id) await call('/api/newsroom?id=' + encodeURIComponent(id), 'PATCH', payload); else await call('/api/newsroom', 'POST', payload); showToast('Draft saved.'); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
+                try { if (id) await call('/api/newsroom?id=' + encodeURIComponent(id), 'PATCH', payload); else await call('/api/newsroom', 'POST', payload); showToast(owner ? 'Draft saved. Press Approve and publish when it is ready.' : 'Draft saved. Press Send for approval when it is ready.'); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
             });
-            body.querySelector('#nr-new')?.addEventListener('click', () => { ['nr-id', 'nr-title', 'nr-summary', 'nr-text'].forEach((i) => set(i, '')); (body.querySelector('#nr-editor-title') as HTMLElement).textContent = 'Write a release'; });
+            const resetForm = () => { ['nr-id', 'nr-title', 'nr-summary', 'nr-text'].forEach((i) => set(i, '')); (body.querySelector('#nr-editor-title') as HTMLElement).textContent = 'Write a release'; };
+            const openEditor = () => { const ed = body.querySelector<HTMLElement>('#nr-editor'); ed?.dispatchEvent(new CustomEvent('ws-open')); ed?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+            body.querySelector('#nr-new')?.addEventListener('click', resetForm);
+            body.querySelector('#nr-editor')?.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.ws-drawer__close') && val('nr-id')) resetForm(); });
+            body.querySelectorAll<HTMLElement>('[data-nr-new]').forEach((b) => b.addEventListener('click', () => { resetForm(); openEditor(); }));
             body.querySelectorAll<HTMLElement>('[data-nr-edit]').forEach((b) => b.addEventListener('click', () => {
                 const x = (d.posts || []).find((q: any) => q.id === b.dataset.nrEdit); if (!x) return;
                 set('nr-id', x.id); set('nr-title', x.title); set('nr-summary', x.summary || ''); set('nr-text', x.body);
                 (body.querySelector('#nr-editor-title') as HTMLElement).textContent = 'Edit release';
-                body.querySelector('#nr-editor')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                openEditor();
             }));
             body.querySelectorAll<HTMLElement>('[data-nr-act]').forEach((b) => b.addEventListener('click', async () => {
                 const act = b.dataset.nrAct!, done: Record<string, string> = { submit: 'Sent for approval.', publish: 'Published.', unpublish: 'Unpublished.', reject: 'Returned to draft.' };
