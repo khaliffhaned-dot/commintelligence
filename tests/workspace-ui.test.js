@@ -118,3 +118,14 @@ test('the newsroom: Edit opens the release panel, a redraw drops a stale overlay
     assert.match(app, /new CustomEvent\('ws-open'\)/);
     assert.match(app, /owner && room && x\.status !== 'published'/);
 });
+
+test('the newsroom: a client picker and filter, the client named on each release, and an AI draft through the Composer service', () => {
+    const app = read('../index.tsx'), api = read('../functions/api/newsroom.js');
+    assert.match(api, /cl\.name AS client_name/);
+    assert.match(api, /cl\.org_id = p\.org_id/);
+    assert.match(api, /clientName: p\.client_name \|\| null/);
+    assert.match(app, /id="nr-filter"/);
+    assert.match(app, /clientId: val\('nr-client'\) \|\| null/);
+    assert.match(app, /call\('\/api\/draft', 'POST', \{ brief, language: val\('nr-lang'\), format: 'press', variants: 1/);
+    assert.match(app, /check every line before you send it for approval/);
+});

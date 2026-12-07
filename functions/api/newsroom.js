@@ -17,7 +17,7 @@ const validEmail = (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 const shape = (p) => ({
     id: p.id, slug: p.slug, title: p.title, summary: p.summary || '', body: p.body, status: p.status, clientId: p.client_id || null,
-    createdBy: p.created_by || null, authorName: p.author_name || null, submittedAt: p.submitted_at || null, approvedBy: p.approver_name || null,
+    clientName: p.client_name || null, createdBy: p.created_by || null, authorName: p.author_name || null, submittedAt: p.submitted_at || null, approvedBy: p.approver_name || null,
     publishedAt: p.published_at || null, createdAt: p.created_at, updatedAt: p.updated_at,
 });
 
@@ -25,8 +25,9 @@ export async function onRequestGet({ env, data }) {
     const orgId = data.auth.org.id;
     const room = await env.DB.prepare('SELECT slug, name, about, contact_email AS contactEmail, updated_at AS updatedAt FROM newsrooms WHERE org_id = ?').bind(orgId).first();
     const { results } = await env.DB.prepare(
-        `SELECT p.*, u.name AS author_name, a.name AS approver_name FROM newsroom_posts p
+        `SELECT p.*, u.name AS author_name, a.name AS approver_name, cl.name AS client_name FROM newsroom_posts p
          LEFT JOIN users u ON u.id = p.created_by LEFT JOIN users a ON a.id = p.approved_by
+         LEFT JOIN clients cl ON cl.id = p.client_id AND cl.org_id = p.org_id
          WHERE p.org_id = ? ORDER BY CASE p.status WHEN 'pending' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, COALESCE(p.published_at, p.updated_at) DESC LIMIT ?`,
     ).bind(orgId, LIMITS.posts).all();
     return json({ newsroom: room || null, posts: results.map(shape), canPublish: isOwner(data) }, 200, { 'Cache-Control': 'no-store' });
