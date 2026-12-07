@@ -883,7 +883,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const feedFilters = { sector: '', sentiment: '', audience: '', risk: '', state: '' };
         let feedStateTouched = false; // until the user picks a state, the feed opens on the current client's home state
-        let feedChannel: 'news' | 'social' | 'whatsapp' | 'facebook' = 'news';
+        let feedChannel: 'news' | 'social' | 'whatsapp' | 'facebook' | 'threads' = 'news';
         // The feed opens on every article (broad) with routine weather and traffic bulletins left out. Both choices are remembered on this device.
         const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
         const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* the choice lasts for this visit */ } };
@@ -915,7 +915,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (d.error) throw new Error(d.error);
                 riskMinConf = d.minConf;
                 const labels = Object.keys(RISK_LABELS);
-                const sources: { [k: string]: string } = { news: 'News', social: 'Social', whatsapp: 'Client WhatsApp', facebook: 'Client Facebook' };
+                const sources: { [k: string]: string } = { news: 'News', social: 'Social', whatsapp: 'Client WhatsApp', facebook: 'Client Facebook', threads: 'Client Threads' };
                 const rows = Object.keys(d.counts).map(k => `<tr><td>${sources[k] || k}</td>${labels.map(l => `<td>${d.counts[k][l] || 0}</td>`).join('')}</tr>`).join('');
                 const list = d.items.slice(0, 10).map((i: any) => `<li class="dash-headline">${riskBadge(i)} ${i.url ? `<a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.text.slice(0, 160))}</a>` : escapeHtml(i.text.slice(0, 160))}
                     <div class="text-secondary">${sources[i.kind] || i.kind} · ${fullDate(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No flags in this period.</li>';
@@ -1086,46 +1086,47 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // --- CLIENT FACEBOOK (posts and comments that tag a client's Facebook Page; text, link and time only, kept 14 days) ---
-        async function loadFacebookFeed() {
+        async function loadFacebookFeed(platform: 'facebook' | 'threads' = 'facebook') {
+            const th = platform === 'threads', name = th ? 'Threads' : 'Facebook', qp = th ? '&platform=threads' : '', q1 = th ? '?platform=threads' : '';
             const list = document.getElementById('intel-feed-list');
             const status = document.getElementById('intel-feed-status');
             if (!list || !status) return null;
             try {
-                const conns = await readApiJson(await apiFetch('/api/facebook'));
+                const conns = await readApiJson(await apiFetch('/api/facebook' + q1));
                 if (conns.error) throw new Error(conns.error);
                 const owner = !!conns.canManage;
                 let clients: any[] = [];
                 if (owner) { const c = await readApiJson(await apiFetch('/api/clients')); clients = c.clients || []; }
                 const rows = (conns.pages || []).map((c: any) => `<tr>
-                    <td><strong>${escapeHtml(c.clientName || 'Client')}</strong><div class="text-secondary">${escapeHtml(c.pageName || 'Page ' + c.pageId)}</div></td>
+                    <td><strong>${escapeHtml(c.clientName || 'Client')}</strong><div class="text-secondary">${escapeHtml(c.pageName || (th ? 'Profile ' : 'Page ') + c.pageId)}</div></td>
                     <td>${c.lastError ? `<span class="badge badge-error">Problem</span><div class="text-secondary">${escapeHtml(c.lastError)}</div>` : `<span class="badge badge-success">Connected</span><div class="text-secondary">${c.mentionCount} stored${c.lastCheckedAt ? ' · checked ' + timeAgo(c.lastCheckedAt) : ' · not checked yet'}</div>`}</td>
                     <td>${owner ? `<label><input type="checkbox" data-fb-include="${escapeHtml(c.id)}" ${c.includeInCoverage ? 'checked' : ''}> Include in coverage</label>` : (c.includeInCoverage ? 'Included' : 'Excluded')}</td>
                     <td>${owner ? `<button class="btn btn-outline" data-fb-check="${escapeHtml(c.id)}" type="button">Check now</button> <button class="btn btn-outline" data-fb-remove="${escapeHtml(c.id)}" type="button">Disconnect</button>` : ''}</td></tr>`).join('');
                 const form = !owner ? '' : !conns.serverConfigured
-                    ? '<p class="text-secondary">Facebook monitoring is not switched on for this site yet. The site operator needs to set <code>MFA_ENCRYPTION_KEY</code> (32 or more characters) so Page tokens can be stored encrypted.</p>'
+                    ? `<p class="text-secondary">${name} monitoring is not switched on for this site yet. The site operator needs to set <code>MFA_ENCRYPTION_KEY</code> (32 or more characters) so ${th ? 'access' : 'Page'} tokens can be stored encrypted.</p>`
                     : clients.length ? `<div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end; margin-top:0.75rem;">
                         <div class="form-control"><label for="fb-client">Client</label><select id="fb-client" class="select select-bordered w-full">${clients.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}</select></div>
-                        <div class="form-control"><label for="fb-page">Facebook Page ID (digits)</label><input id="fb-page" class="input input-bordered w-full" inputmode="numeric" autocomplete="off"></div>
-                        <div class="form-control"><label for="fb-token">Page access token</label><input id="fb-token" class="input input-bordered w-full" type="password" autocomplete="off"></div>
+                        ${th ? '' : '<div class="form-control"><label for="fb-page">Facebook Page ID (digits)</label><input id="fb-page" class="input input-bordered w-full" inputmode="numeric" autocomplete="off"></div>'}
+                        <div class="form-control"><label for="fb-token">${th ? 'Threads access token' : 'Page access token'}</label><input id="fb-token" class="input input-bordered w-full" type="password" autocomplete="off"></div>
                         <button id="fb-connect" class="btn btn-primary" type="button">Connect</button></div>
-                        <p class="text-secondary" style="font-size:0.85rem;">Get the Page ID and a Page access token in Meta for Developers (Graph API Explorer: choose the Page, ask for pages_show_list, pages_read_engagement and pages_read_user_content). PRVAIL checks them with Facebook before saving, stores the token encrypted and never shows it again.</p>`
-                    : '<p class="text-secondary">Add a client first, then connect its Facebook Page.</p>';
-                const msgs = await readApiJson(await apiFetch('/api/facebook?mentions=1&limit=60'));
+                        ${th ? '<p class="text-secondary" style="font-size:0.85rem;">Get a long-lived Threads access token for the client\'s profile in Meta for Developers (permissions threads_basic and threads_manage_mentions). PRVAIL finds the profile from the token, checks it with Threads before saving, stores it encrypted and never shows it again. Threads tokens last 60 days, so reconnect when the status shows a problem. Until Meta approves advanced access, only mentions by your app\'s testers appear.</p>' : '<p class="text-secondary" style="font-size:0.85rem;">Get the Page ID and a Page access token in Meta for Developers (Graph API Explorer: choose the Page, ask for pages_show_list, pages_read_engagement and pages_read_user_content). PRVAIL checks them with Facebook before saving, stores the token encrypted and never shows it again.</p>'}`
+                    : `<p class="text-secondary">Add a client first, then connect its ${th ? 'Threads profile' : 'Facebook Page'}.</p>`;
+                const msgs = await readApiJson(await apiFetch('/api/facebook?mentions=1&limit=60' + qp));
                 if (msgs.error) throw new Error(msgs.error);
                 riskMinConf = msgs.minConf ?? riskMinConf;
                 const flaggedOnly = feedFilters.risk === 'flagged';
                 const items = (msgs.items || []).filter((m: any) => (!feedFilters.sentiment || m.sentiment === feedFilters.sentiment) && (!flaggedOnly || riskBadge(m)));
-                list.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Client Facebook</h3>
-                    <p class="text-secondary">Posts and comments that tag a client's Facebook Page, read with the Page access token the client gave you. Only the text, link and time are stored: no names or profile IDs, and number-like digits and e-mail addresses are blanked out. Deleted after ${conns.retentionDays} days.</p></div>
-                    <div class="card-body">${rows ? `<div style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Client</th><th>Status</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="text-secondary">No Pages connected yet.</p>'}${form}</div></div>`
+                list.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Client ${name}</h3>
+                    <p class="text-secondary">${th ? 'Public Threads posts that tag a client\'s profile, read with the access token the client gave you.' : 'Posts and comments that tag a client\'s Facebook Page, read with the Page access token the client gave you.'} Only the text, link and time are stored: no names or profile IDs, and number-like digits and e-mail addresses are blanked out. Deleted after ${conns.retentionDays} days.</p></div>
+                    <div class="card-body">${rows ? `<div style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Client</th><th>Status</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="text-secondary">No ${th ? 'profiles' : 'Pages'} connected yet.</p>`}${form}</div></div>`
                     + (items.length ? items.map((m: any) => `<div class="card signal-mention-card">
-                        <div class="mention-card-body pb-0"><div><div class="mention-card__source"><span class="badge badge-ghost">Facebook</span> ${riskBadge(m)}</div>
+                        <div class="mention-card-body pb-0"><div><div class="mention-card__source"><span class="badge badge-ghost">${name}</span> ${riskBadge(m)}</div>
                         <div class="mention-card__timestamp">${timeAgo(m.publishedAt)}</div></div></div>
                         <p class="mention-card__content">${m.url ? `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.text)}</a>` : escapeHtml(m.text)}</p>
                         <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(m.sentiment.toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
                         <div class="mention-card__author">${escapeHtml([m.sector, m.audience].filter(Boolean).join(' · '))}</div></div></div>`).join('')
-                        : '<div class="empty-state"><p>No Facebook mentions stored yet.</p></div>');
-                status.textContent = `Facebook: ${(conns.pages || []).length} Page(s) · read every 20 minutes, tagged on the next scheduled run`;
+                        : '<div class="empty-state"><p>No ${name} mentions stored yet.</p></div>');
+                status.textContent = `${name}: ${(conns.pages || []).length} ${th ? 'profile' : 'Page'}(s) · read every 20 minutes, tagged on the next scheduled run`;
                 const api = async (url: string, method: string, body?: any) => {
                     const r = await readApiJson(await apiFetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }));
                     if (r.error) { showToast(r.error, 'error'); return null; }
@@ -1133,29 +1134,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
                 list.querySelectorAll('[data-fb-include]').forEach(el => el.addEventListener('change', async () => {
                     await api(`/api/facebook?id=${encodeURIComponent((el as HTMLElement).dataset.fbInclude!)}`, 'PATCH', { includeInCoverage: (el as HTMLInputElement).checked });
-                    loadFacebookFeed();
+                    loadFacebookFeed(platform);
                 }));
                 list.querySelectorAll('[data-fb-check]').forEach(el => el.addEventListener('click', async () => {
-                    const r = await api(`/api/facebook?check=${encodeURIComponent((el as HTMLElement).dataset.fbCheck!)}`, 'POST');
+                    const r = await api(`/api/facebook?check=${encodeURIComponent((el as HTMLElement).dataset.fbCheck!)}${qp}`, 'POST');
                     if (r) showToast(r.added ? `${r.added} new mention(s) stored.` : 'Checked. Nothing new.');
-                    loadFacebookFeed();
+                    loadFacebookFeed(platform);
                 }));
-                list.querySelectorAll('[data-fb-remove]').forEach(el => el.addEventListener('click', () => showConfirmationModal('Disconnect this Page and delete its token and stored mentions?', async () => {
-                    if (await api(`/api/facebook?id=${encodeURIComponent((el as HTMLElement).dataset.fbRemove!)}`, 'DELETE')) loadFacebookFeed();
+                list.querySelectorAll('[data-fb-remove]').forEach(el => el.addEventListener('click', () => showConfirmationModal(`Disconnect this ${th ? 'profile' : 'Page'} and delete its token and stored mentions?`, async () => {
+                    if (await api(`/api/facebook?id=${encodeURIComponent((el as HTMLElement).dataset.fbRemove!)}`, 'DELETE')) loadFacebookFeed(platform);
                 })));
                 list.querySelector('#fb-connect')?.addEventListener('click', async () => {
                     const tokenEl = list.querySelector('#fb-token') as HTMLInputElement;
-                    const r = await api('/api/facebook', 'POST', {
+                    const r = await api('/api/facebook' + q1, 'POST', {
                         clientId: (list.querySelector('#fb-client') as HTMLSelectElement).value,
-                        pageId: (list.querySelector('#fb-page') as HTMLInputElement).value.trim(),
+                        pageId: th ? '' : (list.querySelector('#fb-page') as HTMLInputElement).value.trim(),
                         accessToken: tokenEl.value.trim(),
                     });
                     tokenEl.value = '';
-                    if (r) { showToast(`Connected ${r.pageName || 'the Page'}. Use Check now to read it straight away.`); loadFacebookFeed(); }
+                    if (r) { showToast(`Connected ${r.pageName || (th ? 'the profile' : 'the Page')}. Use Check now to read it straight away.`); loadFacebookFeed(platform); }
                 });
                 return msgs;
             } catch (e: any) {
-                list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load Facebook: ${escapeHtml(e.message)}</p></div>`;
+                list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load ${name}: ${escapeHtml(e.message)}</p></div>`;
                 return null;
             }
         }
@@ -1164,6 +1165,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (feedChannel === 'social') return loadSocialFeed();
             if (feedChannel === 'whatsapp') return loadWhatsAppFeed();
             if (feedChannel === 'facebook') return loadFacebookFeed();
+            if (feedChannel === 'threads') return loadFacebookFeed('threads');
             const list = document.getElementById('intel-feed-list');
             const status = document.getElementById('intel-feed-status');
             if (!list || !status) return null;
@@ -1280,6 +1282,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button class="toggle-btn" data-channel="social" type="button">Social &amp; forums</button>
                         <button class="toggle-btn" data-channel="whatsapp" type="button">Client WhatsApp</button>
                         <button class="toggle-btn" data-channel="facebook" type="button">Client Facebook</button>
+                        <button class="toggle-btn" data-channel="threads" type="button">Client Threads</button>
                     </div>
                     ${appState.currentClient ? `<span class="client-chip" title="The client the feed is read for">${escapeHtml(appState.currentClient.name)}</span>` : ''}
                     <span class="monitor-status tabular" id="intel-feed-status" role="status">Loading…</span>
@@ -1372,7 +1375,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('#feed-channel-toggle .toggle-btn').forEach(b => {
                 b.classList.toggle('active', (b as HTMLElement).dataset.channel === feedChannel);
                 b.addEventListener('click', () => {
-                    const ch = (b as HTMLElement).dataset.channel; feedChannel = ch === 'social' ? 'social' : ch === 'whatsapp' ? 'whatsapp' : ch === 'facebook' ? 'facebook' : 'news';
+                    const ch = (b as HTMLElement).dataset.channel; feedChannel = ch === 'social' ? 'social' : ch === 'whatsapp' ? 'whatsapp' : ch === 'facebook' ? 'facebook' : ch === 'threads' ? 'threads' : 'news';
                     document.querySelectorAll('#feed-channel-toggle .toggle-btn').forEach(x => x.classList.toggle('active', x === b));
                     syncStateFilter();
                     loadFeed();

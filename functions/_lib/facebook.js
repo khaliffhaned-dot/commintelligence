@@ -16,6 +16,9 @@ import { minimise } from './whatsapp.js';
 import { mfaConfigured, encryptSecret, decryptSecret } from './totp.js';
 
 export const GRAPH = 'https://graph.facebook.com/v21.0';
+export const THREADS = 'https://graph.threads.net/v1.0';   // Threads API (graph.threads.com serves the same API)
+export const PLATFORMS = ['facebook', 'threads'];
+export const platformOf = (v) => (v === 'threads' ? 'threads' : 'facebook');
 export const RETENTION_DAYS = 14;
 export const MAX_PAGES = 10;            // per organisation
 export const MAX_TEXT = 1000;
@@ -24,6 +27,7 @@ const COOLDOWN_SECONDS = 1200;          // a Page is read at most every 20 minut
 
 export const facebookConfigured = (env) => mfaConfigured(env);
 export const isPageId = (v) => /^\d{5,25}$/.test(String(v || ''));
+export const isThreadsToken = (v) => /^[A-Za-z0-9_\-|.]{20,800}$/.test(String(v || ''));
 export const isToken = (v) => /^[A-Za-z0-9_\-|.]{20,600}$/.test(String(v || ''));
 
 /** A Graph API error, shortened and without the token, for the owner to read. */
@@ -36,6 +40,16 @@ function graphError(body, status) {
 async function graph(path, params, token, fetchImpl = fetch) {
     const url = `${GRAPH}/${path}?${new URLSearchParams(params)}`;
     const res = await fetchImpl(url, { headers: { Authorization: `Bearer ${token}` } }); // header, not the URL, so the token never appears in a log of the address
+    return readGraph(res);
+}
+
+/** Threads takes the token as the access_token parameter (its documented form). It is only ever sent from the server, and graphError strips it from any message. */
+async function threadsGraph(path, params, token, fetchImpl = fetch) {
+    const res = await fetchImpl(`${THREADS}/${path}?${new URLSearchParams({ ...params, access_token: token })}`);
+    return readGraph(res);
+}
+
+async function readGraph(res) {
     let body = null;
     try { body = await res.json(); } catch { /* not JSON */ }
     if (!res.ok || (body && body.error)) throw new Error(graphError(body, res.status));
@@ -47,6 +61,26 @@ export async function verifyPage(pageId, token, fetchImpl = fetch) {
     const b = await graph(pageId, { fields: 'id,name' }, token, fetchImpl);
     if (!b.id || String(b.id) !== String(pageId)) throw new Error('That token does not belong to that Page.');
     return { id: String(b.id), name: String(b.name || '').slice(0, 120) };
+}
+
+/** Checks a Threads token before anything is stored. The profile is found from the token itself (/me). Returns { id, name: '@handle' }. */
+export async function verifyThreads(token, fetchImpl = fetch) {
+    const b = await threadsGraph('me', { fields: 'id,username' }, token, fetchImpl);
+    if (!b.id) throw new Error('That token did not return a Threads profile.');
+    return { id: String(b.id), name: b.username ? '@' + String(b.username).slice(0, 60) : '' };
+}
+
+/** Turns one Threads /mentions response into [{ objectId, text, url, ts }]. Posts with no text (media only) are skipped; no username is kept. */
+export function extractThreads(body) {
+    const out = [];
+    for (const p of (body && Array.isArray(body.data) ? body.data : [])) {
+        const text = minimise(p && p.text ? p.text : '');
+        const ts = p && p.timestamp ? Math.floor(Date.parse(p.timestamp) / 1000) : NaN;
+        if (!p || !p.id || !text || !Number.isFinite(ts)) continue;
+        const url = typeof p.permalink === 'string' && /^https:\/\/(www\.)?threads\.(net|com)\//i.test(p.permalink) ? p.permalink.slice(0, 500) : null;
+        out.push({ objectId: String(p.id), text, url, ts });
+    }
+    return out;
 }
 
 /** Turns one /tagged response into [{ objectId, text, url, ts }]. Items with no text (a photo with no caption) are skipped. */
@@ -68,12 +102,15 @@ export async function checkPage(env, page, fetchImpl = fetch) {
     let added = 0;
     try {
         const token = await decryptSecret(env, page.token_enc);
-        const body = await graph(`${page.page_id}/tagged`, { fields: 'id,message,story,created_time,permalink_url', limit: String(PER_PAGE_LIMIT) }, token, fetchImpl);
-        const stmt = env.DB.prepare('INSERT OR IGNORE INTO fb_mentions (id, org_id, client_id, text, url, published_at, fetched_at, classified) VALUES (?,?,?,?,?,?,?,0)');
+        const platform = platformOf(page.platform);
+        const mentions = platform === 'threads'
+            ? extractThreads(await threadsGraph(`${page.page_id}/mentions`, { fields: 'id,text,timestamp,permalink', limit: String(PER_PAGE_LIMIT) }, token, fetchImpl))
+            : extractTagged(await graph(`${page.page_id}/tagged`, { fields: 'id,message,story,created_time,permalink_url', limit: String(PER_PAGE_LIMIT) }, token, fetchImpl));
+        const stmt = env.DB.prepare('INSERT OR IGNORE INTO fb_mentions (id, org_id, client_id, text, url, published_at, fetched_at, classified, platform) VALUES (?,?,?,?,?,?,?,0,?)');
         const rows = [];
-        for (const m of extractTagged(body)) {
+        for (const m of mentions) {
             if (m.ts < now - RETENTION_DAYS * 86400) continue;
-            rows.push(stmt.bind(await sha256(`fb:${page.page_id}:${m.objectId}`), page.org_id, page.client_id, m.text, m.url, m.ts, now));
+            rows.push(stmt.bind(await sha256(`${platform === 'threads' ? 'th' : 'fb'}:${page.page_id}:${m.objectId}`), page.org_id, page.client_id, m.text, m.url, m.ts, now, platform));
         }
         if (rows.length) {
             const res = await env.DB.batch(rows);
@@ -92,7 +129,7 @@ export async function checkPage(env, page, fetchImpl = fetch) {
 export async function pullFacebook(env, fetchImpl = fetch) {
     if (!facebookConfigured(env)) return { pages: 0, added: 0 };
     const now = Math.floor(Date.now() / 1000);
-    const { results } = await env.DB.prepare('SELECT id, org_id, client_id, page_id, token_enc FROM fb_pages WHERE include_in_coverage = 1 AND (last_checked_at IS NULL OR last_checked_at < ?) LIMIT 50').bind(now - COOLDOWN_SECONDS).all();
+    const { results } = await env.DB.prepare('SELECT id, org_id, client_id, page_id, platform, token_enc FROM fb_pages WHERE include_in_coverage = 1 AND (last_checked_at IS NULL OR last_checked_at < ?) LIMIT 50').bind(now - COOLDOWN_SECONDS).all();
     let added = 0;
     for (const page of results) {
         const r = await checkPage(env, page, fetchImpl);
@@ -119,7 +156,7 @@ export async function tagFacebook(env) {
     for (let i = 0; i < results.length; i += TAG_BATCH) {
         const batch = results.slice(i, i + TAG_BATCH);
         try {
-            const tags = await classify(env, batch, 'Facebook posts and comments that mention a company Page');
+            const tags = await classify(env, batch, 'Facebook and Threads posts and comments that mention a company');
             await env.DB.batch(batch.map((m, j) => update.bind(tags[j].sector, tags[j].sentiment, tags[j].audience, tags[j].risk, tags[j].riskConf, m.id)));
             tagged += batch.length;
         } catch (e) {

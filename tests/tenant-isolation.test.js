@@ -150,7 +150,7 @@ const REVIEWED_WITHOUT_ORG = [
     { file: 'functions/_lib/whatsapp.js', startsWith: 'DELETE FROM wa_connections WHERE pairing_code IS NOT NULL', why: SYSTEM_JOB + ' (expired pairings)' },
     { file: 'functions/_lib/whatsapp.js', startsWith: 'SELECT id, text FROM wa_messages WHERE classified = 0', why: SYSTEM_JOB + ' (tagging the backlog)' },
     { file: 'functions/_lib/whatsapp.js', startsWith: 'UPDATE wa_messages SET sector', why: SYSTEM_JOB + ' (tagging, by the message id from the backlog query)' },
-    { file: 'functions/_lib/facebook.js', startsWith: 'SELECT id, org_id, client_id, page_id, token_enc FROM fb_pages', why: SYSTEM_JOB + ' (reading every connected Page; each row carries its own org_id and every later statement is scoped by it)' },
+    { file: 'functions/_lib/facebook.js', startsWith: 'SELECT id, org_id, client_id, page_id, platform, token_enc FROM fb_pages', why: SYSTEM_JOB + ' (reading every connected Page; each row carries its own org_id and every later statement is scoped by it)' },
     { file: 'functions/_lib/facebook.js', startsWith: 'DELETE FROM fb_mentions WHERE published_at', why: SYSTEM_JOB + ' (mention retention)' },
     { file: 'functions/_lib/facebook.js', startsWith: 'SELECT id, text FROM fb_mentions WHERE classified = 0', why: SYSTEM_JOB + ' (tagging the backlog)' },
     { file: 'functions/_lib/facebook.js', startsWith: 'UPDATE fb_mentions SET sector', why: SYSTEM_JOB + ' (tagging, by the mention id from the backlog query)' },
