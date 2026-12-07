@@ -23,6 +23,8 @@ export const ORG_TABLES = [
     { table: 'claim_checks' },
     { table: 'wa_connections', redact: ['pairing_code'] },
     { table: 'wa_messages' },
+    { table: 'fb_pages', redact: ['token_enc'] },
+    { table: 'fb_mentions' },
     { table: 'invites', redact: ['token_hash'] },
     { table: 'consents' },
     { table: 'audit_log' },
