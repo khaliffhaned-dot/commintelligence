@@ -2905,8 +2905,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const url = room ? `${location.origin}/n/${room.slug}` : '';
             const when = (t: number | null) => (t ? new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
             const badge = (st: string) => st === 'published' ? '<span class="ep-badge ep-badge--verified">Published</span>' : st === 'pending' ? '<span class="ep-badge ep-badge--estimate">Awaiting approval</span>' : '<span class="ep-badge ep-badge--unverified">Draft</span>';
-            const rows = (d.posts || []).map((x: any) => `<tr>
-                <td><strong>${escapeHtml(x.title)}</strong>${x.status === 'published' && room ? `<div><a href="${escapeHtml(url)}/${escapeHtml(x.slug)}" target="_blank" rel="noopener">View public page</a></div>` : ''}<div class="text-secondary">${escapeHtml(x.authorName || '')}</div></td>
+            const pick = container.dataset.nrClient || '';
+            const shown = (d.posts || []).filter((x: any) => !pick || (pick === '-' ? !x.clientId : x.clientId === pick));
+            const clientOptions = (sel: string | null, all: string) => `<option value="">${all}</option>` + appState.clients.map((c: any) => `<option value="${escapeHtml(c.id)}"${c.id === sel ? ' selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+            const rows = shown.map((x: any) => `<tr>
+                <td><strong>${escapeHtml(x.title)}</strong>${x.status === 'published' && room ? `<div><a href="${escapeHtml(url)}/${escapeHtml(x.slug)}" target="_blank" rel="noopener">View public page</a></div>` : ''}<div class="text-secondary">${x.clientName ? 'Client: ' + escapeHtml(x.clientName) + ' · ' : ''}${escapeHtml(x.authorName || '')}</div></td>
                 <td>${badge(x.status)}</td><td>${when(x.publishedAt || x.updatedAt)}</td>
                 <td class="nr-actions">
                     <button class="btn btn-outline" data-nr-edit="${escapeHtml(x.id)}">Edit</button>
@@ -2915,7 +2918,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${owner && x.status === 'pending' ? `<button class="btn btn-outline" data-nr-act="reject" data-id="${escapeHtml(x.id)}">Return to draft</button>` : ''}
                     ${owner && x.status === 'published' ? `<button class="btn btn-outline" data-nr-act="unpublish" data-id="${escapeHtml(x.id)}">Unpublish</button>` : ''}
                     <button class="btn btn-outline" data-nr-del="${escapeHtml(x.id)}">Delete</button>
-                </td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No releases yet. <button class="btn btn-primary" data-nr-new>Write the first release</button></td></tr>';
+                </td></tr>`).join('') || `<tr><td colspan="4" class="text-secondary">${(d.posts || []).length ? 'No releases for this client.' : 'No releases yet.'} <button class="btn btn-primary" data-nr-new>Write a release</button></td></tr>`;
             const awaiting = (d.posts || []).filter((x: any) => x.status === 'pending').length;
             const hint = !room ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body"><strong>Step 1: choose your newsroom address.</strong> ${owner ? 'Open Newsroom Settings and press Create newsroom. Then write a release.' : 'An organisation owner needs to do this before anything can be published.'}</div></div>`
                 : awaiting && owner ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body"><strong>${awaiting} release${awaiting === 1 ? ' is' : 's are'} waiting for your approval.</strong> Press Approve and publish to make ${awaiting === 1 ? 'it' : 'them'} public, or Return to draft to send ${awaiting === 1 ? 'it' : 'them'} back.</div></div>` : '';
@@ -2930,10 +2933,19 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button class="btn btn-primary" id="nr-save-settings">${room ? 'Save newsroom' : 'Create newsroom'}</button></div>` : '<p class="text-secondary">An organisation owner sets the address.</p>'}
                 </div></div>
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Releases</h3></div><div class="card-body" style="overflow-x:auto;">
+                    <div class="form-control" style="max-width:20rem;"><label for="nr-filter">Show releases for</label><select id="nr-filter" class="select"><option value=""${pick ? '' : ' selected'}>All clients</option><option value="-"${pick === '-' ? ' selected' : ''}>No client</option>${appState.clients.map((c: any) => `<option value="${escapeHtml(c.id)}"${c.id === pick ? ' selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
                     <table class="table"><thead><tr><th>Release</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>${rows}</tbody></table>
                 </div></div>
                 <div class="card" id="nr-editor"><div class="card-body pb-0"><h3 id="nr-editor-title">Write a release</h3></div><div class="card-body">
                     <input type="hidden" id="nr-id" value="">
+                    <div class="form-control"><label for="nr-client">Client this release is about</label><select id="nr-client" class="select">${clientOptions(appState.currentClientId || null, 'No client (about the organisation)')}</select></div>
+                    <details class="nr-ai" open style="margin-bottom:1rem;"><summary><strong>Write it with AI</strong></summary>
+                        <div class="form-control"><label for="nr-brief">What is the news? Give the facts: who, what, when, numbers, a quote if you have one</label><textarea id="nr-brief" class="textarea" maxlength="2000" style="min-height:6rem" placeholder="e.g. Launch of our ESG report on 12 Jan. Emissions down 30% since 2022 [replace with your figure]."></textarea></div>
+                        <div class="form-control"><label for="nr-lang">Language</label><select id="nr-lang" class="select"><option value="en">English</option><option value="ms">Bahasa Malaysia</option><option value="zh">Simplified Chinese</option><option value="ta">Tamil</option></select></div>
+                        <label class="text-secondary" style="display:block;margin-bottom:.5rem;"><input type="checkbox" id="nr-cov"> Also use this client's recent coverage as background (needs a client above)</label>
+                        <button class="btn btn-outline" id="nr-ai-go" type="button">Write a draft</button>
+                        <p class="text-secondary" style="font-size:0.85rem;" id="nr-ai-note">The AI fills the title and text below. It can get facts, names and quotes wrong, so check every line before you send it for approval.</p>
+                    </details>
                     <div class="form-control"><label for="nr-title">Title</label><input id="nr-title" class="input" maxlength="160"></div>
                     <div class="form-control"><label for="nr-summary">Summary (one or two sentences, optional)</label><textarea id="nr-summary" class="textarea" maxlength="400" style="min-height:4rem"></textarea></div>
                     <div class="form-control"><label for="nr-text">Text (a blank line starts a new paragraph)</label><textarea id="nr-text" class="textarea" maxlength="20000" style="min-height:14rem"></textarea></div>
@@ -2949,17 +2961,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 try { await call('/api/newsroom', 'PUT', { slug: val('nr-slug').trim().toLowerCase(), name: val('nr-name'), contactEmail: val('nr-email'), about: val('nr-about') }); showToast('Newsroom saved. Now write your first release.'); container.dataset.nrTab = '0'; renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
             });
             body.querySelector('#nr-save')?.addEventListener('click', async () => {
-                const id = val('nr-id'), payload = { title: val('nr-title'), summary: val('nr-summary'), body: val('nr-text'), clientId: appState.currentClientId || null };
+                const id = val('nr-id'), payload = { title: val('nr-title'), summary: val('nr-summary'), body: val('nr-text'), clientId: val('nr-client') || null };
                 try { if (id) await call('/api/newsroom?id=' + encodeURIComponent(id), 'PATCH', payload); else await call('/api/newsroom', 'POST', payload); showToast(owner ? 'Draft saved. Press Approve and publish when it is ready.' : 'Draft saved. Press Send for approval when it is ready.'); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
             });
-            const resetForm = () => { ['nr-id', 'nr-title', 'nr-summary', 'nr-text'].forEach((i) => set(i, '')); (body.querySelector('#nr-editor-title') as HTMLElement).textContent = 'Write a release'; };
+            body.querySelector('#nr-filter')?.addEventListener('change', (e) => { container.dataset.nrClient = (e.target as HTMLSelectElement).value; renderNewsroomView(); });
+            body.querySelector('#nr-ai-go')?.addEventListener('click', async () => {
+                const brief = val('nr-brief').trim(), clientId = val('nr-client'), btn = body.querySelector<HTMLButtonElement>('#nr-ai-go')!;
+                const useCov = (body.querySelector('#nr-cov') as HTMLInputElement).checked;
+                if (!brief && !(useCov && clientId)) { showToast('Describe the news first, or tick the coverage box with a client chosen.', 'error'); return; }
+                const run = async () => {
+                    btn.disabled = true; btn.textContent = 'Writing…';
+                    try {
+                        const o = await call('/api/draft', 'POST', { brief, language: val('nr-lang'), format: 'press', variants: 1, ...(useCov && clientId ? { coverage: { clientId } } : {}) });
+                        const v = (o.drafts || [])[0]; if (!v) throw new Error('The AI returned no draft. Try again.');
+                        set('nr-title', String(v.headline || '').slice(0, 160)); set('nr-text', [v.body, v.cta].filter(Boolean).join('\n\n'));
+                        const note = body.querySelector('#nr-ai-note'); if (note) note.textContent = (o.note ? o.note + ' ' : '') + 'AI draft added below. Check the facts, then press Save draft.';
+                        showToast('AI draft added. Check it, then save.');
+                    } catch (e: any) { showToast(e.message, 'error'); } finally { btn.disabled = false; btn.textContent = 'Write a draft'; }
+                };
+                if (val('nr-title').trim() || val('nr-text').trim()) showConfirmationModal('Replace the title and text below with a new AI draft?', run); else run();
+            });
+            const resetForm = () => { ['nr-id', 'nr-title', 'nr-summary', 'nr-text'].forEach((i) => set(i, '')); set('nr-client', appState.currentClientId || ''); (body.querySelector('#nr-editor-title') as HTMLElement).textContent = 'Write a release'; };
             const openEditor = () => { const ed = body.querySelector<HTMLElement>('#nr-editor'); ed?.dispatchEvent(new CustomEvent('ws-open')); ed?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
             body.querySelector('#nr-new')?.addEventListener('click', resetForm);
             body.querySelector('#nr-editor')?.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.ws-drawer__close') && val('nr-id')) resetForm(); });
             body.querySelectorAll<HTMLElement>('[data-nr-new]').forEach((b) => b.addEventListener('click', () => { resetForm(); openEditor(); }));
             body.querySelectorAll<HTMLElement>('[data-nr-edit]').forEach((b) => b.addEventListener('click', () => {
                 const x = (d.posts || []).find((q: any) => q.id === b.dataset.nrEdit); if (!x) return;
-                set('nr-id', x.id); set('nr-title', x.title); set('nr-summary', x.summary || ''); set('nr-text', x.body);
+                set('nr-id', x.id); set('nr-client', x.clientId || ''); set('nr-title', x.title); set('nr-summary', x.summary || ''); set('nr-text', x.body);
                 (body.querySelector('#nr-editor-title') as HTMLElement).textContent = 'Edit release';
                 openEditor();
             }));
