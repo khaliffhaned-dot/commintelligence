@@ -45,6 +45,8 @@ export function clientDeleteStatements(env, orgId, id) {
         env.DB.prepare('DELETE FROM objectives WHERE org_id = ? AND client_id = ?').bind(orgId, id),
         env.DB.prepare('DELETE FROM wa_messages WHERE org_id = ? AND client_id = ?').bind(orgId, id),
         env.DB.prepare('DELETE FROM wa_connections WHERE org_id = ? AND client_id = ?').bind(orgId, id),
+        env.DB.prepare('DELETE FROM fb_mentions WHERE org_id = ? AND client_id = ?').bind(orgId, id),
+        env.DB.prepare('DELETE FROM fb_pages WHERE org_id = ? AND client_id = ?').bind(orgId, id),
         env.DB.prepare('DELETE FROM client_access WHERE org_id = ? AND client_id = ?').bind(orgId, id),
         env.DB.prepare('UPDATE pitches SET client_id = NULL WHERE org_id = ? AND client_id = ?').bind(orgId, id), // pitches stay, no longer tied to a client
         env.DB.prepare('DELETE FROM clients WHERE id = ? AND org_id = ?').bind(id, orgId),

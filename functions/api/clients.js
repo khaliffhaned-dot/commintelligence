@@ -369,6 +369,7 @@ export async function onRequestDelete({ request, env, data }) {
     await env.DB.batch([
         env.DB.prepare('UPDATE clients SET archived_at = ?, archived_by = ?, updated_at = ? WHERE id = ? AND org_id = ?').bind(now, auth.user.email, Math.max(now, cur.updated_at + 1), id, orgId),
         env.DB.prepare('UPDATE wa_connections SET include_in_coverage = 0 WHERE org_id = ? AND client_id = ?').bind(orgId, id),
+        env.DB.prepare('UPDATE fb_pages SET include_in_coverage = 0 WHERE org_id = ? AND client_id = ?').bind(orgId, id),
     ]);
     await auditAs(env, data, request, 'client.archive', cur.name);
     return json({ ok: true, archived: true, purgeAt: now + RETENTION_DAYS_ARCHIVED * 86400 });

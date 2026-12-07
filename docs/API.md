@@ -59,6 +59,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/draft` | POST, GET | signed in | blocked | specific entries | yes | yes |
 | `/api/event` | POST | signed in | blocked | automatic | yes | - |
 | `/api/evidence` | GET, POST | signed in | blocked | specific entries | - | - |
+| `/api/facebook` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/feed` | GET | signed in | - | - | - | - |
 | `/api/feedback` | POST, GET | platform admin | blocked | automatic | yes | - |
 | `/api/feeds-discover` | POST | platform admin | blocked | specific entries | yes | - |
