@@ -109,3 +109,12 @@ test('AMEC: the framework is laid out as the AMEC template (preparation, impleme
     const w = (await import('node:fs')).readFileSync(new URL('../workspace-ui.ts', import.meta.url), 'utf8');
     for (const label of ['Preparation: align objectives', 'Implementation: activity, outputs', 'Measurement & insights']) assert.ok(w.includes(label), label);
 });
+
+test('the newsroom: Edit opens the release panel, a redraw drops a stale overlay, the chosen tab is kept, and a new newsroom opens on its settings', () => {
+    const ws = read('../workspace-ui.ts'), app = read('../index.tsx');
+    assert.match(ws, /card\.addEventListener\('ws-open', open\)/);
+    assert.match(ws, /if \(!view\.querySelector\('\.ws-drawer\.is-open'\)\) view\.classList\.remove\('ws-drawer-open'\)/);
+    assert.match(ws, /remember: 'nrTab', start: v\.dataset\.nrSetup === '1' \? 2 : 0/);
+    assert.match(app, /new CustomEvent\('ws-open'\)/);
+    assert.match(app, /owner && room && x\.status !== 'published'/);
+});

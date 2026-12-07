@@ -58,6 +58,8 @@ function split(view: HTMLElement, left: (HTMLElement | null | undefined)[], righ
 function drawer(view: HTMLElement, card: HTMLElement, label: string, primary = false): () => void {
     card.classList.add('ws-drawer');
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', label);
+    // a screen redrawn while a panel was open must not keep the dimmed overlay of the panel that is gone
+    if (!view.querySelector('.ws-drawer.is-open')) view.classList.remove('ws-drawer-open');
     let backdrop = view.querySelector<HTMLElement>('.ws-backdrop');
     if (!backdrop) { backdrop = document.createElement('div'); backdrop.className = 'ws-backdrop'; view.appendChild(backdrop); }
     const close = () => { view.querySelectorAll('.ws-drawer.is-open').forEach((d) => d.classList.remove('is-open')); view.classList.remove('ws-drawer-open'); };
@@ -69,8 +71,9 @@ function drawer(view: HTMLElement, card: HTMLElement, label: string, primary = f
     if (!(backdrop as HTMLElement & { _w?: boolean })._w) {
         (backdrop as HTMLElement & { _w?: boolean })._w = true;
         backdrop.addEventListener('click', close);
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+        if (view.dataset.wsEsc !== '1') { view.dataset.wsEsc = '1'; document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); }); }
     }
+    card.addEventListener('ws-open', open); // lets the screen open its own panel, e.g. Edit on a table row
     let bar = view.querySelector<HTMLElement>('.view-header .ws-actions');
     if (!bar) { bar = document.createElement('div'); bar.className = 'ws-actions'; (view.querySelector('.view-header') || view).appendChild(bar); }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (primary ? 'btn-primary' : 'btn-outline'); b.textContent = label;
@@ -78,7 +81,8 @@ function drawer(view: HTMLElement, card: HTMLElement, label: string, primary = f
     return open;
 }
 
-function tabs(view: HTMLElement, panels: { label: string; nodes: (HTMLElement | null | undefined)[] }[]): void {
+/** Tabs for a screen's cards. `remember` keeps the chosen tab in view.dataset[remember] so a redraw returns to it; `start` is the tab before any choice. */
+function tabs(view: HTMLElement, panels: { label: string; nodes: (HTMLElement | null | undefined)[] }[], opts: { remember?: string; start?: number } = {}): void {
     if (view.querySelector(':scope .ws-tabs')) return;
     const live = panels.map((p) => ({ label: p.label, nodes: p.nodes.filter(Boolean) as HTMLElement[] })).filter((p) => p.nodes.length);
     if (live.length < 2) return;
@@ -90,8 +94,9 @@ function tabs(view: HTMLElement, panels: { label: string; nodes: (HTMLElement | 
     let ref: HTMLElement = bar;
     hosts.forEach((h) => { ref.after(h); ref = h; });
     const btns = live.map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.className = 'ws-tab'; b.textContent = p.label; b.addEventListener('click', () => show(i)); bar.appendChild(b); return b; });
-    const show = (i: number) => { btns.forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); hosts[j].hidden = i !== j; }); };
-    show(0);
+    const show = (i: number) => { btns.forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); hosts[j].hidden = i !== j; }); if (opts.remember) view.dataset[opts.remember] = String(i); };
+    const saved = opts.remember ? view.dataset[opts.remember] : undefined;
+    show(Math.max(0, Math.min(live.length - 1, saved !== undefined && saved !== '' ? Number(saved) || 0 : opts.start ?? 0)));
 }
 
 const wide = () => window.matchMedia('(min-width: 1024px)').matches;
@@ -586,7 +591,7 @@ const screens: Record<string, (v: HTMLElement) => void> = {
             { label: 'Releases & Drafts', nodes: [byHeading(v, /^Releases$/)] },
             { label: 'Media Kit', nodes: [v.querySelector<HTMLElement>('#nr-media')] },
             { label: 'Newsroom Settings', nodes: [byHeading(v, /^Newsroom page$/)] },
-        ]);
+        ], { remember: 'nrTab', start: v.dataset.nrSetup === '1' ? 2 : 0 }); // a newsroom with no address opens on its settings
         newsroomImport(v);
     },
     'outreach-contacts-view': (v) => {
