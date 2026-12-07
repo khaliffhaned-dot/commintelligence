@@ -103,3 +103,47 @@ test('connecting through the API verifies with Facebook, stores the token encryp
         assert.equal(dup.status, 409);
     } finally { globalThis.fetch = real; }
 });
+
+test('Threads: extractThreads keeps text, link and time only; verifyThreads finds the profile from the token', async () => {
+    const m = await load('functions/_lib/facebook.js');
+    const out = m.extractThreads({ data: [
+        { id: 't1', text: 'Thanks @maybank, call 0123456789', timestamp: when(60), permalink: 'https://www.threads.net/@siti/post/abc', username: 'siti' },
+        { id: 't2', timestamp: when(60) },
+        { id: 't3', text: 'x', timestamp: when(60), permalink: 'https://evil.example/x' },
+    ] });
+    assert.equal(out.length, 2);
+    assert.match(out[0].text, /\[number\]/);
+    assert.equal(out[1].url, null);
+    assert.deepEqual(Object.keys(out[0]).sort(), ['objectId', 'text', 'ts', 'url'], 'only text, link and time are kept (the public link itself contains the handle)');
+    const g = fakeGraph({ me: { body: { id: '777', username: 'maybank' } } });
+    assert.deepEqual(await m.verifyThreads(TOKEN, g), { id: '777', name: '@maybank' });
+    const bad = fakeGraph({ me: { status: 400, body: { error: { code: 190, message: `bad access_token=${TOKEN}` } } } });
+    await assert.rejects(() => m.verifyThreads(TOKEN, bad), (e) => /\(#190\)/.test(e.message) && !e.message.includes(TOKEN));
+});
+
+test('Threads: connect with the token alone, mentions are kept apart from Facebook, and disconnecting one leaves the other', async () => {
+    const env = makeEnv({ extra: { MFA_ENCRYPTION_KEY: KEY } });
+    const u = await signUp(env, { orgName: 'Agency' });
+    const c = await api(env, 'clients', 'POST', { cookie: u.cookie, body: site('Maybank') });
+    const m = await load('functions/_lib/facebook.js');
+    const real = globalThis.fetch;
+    globalThis.fetch = fakeGraph({ me: { body: { id: '777', username: 'maybank' } }, '777/mentions': { body: { data: [{ id: 't1', text: 'Nice app', timestamp: when(100), permalink: 'https://www.threads.net/@a/post/1' }] } } });
+    try {
+        const r = await api(env, 'facebook', 'POST', { cookie: u.cookie, qs: '?platform=threads', body: { clientId: c.body.id, accessToken: TOKEN } });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.equal(r.body.pageName, '@maybank');
+        const chk = await api(env, 'facebook', 'POST', { cookie: u.cookie, qs: `?check=${r.body.id}&platform=threads` });
+        assert.equal(chk.body.added, 1, JSON.stringify(chk.body));
+        env.sql.prepare("INSERT INTO fb_pages (id, org_id, client_id, page_id, token_enc, created_at) SELECT 'fbp', org_id, client_id, '555555', token_enc, 1 FROM fb_pages");
+        env.sql.prepare("INSERT INTO fb_mentions (id, org_id, client_id, text, published_at, fetched_at) SELECT 'fbm', org_id, client_id, 'fb post', published_at, 1 FROM fb_mentions").run();
+        const th = await api(env, 'facebook', 'GET', { cookie: u.cookie, qs: '?mentions=1&platform=threads' });
+        const fb = await api(env, 'facebook', 'GET', { cookie: u.cookie, qs: '?mentions=1' });
+        assert.deepEqual(th.body.items.map((x) => x.text), ['Nice app']);
+        assert.deepEqual(fb.body.items.map((x) => x.text), [], 'a Threads profile alone does not switch Facebook mentions on');
+        const del = await api(env, 'facebook', 'DELETE', { cookie: u.cookie, qs: `?id=${r.body.id}` });
+        assert.equal(del.status, 200);
+        assert.equal(env.sql.prepare("SELECT COUNT(*) AS n FROM fb_mentions WHERE platform = 'threads'").get().n, 0);
+        assert.equal(env.sql.prepare("SELECT COUNT(*) AS n FROM fb_mentions WHERE platform = 'facebook'").get().n, 1, 'Facebook mentions of the same client stay');
+        assert.ok(m.PLATFORMS.includes('threads'));
+    } finally { globalThis.fetch = real; }
+});

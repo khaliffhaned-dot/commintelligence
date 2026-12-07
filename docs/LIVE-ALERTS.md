@@ -156,3 +156,15 @@ Everything was tested only with fakes (`tests/live-alerts.test.js`, node:test, i
   on its first run (`subscriptionId()` in `cron-worker/src/alerts.js`). Set `K2_SUBSCRIPTION_ID` only to pin a different one.
 - Settings are in `wrangler.jsonc` (Pages) and `cron-worker/wrangler.jsonc`. Still needed from the owner: the secrets `K2_PRODUCE_TOKEN`
   (Pages) and `K2_CONSUME_TOKEN` (cron-worker).
+
+## WhatsApp alerts
+
+Besides the email and the `live.alert` webhook, every new alert can go to the organisation's **opted-in WhatsApp recipients** (owners manage them under Members & Invites > WhatsApp alerts). Messages are sent as a template from ONE Business number, the operator's, through the WhatsApp Cloud API (`functions/_lib/wa-alerts.js`).
+
+Operator setup, once:
+1. In Meta Business settings create a System User with `whatsapp_business_messaging` and `whatsapp_business_management`, and generate a token that does not expire. Set it as the Pages secret `WHATSAPP_SEND_TOKEN`.
+2. Set `WHATSAPP_SEND_PHONE_NUMBER_ID` to the sending number's Phone number ID.
+3. Create and get approved a **Utility** template named `brand_mention_alert` (or set `WHATSAPP_ALERT_TEMPLATE`) with four body variables: `Brand alert: {{1}}. Source: {{2}}. Headline: {{3}}. Link: {{4}}`. Set `WHATSAPP_ALERT_LANG` if it is not `en`.
+4. `MFA_ENCRYPTION_KEY` must be set: the numbers are stored encrypted with it.
+
+An owner confirms for each number that the person agreed to receive alerts (WhatsApp's opt-in rule); the confirmation is recorded with the number. At most 5 alerts and 25 messages per organisation per batch go out; the rest stay on the dashboard. Alerts need `LIVE_ALERTS=on`.
