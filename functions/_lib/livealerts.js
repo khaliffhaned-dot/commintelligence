@@ -15,6 +15,7 @@ import { compile, parseStored, withClientName } from './watchlist.js';
 import { emit } from './webhooks.js';
 import { emailConfigured, sendEmail } from './email.js';
 import { DEFAULT_MIN_CONF } from './risk.js';
+import { waAlertsConfigured, whatsappAlert } from './wa-alerts.js';
 
 export const EVENT_TYPE = 'coverage.tagged';
 export const EVENT_VERSION = 1;
@@ -189,6 +190,9 @@ export async function processCoverageEvents(env, rawEvents, { fetchFn, now = Mat
             const n = await emit(env, orgId, 'live.alert', alertData(a), { fetchFn, now });
             out.webhooks += n;
             if (n) { try { await env.DB.prepare('UPDATE alerts SET webhooks = ? WHERE id = ? AND org_id = ?').bind(n, a.id, orgId).run(); } catch (e) { console.error('live alerts: bookkeeping failed', e && e.message); } }
+        }
+        if (waAlertsConfigured(env)) {
+            try { out.whatsapp = (out.whatsapp || 0) + await whatsappAlert(env, orgId, alerts); } catch (e) { console.error('live alerts: whatsapp failed', e && e.message); }
         }
         if (emailConfigured(env)) {
             try {

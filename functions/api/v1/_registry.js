@@ -105,9 +105,10 @@ import * as r101 from '../topics.js';
 import * as r102 from '../translate.js';
 import * as r103 from '../trials.js';
 import * as r104 from '../vision/analyze.js';
-import * as r105 from '../waitlist.js';
-import * as r106 from '../webhooks.js';
-import * as r107 from '../whatsapp.js';
+import * as r105 from '../wa-alerts.js';
+import * as r106 from '../waitlist.js';
+import * as r107 from '../webhooks.js';
+import * as r108 from '../whatsapp.js';
 
 export const ROUTES = {
     '/api/admin/erase-tenant': r0,
@@ -215,7 +216,8 @@ export const ROUTES = {
     '/api/translate': r102,
     '/api/trials': r103,
     '/api/vision/analyze': r104,
-    '/api/waitlist': r105,
-    '/api/webhooks': r106,
-    '/api/whatsapp': r107,
+    '/api/wa-alerts': r105,
+    '/api/waitlist': r106,
+    '/api/webhooks': r107,
+    '/api/whatsapp': r108,
 };

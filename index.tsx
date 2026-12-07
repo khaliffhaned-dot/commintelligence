@@ -4942,6 +4942,37 @@ const AUDIT_LABELS: { [k: string]: string } = {
         }
 
         /** Owners only: the organisation's recent security-relevant actions. */
+        /** Members & Invites > WhatsApp alerts: who receives live brand alerts as WhatsApp messages (owners only; numbers are stored encrypted and never shown in full). */
+        async function renderWaAlertsCard(el: HTMLElement | null) {
+            if (!el) return;
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>WhatsApp alerts</h3></div><div class="card-body">${loadingHtml('Loading…')}</div></div>`;
+            const box = el.querySelector<HTMLElement>('.card-body:last-child')!;
+            let d: any;
+            try { d = await readApiJson(await apiFetch('/api/wa-alerts')); if (d.error) throw new Error(d.error); } catch (e: any) { box.innerHTML = errorHtml(e.message); return; }
+            const rows = (d.recipients || []).map((r: any) => `<tr><td>${escapeHtml(r.label || 'Recipient')}</td><td>•••• ${escapeHtml(r.last4)}</td><td>Agreed ${fullDate(r.optedInAt)}</td>
+                <td><button class="btn btn-outline" data-wa-test="${escapeHtml(r.id)}" type="button">Send test</button> <button class="btn btn-outline" data-wa-del="${escapeHtml(r.id)}" type="button">Remove</button></td></tr>`).join('');
+            box.innerHTML = `<p class="text-secondary">When a live alert is raised (negative or risk-flagged coverage about a client), these people also get it on WhatsApp. Messages come from the PRVAIL WhatsApp number as the approved template <code>${escapeHtml(d.template)}</code>. ${d.configured ? '' : '<strong>Not switched on yet:</strong> the site operator must set <code>WHATSAPP_SEND_TOKEN</code>, <code>WHATSAPP_SEND_PHONE_NUMBER_ID</code> and <code>MFA_ENCRYPTION_KEY</code>. You can add recipients now.'}</p>
+                ${rows ? `<div style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Name</th><th>Number</th><th>Opt-in</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="text-secondary">No recipients yet.</p>'}
+                ${(d.recipients || []).length < d.max ? `<div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end; margin-top:0.75rem;">
+                    <div class="form-control"><label for="waa-label">Name</label><input id="waa-label" class="input input-bordered w-full" maxlength="80"></div>
+                    <div class="form-control"><label for="waa-phone">WhatsApp number with country code</label><input id="waa-phone" class="input input-bordered w-full" inputmode="tel" placeholder="60123456789" autocomplete="off"></div>
+                    <button id="waa-add" class="btn btn-primary" type="button">Add</button></div>
+                    <label style="display:block; margin-top:0.5rem;"><input type="checkbox" id="waa-optin"> This person agreed to receive WhatsApp alerts from us. WhatsApp only allows messaging people who opted in.</label>` : '<p class="text-secondary">The list is full.</p>'}`;
+            const call = async (url: string, method: string, body?: any) => {
+                const r = await readApiJson(await apiFetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }));
+                if (r.error) { showToast(r.error, 'error'); return null; }
+                return r;
+            };
+            box.querySelector('#waa-add')?.addEventListener('click', async () => {
+                const r = await call('/api/wa-alerts', 'POST', { label: (box.querySelector('#waa-label') as HTMLInputElement).value, phone: (box.querySelector('#waa-phone') as HTMLInputElement).value, optIn: (box.querySelector('#waa-optin') as HTMLInputElement).checked });
+                if (r) { showToast('Added. Use Send test to check it.'); renderWaAlertsCard(el); }
+            });
+            box.querySelectorAll('[data-wa-test]').forEach((b) => b.addEventListener('click', async () => { if (await call(`/api/wa-alerts?test=${encodeURIComponent((b as HTMLElement).dataset.waTest!)}`, 'POST')) showToast('Test message sent.'); }));
+            box.querySelectorAll('[data-wa-del]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Remove this number from WhatsApp alerts?', async () => {
+                if (await call(`/api/wa-alerts?id=${encodeURIComponent((b as HTMLElement).dataset.waDel!)}`, 'DELETE')) renderWaAlertsCard(el);
+            })));
+        }
+
         async function renderAuditCard(el: HTMLElement) {
             el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Activity log</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
             const entries: any[] = [];
@@ -5169,6 +5200,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div id="team-mfa" style="margin-top:1.5rem;"></div>
                 <div id="team-sessions" style="margin-top:1.5rem;"></div>
                 ${owner ? '<div id="team-keys" style="margin-top:1.5rem;"></div>' : ''}
+                ${owner ? '<div id="team-wa-alerts" style="margin-top:1.5rem;"></div>' : ''}
                 <div id="team-spikes" style="margin-top:1.5rem;"></div>
                 ${owner ? '<div id="team-audit" style="margin-top:1.5rem;"></div>' : ''}
                 ${owner && authState.user?.email !== 'admin@prvail.local' ? '<div id="team-privacy" style="margin-top:1.5rem;"></div>' : ''}`;
@@ -5184,6 +5216,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             renderMfaCard(container.querySelector('#team-mfa') as HTMLElement);
             renderSessionsCard(container.querySelector('#team-sessions') as HTMLElement);
             if (owner) void renderKeysCard(container.querySelector('#team-keys') as HTMLElement | null);
+            if (owner) void renderWaAlertsCard(container.querySelector('#team-wa-alerts') as HTMLElement | null);
             void renderSpikesCard(container.querySelector('#team-spikes') as HTMLElement | null, appState.clients.map((c) => ({ id: c.id, name: c.name })), owner);
             renderPrivacyCard(container.querySelector('#team-privacy') as HTMLElement | null);
             if (owner) renderAuditCard(container.querySelector('#team-audit') as HTMLElement);

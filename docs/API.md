@@ -113,6 +113,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/translate` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/trials` | GET, POST, PATCH, DELETE | platform admin | blocked | specific entries | - | - |
 | `/api/vision/analyze` | POST, GET | cron secret | - | n/a (system) | - | - |
+| `/api/wa-alerts` | GET, POST, DELETE | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/waitlist` | GET, PATCH, DELETE, POST | platform admin | blocked | specific entries | - | - |
 | `/api/webhooks` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/whatsapp` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | yes | - |
