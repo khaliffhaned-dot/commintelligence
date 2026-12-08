@@ -6725,15 +6725,26 @@ html[data-theme] #app-container .table td[colspan] { padding: 2rem 1rem; text-al
 html[data-theme="dark"] #app-container .table thead th { background: var(--surface); }
 @media (max-width: 640px) { html[data-theme] #app-container .table tbody td { padding-block: 0.85rem; } }
 
-/* Handwritten signature style for the word "verify" in the hero */
-.ai-highlight.signature {
-  font-family: "Caveat", "Segoe Script", cursive;
-  font-weight: 600;
-  font-style: italic;
-  letter-spacing: 0.02em;
-}
 
-/* Hero tweaks: tighter subheadline so the copy block stretches more */
-.hero-subheadline { font-size: 0.95rem; line-height: 1.55; max-width: 640px; margin-left: auto; margin-right: auto; }
-.hero-copy { max-width: 720px; }
-.hero-kicker { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-primary); margin-bottom: 0.75rem; }
+
+/* Hero body: 3 lines, wider block */
+.hero-subheadline {
+  font-size: 1.05rem;
+  line-height: 1.5;
+  max-width: 920px;
+  margin: 0 auto 1.75rem;
+}
+.hero-copy { max-width: 960px; }
+
+/* Realistic signature style for "verify" */
+.ai-highlight.signature {
+  font-family: "Caveat", "Segoe Script", "Brush Script MT", cursive;
+  font-weight: 700;
+  font-style: normal;
+  font-size: 1.35em;
+  letter-spacing: 0.01em;
+  color: #c41e3a;
+  display: inline-block;
+  transform: rotate(-6deg) translateY(2px);
+  text-shadow: 0.5px 0.5px 0 rgba(0,0,0,0.08);
+}
