@@ -1320,12 +1320,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 <h2 class="sr-only">Monitor: Live Malaysia Feed</h2>
                 <div class="monitor-topbar">
                     <div class="toggle-group" id="feed-channel-toggle" role="group" aria-label="Source">
-                        <button class="toggle-btn active" data-channel="news" type="button">News</button>
-                        <button class="toggle-btn" data-channel="social" type="button">Social &amp; forums</button>
-                        <button class="toggle-btn" data-channel="whatsapp" type="button">Client WhatsApp</button>
-                        <button class="toggle-btn" data-channel="facebook" type="button">Client Facebook</button>
-                        <button class="toggle-btn" data-channel="threads" type="button">Client Threads</button>
-                        <button class="toggle-btn" data-channel="telegram" type="button">Telegram</button>
+                        <button class="toggle-btn active" data-channel="news" type="button"><span class="brand brand--googlenews" aria-hidden="true"></span>News</button>
+                        <button class="toggle-btn" data-channel="social" type="button"><span class="brand brand--youtube" aria-hidden="true"></span>Social</button>
+                        <button class="toggle-btn" data-channel="whatsapp" type="button"><span class="brand brand--whatsapp" aria-hidden="true"></span>WhatsApp</button>
+                        <button class="toggle-btn" data-channel="facebook" type="button"><span class="brand brand--facebook" aria-hidden="true"></span>Facebook</button>
+                        <button class="toggle-btn" data-channel="threads" type="button"><span class="brand brand--threads" aria-hidden="true"></span>Threads</button>
+                        <button class="toggle-btn" data-channel="telegram" type="button"><span class="brand brand--telegram" aria-hidden="true"></span>Telegram</button>
                     </div>
                     ${appState.currentClient ? `<span class="client-chip" title="The client the feed is read for">${escapeHtml(appState.currentClient.name)}</span>` : ''}
                     <span class="monitor-status tabular" id="intel-feed-status" role="status">Loading…</span>

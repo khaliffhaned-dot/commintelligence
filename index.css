@@ -5179,6 +5179,8 @@ html[data-theme] body #landing-page .hero-headline .ai-highlight::after { conten
 .brand--reddit { --logo: url('/logos/reddit.svg'); --brand: #ff4500; }
 .brand--instagram { --logo: url('/logos/instagram.svg'); --brand: #e4405f; }
 .brand--googlenews { --logo: url('/logos/googlenews.svg'); --brand: #4285f4; }
+.brand--telegram { --logo: url('/logos/telegram.svg'); --brand: #229ed9; }
+.brand--threads { --logo: url('/logos/meta.svg'); --brand: #000000; }
 html[data-theme="dark"] #landing-page :is(.brand--x, .brand--tiktok) { --brand: #f1f5f9; }
 
 /* ---- The topics card ----
