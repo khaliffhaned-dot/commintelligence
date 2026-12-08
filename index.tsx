@@ -5237,7 +5237,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
                 ${owner ? `<div class="card"><div class="card-body pb-0"><h3>Pending invitations (${body.invites.length})</h3></div>
                     <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
-                ${authState.user?.email === 'admin@prvail.local' || authState.user?.platformAdmin ? '<div id="team-access" style="margin-top:1.5rem;"></div><div id="team-trials" style="margin-top:1.5rem;"></div><div id="team-feedback" style="margin-top:1.5rem;"></div>' : ''}
+                ${authState.user?.email === 'hello@prvail.my' || authState.user?.platformAdmin ? '<div id="team-access" style="margin-top:1.5rem;"></div><div id="team-trials" style="margin-top:1.5rem;"></div><div id="team-feedback" style="margin-top:1.5rem;"></div>' : ''}
                 ${owner ? '<div id="team-org" style="margin-top:1.5rem;"></div>' : ''}
                 <div id="team-plan" style="margin-top:1.5rem;"></div>
                 <div id="team-mfa" style="margin-top:1.5rem;"></div>
@@ -5246,7 +5246,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${owner ? '<div id="team-wa-alerts" style="margin-top:1.5rem;"></div>' : ''}
                 <div id="team-spikes" style="margin-top:1.5rem;"></div>
                 ${owner ? '<div id="team-audit" style="margin-top:1.5rem;"></div>' : ''}
-                ${owner && authState.user?.email !== 'admin@prvail.local' ? '<div id="team-privacy" style="margin-top:1.5rem;"></div>' : ''}`;
+                ${owner && authState.user?.email !== 'hello@prvail.my' ? '<div id="team-privacy" style="margin-top:1.5rem;"></div>' : ''}`;
             teamLinkBox = null;
             const trialsEl = container.querySelector('#team-trials') as HTMLElement | null;
             if (trialsEl) renderTrialsCard(trialsEl);
@@ -5310,7 +5310,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const container = document.getElementById('workspace-feeds-view');
             if (!container) return;
             // The sources are shared by every organisation, so only the platform operator manages them (the API refuses anyone else).
-            const isOperator = authState.user?.email === 'admin@prvail.local' || !!authState.user?.platformAdmin;
+            const isOperator = authState.user?.email === 'hello@prvail.my' || !!authState.user?.platformAdmin;
             if (!isOperator) {
                 container.innerHTML = `<div class="view-header"><div><h2>Workspace: News Sources</h2></div></div>
                     <div class="empty-state"><h4>Managed by the platform</h4><p>These sources are shared by every organisation, so they are managed by the platform operator. Tell us if there is a source you would like added.</p></div>`;
