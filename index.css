@@ -6732,3 +6732,8 @@ html[data-theme="dark"] #app-container .table thead th { background: var(--surfa
   font-style: italic;
   letter-spacing: 0.02em;
 }
+
+/* Hero tweaks: tighter subheadline so the copy block stretches more */
+.hero-subheadline { font-size: 0.95rem; line-height: 1.55; max-width: 640px; margin-left: auto; margin-right: auto; }
+.hero-copy { max-width: 720px; }
+.hero-kicker { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-primary); margin-bottom: 0.75rem; }
