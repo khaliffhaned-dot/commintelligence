@@ -22,7 +22,7 @@ Only posts that mention a client name or watchlist term are stored. They go in `
 2. In `cron-worker/`: `npx wrangler secret put THREADS_ACCESS_TOKEN` (skip if you do not use Threads).
 3. Set `TELEGRAM_PUBLIC_CHANNELS` in `cron-worker/wrangler.jsonc` (public channel names only).
 4. On the Pages project, add the secret `TELEGRAM_WEBHOOK_SECRET` (any long random string) and, to receive bot messages, register the webhook with Telegram:
-   `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://peranti.app/webhooks/telegram&secret_token=<the same secret>`
+   `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://prvail.my/webhooks/telegram&secret_token=<the same secret>`
 5. Set `"LIVE_SOURCES": "on"` in `cron-worker/wrangler.jsonc`, then `npx wrangler deploy` from `cron-worker/`.
 
 ## Cost and limits
