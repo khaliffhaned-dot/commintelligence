@@ -883,7 +883,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const feedFilters = { sector: '', sentiment: '', audience: '', risk: '', state: '' };
         let feedStateTouched = false; // until the user picks a state, the feed opens on the current client's home state
-        let feedChannel: 'news' | 'social' | 'whatsapp' | 'facebook' | 'threads' = 'news';
+        let feedChannel: 'news' | 'social' | 'whatsapp' | 'facebook' | 'threads' | 'telegram' = 'news';
         // The feed opens on every article (broad) with routine weather and traffic bulletins left out. Both choices are remembered on this device.
         const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
         const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* the choice lasts for this visit */ } };
@@ -1037,7 +1037,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
 
-        const SOCIAL_LABELS: { [key: string]: string } = { youtube: 'YouTube', reddit: 'Reddit' };
+        const SOCIAL_LABELS: { [key: string]: string } = { youtube: 'YouTube', reddit: 'Reddit', telegram: 'Telegram', threads: 'Threads', bluesky: 'Bluesky', instagram: 'Instagram' };
 
         async function loadSocialFeed() {
             const list = document.getElementById('intel-feed-list');
@@ -1085,7 +1085,48 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // --- CLIENT FACEBOOK (posts and comments that tag a client's Facebook Page; text, link and time only, kept 14 days) ---
+        
+        // --- TELEGRAM (public channels via cron scraper + bot webhook; text only, 14 days) ---
+        async function loadTelegramFeed() {
+            const list = document.getElementById('intel-feed-list');
+            const status = document.getElementById('intel-feed-status');
+            if (!list || !status) return null;
+            const qs = new URLSearchParams({ limit: '60', channel: 'telegram' });
+            if (feedHideRoutine) qs.set('routine', 'hide');
+            if (feedScope === 'client' && appState.currentClientId) qs.set('clientId', appState.currentClientId);
+            (Object.keys(feedFilters) as (keyof typeof feedFilters)[]).forEach(k => { if (feedFilters[k]) qs.set(k, feedFilters[k]); });
+            try {
+                const res = await apiFetch(`/api/social?${qs}`);
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                const info = `<div class="card"><div class="card-body pb-0"><h3>Telegram</h3>
+                    <p class="text-secondary">Public channel posts (from the channels listed in the cron worker) and messages from groups the PRVAIL bot has been added to. Only matching text is stored; no user names or IDs. Deleted after 14 days.</p>
+                    <p class="text-secondary" style="font-size:0.85rem;">Public channels are set by the site operator in <code>cron-worker/wrangler.jsonc</code> (<code>TELEGRAM_PUBLIC_CHANNELS</code>). The bot webhook uses <code>TELEGRAM_WEBHOOK_SECRET</code> on Pages.</p></div></div>`;
+                if (!data.items.length) {
+                    list.innerHTML = info + `<div class="empty-state"><p>No Telegram posts yet. They appear once the cron worker is polling the public channels or the bot receives a matching message.</p></div>`;
+                } else {
+                    list.innerHTML = info + data.items.map((it: any) => `
+                        <div class="card signal-mention-card">
+                            <div class="mention-card-body pb-0"><div>
+                                <div class="mention-card__source"><span class="badge badge-ghost">Telegram</span> ${escapeHtml(it.label || '')} ${riskBadge(it)}</div>
+                                <div class="mention-card__timestamp">${timeAgo(it.publishedAt)}</div>
+                            </div></div>
+                            <p class="mention-card__content"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.text)}</a></p>
+                            <div class="mention-card__footer">
+                                ${it.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(it.sentiment.toLowerCase())}">${escapeHtml(it.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
+                            </div>
+                        </div>`).join('');
+                }
+                status.textContent = `Telegram: ${data.items.length} post(s) shown`;
+                return data;
+            } catch (e: any) {
+                list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load Telegram: ${escapeHtml(e.message)}</p></div>`;
+                status.textContent = 'Telegram: error';
+                return null;
+            }
+        }
+
+// --- CLIENT FACEBOOK (posts and comments that tag a client's Facebook Page; text, link and time only, kept 14 days) ---
         async function loadFacebookFeed(platform: 'facebook' | 'threads' = 'facebook') {
             const th = platform === 'threads', name = th ? 'Threads' : 'Facebook', qp = th ? '&platform=threads' : '', q1 = th ? '?platform=threads' : '';
             const list = document.getElementById('intel-feed-list');
@@ -1166,6 +1207,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (feedChannel === 'whatsapp') return loadWhatsAppFeed();
             if (feedChannel === 'facebook') return loadFacebookFeed();
             if (feedChannel === 'threads') return loadFacebookFeed('threads');
+            if (feedChannel === 'telegram') return loadTelegramFeed();
             const list = document.getElementById('intel-feed-list');
             const status = document.getElementById('intel-feed-status');
             if (!list || !status) return null;
@@ -1283,6 +1325,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button class="toggle-btn" data-channel="whatsapp" type="button">Client WhatsApp</button>
                         <button class="toggle-btn" data-channel="facebook" type="button">Client Facebook</button>
                         <button class="toggle-btn" data-channel="threads" type="button">Client Threads</button>
+                        <button class="toggle-btn" data-channel="telegram" type="button">Telegram</button>
                     </div>
                     ${appState.currentClient ? `<span class="client-chip" title="The client the feed is read for">${escapeHtml(appState.currentClient.name)}</span>` : ''}
                     <span class="monitor-status tabular" id="intel-feed-status" role="status">Loading…</span>
@@ -1375,7 +1418,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('#feed-channel-toggle .toggle-btn').forEach(b => {
                 b.classList.toggle('active', (b as HTMLElement).dataset.channel === feedChannel);
                 b.addEventListener('click', () => {
-                    const ch = (b as HTMLElement).dataset.channel; feedChannel = ch === 'social' ? 'social' : ch === 'whatsapp' ? 'whatsapp' : ch === 'facebook' ? 'facebook' : ch === 'threads' ? 'threads' : 'news';
+                    const ch = (b as HTMLElement).dataset.channel; feedChannel = ch === 'social' ? 'social' : ch === 'whatsapp' ? 'whatsapp' : ch === 'facebook' ? 'facebook' : ch === 'threads' ? 'threads' : ch === 'telegram' ? 'telegram' : 'news';
                     document.querySelectorAll('#feed-channel-toggle .toggle-btn').forEach(x => x.classList.toggle('active', x === b));
                     syncStateFilter();
                     loadFeed();
