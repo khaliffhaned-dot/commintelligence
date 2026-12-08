@@ -141,8 +141,8 @@ test('legal: the footer warns about AI results, names the laws, and links the fu
         const text = read(`../public/${page}.html`);
         assert.doesNotMatch(text, /Draft for review|\[[a-z][^\]]{2,}\]|trial version|approvals with the relevant Malaysian authorities are in progress/i, `${page}: final text, no placeholders or trial wording`);
         assert.match(text, /Last updated: \d{1,2} [A-Z][a-z]+ \d{4}/, `${page}: dated`);
-        assert.match(text, /Quantum Communications/, `${page}: names the operator`);
-        assert.match(text, /mailto:hello@peranti\.app/, `${page}: a contact address that is delivered`);
+        assert.match(text, /MetiKulos/, `${page}: names the operator`);
+        assert.match(text, /mailto:hello@prvail\.my/, `${page}: a contact address that is delivered`);
     }
     assert.match(read('../public/terms.html'), /href="\/responsible-ai\.html"/);
     assert.match(read('../public/privacy.html'), /href="\/responsible-ai\.html"/);
@@ -157,7 +157,7 @@ test('app: no trial banner above the signed-in app; the AI disclaimer and legal 
 test('the opening paragraph and the line above the headline change with the language toggle, and English is exactly what the page says', () => {
     assert.deepEqual(Object.keys(HERO_COPY), ['en', 'ms', 'zh', 'ta']);
     for (const [k, c] of Object.entries(HERO_COPY)) assert.ok(c.kicker.length > 5 && c.sub.length > 20, k);
-    assert.equal(HERO_COPY.ms.sub, 'Berita Malaysia dalam empat bahasa, dikumpul setiap lima minit. Setiap sebutan klien dipetik bersama sumbernya, setiap cerita perkauman, agama dan diraja ditanda, dan setiap laporan ditulis dengan bukti di sebaliknya — bukan metrik kotak hitam.');
+    assert.equal(HERO_COPY.ms.sub, 'Berita Malaysia dalam empat bahasa, dikumpul setiap lima minit, serta perbualan yang melibatkan klien anda: WhatsApp, Halaman Facebook, Threads dan Telegram mereka. Setiap sebutan dipetik bersama sumbernya, setiap cerita perkauman, agama dan diraja ditanda, dan setiap laporan serta draf ditulis dengan bukti di sebaliknya — bukan metrik kotak hitam.');
     const clean = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     assert.equal(clean((html.match(/<p class="hero-subheadline[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.sub);
     assert.equal(clean((html.match(/<p class="section-kicker[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.kicker);

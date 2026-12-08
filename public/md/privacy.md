@@ -2,7 +2,7 @@
 
 Last updated: 8 December 2026
 
-PRVAIL ("we", "us") is operated by Quantum Communications, Malaysia, and built by M. Khalif. It is a communications intelligence platform for Malaysian PR agencies and corporate-affairs teams. You can reach us at hello@peranti.app or +60 17-236 2137. This policy explains what personal data we handle under Malaysia's Personal Data Protection Act 2010 (PDPA), why, and how to exercise your rights. It is written to match what the product does today; it is not a certification of compliance and not legal advice.
+PRVAIL ("we", "us") is operated by MetiKulos, Malaysia, and built by M. Khalif. It is a communications intelligence platform for Malaysian PR agencies and corporate-affairs teams. You can reach us at hello@prvail.my or +60 17-236 2137. This policy explains what personal data we handle under Malaysia's Personal Data Protection Act 2010 (PDPA), why, and how to exercise your rights. It is written to match what the product does today; it is not a certification of compliance and not legal advice.
 
 ## 1. Who this covers
 
@@ -88,13 +88,13 @@ Passwords are stored only as salted and peppered hashes. Authenticator secrets, 
 
 Organisation owners can download a copy of all of their organisation's data and permanently delete the organisation, including its members' accounts that belong to no other organisation, from the Team page. Deletion is confirmed with the owner's password and takes effect immediately.
 
-You may ask to access or correct your personal data, withdraw consent (including marketing email, at any time), ask us to stop processing it, or ask us to remove you from monitored content or an alert list, subject to the law. Email hello@peranti.app. We will respond within 21 days. If you are not satisfied you may contact the Personal Data Protection Commissioner.
+You may ask to access or correct your personal data, withdraw consent (including marketing email, at any time), ask us to stop processing it, or ask us to remove you from monitored content or an alert list, subject to the law. Email hello@prvail.my. We will respond within 21 days. If you are not satisfied you may contact the Personal Data Protection Commissioner.
 
 PRVAIL is for business use by adults and is not directed at children.
 
 ## 10. Changes
 
-We will post changes here and update the date above. Questions: hello@peranti.app.
+We will post changes here and update the date above. Questions: hello@prvail.my.
 
 ---
 Source: https://prvail.my/privacy

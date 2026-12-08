@@ -63,7 +63,7 @@ test('V.Ai for visitors: a question is cleaned and capped, the facts are the onl
     assert.equal(V.cleanQuestion('  What\u0000 does\n\n it do?  '), 'What does it do?');
     assert.equal(V.cleanQuestion('x'.repeat(900)).length, V.MAX_QUESTION);
     const [sys, user] = V.buildMessages('Hi');
-    assert.equal(user.content, 'Hi'); assert.match(sys.content, /Answer only from the FACTS/); assert.match(sys.content, /hello@peranti\.app/);
+    assert.equal(user.content, 'Hi'); assert.match(sys.content, /Answer only from the FACTS/); assert.match(sys.content, /hello@prvail\.my/);
     assert.doesNotMatch(V.FACTS, /\$|RM\s?\d|per month/i, 'no price is stated');
     const ep = fs.readFileSync('functions/api/public/vai.js', 'utf8');
     assert.match(ep, /export async function onRequestGet/); assert.doesNotMatch(ep, /onRequestPost/);
@@ -77,5 +77,5 @@ test('V.Ai for visitors: a failed or limited answer reads as the server\'s own m
     const M = await import(pathToFileURL(out).href + '?t=' + Date.now());
     assert.equal(await M.askPublic('hi', async (u) => { assert.match(u, /^\/api\/public\/vai\?q=hi$/); return { ok: true, json: async () => ({ answer: 'A' }) }; }), 'A');
     await assert.rejects(M.askPublic('hi', async () => ({ ok: false, json: async () => ({ error: 'Limit reached' }) })), /Limit reached/);
-    await assert.rejects(M.askPublic('hi', async () => ({ ok: true, json: async () => { throw new Error('x'); } })), /hello@peranti\.app/);
+    await assert.rejects(M.askPublic('hi', async () => ({ ok: true, json: async () => { throw new Error('x'); } })), /hello@prvail\.my/);
 });

@@ -1,6 +1,6 @@
 # Security contact for PRVAIL (https://prvail.my), RFC 9116.
 # Please report vulnerabilities privately by email. Include steps to reproduce; do not access or change other people's data.
-Contact: mailto:hello@peranti.app
+Contact: mailto:hello@prvail.my
 Expires: 2027-11-26T00:00:00.000Z
 Preferred-Languages: en, ms
 Canonical: https://prvail.my/.well-known/security.txt
