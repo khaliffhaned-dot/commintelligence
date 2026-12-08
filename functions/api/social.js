@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env, data }) {
     const where = [];
     const args = [];
     const channel = u.searchParams.get('channel');
-    if (channel && ['youtube', 'reddit'].includes(channel)) { where.push('channel = ?'); args.push(channel); }
+    if (channel && ['youtube', 'reddit', 'telegram', 'threads', 'bluesky', 'instagram'].includes(channel)) { where.push('channel = ?'); args.push(channel); }
     for (const [param, list, col] of [['sector', SECTORS, 'sector'],['sentiment', SENTIMENTS, 'sentiment'], ['audience', AUDIENCES, 'audience']]) {
         const v = u.searchParams.get(param);
         if (v && list.includes(v)) { where.push(`${col} = ?`); args.push(v); }
