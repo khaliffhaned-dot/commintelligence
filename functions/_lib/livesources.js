@@ -81,6 +81,7 @@ export async function storeSocial(env, posts, now = Math.floor(Date.now() / 1000
 }
 
 /** Tags the newest untagged social posts with the classifier the news uses. Returns how many were tagged. */
+/** Tags untagged social posts in small batches. Called on webhook ingest and by the queue. */
 export async function tagSocial(env, limit = 24) {
     if (!env.AI) return 0;
     const { results } = await env.DB.prepare('SELECT id, text FROM social_posts WHERE classified = 0 ORDER BY published_at DESC LIMIT ?').bind(limit).all();
