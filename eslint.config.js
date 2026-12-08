@@ -20,6 +20,8 @@ export default tseslint.config(
             '**/*.min.js',
             'test-results/**',
             'playwright-report/**',
+            '.wrangler/**',
+            'Prvail_Bot/**',
         ],
     },
     js.configs.recommended,
