@@ -10,7 +10,7 @@
   "workers_dev": false,
   "preview_urls": false,
   // Every 30 minutes: collect news. Once a day at 19:00 UTC (03:00 in Malaysia): back up the data (see src/jobs.js; keep it in step with BACKUP_CRON).
-  // Every minute ("* * * * *", ALERTS_CRON in src/jobs.js): read the live-alerts subscription and hand batches to the app.
+  // Every minute ("* * * * *"): live alerts only. Live sources (Telegram public, Threads, etc.) run on the same 5-minute schedule as news.
   "triggers": { "crons": ["*/5 * * * *", "0 19 * * *", "* * * * *"] },
   // Live crisis alerts (docs/LIVE-ALERTS.md): stream "prvail_coverage". The subscription "prvail_alerts" is created by name on the first run.
   // Secret, set with `npx wrangler secret put K2_CONSUME_TOKEN`. (Queue jobs could also publish through a K2 binding:

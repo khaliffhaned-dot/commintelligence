@@ -28,7 +28,7 @@ export default {
         if (jobFor(controller) === 'alerts') {
             // Spike rules: every five minutes. A rule that fires also tells open browsers.
             if (new Date().getUTCMinutes() % 5 === 0) ctx.waitUntil(runSpikes(env).then((r) => { if (r.fired) return notifyHub(env, 'spike', r.fired); }, (e) => console.error('spike rules failed', e && e.message)));
-            ctx.waitUntil(runLive(env).then((r) => { if (!r.skipped && (r.error || r.streamError)) console.warn('live sources', JSON.stringify(r)); }, (e) => console.error('live sources failed', e && e.message)));
+            if (new Date().getUTCMinutes() % 5 === 0) ctx.waitUntil(runLive(env).then((r) => { if (!r.skipped && (r.error || r.streamError)) console.warn('live sources', JSON.stringify(r)); }, (e) => console.error('live sources failed', e && e.message)));
             ctx.waitUntil(drainAlerts(env).then(
                 (r) => { if (!r.skipped && (r.batches || r.error)) console.log('live alerts', JSON.stringify(r).slice(0, 300)); },
                 (e) => console.error('live alerts failed', e && e.message),
