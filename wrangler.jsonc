@@ -26,7 +26,7 @@
     "AI_VISION_MODEL_B": "@cf/mistralai/mistral-small-3.1-24b-instruct",
     "AI_VISION_MODEL_C": "@cf/thinkingmachines/inkling-2-small",
     // The image authenticity (deepfake) check gave false results and is switched off. "on" re-enables /api/detect; anything else keeps it off.
-    "IMAGE_CHECK": "off",
+    "IMAGE_CHECK": "on",
     // The all-time coverage archive (Basin). "on" streams tagged articles to the archive and enables /api/archive; see docs/COVERAGE-ARCHIVE.md.
     // Anything else keeps it off, and then nothing is sent or queried. Secrets (dashboard): COVERAGE_STREAM_TOKEN, BASIN_SQL_TOKEN.
     "COVERAGE_ARCHIVE": "on",
