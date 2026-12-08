@@ -4,7 +4,7 @@ import { runAIRaw } from './airun.js';
 import { readReply } from './assistant.js';
 
 export const MAX_QUESTION = 300;
-export const CONTACT = 'hello@peranti.app';
+export const CONTACT = 'hello@prvail.my';
 const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 
 // Only statements the public page already makes. When the page does not say it, the bot must not.

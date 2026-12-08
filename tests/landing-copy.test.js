@@ -43,7 +43,7 @@ test('the enterprise section names only controls that exist, says what is not he
     assert.match(t, /Not yet: formal certifications such as SOC 2 are on the roadmap, not held today\./);
     assert.match(t, /do not list customers we do not have/);
     assert.ok(!/(SOC 2|ISO 27001) (certified|compliant)|trusted by|our customers include/i.test(t), 'no certification or customer claim');
-    assert.match(s, /mailto:hello@peranti\.app/);
+    assert.match(s, /mailto:hello@prvail\.my/);
 });
 
 test('the modules selector is built from the existing cards, as buttons with selected state and arrow keys, never from copied words', () => {

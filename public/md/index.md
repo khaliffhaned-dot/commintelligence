@@ -4,9 +4,9 @@ Early access open · for Malaysian comms teams
 
 The communications intelligence platform for Malaysia
 
-# Know what Malaysia is saying, and validate what your work achieved
+# Know what Malaysia is saying, and Validate what your work achieved
 
-Malaysian news in four languages, collected every five minutes. Every client mention is clipped with its source, every race, religion and royalty story is flagged, and every report is written with the evidence behind it — not black-box metrics.
+Malaysian news in four languages, collected every five minutes, plus the conversations your clients are part of: their WhatsApp, Facebook Page, Threads and Telegram. Every mention is clipped with its source, every race, religion and royalty story is flagged, and every report and draft is written with the evidence behind it — not black-box metrics.
 
 By invitation, for beta testers. Every figure links to its source, and every AI estimate is labelled as one.
 
@@ -24,9 +24,13 @@ Coverage
 
 News in English, Bahasa Melayu, 中文 and தமிழ் is collected automatically every 5 minutes. Every mention of a client is clipped with a link to the original article, with no manual pulling or pasting. Worldwide social buzz and audio or video clips are added on demand.
 
+Channels
+
+Go beyond the news. Connect a client's own WhatsApp Business number, Facebook Page or Threads profile, or add the PRVAIL bot to a Telegram group, and what people say about the client lands next to the headlines. Only the text, link and time are kept: no names, no phone numbers.
+
 Protect
 
-3R Watch flags headlines on race, religion and royalty and identifies which of your clients they name. It is a keyword reading, not a finding: review the story before acting. A holding-statement draft is one click away.
+3R Watch flags headlines on race, religion and royalty and identifies which of your clients they name. It is a keyword reading, not a finding: review the story before acting. A holding-statement draft is one click away. On a live alert, owners can also have a WhatsApp message sent to the people they name.
 
 Verify
 
@@ -38,13 +42,13 @@ A daily AI summary, plus weekly and monthly reports with a written summary, expo
 
 Respond
 
-Draft statements and pitches, identify journalists from their bylines, track follow-ups and route drafts through approvals so nothing is released unsigned. Ask V.Ai about your own coverage: answers come from your data, with each story cited.
+Draft statements and pitches, identify journalists from their bylines, track follow-ups and route drafts through approvals so nothing is released unsigned. In the Newsroom, pick a client, give the AI a brief and get a press release draft in your language to edit, approve and publish. Ask V.Ai about your own coverage: answers come from your data, with each story cited.
 
 ## Clear about what it knows, and what it doesn't
 
 Built by
 
-M. Khalif, a Malaysian PR practitioner who leads Ethics and Standards on a subcommittee of the Public Relations Practitioners Society of Malaysia. PRVAIL is his personal project, independent of the Society.
+M. Khaliff, a Malaysian PR practitioner who leads Ethics and Standards on a subcommittee of the Public Relations Practitioners Society of Malaysia. PRVAIL is his personal project, independent of the Society.
 
 Sources
 
@@ -64,7 +68,7 @@ Cloudflare for hosting and storage, with Claude, Qwen, DeepSeek, Meta and Google
 
 Retention
 
-Social posts are deleted after 14 days. No author names are stored.
+Social, WhatsApp, Facebook, Threads and Telegram text is deleted after 14 days. No author names or IDs are stored.
 
 Monitored today
 
@@ -74,17 +78,18 @@ Monitored today
 - Google News Malaysia
 - YouTube comments and Reddit*
 - WhatsApp groups your client pairs§
+- Facebook Page mentions and Threads mentions¶
+- Telegram groups the PRVAIL bot is added to¶
 - Social buzz: X, TikTok, YouTube, Reddit, Instagram†
 - Broadcast, podcast and video clips you add‡
 
-Being built
+Coming Soon
 
 ### Coming soon
 
-- Facebook
 - Live broadcast capture
 
-* When connected. § Only the client's own paired WhatsApp Business number; private groups are never scraped. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
+* When connected. § Only the client's own paired WhatsApp Business number; private groups are never scraped. ¶ Pages and profiles your organisation owns and connects, and Telegram groups where the bot has been added; private chats are never read. Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
 
 Plans
 
@@ -96,15 +101,15 @@ PRVAIL is in early access and open to a limited group of Malaysian communication
 - **What we ask:** use it on one live client for a week and tell us what is useful and what is not. The Feedback button is available on every screen.
 - **What you influence:** our roadmap. Your invitation states the length of your trial.
 
-Questions or feedback: hello@peranti.app or +60 17-236 2137
+Questions or feedback: hello@prvail.my or +60 17-236 2137
 
 PRVAIL
 
-Know what Malaysia is saying about you, before it spreads.
+Know what Malaysia is saying about you, intercept before it spreads.
 
 ## Connect
 
-[Muhammad Khaliff on LinkedIn](https://www.linkedin.com/in/muhammadkhaliff) [YouTube @mkh5839](https://www.youtube.com/@mkh5839) hello@peranti.app +60 17-236 2137
+[Muhammad Khaliff on LinkedIn](https://www.linkedin.com/in/muhammadkhaliff) [YouTube @mkh5839](https://www.youtube.com/@mkh5839) hello@prvail.my +60 17-236 2137
 
 ## Built for Malaysia, with the law in mind
 
@@ -116,7 +121,7 @@ The laws we design around. Not a certification or a statement of compliance, and
 
 AI results can be wrong and are not legal, financial or forensic advice. Product names and logos belong to their owners; no endorsement is implied. [Read the full notice](https://prvail.my/responsible-ai.html).
 
-© 2026 Quantum Communications. All Rights Reserved.
+© 2026 MetiKulos. All Rights Reserved.
 
 ---
 Source: https://prvail.my/

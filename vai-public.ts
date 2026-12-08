@@ -28,7 +28,7 @@ export async function askPublic(q: string, fetchFn: typeof fetch = fetch): Promi
     const res = await fetchFn('/api/public/vai?q=' + encodeURIComponent(q.slice(0, 300)), { credentials: 'omit' });
     let body: any = {};
     try { body = await res.json(); } catch { /* not JSON */ }
-    if (!res.ok || !body.answer) throw new Error(body.error || 'V.Ai could not answer just now. Write to hello@peranti.app.');
+    if (!res.ok || !body.answer) throw new Error(body.error || 'V.Ai could not answer just now. Write to hello@prvail.my.');
     return String(body.answer);
 }
 
@@ -50,7 +50,7 @@ export function initPublicVai(root: ParentNode = document): void {
             <div class="vai-panel__log" role="log" aria-live="polite" aria-label="Conversation"><p class="vai-msg vai-msg--bot">Hi, I am V.Ai. Ask me about PRVAiL: what it does, what it covers, how beta access works.</p></div>
             <div class="vai-panel__chips"></div>
             <form class="vai-panel__form" novalidate><label class="sr-only" for="vai-q">Your question</label><input id="vai-q" class="vai-panel__input" maxlength="300" autocomplete="off" placeholder="Ask about PRVAiL" /><button type="submit" class="vai-panel__send">Ask</button></form>
-            <p class="vai-panel__note">About PRVAiL only. AI can be wrong: check with <a href="mailto:hello@peranti.app">hello@peranti.app</a>.</p>`;
+            <p class="vai-panel__note">About PRVAiL only. AI can be wrong: check with <a href="mailto:hello@prvail.my">hello@prvail.my</a>.</p>`;
         const log = p.querySelector<HTMLElement>('.vai-panel__log')!, input = p.querySelector<HTMLInputElement>('#vai-q')!, send = p.querySelector<HTMLButtonElement>('.vai-panel__send')!, chips = p.querySelector<HTMLElement>('.vai-panel__chips')!;
         const add = (cls: string, text: string) => { const m = doc.createElement('p'); m.className = 'vai-msg ' + cls; m.textContent = text; log.append(m); log.scrollTop = log.scrollHeight; return m; };
         const ask = async (raw: string) => {
