@@ -5234,6 +5234,7 @@ html[data-theme] body.sidebar-collapsed #app-container .sidebar .nav-item__conte
 .city-back:hover { background: #1e293b; }
 .city-fallback { padding: 1rem 1.25rem; color: #0f172a; font-size: 0.85rem; }
 .city-fallback ul { margin: 0.5rem 0 0; padding-left: 1.1rem; }
+.city-fallback button { margin-top: 0.5rem; }
 .maplibregl-popup.map-spot .maplibregl-popup-content { padding: 0.8rem 1rem 0.9rem; border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35); font-size: 0.85rem; color: #0f172a; }
 .maplibregl-popup.map-spot .maplibregl-popup-close-button { font-size: 1.2rem; padding: 0.2rem 0.5rem; color: #475569; }
 .maplibregl-ctrl-attrib { font-size: 10px; }
@@ -6822,4 +6823,36 @@ p, .card__body, .mention-card__content {
 /* Keep signature style intact on the verify word */
 .ai-highlight.signature {
   font-size: 1.15em;
+}
+
+/* Flexible Monitor layouts */
+.monitor-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.monitor-topbar .toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+.monitor-topbar .toggle-btn {
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+.signal-feed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+@media (max-width: 720px) {
+  .monitor-topbar .toggle-group { width: 100%; }
+  .monitor-topbar .toggle-btn { flex: 1 1 calc(50% - 0.25rem); justify-content: center; }
+  html[data-theme] #signal-feed-view .feed-split { grid-template-columns: 1fr; }
+}
+@media (min-width: 1400px) {
+  html[data-theme] #signal-feed-view .feed-split { grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1.2fr); }
 }

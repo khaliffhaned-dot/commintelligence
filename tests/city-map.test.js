@@ -46,10 +46,14 @@ test('the map talks to exactly one host, and the policy allows exactly that host
     assert.equal((headers.match(/tiles\.openfreemap\.org/g) || []).length, 1, 'once, in connect-src and nowhere else');
 });
 
-test('without WebGL the panes list their regions instead of going blank, and the library loads only when the dashboard opens', () => {
+test('when the map cannot be drawn the panes list their regions instead of going blank, say why, log the error, and the library loads only when the dashboard opens', () => {
     const s = read('../city-map.ts');
-    assert.match(s, /The 3D map needs WebGL, which this browser has turned off\./);
-    assert.match(s, /catch \{ return fallback\(present, opts\); \}/);
+    assert.match(s, /The 3D map needs WebGL 2, which this browser or device does not provide/);
+    assert.match(s, /could not be loaded, usually a dropped connection/);
+    assert.match(s, /console\.error\('city map: the map library did not load', e\); return fallback\(present, opts, 'load'\)/);
+    assert.match(s, /console\.error\('city map: the map could not start', e\)/);
+    assert.match(s, /\/webgl\/i\.test\(/, 'MapLibre 6 names WebGL 2 in its error, so that is told apart from other failures');
+    assert.match(s, /if \(why !== 'webgl'\)[^]*?Try again/, 'a retry is offered unless the browser cannot draw the map at all');
     assert.match(s, /await import\('maplibre-gl'\)/, 'a dynamic import: not in the first load');
     assert.match(read('../vite.config.ts'), /optimizeDeps: \{ exclude: \['maplibre-gl'\] \}/, 'and development finds its worker');
     assert.ok(!/innerHTML/.test(s), 'region names are set as text');
