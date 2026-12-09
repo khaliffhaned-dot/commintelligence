@@ -1,3 +1,7 @@
+import { theNameFromStep1 } from './amec/wizard';
+import { anotherName } from './amec/progress-ribbon';
+import { yetAnother } from './amec/metric-card';
+import './amec/amec.css';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
