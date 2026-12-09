@@ -2,7 +2,7 @@ PRAi
 
 Early access open · for Malaysian comms teams
 
-# Turn public conversation into proof—and verify your work’s real impact.
+# Turn public conversation into proof and verify your work’s real impact.
 
 We capture Malaysian news in four languages every five minutes alongside your clients’ direct conversations on WhatsApp, Facebook Pages, Threads, and Telegram. Every mention stays tied to its original source, every race, religion, and royalty sensitivity is flagged, and every report is built on transparent evidence rather than black-box metrics.
 

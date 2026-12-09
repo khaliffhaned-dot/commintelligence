@@ -7,7 +7,7 @@ export type HeadlineParts = [string, string, string]; // before, the highlighted
 
 /** The headline in each language the platform collects in. Parts, so the highlighted word keeps its style in every language. */
 export const HEADLINES: Record<string, { lang: string; label: string; name: string; parts: HeadlineParts }> = {
-    en: { lang: 'en', label: 'EN', name: 'English', parts: ['Turn public conversation into proof—and ', 'verify', ' your work’s real impact.'] },
+    en: { lang: 'en', label: 'EN', name: 'English', parts: ['Turn public conversation into proof and ', 'verify', '\u00a0your work’s real impact.'] },
     ms: { lang: 'ms', label: 'BM', name: 'Bahasa Melayu', parts: ['Fahami Suara Malaysia. ', 'Buktikan', ' Impak Anda.'] },
     zh: { lang: 'zh-Hans', label: '中文', name: '中文', parts: ['了解马来西亚在说什么，并', '证明', '您的工作成果'] },
         ta: { lang: 'ta', label: 'தமிழ்', name: 'தமிழ்', parts: ['மலேசியா என்ன பேசுகிறது என்பதை அறியுங்கள், உங்கள் பணி சாதித்ததை ', 'நிரூபியுங்கள்', ''] },
@@ -85,8 +85,12 @@ export function initLanding(root: Document = document): void {
         const [before, word, after] = h.parts;
         if (before) h1.appendChild(root.createTextNode(before));
         // the signature style is a handwriting font with Latin letters only, so the Chinese and Tamil words keep the plain highlight
-        const hi = root.createElement('span'); hi.className = /^[\p{Script=Latin}\s]+$/u.test(word) ? 'ai-highlight signature' : 'ai-highlight'; hi.textContent = word; h1.appendChild(hi);
-        if (after) h1.appendChild(root.createTextNode(after));
+        const hi = root.createElement('span'); hi.className = /^[\p{Script=Latin}\s]+$/u.test(word) ? 'ai-highlight signature' : 'ai-highlight'; hi.textContent = word;
+        // a word joined to the highlight by a no-break space (\u00a0) stays on its line with it: "verify your"
+        const glue = after.match(/^\u00a0[^\s\u00a0]+/)?.[0] ?? '';
+        if (glue) { const pair = root.createElement('span'); pair.className = 'hl-pair'; pair.append(hi, root.createTextNode(glue.replace('\u00a0', ' '))); h1.appendChild(pair); }
+        else h1.appendChild(hi);
+        if (after.length > glue.length) h1.appendChild(root.createTextNode(after.slice(glue.length)));
         h1.lang = h.lang;
         const c = HERO_COPY[key];
         const sub = page.querySelector<HTMLElement>('.hero-subheadline');
