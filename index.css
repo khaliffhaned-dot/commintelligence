@@ -6748,3 +6748,29 @@ html[data-theme="dark"] #app-container .table thead th { background: var(--surfa
   transform: rotate(-6deg) translateY(2px);
   text-shadow: 0.5px 0.5px 0 rgba(0,0,0,0.08);
 }
+
+/* Force hero headline to ~3 lines with a width matching the design mock */
+.hero-headline {
+  font-size: 3.25rem;
+  font-weight: 800;
+  line-height: 1.12;
+  max-width: 520px;
+  margin: 0 auto 1.25rem;
+  text-align: center;
+}
+.ai-highlight.signature {
+  font-family: "Caveat", "Segoe Script", cursive;
+  font-weight: 700;
+  font-size: 1.15em;
+  font-style: normal;
+  letter-spacing: 0.01em;
+  color: #c41e3a !important;
+  -webkit-text-fill-color: #c41e3a;
+  background: none;
+  display: inline-block;
+  transform: rotate(-5deg);
+  text-shadow: 0.4px 0.4px 0 rgba(0,0,0,0.06);
+}
+@media (max-width: 800px) {
+  .hero-headline { font-size: 2.1rem; max-width: 340px; }
+}
