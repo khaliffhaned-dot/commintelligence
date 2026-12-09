@@ -25,7 +25,7 @@
     // Image reviewers (chosen by a Nov 2026 test on an AI-made frame): A is Qwen 3.8 (code default), B Mistral Small 3.1, C Inkling 2 Small.
     "AI_VISION_MODEL_B": "@cf/mistralai/mistral-small-3.1-24b-instruct",
     "AI_VISION_MODEL_C": "@cf/thinkingmachines/inkling-2-small",
-    // The image authenticity (deepfake) check gave false results and is switched off. "on" re-enables /api/detect; anything else keeps it off.
+    // The image authenticity (deepfake) check is re-enabled (Dec 2026). "on" enables /api/detect; anything else keeps it off.
     "IMAGE_CHECK": "on",
     // The all-time coverage archive (Basin). "on" streams tagged articles to the archive and enables /api/archive; see docs/COVERAGE-ARCHIVE.md.
     // Anything else keeps it off, and then nothing is sent or queried. Secrets (dashboard): COVERAGE_STREAM_TOKEN, BASIN_SQL_TOKEN.
