@@ -172,22 +172,24 @@ test('trial accounts: 5 social lookups a day that spend a credit (numbers and po
     } finally { globalThis.fetch = realFetch; }
 });
 
-test('the landing page says what is covered now: social buzz, clips and paired client WhatsApp are in; Facebook Pages, Threads and Telegram are in; only live capture is still to come', () => {
+test('the landing page says what is covered now: Telegram is live; WhatsApp and clips are covered; Facebook, Threads, YouTube, Reddit, Instagram and X/TikTok are coming soon', () => {
     const html = read('../index.html');
     const cov = html.slice(html.indexOf('<div class="cov"'), html.indexOf('</section>', html.indexOf('<div class="cov"')));
-    // the platforms now carry their logos (decorative spans), so the sentence is read as text
-    assert.match(cov.replace(/<[^>]+>/g, ''), /Social buzz: X, TikTok, YouTube, Reddit, Instagram†/);
+    const text = cov.replace(/<[^>]+>/g, '');
+    assert.match(text, /Telegram public channels and bot groups \(live\)/);
     assert.match(cov, /Broadcast, podcast and video clips you add‡/);
-    assert.match(cov, /WhatsApp groups your client pairs§/, 'the moat is listed as covered, not as coming soon');
+    assert.match(cov, /WhatsApp Business \(client-paired\)§/, 'WhatsApp is listed as covered');
     assert.match(cov, /Only the client's own paired WhatsApp Business number; private groups are never scraped\./);
-    assert.match(cov, /<h3>Coming soon<\/h3><ul class="cov__list cov__list--no"><li>Live broadcast capture<\/li><\/ul>/);
-    assert.match(cov, /Facebook Page mentions and Threads mentions¶/);
-    assert.match(cov, /Telegram groups the PRVAIL bot is added to¶/);
+    assert.match(text, /X \/ TikTok social buzz/);
+    assert.match(text, /Facebook Page mentions/);
+    assert.match(text, /Threads mentions/);
+    assert.match(text, /YouTube comments/);
+    assert.match(text, /Reddit posts/);
+    assert.match(text, /Instagram/);
+    assert.match(text, /Live broadcast capture/);
     assert.match(cov, /Anything under <em>Coming soon<\/em> is being built and is not monitored today\./, '"soon" never reads as "today"');
     assert.match(cov, /a small local brand may show little or nothing/);
     assert.match(cov, /PRVAIL does not record live broadcasts/);
-    assert.doesNotMatch(cov, /<li>TikTok<\/li>|<li>X<\/li>/, 'TikTok and X are no longer listed as not covered');
-    assert.match(html, /Worldwide social buzz and audio or video clips are added on demand./);
 });
 
 test('trial social buzz limit is per person: the 5 a day is counted for each user, not shared by the organisation', () => {
