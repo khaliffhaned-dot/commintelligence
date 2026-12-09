@@ -7,7 +7,7 @@ export type HeadlineParts = [string, string, string]; // before, the highlighted
 
 /** The headline in each language the platform collects in. Parts, so the highlighted word keeps its style in every language. */
 export const HEADLINES: Record<string, { lang: string; label: string; name: string; parts: HeadlineParts }> = {
-    en: { lang: 'en', label: 'EN', name: 'English', parts: ['Turn public conversation into proof and ', 'verify', '\u00a0your work’s real impact.'] },
+    en: { lang: 'en', label: 'EN', name: 'English', parts: ['Turn noise into proof and ', 'verify', '\u00a0your work’s real impact.'] },
     ms: { lang: 'ms', label: 'BM', name: 'Bahasa Melayu', parts: ['Fahami Suara Malaysia. ', 'Buktikan', ' Impak Anda.'] },
     zh: { lang: 'zh-Hans', label: '中文', name: '中文', parts: ['了解马来西亚在说什么，并', '证明', '您的工作成果'] },
         ta: { lang: 'ta', label: 'தமிழ்', name: 'தமிழ்', parts: ['மலேசியா என்ன பேசுகிறது என்பதை அறியுங்கள், உங்கள் பணி சாதித்ததை ', 'நிரூபியுங்கள்', ''] },
