@@ -1,22 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PRVAIL · Communications Intelligence Platform for Malaysia</title>
-    <meta name="description" content="The communications intelligence platform for Malaysian PR agencies and corporate-affairs teams. Monitor coverage in four languages, measure against the AMEC Barcelona Principles, and run every client from one private workspace. Free to start.">
+    <meta name="description" content="The communications intelligence platform for Malaysian PR agencies and comms teams. Monitor coverage in four languages, measure against the AMEC Barcelona Principles, and run every client from one private workspace. Open to beta testers, by invitation.">
     <!-- Link previews (LinkedIn, WhatsApp, X): a 1200x627 card from public/og-image.png -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="PRVAiL">
-    <meta property="og:url" content="https://peranti.app/">
+    <meta property="og:url" content="https://prvail.my/">
     <meta property="og:title" content="PRVAiL · Know what Malaysia is saying, and prove what your work achieved">
     <meta property="og:description" content="Media monitoring, claim checks, measurement and client reporting for Malaysian PR teams, in English, Malay, Chinese and Tamil. Every figure links to its source. Early access by invitation.">
-    <meta property="og:image" content="https://peranti.app/og-image.png">
+    <meta property="og:image" content="https://prvail.my/og-image.png?v=2">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="627">
     <meta property="og:image:alt" content="PRVAiL: Know what Malaysia is saying, and prove what your work achieved">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="canonical" href="https://peranti.app/">
+    <link rel="canonical" href="https://prvail.my/">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#111111">
     <meta name="mobile-web-app-capable" content="yes">
@@ -24,29 +24,29 @@
     <meta name="apple-mobile-web-app-title" content="PRVAIL">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="stylesheet" href="index.css">
+    <noscript><style>.news-strap { display: none; }</style></noscript>
     <link rel="stylesheet" href="/src/tailwind.css">
     <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-     crossorigin=""/>
+    <!-- The hero headline is set in the 700 weight and the navigation in 500: both are fetched now, not when the stylesheet reaches them, so the headline does not re-wrap when the font arrives (a layout shift of 0.99 in Lighthouse). -->
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+    <link rel="preload" href="/api/public/ticker" as="fetch" crossorigin="anonymous">
 </head>
 <body>
     <div id="landing-page">
-        <a class="skip-link" href="#how">Skip to the content</a>
+        <a class="skip-link" href="#product">Skip to the content</a>
         <div class="scroll-progress" aria-hidden="true"><div class="scroll-progress__bar"></div></div>
         <header class="landing-header">
-            <div class="landing-logo" aria-label="PRVAiL">PR<span class="wm-v" aria-hidden="true">V</span>Ai<span aria-hidden="true">L</span></div>
+            <a class="landing-brand" href="/" aria-label="PRVAiL home"><img class="landing-brand__mark" src="/logo.png?v=1" alt="" width="360" height="212"><div class="landing-logo" aria-label="PRVAiL">PR<span class="wm-v" aria-hidden="true">V</span>Ai<span aria-hidden="true">L</span></div></a>
             <nav class="landing-nav">
-                <a class="landing-nav__link" href="#tour">Product</a>
-                <a class="landing-nav__link" href="#how">How it works</a>
-                <a class="landing-nav__link" href="#modules">Modules</a>
-                <a class="landing-nav__link" href="#measurement">Measurement</a>
+                <a class="landing-nav__link" href="#product">What it does</a>
                 <a class="landing-nav__link" href="#trust">Trust</a>
-                <a class="landing-nav__link" href="#plans">Plans</a>
-                <a class="landing-nav__link" href="#faq">FAQ</a>
-<button type="button" class="btn btn-outline btn-sm" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>
+                <a class="landing-nav__link" href="#plans">Beta tester</a>
                 <button type="button" class="btn btn-primary nav-request" data-request-access aria-label="Request early access"><span class="nav-request__long">Request early access</span><span class="nav-request__short" aria-hidden="true">Get access</span></button>
                 <button id="launch-button" class="btn btn-ghost nav-signin" data-launch>
                     Sign in
@@ -55,329 +55,70 @@
             </nav>
         </header>
 
-        <div class="hero-light">
-        <main class="landing-hero">
-            <p class="section-kicker text-sm font-semibold tracking-widest uppercase text-red-700 dark:text-red-400 mb-3">The communications intelligence platform for Malaysia</p>
-            <h1 class="hero-headline text-4xl md:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight max-w-3xl mx-auto">Know what Malaysia is saying, and <span class="ai-highlight text-red-700 dark:text-red-400">validate</span> what your work achieved</h1>
+        <!-- The latest real headlines from Malaysian outlets (news-ticker.ts). Hidden until the list arrives, and left hidden if there is nothing recent. -->
+        <section class="news-strap" id="news-strap" aria-label="Latest Malaysian headlines" hidden>
+            <div class="news-strap__label">
+                <span class="news-strap__dot" aria-hidden="true"></span>
+                <span class="news-strap__live">Latest</span>
+                <span class="news-strap__time"></span>
+            </div>
+            <div class="news-strap__viewport"><ul class="news-strap__track" id="news-strap-track"></ul></div>
+        </section>
+
+        <div class="lp-hero-wrap">
+        <main class="landing-hero lp-hero">
+            <div class="hero-copy lp-hero__copy">
+            <p class="lp-pill"><span class="lp-pill__dot" aria-hidden="true"></span>Early access open · for Malaysian comms teams</p>
+            <p class="hero-kicker">The communications intelligence platform for Malaysia</p>
+            <h1 class="hero-headline">Turn public conversation into proof—and <span class="ai-highlight signature">verify</span> your work’s real impact.</h1>
             <div class="lang-toggle" role="group" aria-label="Show the headline in another language">
                 <button type="button" data-lang-btn="en" aria-pressed="true">EN</button>
                 <button type="button" data-lang-btn="ms" aria-pressed="false" lang="ms">BM</button>
                 <button type="button" data-lang-btn="zh" aria-pressed="false" lang="zh-Hans">中文</button>
                 <button type="button" data-lang-btn="ta" aria-pressed="false" lang="ta">தமிழ்</button>
             </div>
-            <p class="hero-subheadline text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto mt-4">Monitor Malaysian news in English, Bahasa Melayu, 中文 and தமிழ், check claims against the coverage behind them, and report AMEC outcomes without black-box metrics or inflated reach multipliers.</p>
+            <p class="hero-subheadline">We capture Malaysian news in four languages every five minutes alongside your clients’ direct conversations on WhatsApp, Facebook Pages, Threads, and Telegram. Every mention stays tied to its original source, every race, religion, and royalty sensitivity is flagged, and every report is built on transparent evidence rather than black-box metrics.</p>
             <div class="hero-cta">
                 <button type="button" class="btn btn-primary btn-lg" data-request-access>Request early access</button>
-                <a class="btn btn-outline btn-lg" href="#tour">Explore the interactive demo</a>
+                <a class="btn btn-outline btn-lg" href="#product">See it in action</a>
             </div>
-            <p class="hero-note text-sm text-slate-500 dark:text-slate-400 mt-4">Free for up to 3 clients, by invitation. Every metric links to its source. AI estimates are always labelled.</p>
-            <div class="hero-map"><img src="/hero-map.svg" alt="" width="1000" height="330" decoding="async"></div>
+            <p class="hero-note">By invitation, for beta testers. Every figure links to its source, and every AI estimate is labelled as one.</p>
+            </div>
+            <div class="img-slot img-slot--hero"><img src="/product-briefing.png" width="1028" height="640" alt="The Executive Briefing for a demo client: net sentiment, articles, negative share and top sector, each with its recommended action and the coverage behind it" fetchpriority="high" decoding="async"></div>
         </main>
-        <div class="hero-bento">
-                <aside class="hero-proof" aria-labelledby="hero-proof-title">
-                    <p class="hero-proof__label" id="hero-proof-title">Net sentiment, last 7 days</p>
-                    <p class="hero-proof__figure">+0.18 <span>from 412 articles</span></p>
-                    <ul class="hero-proof__rows">
-                        <li><span class="hero-proof__tone hero-proof__tone--pos">Positive</span><span class="hero-proof__title">State investment agency reports record approvals</span><span class="hero-proof__src">Business desk · 2 h ago</span></li>
-                        <li><span class="hero-proof__tone hero-proof__tone--neu">Neutral</span><span class="hero-proof__title">Ministry publishes new fuel subsidy guidelines</span><span class="hero-proof__src">National desk · 5 h ago</span></li>
-                        <li><span class="hero-proof__tone hero-proof__tone--neg">Negative</span><span class="hero-proof__title">Residents raise concerns over delayed highway repairs</span><span class="hero-proof__src">Metro desk · 9 h ago</span></li>
-                    </ul>
-                    <p class="hero-proof__note">Every figure opens the articles behind it. Sample data, to show the layout.</p>
-                </aside>
-                <section class="stats-strip grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto mt-12" aria-label="At a glance">
-                <div class="stat bg-white border border-slate-200 rounded-lg p-4 text-center dark:bg-slate-900 dark:border-slate-700"><div class="stat__value text-3xl font-bold text-slate-900 dark:text-slate-50" data-count="15">15</div><div class="stat__label text-sm text-slate-600 dark:text-slate-400 mt-1">Malaysian sectors tracked</div></div>
-                <div class="stat bg-white border border-slate-200 rounded-lg p-4 text-center dark:bg-slate-900 dark:border-slate-700"><div class="stat__value text-3xl font-bold text-slate-900 dark:text-slate-50" data-count="7">7</div><div class="stat__label text-sm text-slate-600 dark:text-slate-400 mt-1">Stakeholder audiences</div></div>
-                <div class="stat bg-white border border-slate-200 rounded-lg p-4 text-center dark:bg-slate-900 dark:border-slate-700"><div class="stat__value text-3xl font-bold text-slate-900 dark:text-slate-50" data-count="7">7</div><div class="stat__label text-sm text-slate-600 dark:text-slate-400 mt-1">Barcelona Principles mapped</div></div>
-                <div class="stat stat--ave"><div class="stat__value text-3xl font-bold text-slate-900 dark:text-slate-50">0</div><div class="stat__label text-sm text-slate-600 dark:text-slate-400 mt-1">AVEs used, by design</div></div>
-            </section>
-            </div>
-
         </div>
 
-
-        <section class="built-on" aria-labelledby="built-on-title">
-            <div class="built-on__inner">
-            <h2 id="built-on-title" class="built-on__title">Built for organisations that cannot afford unverified numbers</h2>
-            <p class="built-on__sub">Built for Malaysian communications teams, from corporate affairs to agencies. Measurement is structured around the AMEC Integrated Evaluation Framework.</p>
+        <section class="lp-section" id="product" aria-labelledby="product-title">
+            <div class="lp-wrap">
+                <h2 class="lp-title" id="product-title">What it does</h2>
+                <p class="lp-lede">Start each day with what needs your attention, with the source behind every line. Built for Malaysian corporate-affairs teams and PR agencies. Measurement is structured around the AMEC Integrated Evaluation Framework.</p>
+                <dl class="lp-ledger">
+                    <div class="lp-row"><dt>Today</dt><dd>A single screen for what needs action today: stories that name your clients, risk signals, pitches awaiting follow-up and pending approvals, with the last 24 hours of coverage and the week's sentiment above.</dd></div>
+                    <div class="lp-row"><dt>Coverage</dt><dd>News in English, Bahasa Melayu, 中文 and தமிழ் is collected automatically every 5 minutes. Every mention of a client is clipped with a link to the original article, with no manual pulling or pasting. Worldwide social buzz and audio or video clips are added on demand.</dd></div>
+                    <div class="lp-row"><dt>Channels</dt><dd>Go beyond the news. Connect a client's own WhatsApp Business number, Facebook Page or Threads profile, or connect Telegram (public channels and groups with the bot). Telegram updates arrive as they are posted and are AI-tagged immediately. Only the text, link and time are kept: no names, no phone numbers.</dd></div>
+                    <div class="lp-row"><dt>Protect</dt><dd>3R Watch flags headlines on race, religion and royalty and identifies which of your clients they name. It is a keyword reading, not a finding: review the story before acting. A holding-statement draft is one click away. On a live alert, owners can also have a WhatsApp message sent to the people they name.</dd></div>
+                    <div class="lp-row"><dt>Verify</dt><dd>Check a claim against the coverage behind it. Results are leads, not verdicts, and each links to its source.</dd></div>
+                    <div class="lp-row"><dt>Report</dt><dd>A daily AI summary, plus weekly and monthly reports with a written summary, exportable as PDF. Share an approved report with a client through a private link that you can revoke. No AVEs, ever.</dd></div>
+                    <div class="lp-row"><dt>Respond</dt><dd>Draft statements and pitches, identify journalists from their bylines, track follow-ups and route drafts through approvals so nothing is released unsigned. In the Newsroom, pick a client, give the AI a brief and get a press release draft in your language to edit, approve and publish. Ask V.Ai about your own coverage: answers come from your data, with each story cited.</dd></div>
+                </dl>
             </div>
         </section>
 
-        <section class="tour" id="tour" aria-labelledby="tour-title">
-            <div class="features-inner-container">
-                <p class="section-kicker">The product</p>
-                <h2 id="tour-title" class="features-headline">See the work, not just the claims</h2>
-                <p class="features-subheadline">Three screens your team uses every day. The numbers here are sample data, there to show the layout.</p>
-                <div class="tour__tabs" role="tablist" aria-label="Product screens">
-                    <button type="button" role="tab" id="tour-tab-1" aria-controls="tour-panel-1" aria-selected="true">Dashboard</button>
-                    <button type="button" role="tab" id="tour-tab-2" aria-controls="tour-panel-2" aria-selected="false" tabindex="-1">Coverage feed</button>
-                    <button type="button" role="tab" id="tour-tab-3" aria-controls="tour-panel-3" aria-selected="false" tabindex="-1">Audio coverage</button>
-                </div>
-                <div class="tour__frame">
-                    <div role="tabpanel" id="tour-panel-1" aria-labelledby="tour-tab-1" tabindex="0">
-                        <div class="dash-top">
-                            <div class="card kpi kpi--lead"><div class="kpi__label">Net sentiment, last 7 days</div>
-                                <div class="kpi__row"><button type="button" class="kpi__hit" data-source="src-sentiment" aria-expanded="false" aria-controls="source-reveal" aria-label="Show the articles behind net sentiment +24"><span class="kpi__value kpi__value--good">+24</span></button><svg class="spark spark--good" viewBox="0 0 84 28" role="img" aria-label="Net sentiment per day, drifting up from a dip mid-week"><path d="M3 6L16 9L29 22L42 14L55 10L68 15L81 12"/><circle cx="81" cy="12" r="2.2"/></svg></div>
-                                <div class="kpi__sub">Positive minus negative, across 412 tagged articles</div>
-                                <div class="sentbar" role="img" aria-label="Positive 46%, neutral 32%, negative 22%"><span class="sentbar__pos" style="width:46%"></span><span class="sentbar__neu" style="width:32%"></span><span class="sentbar__neg" style="width:22%"></span></div>
-                                <ul class="sentbar__legend"><li><span class="sentbar__swatch sentbar__swatch--pos"></span>Positive 46%</li><li><span class="sentbar__swatch sentbar__swatch--neu"></span>Neutral 32%</li><li><span class="sentbar__swatch sentbar__swatch--neg"></span>Negative 22%</li></ul></div>
-                            <div class="card kpi"><div class="kpi__label">Articles in the last 24 hours</div><div class="kpi__row"><button type="button" class="kpi__hit" data-source="src-articles" aria-expanded="false" aria-controls="source-reveal" aria-label="Show the articles from the last 24 hours"><span class="kpi__value">148</span></button><svg class="spark" viewBox="0 0 84 28" role="img" aria-label="Articles per day, rising"><path d="M3 22L16 20L29 17L42 15L55 11L68 8L81 5"/><circle cx="81" cy="5" r="2.2"/></svg></div><div class="kpi__sub">▲ 12% against the 24 hours before</div></div>
-                            <div class="card kpi"><div class="kpi__label">Sources in the last 7 days</div><div class="kpi__row"><button type="button" class="kpi__hit" data-source="src-sources" aria-expanded="false" aria-controls="source-reveal" aria-label="Show the outlets with coverage"><span class="kpi__value">19</span></button></div><div class="kpi__sub">Outlets with coverage</div></div>
-                        </div>
-                        <div class="source-reveal" id="source-reveal" role="region" aria-label="Sources behind the selected figure" aria-live="polite">
-                            <p class="source-hint text-secondary">Select a figure to see the stored articles behind it. Sample data.</p>
-                            <div class="source-list" id="src-sentiment" hidden>
-                                <h4>Net sentiment +24: the 412 tagged articles (3 shown)</h4>
-                                <ul>
-                                    <li><span class="tone tone--pos">Positive</span> State investment agency reports record approvals <em>Business desk · 2 h ago</em></li>
-                                    <li><span class="tone tone--neu">Neutral</span> Ministry publishes new fuel subsidy guidelines <em>National desk · 5 h ago</em></li>
-                                    <li><span class="tone tone--neg">Negative</span> Residents raise concerns over delayed highway repairs <em>Metro desk · 9 h ago</em></li>
-                                </ul>
-                                <p class="text-secondary">Positive minus negative, as a share of tagged articles. Tone is an AI estimate, so each article keeps its link to the original.</p>
-                            </div>
-                            <div class="source-list" id="src-articles" hidden>
-                                <h4>The 148 articles in the last 24 hours (3 shown)</h4>
-                                <ul>
-                                    <li>A bank launches a new savings product for first-time earners <em>Sample outlet A · 1 h ago</em></li>
-                                    <li>Residents ask for faster relief after flooding in the east coast <em>Sample outlet B · 3 h ago</em></li>
-                                    <li>A plantation group reports quarterly results in line with forecasts <em>Sample outlet C · 6 h ago</em></li>
-                                </ul>
-                                <p class="text-secondary">Counted from stored headlines. Every one links to the original article.</p>
-                            </div>
-                            <div class="source-list" id="src-sources" hidden>
-                                <h4>The 19 outlets with coverage in the last 7 days (4 shown)</h4>
-                                <ul class="source-list__plain"><li>Sample outlet A <em>31 articles</em></li><li>Sample outlet B <em>24 articles</em></li><li>Sample outlet C <em>19 articles</em></li><li>Sample outlet D <em>12 articles</em></li></ul>
-                                <p class="text-secondary">Outlet names here are placeholders. In the product, each outlet opens its own stored articles.</p>
-                            </div>
-                        </div>
-                        <div class="card dash-glance"><div class="card__header"><h3>This week at a glance</h3></div><div class="card__body"><ul class="dash-list"><li>148 articles in the last 24 hours, 12% more than the 24 hours before.</li><li>Coverage leans positive over the last 7 days (net sentiment +24 across 412 tagged articles).</li><li>Most covered sector: Finance (84 tagged articles).</li></ul><p class="text-secondary" style="margin:0;">Written from the numbers on the page by fixed rules. No AI model is involved and nothing is estimated.</p></div></div>
-                    </div>
-                    <div role="tabpanel" id="tour-panel-2" aria-labelledby="tour-tab-2" tabindex="0" hidden>
-                        <div class="card"><div class="card__header"><h3>Latest headlines</h3></div><div class="card__body"><ul class="dash-list">
-                            <li class="dash-headline"><a href="#tour" tabindex="-1">A bank launches a new savings product for first-time earners</a><div class="dash-headline__meta text-secondary">Sample Outlet, 14 min ago, Finance <span class="sentiment-tag sentiment-tag--positive">Positive</span></div></li>
-                            <li class="dash-headline"><a href="#tour" tabindex="-1">Residents ask for faster relief after flooding in the east coast</a><div class="dash-headline__meta text-secondary">Sample Outlet, 40 min ago, Society <span class="sentiment-tag sentiment-tag--negative">Negative</span> <span class="text-secondary">Also in 2 other outlets</span></div></li>
-                            <li class="dash-headline"><a href="#tour" tabindex="-1">A plantation group reports quarterly results in line with forecasts</a><div class="dash-headline__meta text-secondary">Sample Outlet, 1 hour ago, Plantation <span class="sentiment-tag sentiment-tag--neutral">Neutral</span></div></li>
-                        </ul><p class="text-secondary" style="margin:0;">Every headline links to the original article. Tags are assigned by AI from the headline and can be checked and corrected by your team.</p></div></div>
-                    </div>
-                    <div role="tabpanel" id="tour-panel-3" aria-labelledby="tour-tab-3" tabindex="0" hidden>
-                      <div class="audio-demo">
-                        <div class="audio-demo__copy">
-                          <h3>Listen once. Find every mention.</h3>
-                          <p>Upload a broadcast or podcast clip. PRVAIL writes the transcript, finds where your client is named and rates the tone, so you can jump straight to the moment that matters.</p>
-                          <ul>
-                            <li><strong>A transcript you can click.</strong> Every line jumps to that point in the clip.</li>
-                            <li><strong>Mentions on a timeline.</strong> Coloured by tone, so a negative moment stands out.</li>
-                            <li><strong>Summary and topics.</strong> Written by AI from the transcript and labelled as such.</li>
-                          </ul>
-                        </div>
-                        <figure class="audio-shot">
-                          <div class="audio-mock" role="img" aria-label="Illustration of the Audio Coverage screen with sample data: a transcript, a timeline of mentions coloured by tone, and an AI summary with topics">
-                            <div class="audio-mock__bar"><strong>Audio coverage</strong><span>Sample clip · 0:09</span></div>
-                            <div class="audio-mock__player">
-                              <span class="audio-mock__play" aria-hidden="true"></span>
-                              <div class="audio-mock__track" aria-hidden="true"><i class="is-pos" style="left:22%"></i><i class="is-neu" style="left:55%"></i><i class="is-neg" style="left:80%"></i><b style="width:22%"></b></div>
-                              <span class="audio-mock__time" aria-hidden="true">0:02</span>
-                            </div>
-                            <div class="audio-mock__grid" aria-hidden="true">
-                              <ol class="audio-mock__lines">
-                                <li class="is-pos is-now"><span>0:02</span> <mark>Sample Bank</mark> has launched a savings account for first-time earners.</li>
-                                <li class="is-neu"><span>0:05</span> Customers say <mark>Sample Bank</mark> sign-up is simple.</li>
-                                <li class="is-neg"><span>0:07</span> Some branches reported long queues on the first day.</li>
-                              </ol>
-                              <div class="audio-mock__side">
-                                <h4>Summary <em>AI estimate</em></h4>
-                                <p>A new savings product for first-time earners, with mixed first-day service.</p>
-                                <div class="audio-mock__chips"><span>Savings</span><span>First-time earners</span><span>Queues</span></div>
-                                <div class="audio-mock__legend"><span class="is-pos">Positive</span><span class="is-neu">Neutral</span><span class="is-neg">Negative</span></div>
-                              </div>
-                            </div>
-                          </div>
-                          <figcaption class="text-secondary">Illustration with sample data. The transcript, summary and sentiment are AI estimates: listen before you rely on them.</figcaption>
-                        </figure>
-                      </div>
-                    </div>
-                </div>
-                <p class="tour__note">Illustration with sample data. Headlines, outlets and numbers are examples, not real coverage.</p>
-            </div>
-        </section>
-
-        <section class="landing-section" id="how">
-            <div class="features-inner-container">
-                <p class="section-kicker">How it works</p>
-                <h2 class="features-headline">From headlines to a report you can defend</h2>
-                <p class="features-subheadline">Every number traces back to a real article.</p>
-                <ol class="pipe">
-                    <li class="pipe__step">
-                        <div class="pipe__viz" aria-hidden="true"><img src="/how/collect.svg" alt="" width="400" height="240" loading="lazy" decoding="async"></div>
-                        <h3><span class="pipe__num">1</span>Collect</h3><p>Four languages, one feed</p>
-                    </li>
-                    <li class="pipe__step">
-                        <div class="pipe__viz" aria-hidden="true"><img src="/how/tag.svg" alt="" width="400" height="240" loading="lazy" decoding="async"></div>
-                        <h3><span class="pipe__num">2</span>Tag</h3><p>Sector, sentiment, audience</p>
-                    </li>
-                    <li class="pipe__step">
-                        <div class="pipe__viz" aria-hidden="true"><img src="/how/measure.svg" alt="" width="400" height="240" loading="lazy" decoding="async"></div>
-                        <h3><span class="pipe__num">3</span>Measure</h3><p>Against your objectives</p>
-                    </li>
-                    <li class="pipe__step">
-                        <div class="pipe__viz" aria-hidden="true"><img src="/how/act.svg" alt="" width="400" height="240" loading="lazy" decoding="async"></div>
-                        <h3><span class="pipe__num">4</span>Act</h3><p>Drafts you review</p>
-                    </li>
-                </ol>
-            </div>
-        </section>
-
-        <section class="landing-features" id="modules">
-            <div class="features-inner-container">
-                <p class="section-kicker">Modules</p>
-                <h2 class="features-headline">One workspace, every stage of the work</h2>
-                <p class="features-subheadline">Modules marked <span class="ai-badge">AI-assisted</span> give drafts for you to review.</p>
-                <div class="features-grid">
-                    <div class="feature-card bg-white border border-slate-200 rounded-lg p-5 shadow-sm hover:shadow-md transition-shadow dark:bg-slate-900 dark:border-slate-700">
-                        <div class="feature-card__header">
-                            <div class="feature-card__icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12H2a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1h2.5"/><path d="M15 13.1c.9-1.3 1.5-2.9 1.5-4.6 0-4.1-3.3-7.5-7.5-7.5S1.5 4.4 1.5 8.5c0 1.7.6 3.3 1.5 4.6L7 17v3.5a1.5 1.5 0 0 0 3 0V17l3.5-3.9Z"/><path d="M12.5 6.5A2.5 2.5 0 0 1 15 9"/><path d="M18.5 3.5A6.5 6.5 0 0 1 22 10"/></svg></div>
-                            <span class="feature-card__tag text-xs font-medium uppercase tracking-wide text-slate-500">1 · Collect &amp; listen</span>
-                        </div>
-                        <h3 class="feature-card__title text-lg font-semibold text-slate-900 dark:text-slate-50 mt-2">Monitor</h3>
-                        <p class="feature-card__description text-sm text-slate-600 dark:text-slate-400 mt-1">Live Malaysian news, tagged and linked to the original. Worldwide social buzz and audio or video clips are added on demand.</p>
-                    </div>
-                    <div class="feature-card bg-white border border-slate-200 rounded-lg p-5 shadow-sm hover:shadow-md transition-shadow dark:bg-slate-900 dark:border-slate-700">
-                        <div class="feature-card__header">
-                            <div class="feature-card__icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
-                            <span class="feature-card__tag text-xs font-medium uppercase tracking-wide text-slate-500">2 · Tag &amp; understand</span>
-                        </div>
-                        <h3 class="feature-card__title text-lg font-semibold text-slate-900 dark:text-slate-50 mt-2">Insights</h3>
-                        <p class="feature-card__description text-sm text-slate-600 dark:text-slate-400 mt-1">Coverage by state, sector and stakeholder audience, counted from stored articles. Not polls.</p>
-                    </div>
-                    <div class="feature-card bg-white border border-slate-200 rounded-lg p-5 shadow-sm hover:shadow-md transition-shadow dark:bg-slate-900 dark:border-slate-700">
-                        <div class="feature-card__header">
-                            <div class="feature-card__icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
-                            <span class="feature-card__tag text-xs font-medium uppercase tracking-wide text-slate-500">2 · Understand &amp; verify <span class="ai-badge">AI-assisted</span></span>
-                        </div>
-                        <h3 class="feature-card__title text-lg font-semibold text-slate-900 dark:text-slate-50 mt-2">Verify</h3>
-                        <p class="feature-card__description text-sm text-slate-600 dark:text-slate-400 mt-1">Check a claim against the coverage behind it. Leads, not verdicts. A flagged item can open a holding-statement draft in Protect.</p>
-                    </div>
-                    <div class="feature-card bg-white border border-slate-200 rounded-lg p-5 shadow-sm hover:shadow-md transition-shadow dark:bg-slate-900 dark:border-slate-700">
-                        <div class="feature-card__header">
-                            <div class="feature-card__icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div>
-                            <span class="feature-card__tag text-xs font-medium uppercase tracking-wide text-slate-500">2 · Understand &amp; ask <span class="ai-badge">AI-assisted</span></span>
-                        </div>
-                        <h3 class="feature-card__title text-lg font-semibold text-slate-900 dark:text-slate-50 mt-2">Ask PRVAiL</h3>
-                        <p class="feature-card__description text-sm text-slate-600 dark:text-slate-400 mt-1">Ask about your coverage, clients, pitches and tasks in English, Bahasa Melayu, Chinese or Tamil. Answers come only from your own data, with every story numbered to its source.</p>
-                        <div class="mviz" aria-hidden="true"><span class="msearch"><b></b><u style="width:70%"></u></span><span class="msearch msearch--r"><u style="width:84%"></u></span></div>
-                    </div>
-                    <div class="feature-card bg-white border border-slate-200 rounded-lg p-5 shadow-sm hover:shadow-md transition-shadow dark:bg-slate-900 dark:border-slate-700">
-                        <div class="feature-card__header">
-                            <div class="feature-card__icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg></div>
-                            <span class="feature-card__tag text-xs font-medium uppercase tracking-wide text-slate-500">3 · Measure</span>
-                        </div>
-                        <h3 class="feature-card__title text-lg font-semibold text-slate-900 dark:text-slate-50 mt-2">Measure</h3>
-                        <p class="feature-card__description text-sm text-slate-600 dark:text-slate-400 mt-1">Objectives against real coverage, in AMEC-aligned reports you can export. Share an approved report with a client by private link that you can switch off. No ad value equivalents.</p>
-                    </div>
-                    <div class="feature-card bg-white border border-slate-200 rounded-lg p-5 shadow-sm hover:shadow-md transition-shadow dark:bg-slate-900 dark:border-slate-700">
-                        <div class="feature-card__header">
-                            <div class="feature-card__icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c-.3 0-.6.1-.8.2-.5.3-.8.8-.9 1.3l-2.5 9.1c-.2.5-.1 1.1.1 1.6.3.5.7.9 1.2 1.1l.2.1h0c.2.1.4.1.6.1h6.2c.2 0 .4 0 .6-.1h0l.2-.1c.5-.2.9-.6 1.2-1.1.3-.5.3-1.1.1-1.6l-2.5-9.1c-.1-.5-.4-1-.9-1.3C12.6 2.1 12.3 2 12 2Z"/><path d="M6 16.5c-2-1.5-3-4-2-7"/><path d="M18 16.5c2-1.5 3-4 2-7"/><path d="M12 22v-3"/><path d="M8 22h8"/></svg></div>
-                            <span class="feature-card__tag text-xs font-medium uppercase tracking-wide text-slate-500">4 · Act &amp; protect <span class="ai-badge">AI-assisted</span></span>
-                        </div>
-                        <h3 class="feature-card__title text-lg font-semibold text-slate-900 dark:text-slate-50 mt-2">Protect</h3>
-                        <p class="feature-card__description text-sm text-slate-600 dark:text-slate-400 mt-1">Reputation history, holding statements and crisis response drafts.</p>
-                    </div>
-                    <div class="feature-card bg-white border border-slate-200 rounded-lg p-5 shadow-sm hover:shadow-md transition-shadow dark:bg-slate-900 dark:border-slate-700">
-                        <div class="feature-card__header">
-                            <div class="feature-card__icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></div>
-                            <span class="feature-card__tag text-xs font-medium uppercase tracking-wide text-slate-500">4 · Act &amp; engage <span class="ai-badge">AI-assisted</span></span>
-                        </div>
-                        <h3 class="feature-card__title text-lg font-semibold text-slate-900 dark:text-slate-50 mt-2">Engage</h3>
-                        <p class="feature-card__description text-sm text-slate-600 dark:text-slate-400 mt-1">A public newsroom with a media kit, a media list that finds journalists from their bylines, a pitch tracker with follow-ups, and drafts grounded in recent coverage.</p>
-                    </div>
-                    <div class="feature-card bg-white border border-slate-200 rounded-lg p-5 shadow-sm hover:shadow-md transition-shadow dark:bg-slate-900 dark:border-slate-700">
-                        <div class="feature-card__header">
-                            <div class="feature-card__icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
-                            <span class="feature-card__tag text-xs font-medium uppercase tracking-wide text-slate-500">4 · Work as a team</span>
-                        </div>
-                        <h3 class="feature-card__title text-lg font-semibold text-slate-900 dark:text-slate-50 mt-2">Workspace</h3>
-                        <p class="feature-card__description text-sm text-slate-600 dark:text-slate-400 mt-1">Campaigns, tasks and step-by-step approvals, so nothing goes out before the right people sign off, in order.</p>
-                    </div>
-                </div>
-                <p class="modules__note text-secondary">In the app, these sit under seven areas: Dashboard, Monitor, Verify, Protect, Engage, Measure and Workspace. Ask PRVAiL and Client Coverage are under Dashboard; Insights is also Regional Map and Sector Analysis under Monitor; Newsroom, Media List and Pitch Board are under Engage; Campaigns &amp; Tasks is under Workspace.</p>
-            </div>
-        </section>
-
-        <section class="landing-section" id="malaysia">
-            <div class="features-inner-container two-col">
-                <div>
-                    <p class="section-kicker">Built for Malaysia</p>
-                    <h2 class="features-headline" style="text-align:left;">Local context, not a global template</h2>
-                    <p class="features-subheadline" style="text-align:left; margin-left:0;">Malaysian PR is shaped by sectors, languages and audiences that generic tools were not built around.</p>
-                </div>
-                <ul class="check-list">
-                    <li><strong>Sector-aware.</strong> Fifteen sectors, from banking and plantation to energy, telecom, property and tourism.</li>
-                    <li><strong>Four languages.</strong> Collects headlines in English, Malay, Chinese and Tamil, and searches across them by meaning. Tagging is most accurate in English and Malay, so every tag sits next to its source.</li>
-                    <li><strong>Stakeholder audiences.</strong> Government, business, investors, consumers, civil society and workforce, as the first principle of good measurement asks.</li>
-                </ul>
-            </div>
-        </section>
-
-        <section class="landing-features" id="measurement">
-            <div class="features-inner-container">
-                <p class="section-kicker">Measurement you can defend</p>
-                <h2 class="features-headline">Aligned to the Barcelona Principles 4.0</h2>
-                <p class="features-subheadline">AMEC's reference for communications measurement.</p>
-                <div class="pr-grid">
-                    <div class="pr"><svg class="vic" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><span>Objectives first</span></div>
-                    <div class="pr"><svg class="vic" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 2 4 5"/></svg><span>Know your audiences</span></div>
-                    <div class="pr"><svg class="vic" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7"/><path d="M19 7h2M19 11h2"/></svg><span>Numbers and headlines</span></div>
-                    <div class="pr pr--ave"><span class="ave-mark" aria-hidden="true">AVE</span><span>No AVEs, ever</span></div>
-                    <div class="pr"><svg class="vic" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h3M14 12h3"/></svg><span>Outputs, outcomes, impact</span></div>
-                    <div class="pr"><svg class="vic" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Open about method</span></div>
-                </div>
-            </div>
-        </section>
-
-        <section class="landing-section" id="trust">
-            <div class="features-inner-container">
-                <p class="section-kicker">Trust and transparency</p>
-                <h2 class="features-headline">Clear about what it knows, and what it doesn't</h2>
-                <ol class="flow" aria-label="How data moves through PRVAIL">
-                    <li class="flow__step"><strong>News outlets</strong><span>Headlines from Malaysian outlets</span></li>
-                    <li class="flow__step"><strong>Collected</strong><span>Stored with a link to the original</span></li>
-                    <li class="flow__step"><strong>Tagged</strong><span>By AI, and labelled as AI</span></li>
-                    <li class="flow__step"><strong>Your workspace</strong><span>Private to your organisation</span></li>
-                    <li class="flow__step"><strong>Reports</strong><span>Exported with sources and limits</span></li>
-                </ol>
-                <div class="tt-grid">
-                    <div class="tt"><svg class="vic" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><p>Every number links to its source</p></div>
-                    <div class="tt"><span class="ai-badge tt__badge">AI-assisted</span><p>AI is always labelled</p></div>
-                    <div class="tt"><svg class="vic" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><p>Private to each organisation</p><div class="tt__chips"><em>Owner</em><em>Member</em><em>Viewer</em></div></div>
-                    <div class="tt"><span class="tt__big">14<small>days</small></span><p>Then social posts are deleted. No author names stored.</p></div>
-                </div>
+        <section class="lp-section lp-section--tint" id="trust" aria-labelledby="trust-title">
+            <div class="lp-wrap">
+                <h2 class="lp-title" id="trust-title">Clear about what it knows, and what it doesn't</h2>
+                <dl class="lp-ledger">
+                    <div class="lp-row"><dt>Built by</dt><dd>M. Khaliff, a Malaysian PR practitioner who leads Ethics and Standards on a subcommittee of the Public Relations Practitioners Society of Malaysia. PRVAIL is his personal project, independent of the Society.</dd></div>
+                    <div class="lp-row"><dt>Sources</dt><dd>Every figure links to the stored article behind it.</dd></div>
+                    <div class="lp-row"><dt>AI</dt><dd>AI output and estimates are always labelled as AI-assisted.</dd></div>
+                    <div class="lp-row"><dt>Privacy</dt><dd>Each organisation's data is separate, with Owner, Member and Viewer roles.</dd></div>
+                    <div class="lp-row"><dt>Built on</dt><dd>Cloudflare for hosting and storage, with Claude, Qwen, DeepSeek, Meta and Google models, and GitHub for the code. So you know where your data is handled.</dd></div>
+                    <div class="lp-row"><dt>Retention</dt><dd>Social, WhatsApp, Facebook, Threads and Telegram text is deleted after 14 days. No author names or IDs are stored.</dd></div>
+                </dl>
                 <div class="cov" role="group" aria-label="What coverage includes">
-                    <div class="cov__col"><h3>Covered</h3><ul class="cov__list cov__list--yes"><li>Malaysian news outlets</li><li>Google News Malaysia</li><li>YouTube comments and Reddit*</li><li>Social buzz: X, TikTok, YouTube, Reddit, Instagram†</li><li>Broadcast, podcast and video clips you add‡</li></ul></div>
-                    <div class="cov__col"><h3>Not covered</h3><ul class="cov__list cov__list--no"><li>Facebook</li><li>WhatsApp</li><li>Live broadcast capture</li></ul></div>
-                    <p class="cov__note">* When connected. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation.</p>
-                </div>
-                <div class="infra">
-                    <h3 class="infra__title">Infrastructure and AI models</h3>
-                    <p class="infra__sub text-secondary">What PRVAIL runs on and with, so you know where your data is handled.</p>
-                    <div class="ticker" role="group" aria-label="Products and services PRVAIL is built on and with" style="--ticker-time:40s">
-                        <ul class="ticker__track">
-                            <li class="ticker__item"><span class="logo logo--cloudflare" aria-hidden="true"></span><span>Cloudflare</span></li>
-                            <li class="ticker__item"><span class="logo logo--claude" aria-hidden="true"></span><span>Claude</span></li>
-                            <li class="ticker__item"><span class="logo logo--qwen" aria-hidden="true"></span><span>Qwen</span></li>
-                            <li class="ticker__item"><span class="logo logo--deepseek" aria-hidden="true"></span><span>DeepSeek</span></li>
-                            <li class="ticker__item"><span class="logo logo--meta" aria-hidden="true"></span><span>Meta</span></li>
-                            <li class="ticker__item"><span class="logo logo--google" aria-hidden="true"></span><span>Google</span></li>
-                            <li class="ticker__item"><span class="logo logo--github" aria-hidden="true"></span><span>GitHub</span></li>
-                        </ul>
-                        <ul class="ticker__track" aria-hidden="true">
-                            <li class="ticker__item"><span class="logo logo--cloudflare" aria-hidden="true"></span><span>Cloudflare</span></li>
-                            <li class="ticker__item"><span class="logo logo--claude" aria-hidden="true"></span><span>Claude</span></li>
-                            <li class="ticker__item"><span class="logo logo--qwen" aria-hidden="true"></span><span>Qwen</span></li>
-                            <li class="ticker__item"><span class="logo logo--deepseek" aria-hidden="true"></span><span>DeepSeek</span></li>
-                            <li class="ticker__item"><span class="logo logo--meta" aria-hidden="true"></span><span>Meta</span></li>
-                            <li class="ticker__item"><span class="logo logo--google" aria-hidden="true"></span><span>Google</span></li>
-                            <li class="ticker__item"><span class="logo logo--github" aria-hidden="true"></span><span>GitHub</span></li>
-                        </ul>
-                    </div>
+                    <div class="cov__col"><span class="cov__pill cov__pill--yes">Monitored today</span><h3>Covered</h3><ul class="cov__list cov__list--yes"><li>Malaysian news outlets</li><li><span class="brand brand--googlenews" aria-hidden="true"></span>Google News Malaysia</li><li><span class="brand brand--telegram" aria-hidden="true"></span>Telegram public channels and bot groups (live)</li><li><span class="brand brand--whatsapp" aria-hidden="true"></span>WhatsApp Business (client-paired)§</li><li>Broadcast, podcast and video clips you add‡</li></ul></div>
+                    <div class="cov__col"><span class="cov__pill cov__pill--soon">Coming Soon</span><h3>Coming soon</h3><ul class="cov__list cov__list--no"><li><span class="brand brand--facebook" aria-hidden="true"></span>Facebook Page mentions</li><li><span class="brand brand--threads" aria-hidden="true"></span>Threads mentions</li><li><span class="brand brand--youtube" aria-hidden="true"></span>YouTube comments</li><li><span class="brand brand--reddit" aria-hidden="true"></span>Reddit posts</li><li><span class="brand brand--instagram" aria-hidden="true"></span>Instagram</li><li><span class="brand brand--x" aria-hidden="true"></span><span class="brand brand--tiktok" aria-hidden="true"></span>X / TikTok social buzz</li><li>Live broadcast capture</li></ul></div>
+                    <p class="cov__note"><span class="cov__fn">* When connected.</span> <span class="cov__fn">§ Only the client's own paired WhatsApp Business number; private groups are never scraped.</span> <span class="cov__fn">¶ Pages and profiles your organisation owns and connects, and Telegram groups where the bot has been added; private chats are never read.</span> <span class="cov__fn">Worldwide counts and mood, checked on demand: a small local brand may show little or nothing.</span> <span class="cov__fn">‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts.</span> <span class="cov__fn">Results are not the whole conversation. Anything under <em>Coming soon</em> is being built and is not monitored today.</span></p>
                 </div>
             </div>
         </section>
@@ -385,22 +126,30 @@
         <section class="landing-section" id="plans">
             <div class="features-inner-container">
                 <p class="section-kicker">Plans</p>
-                <h2 class="features-headline">Start free, scale as your client list grows</h2>
-                <p class="features-subheadline">Every plan is a private, secure workspace: invite your team with owner, member and viewer roles, restrict sensitive clients to the right people, and keep each organisation's data separate behind sign-in.</p>
-                <div class="trust-grid">
-                    <div class="trust-card"><h3>Free</h3><p><strong>Up to 3 clients.</strong> Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end.</p></div>
-                    <div class="trust-card"><h3>Pro</h3><p><strong>Up to 25 clients.</strong> For in-house teams scaling their coverage, with the full module set and reporting across every account.</p></div>
-                    <div class="trust-card"><h3>Business</h3><p><strong>Up to 100 clients.</strong> For agencies running many accounts at once, with room to grow the team and the client roster.</p></div>
+                <h2 class="features-headline" hidden>Start small, scale as your client list grows</h2>
+                <p class="features-subheadline" hidden>Every plan is a private, secure workspace: invite your team with owner, member and viewer roles, restrict sensitive clients to the right people, and keep each organisation's data separate behind sign-in.</p>
+                <div class="trust-grid" hidden>
+                    <div class="trust-card"><h3>Starter</h3><p><strong>Up to 3 clients.</strong> Live monitoring, sector and sentiment tagging, measurement and claim checks — enough to run a first account end to end. <span class="plan-allow">Each month: 10 claim checks, 50 AI requests and 3 audio clips.</span></p></div>
+                    <div class="trust-card"><h3>Pro</h3><p><strong>Up to 25 clients.</strong> For in-house teams scaling their coverage, with the full module set and reporting across every account. <span class="plan-allow">Each month: 300 claim checks, 2,000 AI requests and 150 audio clips.</span></p></div>
+                    <div class="trust-card"><h3>Business</h3><p><strong>Up to 100 clients.</strong> For agencies running many accounts at once, with room to grow the team and the client roster. <span class="plan-allow">No monthly limit on claim checks, AI requests or audio clips.</span></p></div>
                     <div class="trust-card trust-card--enterprise"><h3>Enterprise</h3><p><strong>Custom.</strong> Unlimited clients, SSO, contractual SLA, API access, dedicated support, and custom data retention. Pricing confirmed after a scoping call.</p></div>
                 </div>
-                <p class="coverage-note">PRVAIL is in early access, by invitation. Have an invite code? Get started on the free plan — talk to us when you're ready to move up.</p>
-                <div class="hero-cta" style="margin-top:1.5rem;">
-                    <button class="btn btn-primary btn-lg" data-launch>Get started</button>
+                <div class="lp-beta">
+                    <div class="lp-beta__glass">
+                        <h3 class="lp-beta__title">Join the early-access programme</h3>
+                        <p class="coverage-note">PRVAIL is in early access and open to a limited group of Malaysian communications and PR professionals. Add a client's website and its coverage begins to populate within minutes.</p>
+                        <ul class="lp-beta__list"><li><strong>What you receive:</strong> the full product, not a demonstration, and direct access to the team building it.</li><li><strong>What we ask:</strong> use it on one live client for a week and tell us what is useful and what is not. The Feedback button is available on every screen.</li><li><strong>What you influence:</strong> our roadmap. Your invitation states the length of your trial.</li></ul>
+                        <p class="lp-beta__contact">Questions or feedback: <!--email_off--><a href="mailto:hello@prvail.my">hello@prvail.my</a><!--/email_off--> or <a href="tel:+60172362137">+60 17-236 2137</a></p>
+                        <div class="hero-cta">
+                            <button class="btn btn-primary btn-lg" data-launch>I have an invite code</button>
+                            <button type="button" class="btn btn-outline btn-lg lp-beta__alt" data-request-access>Request early access</button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section class="landing-section faq" id="faq" aria-labelledby="faq-title">
+        <section class="landing-section faq" id="faq" hidden aria-labelledby="faq-title">
             <div class="features-inner-container">
                 <p class="section-kicker">Questions</p>
                 <h2 class="features-headline" id="faq-title"><span class="text-2xl font-semibold text-slate-900">Questions for evaluation and procurement</span></h2>
@@ -413,7 +162,7 @@
                 </div>
                 <div class="faq__list">
                     <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="start" open><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">Who is PRVAiL for?</summary><p>Malaysian PR agencies and in-house corporate-affairs or public-sector comms teams that watch coverage for several clients or brands, and need to show what their work achieved.</p></details>
-                    <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="start"><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">How do I try it?</summary><p>Trials are by invitation. You get a private link that opens a 7-day trial workspace. Add a client, name the brands and terms to watch, and coverage starts to appear. Trial limits are lower than paid plans.</p></details>
+                    <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="start"><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">How do I try it?</summary><p>Trials are by invitation. You get a private link that opens a trial workspace (7 days by default; your invitation says how long yours lasts). Add a client, name the brands and terms to watch, and coverage starts to appear. Trial limits are lower than paid plans.</p></details>
                     <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="start"><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">Can I install it as an app?</summary><p>Yes. When your browser supports it, an Install app button appears in the header and installs in one click (Chrome, Edge and Android). If you do not see it, open the browser menu and choose Install or Add to Home Screen. On iPhone, tap Share in Safari, then Add to Home Screen.</p></details>
                     <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="data"><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">Can I speak instead of typing?</summary><p>Yes. Where you see a Speak button, press it and talk in English, Bahasa Melayu, Chinese or Tamil. The recording is turned into text by PRVAiL itself, not by your browser, and is then discarded. Only the text is kept, in the box you spoke into. Voice typing counts towards a monthly allowance on your plan.</p></details>
                     <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="data"><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">Whose data is it, and who can see it?</summary><p>Each organisation has a private workspace behind sign-in. Owners, members and viewers get different permissions, and sensitive clients can be limited to named people. The owner can download everything the organisation holds, or delete it.</p></details>
@@ -422,32 +171,60 @@
                     <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="ai"><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">How accurate are the AI-generated estimates?</summary><p>Sentiment, topic, and summary outputs are labelled as AI estimates. They are generated to assist review, not to replace it. Users can inspect the source articles and correct tags. No AI output is presented as verified fact.</p></details>
                     <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="ai"><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">Does Claim Check decide what is true?</summary><p>No. It compares a claim with coverage already stored on the platform and shows the headlines it relied on. With no evidence the answer is Unverified, never a guess.</p></details>
                     <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="ai"><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">Do you use advertising value equivalents (AVEs)?</summary><p>No. PRVAiL does not calculate or display AVEs. Measurement follows the AMEC Integrated Evaluation Framework. Every figure is traceable to source articles.</p></details>
-                    <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="plans"><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">What does it cost, and what are the limits?</summary><p>Free covers up to 3 clients, Pro up to 25 and Business up to 100. Monthly limits apply to claim checks, AI requests, audio clips and similar heavy actions, and are higher on higher plans. Social buzz is on demand rather than always on.</p></details>
+                    <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="plans"><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">What does it cost, and what are the limits?</summary><p>Starter covers up to 3 clients, Pro up to 25 and Business up to 100. Monthly limits apply to claim checks, AI requests, audio clips and similar heavy actions, and are higher on higher plans. Social buzz is on demand rather than always on.</p></details>
                     <details class="faq__item bg-white border border-slate-200 rounded-lg px-4 py-3 dark:bg-slate-900 dark:border-slate-700" data-faq-topic="plans"><summary class="font-medium text-slate-900 dark:text-slate-50 cursor-pointer">What happens if I outgrow a plan?</summary><p>Nothing is deleted. A plan only caps how many clients you can add and how much heavy analysis you run each month, so you can upgrade when you are ready.</p></details>
                 </div>
-                <p class="faq__more">Still unsure? Write to <a href="mailto:hello@peranti.app">hello@peranti.app</a> or read the <a href="/responsible-ai.html" target="_blank" rel="noopener">Responsible AI and Legal Notice</a>.</p>
+                <p class="faq__more">Still unsure? Write to <!--email_off--><a href="mailto:hello@prvail.my">hello@prvail.my</a><!--/email_off--> or read the <a href="/responsible-ai.html" target="_blank" rel="noopener">Responsible AI and Legal Notice</a>.</p>
             </div>
         </section>
 
-        <section class="trust-compliance" aria-labelledby="trust-title">
+        <section class="enterprise" id="enterprise" hidden aria-labelledby="enterprise-title">
             <div class="features-inner-container">
-                <h2 id="trust-title" class="features-headline">Security and data practices</h2>
+                <p class="section-kicker">For enterprise teams</p>
+                <h2 id="enterprise-title" class="features-headline">Built to pass a security and procurement review</h2>
+                <p class="features-subheadline">What a reviewer can check today, and what we will say plainly is not there yet.</p>
+                <div class="enterprise__grid">
+                    <div class="enterprise__col">
+                        <h3>In place today</h3>
+                        <ul>
+                            <li><strong>Separate workspaces.</strong> Each organisation's data is separate, and tests check that one organisation cannot read, edit or delete another's.</li>
+                            <li><strong>Roles and an audit trail.</strong> Owner, member and viewer roles, with an activity log that owners can see.</li>
+                            <li><strong>Sign-in protection.</strong> Email verification, device list, session limits and rate limits on sign-in.</li>
+                            <li><strong>Your data, your call.</strong> Owners can export the organisation's data and delete it, with the deletion confirmed by password.</li>
+                            <li><strong>Traceable output.</strong> Every figure links to the stored article behind it, and AI output is labelled.</li>
+                        </ul>
+                    </div>
+                    <div class="enterprise__col enterprise__col--ask">
+                        <h3>On the Enterprise plan, or on request</h3>
+                        <ul>
+                            <li><strong>Single sign-on, API access and a contractual SLA</strong>, with dedicated support.</li>
+                            <li><strong>Custom data retention</strong> and data-processing terms in the agreement.</li>
+                            <li><strong>Security documentation</strong> for your review under NDA.</li>
+                        </ul>
+                        <p class="enterprise__honest">Not yet: formal certifications such as SOC 2 are on the roadmap, not held today. We are in early access and do not list customers we do not have.</p>
+                        <!--email_off--><a class="btn btn-primary" href="mailto:hello@prvail.my?subject=Security%20and%20procurement%20review">Ask for the security pack</a><!--/email_off-->
+                    </div>
+                </div>
+                <div class="trust-compliance" role="group" aria-labelledby="trust-title">
+                <h3 class="trust-compliance__title" id="trust-title">Security and data practices</h3>
                 <div class="trust-grid">
                     <div class="trust-item"><h3>PDPA</h3><p>Designed with Malaysia’s Personal Data Protection Act in mind. Enterprise agreements include data-processing terms.</p></div>
                     <div class="trust-item"><h3>Retention</h3><p>Default retention is configurable. Enterprise clients may set custom retention periods.</p></div>
-                    <div class="trust-item"><h3>Access control</h3><p>Role-based access (Owner / Member / Viewer) with activity visible to workspace owners.</p></div>
-                    <div class="trust-item"><h3>Source traceability</h3><p>Every metric links to the original article. AI estimates are labelled.</p></div>
                     <div class="trust-item"><h3>Infrastructure</h3><p>Hosted on established cloud providers with standard encryption in transit and at rest.</p></div>
-                    <div class="trust-item"><h3>Early access</h3><p>Formal certifications (e.g. SOC 2) are on the roadmap. Current controls are available for review under NDA.</p></div>
+                </div>
                 </div>
             </div>
         </section>
 
 
-        <section class="cta-band">
-            <h2>Ready to know what Malaysia is saying?</h2>
-            <p>Access is by invitation. Ask for early access, or sign in if you already have an invite code.</p>
-            <button type="button" class="btn btn-primary btn-lg" data-request-access>Request early access</button>
+
+        <section class="cta-band" hidden>
+            <canvas class="cta-band__canvas" aria-hidden="true"></canvas>
+            <div class="cta-band__glass">
+                <h2>Ready to know what Malaysia is saying?</h2>
+                <p>Access is by invitation. Ask for early access, or sign in if you already have an invite code.</p>
+                <button type="button" class="btn btn-primary btn-lg" data-request-access>Request early access</button>
+            </div>
         </section>
 
         
@@ -471,7 +248,7 @@
                         <option>Other</option>
                     </select>
                 </div>
-                <label class="access__consent"><input id="access-consent" type="checkbox" required><span>I agree to the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. PRVAIL will use my email to reply about early access, under Malaysia’s Personal Data Protection Act 2010.<span class="access__ms" lang="ms">Saya bersetuju dengan Dasar Privasi. PRVAIL akan menggunakan e-mel saya untuk membalas permohonan akses awal, di bawah Akta Perlindungan Data Peribadi 2010.</span></span></label>
+                <label class="access__consent"><input id="access-consent" type="checkbox" required><span>I agree to the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. PRVAIL will use my email to reply about early access, under Malaysia’s Personal Data Protection Act 2010.<span class="access__ms" lang="ms">Saya bersetuju dengan Dasar Privasi. PRVAIL akan menggunakan e-mel saya untuk memaklumkan permohonan akses awal, di bawah Akta Perlindungan Data Peribadi 2010.</span></span></label>
                 <div id="access-turnstile" class="access__field" hidden></div>
                 <p id="access-msg" class="access__msg" role="alert"></p>
                 <div class="access__actions">
@@ -499,13 +276,49 @@
         </dialog>
 
         <footer class="landing-footer">
+            <div class="footer-brand">
+                <div class="footer-brand__main">
+                    <p class="footer-brand__name">PRVAIL</p>
+                    <p class="footer-brand__line">Know what Malaysia is saying about you, intercept before it spreads.</p>
+                    <button type="button" class="btn btn-primary footer-brand__cta" data-request-access>Request early access</button>
+                </div>
+                <nav class="footer-col" aria-label="Explore">
+                    <h2 class="footer-col__title">Explore</h2>
+                    <a href="#product">What it does</a>
+                    <a href="#trust">Trust and safeguards</a>
+                    <a href="#plans">Become a beta tester</a>
+                </nav>
+                <div class="footer-col">
+                    <h2 class="footer-col__title">Connect</h2>
+                    <a class="footer-linkedin" href="https://www.linkedin.com/in/muhammadkhaliff" target="_blank" rel="noopener noreferrer" aria-label="Muhammad Khaliff on LinkedIn (opens in a new tab)">
+                        <svg class="footer-linkedin__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
+                        <span>Muhammad Khaliff on LinkedIn</span>
+                    </a>
+                    <a class="footer-linkedin footer-youtube" href="https://www.youtube.com/@mkh5839" target="_blank" rel="noopener noreferrer" aria-label="YouTube channel @mkh5839 (opens in a new tab)">
+                        <svg class="footer-linkedin__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg>
+                        <span>YouTube @mkh5839</span>
+                    </a>
+                    <!--email_off--><a href="mailto:hello@prvail.my">hello@prvail.my</a><!--/email_off-->
+                    <a href="tel:+60172362137">+60 17-236 2137</a>
+                </div>
+            </div>
             <div class="footer-links">
                 <a href="#" id="terms-link" role="button">Terms of Service</a>
                 <a href="#" id="privacy-link" role="button">Privacy Policy</a>
                 <a href="#" id="disclaimer-link" role="button">Responsible AI and Legal Notice</a>
+                <button type="button" class="footer-install" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>
             </div>
-            <p class="footer-trial">AI results can be wrong and are not legal, financial or forensic advice. Built with the Personal Data Protection Act 2010, the Communications and Multimedia Act 1998 and the Cyber Security Act 2024 in mind. Product names and logos shown belong to their owners and appear only to say what PRVAIL is built on or with; no endorsement or partnership is implied. <a href="/responsible-ai.html" target="_blank" rel="noopener">Read the full notice</a>.</p>
-            <p class="footer-copyright">&copy; 2026 Quantum Communications. All Rights Reserved.</p>
+            <section class="footer-laws" aria-labelledby="footer-laws-title">
+                <h2 class="footer-laws__title" id="footer-laws-title">Built for Malaysia, with the law in mind</h2>
+                <ul class="footer-laws__list">
+                    <li><strong>PDPA 2010</strong><span>Personal Data Protection Act 2010</span></li>
+                    <li><strong>CMA 1998</strong><span>Communications and Multimedia Act 1998</span></li>
+                    <li><strong>CSA 2024</strong><span>Cyber Security Act 2024</span></li>
+                </ul>
+                <p class="footer-laws__note">The laws we design around. Not a certification or a statement of compliance, and not legal advice.</p>
+            </section>
+            <p class="footer-trial">AI results can be wrong and are not legal, financial or forensic advice. Product names and logos belong to their owners; no endorsement is implied. <a href="/responsible-ai.html" target="_blank" rel="noopener">Read the full notice</a>.</p>
+            <p class="footer-copyright">&copy; 2026 MetiKulos. All Rights Reserved.</p>
         </footer>
     </div>
 
@@ -657,17 +470,7 @@
 
     <div id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- Third-party libraries load asynchronously, so a slow CDN can never hold up the app or the sign-up page. They are only used after sign-in. -->
-    <script async src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-     crossorigin=""></script>
-    
-    <!-- PDF Generation Libraries -->
-    <script async src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script async src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
-    <!-- Charting Library -->
-    <script async src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <!-- Maps, charts and PDF export are loaded by app-libs.ts when the app is opened, not on the landing page. -->
 
     <script type="module" src="index.tsx"></script>
 

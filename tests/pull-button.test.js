@@ -3,23 +3,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const app = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
-const mw = fs.readFileSync(new URL('../functions/api/_middleware.js', import.meta.url), 'utf8');
+const page = fs.readFileSync(new URL('../src/dashboard/BriefingDashboard.tsx', import.meta.url), 'utf8');
+const cron = fs.readFileSync(new URL('../cron-worker/wrangler.jsonc', import.meta.url), 'utf8');
 
-test('a trial cannot start a news pull (the server refuses it), so the app knows the same rule', () => {
-    assert.match(mw, /const TRIAL_BLOCKED = \['\/api\/pull'/);
-    assert.match(app, /const canPullNews = \(\) => authState\.role === 'owner' && !authState\.org\?\.trialEndsAt;/);
+test('news is collected by the app every 5 minutes, with nothing for a person to press', () => {
+    assert.match(cron, /"crons": \["\*\/5 \* \* \* \*"/);
+    for (const gone of ['intel-pull-button', 'dash-pull-button', 'auto-pull-toggle', 'autoToggleHtml', 'autoPullOn', 'pullAndReload', 'pullSocialNow']) assert.ok(!app.includes(gone), gone + ' is gone from the app');
+    assert.ok(!page.includes('dash-pull-button') && !page.includes('Pull latest'), 'the briefing has no pull button');
+    assert.ok(!/Pull latest/.test(app), 'no screen tells anyone to pull');
 });
 
-test('the dashboard button says Refresh for a trial, and the auto-pull toggle is hidden', () => {
-    assert.match(app, /canPull: canPullNews\(\)/);
-    assert.match(fs.readFileSync(new URL('../src/dashboard/BriefingDashboard.tsx', import.meta.url), 'utf8'), /\{p\.canPull \? 'Pull latest' : 'Refresh'\}/);
-    assert.match(app, /function autoToggleHtml\(\): string \{\s*if \(!canPullNews\(\)\) return '';/);
-});
-
-test('the dashboard pull reports what happened instead of silently redrawing', () => {
-    const i = app.indexOf("The reply used to be ignored"); assert.ok(i > 0);
-    const h = app.slice(i, i + 2000);
-    assert.match(h, /const r = await pullLatestNews\(\);/);
-    assert.match(h, /r\.error/); assert.match(h, /r\.skipped/); assert.match(h, /r\.newItems/);
-    assert.match(h, /every 30 minutes/);
+test('the open screens re-read what is stored on their own: the feed every minute, the briefing every 5 minutes', () => {
+    assert.match(app, /const FEED_POLL_MS = 60000;/);
+    assert.match(app, /\}, FEED_POLL_MS\);/);
+    assert.match(app, /dashRefreshId = setInterval\([\s\S]{0,300}\}, 300000\);/);
+    assert.ok(!app.includes('every 30 minutes'), 'the wording says 5 minutes');
 });

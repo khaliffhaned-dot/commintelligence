@@ -1,3 +1,4 @@
+import { detect3R } from './r3.js';
 // Live crisis alerts over a Cloudflare K2 stream. Off unless LIVE_ALERTS=on (see docs/LIVE-ALERTS.md).
 //
 //   Producer   publishCoverage()       called by tagItems() (functions/_lib/ingest.js) for the articles it has just tagged: one compact
@@ -14,6 +15,7 @@ import { compile, parseStored, withClientName } from './watchlist.js';
 import { emit } from './webhooks.js';
 import { emailConfigured, sendEmail } from './email.js';
 import { DEFAULT_MIN_CONF } from './risk.js';
+import { waAlertsConfigured, whatsappAlert } from './wa-alerts.js';
 
 export const EVENT_TYPE = 'coverage.tagged';
 export const EVENT_VERSION = 1;
@@ -108,10 +110,14 @@ export function parseEvent(e) {
 }
 
 const isRisky = (ev, minConf) => !!ev.risk && ev.risk !== 'none' && (ev.risk_conf ?? 0) >= minConf;
-/** Why an event is an alert for an organisation with this risk threshold: 'negative', 'risk', 'negative+risk', or null. */
+/** Why an event is an alert for an organisation with this risk threshold: any of 'negative', 'risk' and '3r' joined with '+', or null. A 3R alert needs heated wording about race, religion or royalty (see r3.js). */
 export function alertReason(ev, minConf = DEFAULT_MIN_CONF) {
-    const neg = ev.sentiment === 'Negative', risk = isRisky(ev, minConf);
-    return neg && risk ? 'negative+risk' : neg ? 'negative' : risk ? 'risk' : null;
+    const parts = [];
+    if (ev.sentiment === 'Negative') parts.push('negative');
+    if (isRisky(ev, minConf)) parts.push('risk');
+    const r3 = ev.title ? detect3R(ev.title) : null;
+    if (r3 && r3.heated) parts.push('3r');
+    return parts.length ? parts.join('+') : null;
 }
 
 /** The same rule as findMentions() in watchlist.js: a brand term in the headline and no exclusion term. */
@@ -138,7 +144,7 @@ async function emailOwners(env, orgId, alerts) {
     if (!results.length) return 0;
     const shown = alerts.slice(0, MAX_EMAIL_ALERTS);
     const subject = alerts.length === 1 ? `Live alert: ${alerts[0].clientName} in ${alerts[0].source || 'the news'}` : `Live alerts: ${alerts.length} new stories about your clients`;
-    const lines = shown.map((a) => `- ${a.clientName} (${a.reason.replace('+', ' and ')}): ${a.title}${a.source ? ` (${a.source})` : ''}${a.url ? `\n  ${a.url}` : ''}`);
+    const lines = shown.map((a) => `- ${a.clientName} (${a.reason.replace(/\+/g, ' and ').replace('3r', '3R issue')}): ${a.title}${a.source ? ` (${a.source})` : ''}${a.url ? `\n  ${a.url}` : ''}`);
     if (alerts.length > shown.length) lines.push(`…and ${alerts.length - shown.length} more on the dashboard.`);
     const text = ['New coverage needs attention.', '', ...lines, '', 'These alerts come from AI tags on headlines and can be wrong. Open PRVAIL to review them.'].join('\n');
     let sent = 0;
@@ -184,6 +190,9 @@ export async function processCoverageEvents(env, rawEvents, { fetchFn, now = Mat
             const n = await emit(env, orgId, 'live.alert', alertData(a), { fetchFn, now });
             out.webhooks += n;
             if (n) { try { await env.DB.prepare('UPDATE alerts SET webhooks = ? WHERE id = ? AND org_id = ?').bind(n, a.id, orgId).run(); } catch (e) { console.error('live alerts: bookkeeping failed', e && e.message); } }
+        }
+        if (waAlertsConfigured(env)) {
+            try { out.whatsapp = (out.whatsapp || 0) + await whatsappAlert(env, orgId, alerts); } catch (e) { console.error('live alerts: whatsapp failed', e && e.message); }
         }
         if (emailConfigured(env)) {
             try {

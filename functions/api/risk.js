@@ -29,7 +29,14 @@ export async function onRequestGet({ request, env, data }) {
         news: { table: 'items', time: 'published_at', text: 'title', extra: 'url, source', where: [], args: [] },
         social: { table: 'social_posts', time: 'published_at', text: 'text', extra: 'url, label AS source', where: [], args: [] },
         whatsapp: { table: 'wa_messages', time: 'published_at', text: 'text', extra: 'NULL AS url, direction AS source', where: ['org_id = ?'], args: [orgId] },
+        facebook: { table: 'fb_mentions', time: 'published_at', text: 'text', extra: "url, 'Facebook' AS source", where: ['org_id = ?', "platform = 'facebook'"], args: [orgId] },
+        threads: { table: 'fb_mentions', time: 'published_at', text: 'text', extra: "url, 'Threads' AS source", where: ['org_id = ?', "platform = 'threads'"], args: [orgId] },
     };
+    if (clientId) { sources.threads.where.push('client_id = ?'); sources.threads.args.push(clientId); }
+    if (clientId) { sources.facebook.where.push('client_id = ?'); sources.facebook.args.push(clientId); }
+    const fbScope = clientScope(data.auth, 'client_id');
+    sources.facebook.where.push(fbScope.clause); sources.facebook.args.push(...fbScope.args);
+    sources.threads.where.push(fbScope.clause); sources.threads.args.push(...fbScope.args);
     if (clientId) { sources.whatsapp.where.push('client_id = ?'); sources.whatsapp.args.push(clientId); }
     const waScope = clientScope(data.auth, 'client_id'); // never count or list WhatsApp messages of a client this person may not see
     sources.whatsapp.where.push(waScope.clause); sources.whatsapp.args.push(...waScope.args);

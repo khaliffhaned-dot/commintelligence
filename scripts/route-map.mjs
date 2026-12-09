@@ -32,13 +32,13 @@ export function routes() {
         // `export function onRequestPost` or `export const onRequestPost = ...`; a file that exports neither is a helper, not a route.
         const methods = [...src.matchAll(/export (?:async function|function|const) onRequest(Get|Post|Patch|Put|Delete)\b/g)].map((m) => m[1].toUpperCase());
         const mutating = methods.filter((m) => m !== 'GET');
-        const area = url.startsWith('/api/auth/') ? 'auth' : url.startsWith('/api/cron/') || url.startsWith('/api/vision/') ? 'cron' : url.startsWith('/webhooks/') ? 'webhook' : url === '/api/health' ? 'public' : 'session';
+        const area = url.startsWith('/api/auth/') ? 'auth' : url.startsWith('/api/cron/') || url.startsWith('/api/vision/') ? 'cron' : url.startsWith('/webhooks/') ? 'webhook' : url === '/api/health' || url.startsWith('/api/public/') ? 'public' : 'session';
         const own = /auditAs\(|audit\(/.test(src);
         let audit = '-';
         if (mutating.length) audit = area === 'auth' ? (own ? 'own entries' : 'n/a (auth flow)') : area === 'cron' || area === 'webhook' ? 'n/a (system)' : exempt.some((p) => url === p) ? 'exempt (see middleware)' : own ? 'specific entries' : 'automatic';
         return {
             url, file: rel, methods, area, audit,
-            who: area === 'public' ? 'anyone' : area === 'auth' ? 'anyone (rate-limited)' : area === 'cron' ? 'cron secret' : area === 'webhook' ? 'signed by Meta' : /requireSiteAdmin/.test(src) ? 'platform admin' : /requireOwner/.test(src) ? 'signed in; owner for some actions' : 'signed in',
+            who: area === 'public' ? 'anyone' : area === 'auth' ? 'anyone (rate-limited)' : area === 'cron' ? 'cron secret' : area === 'webhook' ? 'signed by the sender (secret or signature)' : /requireSiteAdmin/.test(src) ? 'platform admin' : /requireOwner/.test(src) ? 'signed in; owner for some actions' : 'signed in',
             viewerWrites: area === 'session' && mutating.length ? (['/api/mfa', '/api/sessions'].includes(url) ? 'yes (own security)' : url === '/api/assistant' ? 'yes (asks only; reads)' : 'blocked') : '-',
             burst: /allowAttempt\(/.test(src) ? 'yes' : '-',
             plan: /consume\(|clientLimit\(/.test(src) ? 'yes' : '-',

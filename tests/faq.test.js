@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const sec = html.slice(html.indexOf('id="faq"'), html.indexOf('<section class="cta-band">'));
+const sec = html.slice(html.indexOf('id="faq"'), html.indexOf('<section class="cta-band"'));
 test('FAQ: a real list of questions in disclosure widgets, topic chips that work, linked from the menu, and honest answers', () => {
-    assert.match(html, /<a class="landing-nav__link" href="#faq">FAQ<\/a>/);
+    assert.match(html, /id="faq" hidden/, 'kept in the page and hidden while beta testing; the menu link returns when it is shown');
     const topics = new Set([...sec.matchAll(/data-faq-topic="(\w+)"/g)].map((m) => m[1]));
     assert.deepEqual([...topics].sort(), ['ai', 'data', 'plans', 'start']);
     assert.ok((sec.match(/<details class="[^"]*faq__item/g) || []).length >= 10);

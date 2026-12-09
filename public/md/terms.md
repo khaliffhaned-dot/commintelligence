@@ -2,7 +2,7 @@
 
 Last updated: 26 November 2026
 
-These terms govern your use of PRVAIL, operated by Quantum Communications, Malaysia ("we"). By creating an account you agree to them and to our [Privacy Policy](https://peranti.app/privacy.html).
+These terms govern your use of PRVAIL, operated by MetiKulos, Malaysia ("we"). By creating an account you agree to them and to our [Privacy Policy](https://prvail.my/privacy.html).
 
 ## 1. The service
 
@@ -43,11 +43,11 @@ You may stop using the service and ask us to close your account at any time. We 
 
 ## 9. Responsible AI and legal notice
 
-The [Responsible AI and Legal Notice](https://peranti.app/responsible-ai.html) is part of these terms. It sets out the laws we build with in mind, how AI results should be used, your responsibilities, and our limit of liability.
+The [Responsible AI and Legal Notice](https://prvail.my/responsible-ai.html) is part of these terms. It sets out the laws we build with in mind, how AI results should be used, your responsibilities, and our limit of liability.
 
 ## 10. Governing law and contact
 
-These terms are governed by the laws of Malaysia, and the courts of Malaysia have jurisdiction. Questions: hello@peranti.app.
+These terms are governed by the laws of Malaysia, and the courts of Malaysia have jurisdiction. Questions: hello@prvail.my.
 
 ---
-Source: https://peranti.app/terms
+Source: https://prvail.my/terms

@@ -14,7 +14,10 @@ test('the dashboard alert is a labelled rule over tagged articles, with a minimu
 
 test('choosing a map circle lists that region\'s headlines, with web links only', () => {
     // the region's numbers and headlines open in the map's own popup, so the card stays the map
-    assert.match(tsx, /\.bindPopup\(regionSpotHtml\(r, net\), \{ maxWidth: 300, className: 'map-spot', autoPan: false \}\)/);
+    const city = fs.readFileSync(new URL('../city-map.ts', import.meta.url), 'utf8');
+    assert.match(city, /new maplibregl\.Popup\(\{ maxWidth: '300px', className: 'map-spot'/);
+    assert.match(city, /setHTML\(opts\.spotHtml\(r, net\)\)/);
+    assert.match(tsx, /spotHtml: regionSpotHtml/);
     assert.match(tsx, /function regionSpotHtml\(r: any, net: number \| null\)/);
     assert.match(tsx, /httpUrl\(i\.url\) !== '#'/, 'a non-web link is shown as text, not a link');
 });

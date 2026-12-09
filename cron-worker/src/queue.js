@@ -9,6 +9,9 @@ import { embedPending } from '../../functions/_lib/semantic.js';
 import { gnewsConfigured, fetchGNews } from '../../functions/_lib/gnews.js';
 import { track } from '../../functions/_lib/metrics.js';
 import { archiveItems } from '../../functions/_lib/archive.js';
+import { notifyHub } from './notify.js';
+import { ingestPage } from '../../functions/_lib/pagereader.js';
+import { fetchInstagram, instagramConfigured, fetchTelegramPublic, fetchThreads, matches, storeSocial, tagSocial, threadsConfigured, watchTerms } from '../../functions/_lib/livesources.js';
 
 export const MAX_ATTEMPTS = 3;
 const GNEWS_COOLDOWN_SECONDS = 5400;
@@ -38,6 +41,7 @@ export async function processJob(env, job, { now = Math.floor(Date.now() / 1000)
         let embedded = 0;
         try { embedded = await embedPending(env); } catch (e) { console.error('embedding failed', e && e.message); } // the top-up job retries this
         track(env, 'queue.job', ['feed', feed.name, 'ok'], [fresh.length, tagged, embedded, aiFailures]);
+        await notifyHub(env, 'news', fresh.length);
         return { feed: feed.name, fetched: articles.length, newItems: fresh.length, tagged, embedded };
     }
 
@@ -51,6 +55,7 @@ export async function processJob(env, job, { now = Math.floor(Date.now() / 1000)
         const { tagged, taggedIds } = await tagItems(env, { ids: fresh.map((f) => f.id) });
         await archiveItems(env, taggedIds);
         track(env, 'queue.job', ['gnews', 'gnews', 'ok'], [fresh.length, tagged, 0, 0]);
+        await notifyHub(env, 'news', fresh.length);
         return { found: g.articles.length, newItems: fresh.length, tagged };
     }
 
@@ -65,6 +70,54 @@ export async function processJob(env, job, { now = Math.floor(Date.now() / 1000)
         const embedded = await embedPending(env);
         track(env, 'queue.job', ['embed', 'index', 'ok'], [0, 0, embedded, 0]);
         return { embedded };
+    }
+
+    // Live social sources (queued every minute by live.js). Each stores what it finds and tags it straight away.
+    if (job.type === 'threads') {
+        if (!threadsConfigured(env)) return { skipped: 'Threads is not configured on this Worker' };
+        if (typeof job.term !== 'string' || job.term.length < 3) throw new PermanentJobError('The Threads job has no search term.');
+        const posts = await fetchThreads(env, job.term, fetchFn); // throws on an error answer: retried
+        const added = await storeSocial(env, posts, now);
+        const tagged = added ? await tagSocial(env, 24) : 0;
+        track(env, 'queue.job', ['threads', 'search', 'ok'], [added, tagged, 0, 0]);
+        await notifyHub(env, 'social', added);
+        return { found: posts.length, added, tagged };
+    }
+
+    if (job.type === 'instagram') {
+        if (!instagramConfigured(env)) return { skipped: 'Instagram is not configured on this Worker' };
+        if (typeof job.term !== 'string' || job.term.length < 3) throw new PermanentJobError('The Instagram job has no search term.');
+        const posts = await fetchInstagram(env, job.term, fetchFn);
+        const added = await storeSocial(env, posts, now);
+        const tagged = added ? await tagSocial(env, 24) : 0;
+        track(env, 'queue.job', ['instagram', 'hashtag', 'ok'], [added, tagged, 0, 0]);
+        await notifyHub(env, 'social', added);
+        return { found: posts.length, added, tagged };
+    }
+
+    if (job.type === 'telegram-public') {
+        if (typeof job.handle !== 'string' || !/^[A-Za-z0-9_]{4,32}$/.test(job.handle)) throw new PermanentJobError('The Telegram job has no valid channel name.');
+        const terms = await watchTerms(env);
+        const posts = (await fetchTelegramPublic(job.handle, fetchFn)).filter((p) => matches(p.text, terms));
+        const added = await storeSocial(env, posts, now);
+        const tagged = added ? await tagSocial(env, 24) : 0;
+        track(env, 'queue.job', ['telegram', job.handle, 'ok'], [added, tagged, 0, 0]);
+        await notifyHub(env, 'social', added);
+        return { channel: job.handle, added, tagged };
+    }
+
+    if (job.type === 'page') {
+        if (!isHttp(job.url)) throw new PermanentJobError('The page job has no address.');
+        const r = await ingestPage(env, job.url, { fetchFn, now });
+        track(env, 'queue.job', ['page', new URL(job.url).host, 'ok'], [r.added || 0, r.tagged || 0, 0, 0]);
+        await notifyHub(env, 'news', r.added || 0);
+        return r;
+    }
+
+    if (job.type === 'social-tag') {
+        const tagged = await tagSocial(env, 36);
+        track(env, 'queue.job', ['social-tag', 'backlog', 'ok'], [0, tagged, 0, 0]);
+        return { tagged };
     }
 
     throw new PermanentJobError(`Unknown job type "${String(job.type).slice(0, 40)}".`);

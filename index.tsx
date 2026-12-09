@@ -1,18 +1,47 @@
+import { theNameFromStep1 } from './amec/wizard';
+import { anotherName } from './amec/progress-ribbon';
+import { yetAnother } from './amec/metric-card';
+import './amec/amec.css';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
 */
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages, rowGroups, unionRect } from './report-layout';
-import { buildBriefingPdf, buildClaimPdf, buildCoveragePdf, buildImagePdf, type BriefingModel, type ClaimModel, type CoverageModel } from './report-briefing';
+import { buildInvite, AUDIENCES as INVITE_AUDIENCES, CHANNELS as INVITE_CHANNELS } from './invite-messages';
+import { buildBriefingPdf, buildClaimPdf, buildClipPdf, buildCoveragePdf, buildImagePdf, decodeEntities, type BriefingModel, type ClaimModel, type CoverageModel } from './report-briefing';
 /** The last Image Analysis result, for its PDF. */
 let lastVisual: { description: string; objects: string[]; brandSafety: string; imageUrl: string } | null = null;
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
+import { LOGO_PNG, LOGO_RATIO } from './pdf-logo';
+import { initNewsTicker } from './news-ticker';
+import { translateHeadline } from './ai-actions';
+import { initCtaParticles } from './cta-particles';
+import { loadAppLibs } from './app-libs';
+import { initAppA11y } from './app-a11y';
+import { initModules } from './modules';
+import { ModuleTabs } from './src/ui/ModuleTabs';
+import { Methodology } from './src/screens/Methodology';
+import { NewsSources } from './src/screens/NewsSources';
+import { Assistant } from './src/screens/Assistant';
+import { initPublicVai, fabContent } from './vai-public';
+import { initModulesSelector } from './modules-selector';
+import { initBottomTabs } from './bottom-tabs';
+import { initWorkspaceUi } from './workspace-ui';
+import { initTopbar } from './topbar';
+import { renderKeysCard, renderSpikesCard } from './settings-cards';
+import { renderCasesView } from './cases-view';
+import { renderClippingsView } from './clippings-view';
+import { renderAttentionView } from './attention-view';
+import { renderR3View } from './r3-view';
+import { openEvidence as openEvidenceDrawer, openActionDrawer } from './evidence-drawer';
+import { langOf, LANG_LABEL } from './lang-guess';
+import { outletMark, initOutletMarks } from './outlet-mark';
+import { mountCityMaps } from './city-map';
 import { initAccess } from './access';
 import { initInstall } from './install-app';
 import { initVoice } from './voice-input';
 import { initTableSort } from './table-sort';
-import { initLandingBackground } from './landing-bg';
 import { initCommandPalette, type Command } from './command-palette';
 import { funnel as engageFunnel, boardColumns as engageBoardColumns, attentionItems as engageAttention, nextStatus as engageNextStatus, defaultFollowup as engageDefaultFollowup, pitchEmail as engagePitchEmail, followUpEmail as engageFollowUpEmail, suggestContacts as engageSuggest, cleanPlan as engageCleanPlan, campaignRollup as engageCampaigns, campaignKey as engageCampaignKey } from './engage';
 import { initMobileNav } from './mobile-nav';
@@ -28,6 +57,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import type { ReactNode } from 'react';
 import { BriefingDashboard, type BriefingProps } from './src/dashboard/BriefingDashboard';
+import { actionsFor, MIN_SECTOR_SAMPLE, type Action } from './dashboard-actions';
 
 /** Renders a React tree into a view container, synchronously, replacing whatever the view showed before (a spinner, an older render).
  *  A fresh root each time, so charts and maps that the view code mounts by id always start from clean elements. */
@@ -61,12 +91,10 @@ function trialLeft(): string | null {
 }
 /** Loading history uses shared quotas: owners only, and not during a trial. */
 const canLoadHistory = () => authState.role === 'owner' && !authState.org?.trialEndsAt;
-/** Only an owner outside a trial may start a news pull (the server refuses the rest); everyone else gets the scheduled pulls. */
-const canPullNews = () => authState.role === 'owner' && !authState.org?.trialEndsAt;
 /** Minutes until the next scheduled news pull (the cron runs on the hour and the half hour). */
-const minutesToNextAutoPull = () => { const m = new Date().getUTCMinutes(); return 30 - (m % 30); };
 const historyNote = () => authState.org?.trialEndsAt ? 'Loading history is not available during a trial.' : 'Ask an organisation owner to load the history.';
 
+window.addEventListener('prvail-auth-required', () => { authState.onAuthRequired?.(); });
 async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
     const send = () => fetch(url, { ...init, headers: { 'X-Requested-With': 'fetch', ...((init.headers as any) || {}) }, credentials: 'same-origin' });
     let res = await send();
@@ -186,10 +214,10 @@ function escapeAiStrings(v: any): any {
     return v;
 }
 
-declare var L: any;
-declare var ApexCharts: any;
-declare var html2canvas: any;
-declare var jspdf: any;
+declare let L: any;
+declare let ApexCharts: any;
+declare let html2canvas: any;
+declare let jspdf: any;
 
 /**
  * html2canvas 1.4 cannot read the colour() form browsers return for color-mix() styles, and stops with "unsupported color function", so the
@@ -256,6 +284,8 @@ const appState = {
     signalFeedIntervalId: null as any, // To manage the real-time feed simulation
     modalLogoDataUrl: null as string | null, // Temp storage for logo uploads
 };
+// The Today screen reads the selected client from here, so its briefing is written for that client.
+Object.defineProperty(window, '__prvailClientId', { get: () => appState.currentClientId });
 
 
 
@@ -382,131 +412,6 @@ document.addEventListener('DOMContentLoaded', () => {
          * tile.) OpenStreetMap asks for light use only: if this page gets heavy traffic, move to a tile provider you have an account with.
          */
         const streetTiles = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 18 });
-
-        function initializeMapAndCharts(data: any, type: 'map' | 'insights' = 'map') {
-            const theme = document.body.classList.contains('dark') ? 'dark' : 'light';
-            
-            if (type === 'map') {
-                // --- Map Initialization ---
-                const mapElement = document.getElementById('mi-map');
-                if (mapElement) {
-                     if (appState.mapInstance) {
-                        appState.mapInstance.remove();
-                        appState.mapInstance = null;
-                    }
-                    appState.mapInstance = L.map('mi-map').setView([4.2105, 101.9758], 6);
-
-                    streetTiles().addTo(appState.mapInstance); // dark mode darkens the tiles with CSS (body.dark .leaflet-tile-pane)
-
-                    data.regionalSentiment.forEach((item: any) => {
-                        // FIX: Add a check for valid coordinates to prevent Leaflet errors
-                        // if the AI returns incomplete data for a region.
-                        if (typeof item.lat !== 'number' || typeof item.lng !== 'number') {
-                            console.warn(`Skipping map marker for region with invalid coordinates: ${item.region}`);
-                            return; // Skip this item
-                        }
-
-                        const total = item.positive + item.neutral + item.negative;
-                        const overallSentiment = (item.positive / total) - (item.negative / total);
-                        let color = 'var(--warning)';
-                        if (overallSentiment > 0.2) color = 'var(--success)';
-                        if (overallSentiment < -0.2) color = 'var(--danger)';
-
-                        const circle = L.circle([item.lat, item.lng], {
-                            color: color,
-                            fillColor: color,
-                            fillOpacity: 0.6,
-                            radius: 25000 + (item.buzz * 500) // Radius based on discussion volume
-                        }).addTo(appState.mapInstance);
-
-                        const popupContent = `
-                            <div class="map-popup-header">${item.region}</div>
-                            <div class="map-popup-body">
-                                <p class="positive"><strong>Positive:</strong> ${item.positive}%</p>
-                                <p class="neutral"><strong>Neutral:</strong> ${item.neutral}%</p>
-                                <p class="negative"><strong>Negative:</strong> ${item.negative}%</p>
-                            </div>`;
-                        circle.bindPopup(popupContent);
-                    });
-                }
-
-                // --- Charts Initialization ---
-                if (appState.charts['sentiment']) appState.charts['sentiment'].destroy();
-                var sentimentOptions = {
-                    series: data.sentimentOverTime.series,
-                    chart: { type: 'bar', height: 350, stacked: true, toolbar: { show: false } },
-                    plotOptions: { bar: { horizontal: false, columnWidth: '55%' }, },
-                    xaxis: { categories: data.sentimentOverTime.categories, labels: { style: { colors: 'var(--text-secondary)' } } },
-                    yaxis: { labels: { formatter: (val: number) => `${val}%`, style: { colors: 'var(--text-secondary)' } } },
-                    dataLabels: { enabled: false },
-                    fill: { opacity: 1 }, colors: ['var(--success)', 'var(--warning)', 'var(--danger)'],
-                    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: 'var(--text-secondary)' } },
-                    grid: { borderColor: 'var(--border-color)' },
-                    tooltip: { theme: theme }
-                };
-                appState.charts['sentiment'] = new ApexCharts(document.querySelector("#mi-sentiment-chart"), sentimentOptions);
-                appState.charts['sentiment'].render();
-
-                if (appState.charts['topics']) appState.charts['topics'].destroy();
-                var topicsOptions = {
-                    series: data.keyTopics.series,
-                    chart: { type: 'donut', height: 350 },
-                    labels: data.keyTopics.labels,
-                    colors: ['var(--chart-color-1)', 'var(--chart-color-2)', 'var(--chart-color-3)', 'var(--chart-color-4)', 'var(--chart-color-5)'],
-                    legend: { position: 'bottom', labels: { colors: 'var(--text-secondary)' } },
-                    responsive: [{ breakpoint: 480, options: { chart: { width: 200 }, legend: { position: 'bottom' } } }],
-                    tooltip: { theme: theme, fillSeriesColor: false }
-                };
-                appState.charts['topics'] = new ApexCharts(document.querySelector("#mi-topics-chart"), topicsOptions);
-                appState.charts['topics'].render();
-                
-                if (appState.charts['buzz']) appState.charts['buzz'].destroy();
-                var buzzOptions = {
-                    series: [{ name: 'Buzz Score', data: data.regionalSentiment.map((r: any) => r.buzz) }],
-                    chart: { type: 'bar', height: 350, toolbar: { show: false } },
-                    plotOptions: { bar: { borderRadius: 4, horizontal: true, } },
-                    dataLabels: { enabled: false },
-                    xaxis: { categories: data.regionalSentiment.map((r: any) => r.region), labels: { style: { colors: 'var(--text-secondary)' } } },
-                    yaxis: { labels: { style: { colors: 'var(--text-secondary)' } } },
-                    colors: ['var(--info)'],
-                    grid: { borderColor: 'var(--border-color)' },
-                    tooltip: { theme: theme }
-                };
-                appState.charts['buzz'] = new ApexCharts(document.querySelector("#mi-buzz-chart"), buzzOptions);
-                appState.charts['buzz'].render();
-            } else if (type === 'insights') {
-                if (appState.charts['sov']) appState.charts['sov'].destroy();
-                var sovOptions = {
-                  series: data.shareOfVoice.series,
-                  chart: { type: 'pie', height: 350 },
-                  labels: data.shareOfVoice.labels,
-                  colors: ['var(--primary)', 'var(--chart-color-1)', 'var(--chart-color-2)', 'var(--chart-color-3)'],
-                  legend: { position: 'bottom', labels: { colors: 'var(--text-secondary)' } },
-                  tooltip: { theme: theme, fillSeriesColor: false },
-                  responsive: [{ breakpoint: 480, options: { chart: { width: 200 } } }]
-                };
-                appState.charts['sov'] = new ApexCharts(document.querySelector("#sov-chart"), sovOptions);
-                appState.charts['sov'].render();
-
-                if (appState.charts['sentimentComp']) appState.charts['sentimentComp'].destroy();
-                var sentimentCompOptions = {
-                    series: data.sentimentComparison.series,
-                    chart: { type: 'bar', height: 350, toolbar: { show: false } },
-                    plotOptions: { bar: { horizontal: false, columnWidth: '60%', endingShape: 'rounded' }, },
-                    dataLabels: { enabled: false },
-                    stroke: { show: true, width: 2, colors: ['transparent'] },
-                    xaxis: { categories: data.sentimentComparison.labels, labels: { style: { colors: 'var(--text-secondary)' } } },
-                    yaxis: { title: { text: 'Sentiment Score', style: { color: 'var(--text-secondary)' } }, labels: { style: { colors: 'var(--text-secondary)' } } },
-                    fill: { opacity: 1 },
-                    colors: ['var(--success)', 'var(--warning)', 'var(--danger)'],
-                    grid: { borderColor: 'var(--border-color)' },
-                    tooltip: { y: { formatter: (val: any) => val }, theme: theme },
-                    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: 'var(--text-secondary)' } }
-                };
-                appState.charts['sentimentComp'] = new ApexCharts(document.querySelector("#sentiment-comparison-chart"), sentimentCompOptions);
-                appState.charts['sentimentComp'].render();
-            }
-        }
 
         /**
          * Renders the Verify (Content Verification) view.
@@ -815,7 +720,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="view-header">
                     <div>
                         <h2>Client Management</h2>
-                        <p class="text-secondary">Manage your portfolio of clients.</p>
+                        <p class="text-secondary">Manage your portfolio of clients. <button type="button" class="link-button" id="clients-guided-setup" title="Walk through setting up a workspace, step by step">Guided setup</button></p>
                     </div>
                     <div class="view-header__search">
                         <svg class="view-header__search-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -828,6 +733,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div id="clients-tools"></div>
             `;
             renderClientTools(container.querySelector('#clients-tools') as HTMLElement);
+            // the setup walkthrough opens once for a new workspace; this is the way back to it at any time
+            document.getElementById('clients-guided-setup')?.addEventListener('click', () => openSetupWizard());
             
             const searchInput = document.getElementById('client-search-input') as HTMLInputElement;
             const gridContainer = document.getElementById('clients-grid-container');
@@ -959,17 +866,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'Telecom & Media', 'Property & Construction', 'Manufacturing & Trade', 'Healthcare', 'Education',
             'Transport & Logistics', 'Retail & Consumer', 'Tourism & Hospitality', 'Environment & Climate',
             'Regulation & Policy', 'Other'];
-        const AUTO_PULL_STALE_SECONDS = 600; // pull on open if data is older than 10 minutes
-        const FEED_POLL_MS = 60000;          // re-check every minute while the page is open (only when Auto-refresh is on)
-
-        // Manual by default: nothing pulls in the background unless the user switches Auto-refresh on.
-        // The choice is remembered in this browser.
-        function autoPullOn(): boolean { try { return localStorage.getItem('autoPull') === '1'; } catch { return false; } }
-        function setAutoPull(on: boolean) { try { localStorage.setItem('autoPull', on ? '1' : '0'); } catch { /* storage unavailable: stays manual */ } }
-        function autoToggleHtml(): string {
-            if (!canPullNews()) return ''; // it pulls news, which a trial or a non-owner cannot do: the scheduled pulls cover them
-            return `<label class="auto-toggle" title="Off: news updates only when you click Pull latest. On: the page checks every minute and pulls when data is more than 10 minutes old."><input type="checkbox" id="auto-pull-toggle" ${autoPullOn() ? 'checked' : ''}> Auto-refresh (every 10m)</label>`;
-        }
+        const FEED_POLL_MS = 60000; // the open feed re-reads what is stored every minute. News itself is collected by the app every 5 minutes, with nobody pressing anything.
 
         function timeAgo(unixSeconds: number): string {
             const diff = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
@@ -990,7 +887,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const feedFilters = { sector: '', sentiment: '', audience: '', risk: '', state: '' };
         let feedStateTouched = false; // until the user picks a state, the feed opens on the current client's home state
-        let feedChannel: 'news' | 'social' | 'whatsapp' = 'news';
+        let feedChannel: 'news' | 'social' | 'whatsapp' | 'facebook' | 'threads' | 'telegram' = 'news';
+        // The feed opens on every article (broad) with routine weather and traffic bulletins left out. Both choices are remembered on this device.
+        const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
+        const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* the choice lasts for this visit */ } };
+        let feedScope: 'client' | 'broad' = lsGet('feedScope', 'broad') === 'client' ? 'client' : 'broad';
+        let feedHideRoutine = lsGet('feedHideRoutine', '1') !== '0';
+        let feedObjectives: any[] = [];
+        const num = (n: number) => Number(n || 0).toLocaleString("en-GB");
+        /** The name of an active objective this story bears on (same sector or audience, and the same client when one is chosen), or null. */
+        const objectiveFor = (it: any): string | null => {
+            const cur = appState.currentClientId;
+            const o = feedObjectives.find((x: any) => (!x.clientId || !cur || x.clientId === cur) && ((x.sector && x.sector === it.sector) || (x.audience && x.audience === it.audience)));
+            return o ? String(o.name).slice(0, 28) : null;
+        };
 
         // --- RISK FLAGS (ONSA / fitnah / scam) ---
         // Flags are AI suggestions for a person to read. Nothing is hidden, removed or reported because of one.
@@ -1009,7 +919,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (d.error) throw new Error(d.error);
                 riskMinConf = d.minConf;
                 const labels = Object.keys(RISK_LABELS);
-                const sources: { [k: string]: string } = { news: 'News', social: 'Social', whatsapp: 'Client WhatsApp' };
+                const sources: { [k: string]: string } = { news: 'News', social: 'Social', whatsapp: 'Client WhatsApp', facebook: 'Client Facebook', threads: 'Client Threads' };
                 const rows = Object.keys(d.counts).map(k => `<tr><td>${sources[k] || k}</td>${labels.map(l => `<td>${d.counts[k][l] || 0}</td>`).join('')}</tr>`).join('');
                 const list = d.items.slice(0, 10).map((i: any) => `<li class="dash-headline">${riskBadge(i)} ${i.url ? `<a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.text.slice(0, 160))}</a>` : escapeHtml(i.text.slice(0, 160))}
                     <div class="text-secondary">${sources[i.kind] || i.kind} · ${fullDate(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No flags in this period.</li>';
@@ -1130,23 +1040,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        /** Asks the backend to collect YouTube comments / Reddit posts (whichever are configured). */
-        async function pullSocialNow(): Promise<any> {
-            try {
-                return await (await apiFetch('/api/pull-social', { method: 'POST' })).json();
-            } catch (e) {
-                console.error('Social pull failed', e);
-                return null;
-            }
-        }
 
-        const SOCIAL_LABELS: { [key: string]: string } = { youtube: 'YouTube', reddit: 'Reddit' };
+        const SOCIAL_LABELS: { [key: string]: string } = { youtube: 'YouTube', reddit: 'Reddit', telegram: 'Telegram', threads: 'Threads', bluesky: 'Bluesky', instagram: 'Instagram' };
 
         async function loadSocialFeed() {
             const list = document.getElementById('intel-feed-list');
             const status = document.getElementById('intel-feed-status');
             if (!list || !status) return null;
             const qs = new URLSearchParams({ limit: '60' });
+            if (feedHideRoutine) qs.set('routine', 'hide');
+            if (feedScope === 'client' && appState.currentClientId) qs.set('clientId', appState.currentClientId);
             (Object.keys(feedFilters) as (keyof typeof feedFilters)[]).forEach(k => { if (feedFilters[k]) qs.set(k, feedFilters[k]); });
             try {
                 const res = await apiFetch(`/api/social?${qs}`);
@@ -1163,7 +1066,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return data;
                 }
                 if (!data.items.length) {
-                    list.innerHTML = `<div class="empty-state"><p>No social posts${data.total ? ' match these filters' : ' yet'}. ${data.total ? '' : 'Click <strong>Pull latest</strong> to collect them.'}</p></div>`;
+                    list.innerHTML = `<div class="empty-state"><p>No social posts${data.total ? ' match these filters' : ' yet'}. ${data.total ? '' : 'They are collected automatically.'}</p></div>`;
                 } else {
                     list.innerHTML = data.items.map((it: any) => `
                         <div class="card signal-mention-card">
@@ -1186,9 +1089,129 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        
+        // --- TELEGRAM (public channels via cron scraper + bot webhook; text only, 14 days) ---
+        async function loadTelegramFeed() {
+            const list = document.getElementById('intel-feed-list');
+            const status = document.getElementById('intel-feed-status');
+            if (!list || !status) return null;
+            const qs = new URLSearchParams({ limit: '60', channel: 'telegram' });
+            if (feedHideRoutine) qs.set('routine', 'hide');
+            if (feedScope === 'client' && appState.currentClientId) qs.set('clientId', appState.currentClientId);
+            (Object.keys(feedFilters) as (keyof typeof feedFilters)[]).forEach(k => { if (feedFilters[k]) qs.set(k, feedFilters[k]); });
+            try {
+                const res = await apiFetch(`/api/social?${qs}`);
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                const info = `<div class="card"><div class="card-body pb-0"><h3>Telegram</h3>
+                    <p class="text-secondary">Public channel posts (from the channels listed in the cron worker) and messages from groups the PRVAIL bot has been added to. Only matching text is stored; no user names or IDs. Deleted after 14 days.</p>
+                    <p class="text-secondary" style="font-size:0.85rem;">Public channels are set by the site operator in <code>cron-worker/wrangler.jsonc</code> (<code>TELEGRAM_PUBLIC_CHANNELS</code>). The bot webhook uses <code>TELEGRAM_WEBHOOK_SECRET</code> on Pages.</p></div></div>`;
+                if (!data.items.length) {
+                    list.innerHTML = info + `<div class="empty-state"><p>No Telegram posts yet. They appear once the cron worker is polling the public channels or the bot receives a matching message.</p></div>`;
+                } else {
+                    list.innerHTML = info + data.items.map((it: any) => `
+                        <div class="card signal-mention-card">
+                            <div class="mention-card-body pb-0"><div>
+                                <div class="mention-card__source"><span class="badge badge-ghost">Telegram</span> ${escapeHtml(it.label || '')} ${riskBadge(it)}</div>
+                                <div class="mention-card__timestamp">${timeAgo(it.publishedAt)}</div>
+                            </div></div>
+                            <p class="mention-card__content"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.text)}</a></p>
+                            <div class="mention-card__footer">
+                                ${it.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(it.sentiment.toLowerCase())}">${escapeHtml(it.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
+                            </div>
+                        </div>`).join('');
+                }
+                status.textContent = `Telegram: ${data.items.length} post(s) shown`;
+                return data;
+            } catch (e: any) {
+                list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load Telegram: ${escapeHtml(e.message)}</p></div>`;
+                status.textContent = 'Telegram: error';
+                return null;
+            }
+        }
+
+// --- CLIENT FACEBOOK (posts and comments that tag a client's Facebook Page; text, link and time only, kept 14 days) ---
+        async function loadFacebookFeed(platform: 'facebook' | 'threads' = 'facebook') {
+            const th = platform === 'threads', name = th ? 'Threads' : 'Facebook', qp = th ? '&platform=threads' : '', q1 = th ? '?platform=threads' : '';
+            const list = document.getElementById('intel-feed-list');
+            const status = document.getElementById('intel-feed-status');
+            if (!list || !status) return null;
+            try {
+                const conns = await readApiJson(await apiFetch('/api/facebook' + q1));
+                if (conns.error) throw new Error(conns.error);
+                const owner = !!conns.canManage;
+                let clients: any[] = [];
+                if (owner) { const c = await readApiJson(await apiFetch('/api/clients')); clients = c.clients || []; }
+                const rows = (conns.pages || []).map((c: any) => `<tr>
+                    <td><strong>${escapeHtml(c.clientName || 'Client')}</strong><div class="text-secondary">${escapeHtml(c.pageName || (th ? 'Profile ' : 'Page ') + c.pageId)}</div></td>
+                    <td>${c.lastError ? `<span class="badge badge-error">Problem</span><div class="text-secondary">${escapeHtml(c.lastError)}</div>` : `<span class="badge badge-success">Connected</span><div class="text-secondary">${c.mentionCount} stored${c.lastCheckedAt ? ' · checked ' + timeAgo(c.lastCheckedAt) : ' · not checked yet'}</div>`}</td>
+                    <td>${owner ? `<label><input type="checkbox" data-fb-include="${escapeHtml(c.id)}" ${c.includeInCoverage ? 'checked' : ''}> Include in coverage</label>` : (c.includeInCoverage ? 'Included' : 'Excluded')}</td>
+                    <td>${owner ? `<button class="btn btn-outline" data-fb-check="${escapeHtml(c.id)}" type="button">Check now</button> <button class="btn btn-outline" data-fb-remove="${escapeHtml(c.id)}" type="button">Disconnect</button>` : ''}</td></tr>`).join('');
+                const form = !owner ? '' : !conns.serverConfigured
+                    ? `<p class="text-secondary">${name} monitoring is not switched on for this site yet. The site operator needs to set <code>MFA_ENCRYPTION_KEY</code> (32 or more characters) so ${th ? 'access' : 'Page'} tokens can be stored encrypted.</p>`
+                    : clients.length ? `<div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end; margin-top:0.75rem;">
+                        <div class="form-control"><label for="fb-client">Client</label><select id="fb-client" class="select select-bordered w-full">${clients.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}</select></div>
+                        ${th ? '' : '<div class="form-control"><label for="fb-page">Facebook Page ID (digits)</label><input id="fb-page" class="input input-bordered w-full" inputmode="numeric" autocomplete="off"></div>'}
+                        <div class="form-control"><label for="fb-token">${th ? 'Threads access token' : 'Page access token'}</label><input id="fb-token" class="input input-bordered w-full" type="password" autocomplete="off"></div>
+                        <button id="fb-connect" class="btn btn-primary" type="button">Connect</button></div>
+                        ${th ? '<p class="text-secondary" style="font-size:0.85rem;">Get a long-lived Threads access token for the client\'s profile in Meta for Developers (permissions threads_basic and threads_manage_mentions). PRVAIL finds the profile from the token, checks it with Threads before saving, stores it encrypted and never shows it again. Threads tokens last 60 days, so reconnect when the status shows a problem. Until Meta approves advanced access, only mentions by your app\'s testers appear.</p>' : '<p class="text-secondary" style="font-size:0.85rem;">Get the Page ID and a Page access token in Meta for Developers (Graph API Explorer: choose the Page, ask for pages_show_list, pages_read_engagement and pages_read_user_content). PRVAIL checks them with Facebook before saving, stores the token encrypted and never shows it again.</p>'}`
+                    : `<p class="text-secondary">Add a client first, then connect its ${th ? 'Threads profile' : 'Facebook Page'}.</p>`;
+                const msgs = await readApiJson(await apiFetch('/api/facebook?mentions=1&limit=60' + qp));
+                if (msgs.error) throw new Error(msgs.error);
+                riskMinConf = msgs.minConf ?? riskMinConf;
+                const flaggedOnly = feedFilters.risk === 'flagged';
+                const items = (msgs.items || []).filter((m: any) => (!feedFilters.sentiment || m.sentiment === feedFilters.sentiment) && (!flaggedOnly || riskBadge(m)));
+                list.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Client ${name}</h3>
+                    <p class="text-secondary">${th ? 'Public Threads posts that tag a client\'s profile, read with the access token the client gave you.' : 'Posts and comments that tag a client\'s Facebook Page, read with the Page access token the client gave you.'} Only the text, link and time are stored: no names or profile IDs, and number-like digits and e-mail addresses are blanked out. Deleted after ${conns.retentionDays} days.</p></div>
+                    <div class="card-body">${rows ? `<div style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Client</th><th>Status</th><th>Coverage</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="text-secondary">No ${th ? 'profiles' : 'Pages'} connected yet.</p>`}${form}</div></div>`
+                    + (items.length ? items.map((m: any) => `<div class="card signal-mention-card">
+                        <div class="mention-card-body pb-0"><div><div class="mention-card__source"><span class="badge badge-ghost">${name}</span> ${riskBadge(m)}</div>
+                        <div class="mention-card__timestamp">${timeAgo(m.publishedAt)}</div></div></div>
+                        <p class="mention-card__content">${m.url ? `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.text)}</a>` : escapeHtml(m.text)}</p>
+                        <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(m.sentiment.toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
+                        <div class="mention-card__author">${escapeHtml([m.sector, m.audience].filter(Boolean).join(' · '))}</div></div></div>`).join('')
+                        : '<div class="empty-state"><p>No ${name} mentions stored yet.</p></div>');
+                status.textContent = `${name}: ${(conns.pages || []).length} ${th ? 'profile' : 'Page'}(s) · read every 20 minutes, tagged on the next scheduled run`;
+                const api = async (url: string, method: string, body?: any) => {
+                    const r = await readApiJson(await apiFetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }));
+                    if (r.error) { showToast(r.error, 'error'); return null; }
+                    return r;
+                };
+                list.querySelectorAll('[data-fb-include]').forEach(el => el.addEventListener('change', async () => {
+                    await api(`/api/facebook?id=${encodeURIComponent((el as HTMLElement).dataset.fbInclude!)}`, 'PATCH', { includeInCoverage: (el as HTMLInputElement).checked });
+                    loadFacebookFeed(platform);
+                }));
+                list.querySelectorAll('[data-fb-check]').forEach(el => el.addEventListener('click', async () => {
+                    const r = await api(`/api/facebook?check=${encodeURIComponent((el as HTMLElement).dataset.fbCheck!)}${qp}`, 'POST');
+                    if (r) showToast(r.added ? `${r.added} new mention(s) stored.` : 'Checked. Nothing new.');
+                    loadFacebookFeed(platform);
+                }));
+                list.querySelectorAll('[data-fb-remove]').forEach(el => el.addEventListener('click', () => showConfirmationModal(`Disconnect this ${th ? 'profile' : 'Page'} and delete its token and stored mentions?`, async () => {
+                    if (await api(`/api/facebook?id=${encodeURIComponent((el as HTMLElement).dataset.fbRemove!)}`, 'DELETE')) loadFacebookFeed(platform);
+                })));
+                list.querySelector('#fb-connect')?.addEventListener('click', async () => {
+                    const tokenEl = list.querySelector('#fb-token') as HTMLInputElement;
+                    const r = await api('/api/facebook' + q1, 'POST', {
+                        clientId: (list.querySelector('#fb-client') as HTMLSelectElement).value,
+                        pageId: th ? '' : (list.querySelector('#fb-page') as HTMLInputElement).value.trim(),
+                        accessToken: tokenEl.value.trim(),
+                    });
+                    tokenEl.value = '';
+                    if (r) { showToast(`Connected ${r.pageName || (th ? 'the profile' : 'the Page')}. Use Check now to read it straight away.`); loadFacebookFeed(platform); }
+                });
+                return msgs;
+            } catch (e: any) {
+                list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load ${name}: ${escapeHtml(e.message)}</p></div>`;
+                return null;
+            }
+        }
+
         async function loadFeed() {
             if (feedChannel === 'social') return loadSocialFeed();
             if (feedChannel === 'whatsapp') return loadWhatsAppFeed();
+            if (feedChannel === 'facebook') return loadFacebookFeed();
+            if (feedChannel === 'threads') return loadFacebookFeed('threads');
+            if (feedChannel === 'telegram') return loadTelegramFeed();
             const list = document.getElementById('intel-feed-list');
             const status = document.getElementById('intel-feed-status');
             if (!list || !status) return null;
@@ -1200,29 +1223,65 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.error) throw new Error(data.error);
                 riskMinConf = data.minConf ?? riskMinConf;
                 if (!data.items.length) {
-                    list.innerHTML = `<div class="empty-state"><p>No articles${data.total ? ' match these filters' : ' yet'}. ${data.total ? '' : 'Click <strong>Pull latest</strong> to fetch Malaysian news.'}</p></div>`;
+                    list.innerHTML = data.total
+                        ? `<div class="empty-state"><h3>No articles match these filters</h3><p>Try a broader filter, or clear them to see all ${data.total} stored articles.</p><button type="button" class="btn btn-primary btn-sm" data-clear-feed-filters>Clear all filters</button></div>`
+                        : `<div class="empty-state"><h3>No articles yet</h3><p>Malaysian headlines appear here as the app collects them, every 5 minutes.</p></div>`;
+                    list.querySelector('[data-clear-feed-filters]')?.addEventListener('click', () => {
+                        (['sector', 'sentiment', 'audience', 'risk', 'state'] as const).forEach((k) => { feedFilters[k] = ''; const el = document.getElementById(`feed-filter-${k}`) as HTMLSelectElement | null; if (el) el.value = ''; });
+                        feedStateTouched = true; loadFeed();
+                    });
                 } else {
-                    list.innerHTML = data.items.map((it: any) => `
-                        <div class="card signal-mention-card">
-                            <div class="mention-card-body pb-0">
-                                <div>
-                                    <div class="mention-card__source">${escapeHtml(it.source)} ${riskBadge(it)}</div>
-                                    <div class="mention-card__timestamp">${timeAgo(it.publishedAt)}</div>
-                                </div>
+                    list.innerHTML = data.items.map((it: any) => {
+                        const lang = langOf(it.title);
+                        const obj = objectiveFor(it);
+                        const related: any[] = it.relatedArticles || [];
+                        const t = escapeHtml(String(it.title || '').slice(0, 500));
+                        const srcUrl = /^https?:\/\//i.test(String(it.url || '')) ? escapeHtml(String(it.url)) : '';
+                        return `
+                        <div class="card signal-mention-card monitor-card${it.routine ? ' is-routine' : ''}" data-article="${escapeHtml(String(it.id || ''))}">
+                            <div class="monitor-card__meta">
+                                <span class="lang-pill lang-pill--${lang}" lang="${lang === 'zh' ? 'zh' : lang === 'ta' ? 'ta' : lang}">${LANG_LABEL[lang]}</span>
+                                <span class="mention-card__source">${outletMark(it.source)}</span>
+                                <span class="mention-card__timestamp tabular">${timeAgo(it.publishedAt)}${it.state ? ' · ' + escapeHtml(it.state) : ''}</span>
+                                <span class="monitor-card__right">
+                                    ${it.sentiment ? `<span class="sentiment-tag sentiment-tag--${escapeHtml(it.sentiment.toLowerCase())}">${escapeHtml(it.sentiment)}</span>` : '<span class="sentiment-tag">Untagged</span>'}
+                                    ${riskBadge(it)}
+                                    <details class="monitor-menu"><summary aria-label="More actions for this story">•••</summary><span class="monitor-menu__list">
+                                        <button type="button" class="link-button" data-action-pitch="${t}">Draft a pitch</button>
+                                        <button type="button" class="link-button" data-action-risk="${t}">Plan a response</button>
+                                        <button type="button" class="link-button" data-action-search="${t}">Find coverage</button>
+                                        ${srcUrl ? `<button type="button" class="link-button" data-action-task-title="${t}" data-action-task-url="${srcUrl}">Create follow-up task</button>` : ''}
+                                    </span></details>
+                                </span>
                             </div>
-                            <p class="mention-card__content"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.title)}</a></p>
-                            ${it.duplicates ? `<div class="text-secondary" style="font-size:0.85rem; margin-top:-0.25rem;">Also reported by ${(it.alsoIn || []).slice(0, 4).map((a: any) => `<a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.source)}</a>`).join(', ')}${it.duplicates > 4 ? ` and ${it.duplicates - 4} more` : ''}</div>` : ''}
-                            <div class="mention-card__footer">
-                                ${it.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(it.sentiment.toLowerCase())}">${escapeHtml(it.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
-                                <div class="mention-card__author">${escapeHtml([it.sector, it.audience].filter(Boolean).join(' · '))}</div>
+                            <div class="monitor-card__body">
+                                <p class="mention-card__content monitor-card__title"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.title)}</a></p>
                             </div>
-                            ${headlineActions(it.title, it.url)}
-                        </div>`).join('');
+                            <div class="monitor-card__tags">
+                                ${it.sector ? `<span class="tag-pill">Sector: ${escapeHtml(it.sector)}</span>` : ''}
+                                ${it.audience ? `<span class="tag-pill">Audience: ${escapeHtml(it.audience)}</span>` : ''}
+                                ${obj ? `<span class="tag-pill tag-pill--obj" title="Matches an active objective">Obj: ${escapeHtml(obj)}</span>` : ''}
+                            </div>
+                            <div class="monitor-card__actions">
+                                <button type="button" class="btn btn-outline btn-sm" data-open-claim="${escapeHtml(String(it.id || ''))}">✓ Check as claim</button>
+                                <button type="button" class="btn btn-outline btn-sm" data-open-draft="${escapeHtml(String(it.id || ''))}">✎ Draft response</button>
+                                ${related.length ? `<button type="button" class="link-button" data-related-toggle aria-expanded="false">↳ ${related.length} related ${related.length === 1 ? 'story' : 'stories'} (${[...new Set(related.map((r: any) => LANG_LABEL[langOf(r.title)]))].join(', ')})</button>` : ''}
+                            </div>
+                            ${related.length ? `<ul class="monitor-card__related" hidden>${related.map((r: any) => `<li><span class="lang-pill lang-pill--${langOf(r.title)}">${LANG_LABEL[langOf(r.title)]}</span> <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a> <span class="text-secondary">${escapeHtml(r.source)} · ${timeAgo(r.publishedAt)}</span></li>`).join('')}</ul>` : ''}
+                        </div>`;
+                    }).join('');
                     wireHeadlineActions(list);
+                    list.querySelectorAll<HTMLElement>('[data-related-toggle]').forEach((b) => b.addEventListener('click', () => { const ul = b.closest('.monitor-card')?.querySelector<HTMLElement>('.monitor-card__related'); if (!ul) return; ul.hidden = !ul.hidden; b.setAttribute('aria-expanded', String(!ul.hidden)); }));
+                    const byId = new Map<string, any>(data.items.map((x: any) => [String(x.id || ''), x]));
+                    const open = (kind: 'claim' | 'draft', id: string) => { const a = byId.get(id); if (a) void openActionDrawer(kind, { title: a.title, url: a.url, source: a.source, language: langOf(a.title), sector: a.sector, audience: a.audience, sentiment: a.sentiment }, { onOpenClaimCheck: (c: string) => { claimCheckPrefill = c; switchView('veritas-claim-view'); }, onOpenComposer: () => switchView('amplify-composer-view') }); };
+                    list.querySelectorAll<HTMLElement>('[data-open-claim]').forEach((b) => b.addEventListener('click', () => open('claim', b.dataset.openClaim || '')));
+                    list.querySelectorAll<HTMLElement>('[data-open-draft]').forEach((b) => b.addEventListener('click', () => open('draft', b.dataset.openDraft || '')));
                 }
                 status.textContent = data.lastPull
-                    ? `${data.total} articles stored · last pulled ${timeAgo(data.lastPull)}`
-                    : 'No pulls yet';
+                    ? `${num(data.total)} articles · ${timeAgo(data.lastPull)}`
+                    : 'Waiting for the first collection (every 5 minutes)';
+                const count = document.getElementById('monitor-count');
+                if (count) count.textContent = `Showing ${num(data.items.length)} article${data.items.length === 1 ? '' : 's'}` + (data.hiddenRoutine ? ` · ${num(data.hiddenRoutine)} routine weather hidden` : '') + (data.hiddenDuplicates ? ` · ${num(data.hiddenDuplicates)} duplicate${data.hiddenDuplicates === 1 ? '' : 's'} grouped` : '');
                 return data;
             } catch (e: any) {
                 list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the feed: ${escapeHtml(e.message)}</p></div>`;
@@ -1230,26 +1289,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        async function pullAndReload(button?: HTMLButtonElement | null) {
-            if (button) { button.disabled = true; button.textContent = 'Pulling…'; }
-            if (feedChannel === 'whatsapp') { await loadFeed(); if (button) { button.disabled = false; button.textContent = 'Pull latest'; } return; } // arrives by webhook: nothing to pull
-            const r = feedChannel === 'social' ? await pullSocialNow() : await pullLatestNews();
-            const status = document.getElementById('intel-feed-status');
-            if (status) {
-                if (!r || r.error) status.textContent = `Pull failed: ${r?.error || 'network error'}`;
-                else if (r.skipped) status.textContent = `Pulled recently — next pull available in ${r.nextPullInSeconds}s`;
-            }
-            const data = await loadFeed();
-            if (status && r && r.ok && feedChannel === 'news') {
-                status.textContent = `${r.newItems} new article${r.newItems === 1 ? '' : 's'} · ${data?.total ?? ''} stored`
-                    + (r.failedFeeds ? ` · ${r.failedFeeds} source${r.failedFeeds === 1 ? '' : 's'} unavailable` : '');
-            }
-            if (button) { button.disabled = false; button.textContent = 'Pull latest'; }
-        }
 
         /** Plain-language search on the feed screen: the request goes to /api/nl-search, and how it was understood is shown before the results. */
         function wireNlSearch(container: HTMLElement) {
-            const q = container.querySelector('#nl-query') as HTMLTextAreaElement | null, run = container.querySelector('#nl-run') as HTMLButtonElement | null;
+            const q = container.querySelector('#nl-query') as HTMLInputElement | HTMLTextAreaElement | null, run = container.querySelector('#nl-run') as HTMLButtonElement | null;
             const status = container.querySelector('#nl-status') as HTMLElement | null, out = container.querySelector('#nl-results') as HTMLElement | null;
             if (!q || !run || !status || !out) return;
             const go = async () => {
@@ -1269,7 +1312,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 run.disabled = false;
             };
             run.addEventListener('click', go);
-            q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void go(); } });
+            q.addEventListener('keydown', (ev: Event) => { const e = ev as KeyboardEvent; if (e.key === 'Enter' && (q instanceof HTMLInputElement || e.ctrlKey || e.metaKey)) { e.preventDefault(); void go(); } });
+            container.querySelector('#nl-clear')?.addEventListener('click', () => { q.value = ''; status.textContent = ''; out.innerHTML = ''; q.focus(); });
         }
 
         function renderSignalFeedView() {
@@ -1277,38 +1321,83 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!container) return;
             const opt = (items: string[], label: string) => `<option value="">${label}</option>` + items.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('');
             container.innerHTML = `
-                <div class="view-header">
-                    <div>
-                        <h2>Monitor: Live Malaysia Feed</h2>
-                        <p class="text-secondary">Real Malaysian news and social coverage, AI-tagged by sector, sentiment and stakeholder audience.</p>
-                        <p class="text-secondary" id="intel-feed-status">Loading…</p>
+                <h2 class="sr-only">Monitor: Live Malaysia Feed</h2>
+                <div class="monitor-topbar">
+                    <div class="toggle-group" id="feed-channel-toggle" role="group" aria-label="Source">
+                        <button class="toggle-btn active" data-channel="news" type="button"><span class="brand brand--googlenews" aria-hidden="true"></span>News</button>
+                        <button class="toggle-btn" data-channel="social" type="button"><span class="brand brand--youtube" aria-hidden="true"></span>Social</button>
+                        <button class="toggle-btn" data-channel="whatsapp" type="button"><span class="brand brand--whatsapp" aria-hidden="true"></span>WhatsApp</button>
+                        <button class="toggle-btn" data-channel="facebook" type="button"><span class="brand brand--facebook" aria-hidden="true"></span>Facebook</button>
+                        <button class="toggle-btn" data-channel="threads" type="button"><span class="brand brand--threads" aria-hidden="true"></span>Threads</button>
+                        <button class="toggle-btn" data-channel="telegram" type="button"><span class="brand brand--telegram" aria-hidden="true"></span>Telegram</button>
                     </div>
-                    <div class="header-actions">
-                        ${autoToggleHtml()}
-                        <button id="intel-pull-button" class="btn btn-primary">Pull latest</button>
+                    ${appState.currentClient ? `<span class="client-chip" title="The client the feed is read for">${escapeHtml(appState.currentClient.name)}</span>` : ''}
+                    <span class="monitor-status tabular" id="intel-feed-status" role="status">Loading…</span>
+                    
+                </div>
+                <div class="monitor-search-row nl-search">
+                    <div class="monitor-search">
+                        <input id="nl-query" data-voice type="text" class="input input-bordered w-full" maxlength="300" placeholder="Ask in plain words across EN, BM, 中文, தமிழ்..." aria-label="Ask in plain words">
                     </div>
+                    <button id="nl-run" type="button" class="btn btn-primary">Find coverage</button>
+                    <button id="nl-clear" type="button" class="btn btn-outline">Clear</button>
+                    <span id="nl-status" class="text-secondary" role="status" aria-live="polite"></span>
                 </div>
-                <div class="toggle-group" style="margin-bottom:1rem;" id="feed-channel-toggle">
-                    <button class="toggle-btn active" data-channel="news" type="button">News</button>
-                    <button class="toggle-btn" data-channel="social" type="button">Social &amp; forums</button>
-                    <button class="toggle-btn" data-channel="whatsapp" type="button">Client WhatsApp</button>
+                <div id="nl-results" class="monitor-nl-results"></div>
+                <div class="monitor-filter-row">
+                    <div class="segmented" role="group" aria-label="Which articles">
+                        <button type="button" class="segmented__btn" data-scope="client" aria-pressed="false" title="Only articles that name the client or its watchlist terms">Direct Client Mentions</button>
+                        <button type="button" class="segmented__btn" data-scope="broad" aria-pressed="true" title="Articles matched by the state, sector and other filters">Broad Location / Topic</button>
+                    </div>
+                    <button type="button" class="gfb__chip" id="pill-routine" aria-pressed="true" title="Routine weather and traffic bulletins are hidden, not deleted">Exclude Weather/Alerts ×</button>
+                    <span class="monitor-count tabular" id="monitor-count" role="status"></span>
                 </div>
-                <div class="card nl-search" style="margin-bottom:1rem;"><div class="card-body">
-                    <label for="nl-query"><strong>Ask in plain words</strong> <span class="text-secondary">for example: positive coverage of our ESG work in Chinese media this month</span></label>
-                    <textarea id="nl-query" data-voice class="textarea textarea-bordered w-full" rows="2" maxlength="300" placeholder="What coverage do you want to find?"></textarea>
-                    <div style="display:flex; gap:0.75rem; align-items:center; margin-top:0.5rem; flex-wrap:wrap;"><button id="nl-run" type="button" class="btn btn-primary">Find coverage</button><span id="nl-status" class="text-secondary" role="status" aria-live="polite"></span></div>
-                    <div id="nl-results" style="margin-top:0.75rem;"></div>
-                </div></div>
-                <div class="form-control" style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
-                    <select id="feed-filter-sector" aria-label="Filter by sector" class="select select-bordered w-full" style="max-width:260px;">${opt(INTEL_SECTORS, 'All sectors')}</select>
-                    <select id="feed-filter-sentiment" aria-label="Filter by sentiment" class="select select-bordered w-full" style="max-width:200px;">${opt(['Positive', 'Neutral', 'Negative'], 'Any sentiment')}</select>
-                    <select id="feed-filter-risk" aria-label="Filter by risk flag" class="select select-bordered w-full" style="max-width:220px;"><option value="">All items</option><option value="flagged">Flagged for review</option></select>
-                    <select id="feed-filter-state" aria-label="Filter news by state" class="select select-bordered w-full" style="max-width:240px;" title="Applies to news: headlines that name the state.">${stateOptionsHtml('', 'All Malaysia')}</select>
-                    <select id="feed-filter-audience" aria-label="Filter by stakeholder audience" class="select select-bordered w-full" style="max-width:240px;">${opt(INTEL_AUDIENCES, 'All stakeholder audiences')}</select>
+                <div class="feed-filters monitor-selects">
+                    <select id="feed-filter-sector" aria-label="Filter by sector" class="select select-bordered w-full">${opt(INTEL_SECTORS, 'All sectors')}</select>
+                    <select id="feed-filter-sentiment" aria-label="Filter by sentiment" class="select select-bordered w-full">${opt(['Positive', 'Neutral', 'Negative'], 'Any sentiment')}</select>
+                    <select id="feed-filter-risk" aria-label="Filter by risk flag" class="select select-bordered w-full"><option value="">All items</option><option value="flagged">Flagged for review</option></select>
+                    <select id="feed-filter-state" aria-label="Filter news by state" class="select select-bordered w-full" title="Applies to news: headlines that name the state.">${stateOptionsHtml('', 'All Malaysia')}</select>
+                    <select id="feed-filter-audience" aria-label="Filter by stakeholder audience" class="select select-bordered w-full">${opt(INTEL_AUDIENCES, 'All stakeholder audiences')}</select>
                 </div>
-                <div class="signal-feed-column" id="intel-feed-list"></div>
+                <div class="feed-split">
+                    <div class="signal-feed-column" id="intel-feed-list"></div>
+                    <aside class="feed-inspector" id="feed-inspector" aria-label="Article inspector" aria-live="polite"><p class="text-secondary">Choose a story on the left to read it here, correct its tags and act on it.</p></aside>
+                </div>
             `;
             wireNlSearch(container);
+            // Article inspector (wide screens): choosing a story shows it large on the right. The panel is a copy, and every control in it hands its
+            // action to the same control on the story itself, so tagging, correcting and sending to Verify or a report work exactly as in the list.
+            (() => {
+                const list = document.getElementById('intel-feed-list'), pane = document.getElementById('feed-inspector');
+                if (!list || !pane) return;
+                list.addEventListener('click', (e) => {
+                    const t = e.target as HTMLElement;
+                    if (t.closest('a, button, select, input, textarea, summary')) return;
+                    const card = t.closest<HTMLElement>('.signal-mention-card');
+                    if (!card) return;
+                    list.querySelectorAll('.signal-mention-card.is-selected').forEach((c) => c.classList.remove('is-selected'));
+                    card.classList.add('is-selected');
+                    const copy = card.cloneNode(true) as HTMLElement;
+                    const from = card.querySelectorAll<HTMLElement>('button, select, input, textarea');
+                    copy.querySelectorAll<HTMLElement>('button, select, input, textarea').forEach((el, i) => {
+                        const src = from[i];
+                        if (!src) return;
+                        el.removeAttribute('id');
+                        if (el instanceof HTMLButtonElement) el.addEventListener('click', () => src.click());
+                        else el.addEventListener('change', () => { (src as HTMLSelectElement).value = (el as HTMLSelectElement).value; src.dispatchEvent(new Event('change', { bubbles: true })); });
+                    });
+                    copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+                    const wide = window.matchMedia('(min-width: 1024px)').matches;
+                    if (wide) pane.replaceChildren(copy);
+                    else {
+                        // on a phone the same panel is a sheet that slides up over the list, with a Close button at its head
+                        const close = document.createElement('button'); close.type = 'button'; close.className = 'btn btn-outline feed-inspector__close'; close.textContent = 'Close';
+                        close.addEventListener('click', () => pane.classList.remove('is-open'));
+                        pane.replaceChildren(close, copy); pane.classList.add('is-open'); close.focus();
+                    }
+                });
+                document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pane.classList.remove('is-open'); });
+            })();
 
             if (!feedStateTouched) feedFilters.state = appState.currentClient?.homeState || '';
             (['sector', 'sentiment', 'audience', 'risk', 'state'] as const).forEach(k => {
@@ -1316,47 +1405,38 @@ document.addEventListener('DOMContentLoaded', () => {
                 el.value = feedFilters[k];
                 el.addEventListener('change', () => { feedFilters[k] = el.value; if (k === 'state') feedStateTouched = true; loadFeed(); });
             });
+            const syncScope = () => {
+                container.querySelectorAll<HTMLButtonElement>('[data-scope]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.scope === feedScope)); if (b.dataset.scope === 'client') { b.disabled = !appState.currentClientId; b.title = appState.currentClientId ? b.title : 'Choose a client first'; } });
+                const pill = document.getElementById('pill-routine');
+                if (pill) { pill.setAttribute('aria-pressed', String(feedHideRoutine)); pill.textContent = feedHideRoutine ? 'Exclude Weather/Alerts ×' : 'Weather/Alerts shown'; }
+            };
+            if (feedScope === 'client' && !appState.currentClientId) feedScope = 'broad';
+            syncScope();
+            container.querySelectorAll<HTMLButtonElement>('[data-scope]').forEach((b) => b.addEventListener('click', () => { feedScope = b.dataset.scope === 'client' ? 'client' : 'broad'; lsSet('feedScope', feedScope); syncScope(); loadFeed(); }));
+            document.getElementById('pill-routine')?.addEventListener('click', () => { feedHideRoutine = !feedHideRoutine; lsSet('feedHideRoutine', feedHideRoutine ? '1' : '0'); syncScope(); loadFeed(); });
+            // an ordinary click outside a story's ••• menu closes it
+            document.addEventListener('click', (e) => { container.querySelectorAll<HTMLDetailsElement>('.monitor-menu[open]').forEach((m) => { if (!m.contains(e.target as Node)) m.open = false; }); });
+            apiFetch('/api/objectives' + (appState.currentClientId ? '?clientId=' + encodeURIComponent(appState.currentClientId) : '')).then((r) => r.json()).then((j) => { feedObjectives = Array.isArray(j.objectives) ? j.objectives : []; if (feedObjectives.length) loadFeed(); }).catch(() => { /* objective badges are an extra */ });
             const syncStateFilter = () => { (document.getElementById('feed-filter-state') as HTMLSelectElement).disabled = feedChannel !== 'news'; };
             syncStateFilter();
-            const pullBtn = document.getElementById('intel-pull-button') as HTMLButtonElement;
-            pullBtn.addEventListener('click', () => pullAndReload(pullBtn));
             document.querySelectorAll('#feed-channel-toggle .toggle-btn').forEach(b => {
                 b.classList.toggle('active', (b as HTMLElement).dataset.channel === feedChannel);
                 b.addEventListener('click', () => {
-                    const ch = (b as HTMLElement).dataset.channel; feedChannel = ch === 'social' ? 'social' : ch === 'whatsapp' ? 'whatsapp' : 'news';
+                    const ch = (b as HTMLElement).dataset.channel; feedChannel = ch === 'social' ? 'social' : ch === 'whatsapp' ? 'whatsapp' : ch === 'facebook' ? 'facebook' : ch === 'threads' ? 'threads' : ch === 'telegram' ? 'telegram' : 'news';
                     document.querySelectorAll('#feed-channel-toggle .toggle-btn').forEach(x => x.classList.toggle('active', x === b));
                     syncStateFilter();
                     loadFeed();
                 });
             });
 
-            // Always show what is stored. Pulling is manual unless Auto-refresh is switched on.
-            const startFeedAuto = () => {
-                if (appState.signalFeedIntervalId) clearInterval(appState.signalFeedIntervalId);
-                appState.signalFeedIntervalId = setInterval(async () => {
-                    const view = document.getElementById('signal-feed-view');
-                    if (!view || view.classList.contains('view-hidden') || document.hidden) return;
-                    const data = await loadFeed();
-                    if (data && data.lastPull && (Date.now() / 1000 - data.lastPull) > AUTO_PULL_STALE_SECONDS) pullAndReload(pullBtn);
-                }, FEED_POLL_MS);
-            };
-            const stopFeedAuto = () => {
-                if (appState.signalFeedIntervalId) clearInterval(appState.signalFeedIntervalId);
-                appState.signalFeedIntervalId = null;
-            };
-            loadFeed().then(data => {
-                if (!autoPullOn()) return;
-                const stale = !data || !data.lastPull || (Date.now() / 1000 - data.lastPull) > AUTO_PULL_STALE_SECONDS;
-                if (stale) pullAndReload(pullBtn);
-            });
-            stopFeedAuto();
-            if (autoPullOn()) startFeedAuto();
-            document.getElementById('auto-pull-toggle')?.addEventListener('change', (e) => {
-                const on = (e.target as HTMLInputElement).checked;
-                setAutoPull(on);
-                if (on) { startFeedAuto(); loadFeed().then(d => { if (d && (!d.lastPull || (Date.now() / 1000 - d.lastPull) > AUTO_PULL_STALE_SECONDS)) pullAndReload(pullBtn); }); }
-                else stopFeedAuto();
-            });
+            // Always show what is stored, and re-read it every minute while the feed is open. The app collects the news itself every 5 minutes.
+            if (appState.signalFeedIntervalId) clearInterval(appState.signalFeedIntervalId);
+            appState.signalFeedIntervalId = setInterval(() => {
+                const view = document.getElementById('signal-feed-view');
+                if (!view || view.classList.contains('view-hidden') || document.hidden) return;
+                void loadFeed();
+            }, FEED_POLL_MS);
+            void loadFeed();
         }
 
 
@@ -1442,15 +1522,34 @@ document.addEventListener('DOMContentLoaded', () => {
          * card by card (see report-layout.ts for how cards are placed on pages). It never says which AI produced anything.
          */
         /** Runs a data-report build behind a button: checks the PDF library is loaded, shows progress, reports success or the error. */
-        async function runDataReport(btn: HTMLButtonElement, build: () => void) {
+        async function runDataReport(btn: HTMLButtonElement, build: () => void | Promise<void>) {
             if (typeof jspdf === 'undefined') { showToast('The PDF tool has not loaded yet. Try again in a moment.', 'error'); return; }
             const label = btn.innerHTML;
             btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Building report...';
             await new Promise((r) => setTimeout(r, 0)); // let the button repaint before the work starts
-            try { build(); showToast('Report downloaded.'); }
+            try { await build(); showToast('Report downloaded.'); }
             catch (e: any) { console.error('data report', e); showToast('Could not build the report: ' + (e?.message || 'try again'), 'error'); }
             finally { btn.disabled = false; btn.innerHTML = label; }
         }
+        // Every screen that shows results gets an Export PDF button in its header (the ones that already have their own keep it).
+        // The screens build their own headers, so this adds the button after they draw, and puts it back if they draw again.
+        const PDF_VIEWS = ['signal-feed-view', 'signal-clippings-view', 'signal-audio-view', 'client-portfolio-view', 'nusapulse-map-view', 'veritas-cases-view', 'aegis-3r-view', 'aegis-reputation-view', 'outreach-pitches-view', 'outreach-contacts-view', 'measure-indicators-view', 'engage-newsroom-view'];
+        let pdfScan = 0;
+        const addPdfButtons = () => {
+            pdfScan = 0;
+            for (const id of PDF_VIEWS) {
+                const view = document.getElementById(id), head = view?.querySelector<HTMLElement>('.view-header');
+                if (!view || !head || view.classList.contains('view-hidden') || head.querySelector('.pdf-auto')) continue;
+                if (/pdf/i.test(head.textContent || '')) continue; // the screen has its own PDF button
+                const title = (head.querySelector('h2')?.textContent || id).trim();
+                const btn = document.createElement('button');
+                btn.type = 'button'; btn.className = 'btn btn-outline pdf-auto'; btn.id = 'pdf-auto-' + id; btn.textContent = 'Export PDF';
+                btn.addEventListener('click', () => { if (typeof jspdf === 'undefined') { showToast('The PDF tool has not loaded yet. Try again in a moment.', 'error'); return; } void handleGenericPdfExport(id, btn.id, title, { subtitle: 'Exported from the screen' }); });
+                head.appendChild(btn);
+            }
+        };
+        new MutationObserver(() => { if (!pdfScan) pdfScan = requestAnimationFrame(addPdfButtons); }).observe(document.body, { childList: true, subtree: true });
+
         async function handleGenericPdfExport(elementId: string, buttonId: string, reportName: string, options: PdfOptions = {}) {
             const element = document.getElementById(elementId);
             const button = document.getElementById(buttonId) as HTMLButtonElement | null;
@@ -1571,7 +1670,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const row = (k: string, v: string) => (v ? `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>` : '');
                 const coverHtml = (toc: { title: string; page: number }[]) => `
                     <div class="pdf-accent"></div>
-                    <div class="pdf-brand">PRVAIL</div>
+                    <div class="pdf-brand"><img class="pdf-brand__logo" src="${LOGO_PNG}" alt="">PR<span class="wm-v">V</span>AiL</div>
                     <p class="pdf-kicker">Communications intelligence report</p>
                     <h1>${esc(reportName)}</h1>
                     ${options.subtitle ? `<p class="pdf-sub">${esc(options.subtitle)}</p>` : ''}
@@ -1582,7 +1681,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const aboutNotes = (options.notes || []).map((n) => `<li>${esc(n)}</li>`).join('');
                 const aboutHtml = `
                     <div class="pdf-accent"></div>
-                    <div class="pdf-brand">PRVAIL</div>
+                    <div class="pdf-brand"><img class="pdf-brand__logo" src="${LOGO_PNG}" alt="">PR<span class="wm-v">V</span>AiL</div>
                     <h1>About this report</h1>
                     <h2>Where the data comes from</h2>
                     <p>Coverage is collected from Malaysian news outlets and stored with a link to the original article. Counts, shares and trends are calculated from that stored coverage for the period shown on each page.</p>
@@ -1656,7 +1755,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Running header and footer on every page after the cover.
                 for (let p = coverSheets.length + 1; p <= total; p++) {
                     pdf.setPage(p);
-                    pdf.setFontSize(8); pdf.setTextColor(185, 28, 28); pdf.setFont('helvetica', 'bold'); pdf.text('PRVAIL', MARGIN, 28);
+                    pdf.addImage(LOGO_PNG, 'PNG', MARGIN, 17, 20, 20 * LOGO_RATIO); pdf.setFontSize(8); pdf.setFont('helvetica', 'bold');
+                    let brandX = MARGIN + 25; pdf.setTextColor(15, 23, 42); pdf.text('PR', brandX, 28); brandX += pdf.getTextWidth('PR');
+                    pdf.setTextColor(15, 118, 110); pdf.text('V', brandX, 28); brandX += pdf.getTextWidth('V');
+                    pdf.setTextColor(15, 23, 42); pdf.text('AiL', brandX, 28);
                     pdf.setTextColor(100, 116, 139); pdf.setFont('helvetica', 'normal'); pdf.text(client ? `${reportName}  |  ${client}` : reportName, PAGE_W - MARGIN, 28, { align: 'right', maxWidth: PAGE_W - 2 * MARGIN - 60 });
                     pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(0.4); pdf.line(MARGIN, 36, PAGE_W - MARGIN, 36); pdf.line(MARGIN, PAGE_H - 32, PAGE_W - MARGIN, PAGE_H - 32);
                     pdf.setFontSize(7.5); pdf.setTextColor(100, 116, 139); pdf.text(`Ref ${ref}`, MARGIN, PAGE_H - 20); pdf.text(org ? `Confidential  |  ${org}` : 'Confidential', PAGE_W / 2, PAGE_H - 20, { align: 'center', maxWidth: PAGE_W - 2 * MARGIN - 200 }); pdf.text(`Page ${p} of ${total}`, PAGE_W - MARGIN, PAGE_H - 20, { align: 'right' });
@@ -1695,6 +1797,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             try {
                 const clientName = appState.currentClient?.name || 'a Malaysian company';
+                const orgName = (authState.org && authState.org.name) || 'the agency';
                 const prompt = `
                     As a disinformation analyst for Malaysia, analyze the following content for potential risks, assuming it's related to ${clientName}.
                     Content: "${content}"
@@ -1703,7 +1806,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     1.  "riskScore": An integer from 0 to 100 indicating the overall risk level.
                     2.  "scoreJustification": A brief sentence explaining the score.
                     3.  "overallAssessment": A paragraph summarizing the content's potential for 'fitnah' or disinformation.
-                    4.  "recommendedAction": A short, actionable recommendation (e.g., "Monitor closely," "Prepare holding statement," "Immediate rebuttal required").
+                    4.  "recommendedAction": ONE concrete sentence for the communications team at ${orgName} acting for ${clientName}. It must name ${clientName} and tie to something specific in the content (for example "Prepare a holding statement for ${clientName} on the fee claim, and brief the spokesperson"). Never a bare label like "Monitor closely".
                     5.  "complianceChecks": An array of objects, each representing a check. Include checks for:
                         - "Racial Sensitivity"
                         - "Religious Sensitivity"
@@ -1746,10 +1849,6 @@ document.addEventListener('DOMContentLoaded', () => {
         function renderVettingResults(data: any) {
             const container = document.getElementById('vetting-results-container');
             if (!container) return;
-
-            const circumference = 2 * Math.PI * 45;
-            const offset = circumference - (data.riskScore / 100) * circumference;
-            const scoreColor = data.riskScore > 70 ? 'var(--danger)' : data.riskScore > 40 ? 'var(--warning)' : 'var(--info)';
 
             const complianceHtml = data.complianceChecks.map((check: any) => `
                 <div class="compliance-card compliance-card--${String(check.severity).toLowerCase().replace(/[^a-z-]/g, '')}">
@@ -1867,10 +1966,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // The model does not always follow the requested shape (missing keys, snake_case, a comma-separated string),
             // so normalise before rendering instead of assuming it.
+            // A model sometimes writes its quotes as HTML entities (&#39;). Turn them back into plain text here; the screen escapes again when it draws.
+            const plain = (s: string) => { const un = (t: string) => t.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);/gi, (m, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" } as any)[e.toLowerCase()] ?? (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : m)); return un(un(s)); };
             const rawObjects = data.identifiedObjects ?? data.identified_objects ?? data.objects ?? [];
             const objects: string[] = (Array.isArray(rawObjects) ? rawObjects : String(rawObjects).split(','))
-                .map((o: any) => String(typeof o === 'object' && o ? (o.name ?? o.label ?? JSON.stringify(o)) : o).trim()).filter(Boolean);
-            const description = String(data.description ?? data.summary ?? '').trim() || 'The model did not return a description for this image.';
+                .map((o: any) => plain(String(typeof o === 'object' && o ? (o.name ?? o.label ?? JSON.stringify(o)) : o)).trim()).filter(Boolean);
+            const description = plain(String(data.description ?? data.summary ?? '')).trim() || 'The model did not return a description for this image.';
             const safetyRaw = String(data.brandSafety ?? data.brand_safety ?? '').toLowerCase();
             const brandSafety = /high|risk|unsafe/.test(safetyRaw) ? 'High-Risk' : /safe/.test(safetyRaw) ? 'Safe' : 'Neutral';
             data = { ...data, description, brandSafety };
@@ -2048,11 +2149,19 @@ document.addEventListener('DOMContentLoaded', () => {
          * Reads a client's website when its address is entered and suggests the industry (and the names the business is known by).
          * It only suggests: the person can change anything, and a choice they made themselves is never overwritten.
          */
+        /** A complete address (host with a real ending, optional https:// and path), as opposed to one still being typed. */
+        const looksLikeFullUrl = (v: string) => /^(https?:\/\/)?[^\s/?#:@]+\.[a-z]{2,}(\/\S*)?$/i.test(v.trim());
+        /** Runs `run` by itself when a full address is pasted, or when typing has paused for a moment on one. Blur and Enter stay as they were. */
+        const autoOnFullUrl = (input: HTMLInputElement | null, run: () => void) => {
+            let t = 0;
+            input?.addEventListener('input', () => { window.clearTimeout(t); t = window.setTimeout(() => { if (looksLikeFullUrl(input.value)) run(); }, 800); });
+            input?.addEventListener('paste', () => { window.clearTimeout(t); window.setTimeout(() => { if (looksLikeFullUrl(input.value)) run(); }, 0); });
+        };
         function wireSiteDetect(cfg: { website: string; status: string; industry: string; name?: string; namesBox?: string; namesList?: string; namesCheck?: string }) {
             const el = <T extends HTMLElement>(id?: string) => (id ? document.getElementById(id) : null) as T | null;
             const site = el<HTMLInputElement>(cfg.website), status = el(cfg.status), select = el<HTMLSelectElement>(cfg.industry);
             const nameInput = el<HTMLInputElement>(cfg.name), box = el(cfg.namesBox), list = el(cfg.namesList), check = el<HTMLInputElement>(cfg.namesCheck);
-            let touched = false, last = '', seq = 0, names: string[] = [], autoName = '';
+            let touched = false, last = '', seq = 0, names: string[] = [], autoName = '', pending: Promise<void> = Promise.resolve();
             select?.addEventListener('change', () => { touched = true; });
             /** Puts the detected organisation name in the name box, unless the person has typed their own. A name we filled in ourselves is replaced if the address changes to another company. */
             const fillName = (n?: string | null) => {
@@ -2121,7 +2230,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 describeBox.classList.toggle('hidden', !show);
             };
-            const detect = async (force = false) => {
+            const detect = (force = false): Promise<void> => (pending = detectNow(force));
+            const detectNow = async (force = false) => {
                 if (!site || !select) return;
                 const url = site.value.trim();
                 // Any form of address: "citaglobal.my", "www.citaglobal.my/about" or a full https:// one. The server adds https:// and tidies it.
@@ -2173,8 +2283,11 @@ document.addEventListener('DOMContentLoaded', () => {
             };
             site?.addEventListener('blur', () => { void detect(); });
             site?.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); void detect(); } });
+            autoOnFullUrl(site, () => { void detect(); });
             return {
                 detect,
+                /** Resolves when the check now running (if any) has finished, so a save never goes ahead with the names still being read. */
+                whenDone: () => pending,
                 /** Names to start a watchlist with, when the person left the box ticked. */
                 suggestedNames: () => (check && !check.checked ? [] : names),
                 reset: (opts: { url?: string; message?: string } = {}) => { touched = false; seq++; last = opts.url || ''; names = []; autoName = ''; box?.classList.add('hidden'); busyOff(); showDescribe(false); say(opts.message ?? ''); },
@@ -2326,11 +2439,41 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch { showToast(failure, 'error'); return { ok: false, data: {} }; }
         }
 
+        /** The online profile of a client: shown on Client Coverage, with a button to run (or re-run) the research. */
+        async function paintClientResearch(box: HTMLElement, clientId: string, runNow = false) {
+            const draw = (r: any, note = '') => {
+                const li = (a: string[]) => (a || []).map(x => '<li>' + escapeHtml(x) + '</li>').join('');
+                box.innerHTML = '<div class="card" style="margin-bottom:1rem;"><div class="card-body">'
+                    + '<div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center;"><h3 style="margin:0;">Online research</h3><button id="cc-research-run" type="button" class="btn btn-outline">' + (r ? 'Research again' : 'Research online') + '</button></div>'
+                    + (r ? '<p class="text-secondary" style="margin:.5rem 0;">' + escapeHtml(r.kind || '') + '. AI estimate from public pages; check the links before acting.</p><p>' + escapeHtml(r.summary || '') + '</p>'
+                        + (r.people && r.people.length ? '<p><strong>People:</strong> ' + escapeHtml(r.people.join(', ')) + '</p>' : '')
+                        + (r.watch && r.watch.length ? '<p><strong>Worth monitoring:</strong> ' + escapeHtml(r.watch.join(', ')) + '</p>' : '')
+                        + (r.risks && r.risks.length ? '<p><strong>Sensitivities:</strong></p><ul>' + li(r.risks) + '</ul>' : '')
+                        + (r.sources && r.sources.length ? '<details><summary>Read ' + r.sources.length + ' online sources</summary><ul>' + r.sources.map((x: any) => '<li><a href="' + escapeHtml(x.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(x.label) + '</a></li>').join('') + '</ul></details>' : '')
+                        : '<p class="text-secondary" style="margin:.5rem 0;">' + escapeHtml(note || 'Let the AI read the website of this client, public news and an encyclopedia entry, and write up who they are and what to monitor.') + '</p>')
+                    + '</div></div>';
+                box.querySelector('#cc-research-run')?.addEventListener('click', () => run());
+            };
+            const run = async () => {
+                box.innerHTML = '<div class="card" style="margin-bottom:1rem;"><div class="card-body"><h3 style="margin:0 0 .5rem;">Online research</h3><p class="text-secondary" role="status">Reading the website, public news and encyclopedia entries…</p></div></div>';
+                try {
+                    const res = await apiFetch('/api/client-research', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId }) });
+                    const d = await res.json().catch(() => ({}));
+                    if (!res.ok) { draw(null, d.error || 'The research could not be completed.'); return; }
+                    draw(d.research);
+                } catch { draw(null, 'The research could not be completed.'); }
+            };
+            if (runNow) { await run(); return; }
+            try { const res = await apiFetch('/api/client-research?clientId=' + encodeURIComponent(clientId)); const d = await res.json().catch(() => ({})); draw(d && d.research ? d.research : null); } catch { draw(null); }
+        }
+
         async function handleAddClient(name: string, industry: string, logoUrl: string | null, website: string, watchlist?: any, homeState?: string | null): Promise<boolean> {
             const r = await clientRequest('/api/clients', 'POST', { name, industry, website, logoUrl, ...(homeState ? { homeState } : {}), ...(watchlist ? { watchlist } : {}) }, 'Failed to add client.');
             if (!r.ok) return false;
             await fetchClients();
             if (!appState.currentClientId) { appState.currentClientId = r.data.id; updateCurrentClient(); }
+            // Whatever was added (company, person, party, NGO) with its web address is researched online in the background; the profile is on Client Coverage.
+            if (website && r.data.id) apiFetch('/api/client-research', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId: r.data.id }) }).catch(() => {});
             showToast(watchlist ? 'Client added with a starting watchlist.' : "Client added successfully.", "success");
             renderClientsView();
             updateClientSwitcher();
@@ -2374,8 +2517,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p id="wz-error" class="error-message" role="alert"></p>
                     <div class="wizard__actions"><button type="button" class="btn btn-outline" id="wz-back">Back</button><button type="button" class="btn btn-primary" id="wz-next">Continue</button></div>`);
                 const site = dlg.querySelector<HTMLInputElement>('#wz-site')!, name = dlg.querySelector<HTMLInputElement>('#wz-name')!, ind = dlg.querySelector<HTMLSelectElement>('#wz-industry')!, status = dlg.querySelector<HTMLElement>('#wz-status')!, err = dlg.querySelector<HTMLElement>('#wz-error')!;
-                let last = '';
-                const detect = async () => {
+                let last = '', pendingWz: Promise<void> = Promise.resolve();
+                const detect = (): Promise<void> => (pendingWz = detectWz());
+                const detectWz = async () => {
                     const url = site.value.trim();
                     if (!url || url === last) return;
                     last = url; status.textContent = 'Reading the website…';
@@ -2390,9 +2534,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     } catch { status.textContent = 'Could not read the website. Fill in the name and industry yourself.'; }
                 };
                 site.addEventListener('blur', () => { void detect(); });
+                autoOnFullUrl(site, () => { void detect(); });
                 dlg.querySelector('#wz-back')?.addEventListener('click', stepStart);
-                dlg.querySelector('#wz-next')?.addEventListener('click', () => {
+                dlg.querySelector('#wz-next')?.addEventListener('click', async () => {
                     err.textContent = '';
+                    await pendingWz.catch(() => undefined); // the site may still be being read
                     if (!site.value.trim()) { err.textContent = "Enter the client's website address."; site.focus(); return; }
                     if (!name.value.trim()) { err.textContent = 'Enter the client name.'; name.focus(); return; }
                     if (!ind.value) { err.textContent = "Choose the client's industry."; ind.focus(); return; }
@@ -2429,7 +2575,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 try { const r = await (await apiFetch('/api/search?q=' + encodeURIComponent(st.names[0]))).json(); news = Array.isArray(r.news) ? r.news : []; } catch { /* shown as none */ }
                 const items = news.slice(0, 4).map((n: any) => `<li><a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)}</a><div class="text-secondary">${escapeHtml(n.source || '')}</div></li>`).join('');
                 frame(3, `<h2 id="wz-title">${news.length ? `Found ${news.length}${news.length >= 60 ? '+' : ''} headline${news.length === 1 ? '' : 's'} naming ${escapeHtml(st.names[0])}` : 'Your workspace is ready'}</h2>
-                    ${news.length ? `<p class="wizard__lead">${verifiedBadge()} Each one links to the original article. The newest:</p><ul class="wizard__news">${items}</ul>` : '<p class="wizard__lead">No stored headline names this client yet. Use Client Coverage to load history (all time), or pull the latest news again later.</p>'}
+                    ${news.length ? `<p class="wizard__lead">${verifiedBadge()} Each one links to the original article. The newest:</p><ul class="wizard__news">${items}</ul>` : '<p class="wizard__lead">No stored headline names this client yet. Use Client Coverage to load history (all time), or check back after the next automatic collection.</p>'}
                     <p class="wizard__next">Next: set a measurable objective so the briefing can say whether you are on track.</p>
                     <div class="wizard__actions"><button type="button" class="btn btn-outline" id="wz-cov">Open Client Coverage</button><button type="button" class="btn btn-primary" id="wz-obj">Set an objective</button></div>`);
                 dlg.querySelector('#wz-cov')?.addEventListener('click', () => { close(); switchView('client-coverage-view'); });
@@ -2761,44 +2907,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         
-        /** Renders Insights: Sector Analysis View */
-        function renderNusaPulseInsightsContent(data: any) {
-             const container = document.getElementById('nusapulse-insights-view');
-            if (!container || !appState.currentClient) { showToast('Add a client first, so the draft is written for them.', 'error'); return; }
-            container.innerHTML = `
-                <div class="view-header">
-                    <div>
-                        <h2>Monitor: Sector Analysis</h2>
-                        <p class="text-secondary">Competitive intelligence for ${escapeHtml(appState.currentClient.name)}.</p>
-                    </div>
-                    <button id="export-insights-pdf-button" class="btn btn-outline">Export as PDF</button>
-                </div>
-                <div class="insights-grid" id="insights-export-content">
-                    <div class="card">
-                        <div class="card-body pb-0"><h3>Share of Voice</h3></div>
-                        <div id="sov-chart" class="card-body"></div>
-                    </div>
-                    <div class="card">
-                        <div class="card-body pb-0"><h3>Sentiment Comparison</h3></div>
-                        <div id="sentiment-comparison-chart" class="card-body"></div>
-                    </div>
-                    <div class="card" style="grid-column: 1 / -1;">
-                        <div class="card-body pb-0"><h3>Key Competitor Insights</h3></div>
-                        <div class="card-body"><p>${data.competitorInsights}</p></div>
-                    </div>
-                </div>
-            `;
-            document.getElementById('export-insights-pdf-button')?.addEventListener('click', () => handleGenericPdfExport(
-                'insights-export-content',
-                'export-insights-pdf-button',
-                'Sector Analysis Report',
-                { subtitle: 'Coverage by sector', notes: ['Sector statistics come from stored coverage. Written commentary in this report is AI-assisted and should be reviewed by a person.'] }
-            ));
-            initializeMapAndCharts(data, 'insights');
-        }
-
-        
-
         /** Renders Protect: Scenario Planner View */
         function renderAegisScenarioView() {
             const container = document.getElementById('aegis-scenario-view');
@@ -2920,35 +3028,51 @@ document.addEventListener('DOMContentLoaded', () => {
             let d: any;
             try { d = await readApiJson(await apiFetch('/api/newsroom')); if (d.error) throw new Error(d.error); } catch (e: any) { body.innerHTML = errorHtml(e.message); return; }
             const owner = !!d.canPublish, room = d.newsroom;
+            container.dataset.nrSetup = room ? '' : '1';
             const url = room ? `${location.origin}/n/${room.slug}` : '';
             const when = (t: number | null) => (t ? new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
             const badge = (st: string) => st === 'published' ? '<span class="ep-badge ep-badge--verified">Published</span>' : st === 'pending' ? '<span class="ep-badge ep-badge--estimate">Awaiting approval</span>' : '<span class="ep-badge ep-badge--unverified">Draft</span>';
-            const rows = (d.posts || []).map((x: any) => `<tr>
-                <td><strong>${escapeHtml(x.title)}</strong>${x.status === 'published' && room ? `<div><a href="${escapeHtml(url)}/${escapeHtml(x.slug)}" target="_blank" rel="noopener">View public page</a></div>` : ''}<div class="text-secondary">${escapeHtml(x.authorName || '')}</div></td>
+            const pick = container.dataset.nrClient || '';
+            const shown = (d.posts || []).filter((x: any) => !pick || (pick === '-' ? !x.clientId : x.clientId === pick));
+            const clientOptions = (sel: string | null, all: string) => `<option value="">${all}</option>` + appState.clients.map((c: any) => `<option value="${escapeHtml(c.id)}"${c.id === sel ? ' selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+            const rows = shown.map((x: any) => `<tr>
+                <td><strong>${escapeHtml(x.title)}</strong>${x.status === 'published' && room ? `<div><a href="${escapeHtml(url)}/${escapeHtml(x.slug)}" target="_blank" rel="noopener">View public page</a></div>` : ''}<div class="text-secondary">${x.clientName ? 'Client: ' + escapeHtml(x.clientName) + ' · ' : ''}${escapeHtml(x.authorName || '')}</div></td>
                 <td>${badge(x.status)}</td><td>${when(x.publishedAt || x.updatedAt)}</td>
                 <td class="nr-actions">
                     <button class="btn btn-outline" data-nr-edit="${escapeHtml(x.id)}">Edit</button>
                     ${x.status === 'draft' ? `<button class="btn btn-outline" data-nr-act="submit" data-id="${escapeHtml(x.id)}">Send for approval</button>` : ''}
-                    ${owner && x.status !== 'published' ? `<button class="btn btn-primary" data-nr-act="publish" data-id="${escapeHtml(x.id)}">Approve and publish</button>` : ''}
+                    ${owner && room && x.status !== 'published' ? `<button class="btn btn-primary" data-nr-act="publish" data-id="${escapeHtml(x.id)}">Approve and publish</button>` : ''}
                     ${owner && x.status === 'pending' ? `<button class="btn btn-outline" data-nr-act="reject" data-id="${escapeHtml(x.id)}">Return to draft</button>` : ''}
                     ${owner && x.status === 'published' ? `<button class="btn btn-outline" data-nr-act="unpublish" data-id="${escapeHtml(x.id)}">Unpublish</button>` : ''}
                     <button class="btn btn-outline" data-nr-del="${escapeHtml(x.id)}">Delete</button>
-                </td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No releases yet. Write the first one below.</td></tr>';
-            body.innerHTML = `
+                </td></tr>`).join('') || `<tr><td colspan="4" class="text-secondary">${(d.posts || []).length ? 'No releases for this client.' : 'No releases yet.'} <button class="btn btn-primary" data-nr-new>Write a release</button></td></tr>`;
+            const awaiting = (d.posts || []).filter((x: any) => x.status === 'pending').length;
+            const hint = !room ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body"><strong>Step 1: choose your newsroom address.</strong> ${owner ? 'Open Newsroom Settings and press Create newsroom. Then write a release.' : 'An organisation owner needs to do this before anything can be published.'}</div></div>`
+                : awaiting && owner ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body"><strong>${awaiting} release${awaiting === 1 ? ' is' : 's are'} waiting for your approval.</strong> Press Approve and publish to make ${awaiting === 1 ? 'it' : 'them'} public, or Return to draft to send ${awaiting === 1 ? 'it' : 'them'} back.</div></div>` : '';
+            body.innerHTML = `${hint}
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Newsroom page</h3></div><div class="card-body">
                     ${room ? `<p>Public address: <a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(url)}</a></p>` : '<p class="text-secondary">Not set up yet. Choose an address to give your organisation a public newsroom.</p>'}
                     ${owner ? `<div class="nr-settings">
-                        <div class="form-control"><label for="nr-slug">Address (${escapeHtml(location.origin)}/n/…)</label><input id="nr-slug" class="input" maxlength="40" value="${escapeHtml(room?.slug || '')}" placeholder="your-organisation"></div>
+                        <div class="form-control"><label for="nr-slug">Address (${escapeHtml(location.origin)}/n/…)</label><input id="nr-slug" class="input" maxlength="40" value="${escapeHtml(room?.slug || (authState.org?.name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40))}" placeholder="your-organisation"></div>
                         <div class="form-control"><label for="nr-name">Name shown on the page</label><input id="nr-name" class="input" maxlength="120" value="${escapeHtml(room?.name || authState.org?.name || '')}"></div>
                         <div class="form-control"><label for="nr-email">Press contact email (optional)</label><input id="nr-email" class="input" type="email" value="${escapeHtml(room?.contactEmail || '')}"></div>
                         <div class="form-control"><label for="nr-about">About (optional)</label><textarea id="nr-about" class="textarea" maxlength="1200">${escapeHtml(room?.about || '')}</textarea></div>
                         <button class="btn btn-primary" id="nr-save-settings">${room ? 'Save newsroom' : 'Create newsroom'}</button></div>` : '<p class="text-secondary">An organisation owner sets the address.</p>'}
                 </div></div>
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Releases</h3></div><div class="card-body" style="overflow-x:auto;">
+                    <div class="form-control" style="max-width:20rem;"><label for="nr-filter">Show releases for</label><select id="nr-filter" class="select"><option value=""${pick ? '' : ' selected'}>All clients</option><option value="-"${pick === '-' ? ' selected' : ''}>No client</option>${appState.clients.map((c: any) => `<option value="${escapeHtml(c.id)}"${c.id === pick ? ' selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
                     <table class="table"><thead><tr><th>Release</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>${rows}</tbody></table>
                 </div></div>
                 <div class="card" id="nr-editor"><div class="card-body pb-0"><h3 id="nr-editor-title">Write a release</h3></div><div class="card-body">
                     <input type="hidden" id="nr-id" value="">
+                    <div class="form-control"><label for="nr-client">Client this release is about</label><select id="nr-client" class="select">${clientOptions(appState.currentClientId || null, 'No client (about the organisation)')}</select></div>
+                    <details class="nr-ai" open style="margin-bottom:1rem;"><summary><strong>Write it with AI</strong></summary>
+                        <div class="form-control"><label for="nr-brief">What is the news? Give the facts: who, what, when, numbers, a quote if you have one</label><textarea id="nr-brief" class="textarea" maxlength="2000" style="min-height:6rem" placeholder="e.g. Launch of our ESG report on 12 Jan. Emissions down 30% since 2022 [replace with your figure]."></textarea></div>
+                        <div class="form-control"><label for="nr-lang">Language</label><select id="nr-lang" class="select"><option value="en">English</option><option value="ms">Bahasa Malaysia</option><option value="zh">Simplified Chinese</option><option value="ta">Tamil</option></select></div>
+                        <label class="text-secondary" style="display:block;margin-bottom:.5rem;"><input type="checkbox" id="nr-cov"> Also use this client's recent coverage as background (needs a client above)</label>
+                        <button class="btn btn-outline" id="nr-ai-go" type="button">Write a draft</button>
+                        <p class="text-secondary" style="font-size:0.85rem;" id="nr-ai-note">The AI fills the title and text below. It can get facts, names and quotes wrong, so check every line before you send it for approval.</p>
+                    </details>
                     <div class="form-control"><label for="nr-title">Title</label><input id="nr-title" class="input" maxlength="160"></div>
                     <div class="form-control"><label for="nr-summary">Summary (one or two sentences, optional)</label><textarea id="nr-summary" class="textarea" maxlength="400" style="min-height:4rem"></textarea></div>
                     <div class="form-control"><label for="nr-text">Text (a blank line starts a new paragraph)</label><textarea id="nr-text" class="textarea" maxlength="20000" style="min-height:14rem"></textarea></div>
@@ -2961,18 +3085,39 @@ document.addEventListener('DOMContentLoaded', () => {
             const set = (id: string, v: string) => { (body.querySelector<HTMLInputElement | HTMLTextAreaElement>('#' + id)!).value = v; };
             const call = async (url2: string, method: string, payload?: any) => { const o = await readApiJson(await apiFetch(url2, { method, headers: { 'Content-Type': 'application/json' }, ...(payload ? { body: JSON.stringify(payload) } : {}) })); if (o.error) throw new Error(o.error); return o; };
             body.querySelector('#nr-save-settings')?.addEventListener('click', async () => {
-                try { await call('/api/newsroom', 'PUT', { slug: val('nr-slug').trim().toLowerCase(), name: val('nr-name'), contactEmail: val('nr-email'), about: val('nr-about') }); showToast('Newsroom saved.'); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
+                try { await call('/api/newsroom', 'PUT', { slug: val('nr-slug').trim().toLowerCase(), name: val('nr-name'), contactEmail: val('nr-email'), about: val('nr-about') }); showToast('Newsroom saved. Now write your first release.'); container.dataset.nrTab = '0'; renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
             });
             body.querySelector('#nr-save')?.addEventListener('click', async () => {
-                const id = val('nr-id'), payload = { title: val('nr-title'), summary: val('nr-summary'), body: val('nr-text'), clientId: appState.currentClientId || null };
-                try { if (id) await call('/api/newsroom?id=' + encodeURIComponent(id), 'PATCH', payload); else await call('/api/newsroom', 'POST', payload); showToast('Draft saved.'); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
+                const id = val('nr-id'), payload = { title: val('nr-title'), summary: val('nr-summary'), body: val('nr-text'), clientId: val('nr-client') || null };
+                try { if (id) await call('/api/newsroom?id=' + encodeURIComponent(id), 'PATCH', payload); else await call('/api/newsroom', 'POST', payload); showToast(owner ? 'Draft saved. Press Approve and publish when it is ready.' : 'Draft saved. Press Send for approval when it is ready.'); renderNewsroomView(); } catch (e: any) { showToast(e.message, 'error'); }
             });
-            body.querySelector('#nr-new')?.addEventListener('click', () => { ['nr-id', 'nr-title', 'nr-summary', 'nr-text'].forEach((i) => set(i, '')); (body.querySelector('#nr-editor-title') as HTMLElement).textContent = 'Write a release'; });
+            body.querySelector('#nr-filter')?.addEventListener('change', (e) => { container.dataset.nrClient = (e.target as HTMLSelectElement).value; renderNewsroomView(); });
+            body.querySelector('#nr-ai-go')?.addEventListener('click', async () => {
+                const brief = val('nr-brief').trim(), clientId = val('nr-client'), btn = body.querySelector<HTMLButtonElement>('#nr-ai-go')!;
+                const useCov = (body.querySelector('#nr-cov') as HTMLInputElement).checked;
+                if (!brief && !(useCov && clientId)) { showToast('Describe the news first, or tick the coverage box with a client chosen.', 'error'); return; }
+                const run = async () => {
+                    btn.disabled = true; btn.textContent = 'Writing…';
+                    try {
+                        const o = await call('/api/draft', 'POST', { brief, language: val('nr-lang'), format: 'press', variants: 1, ...(useCov && clientId ? { coverage: { clientId } } : {}) });
+                        const v = (o.drafts || [])[0]; if (!v) throw new Error('The AI returned no draft. Try again.');
+                        set('nr-title', String(v.headline || '').slice(0, 160)); set('nr-text', [v.body, v.cta].filter(Boolean).join('\n\n'));
+                        const note = body.querySelector('#nr-ai-note'); if (note) note.textContent = (o.note ? o.note + ' ' : '') + 'AI draft added below. Check the facts, then press Save draft.';
+                        showToast('AI draft added. Check it, then save.');
+                    } catch (e: any) { showToast(e.message, 'error'); } finally { btn.disabled = false; btn.textContent = 'Write a draft'; }
+                };
+                if (val('nr-title').trim() || val('nr-text').trim()) showConfirmationModal('Replace the title and text below with a new AI draft?', run); else run();
+            });
+            const resetForm = () => { ['nr-id', 'nr-title', 'nr-summary', 'nr-text'].forEach((i) => set(i, '')); set('nr-client', appState.currentClientId || ''); (body.querySelector('#nr-editor-title') as HTMLElement).textContent = 'Write a release'; };
+            const openEditor = () => { const ed = body.querySelector<HTMLElement>('#nr-editor'); ed?.dispatchEvent(new CustomEvent('ws-open')); ed?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+            body.querySelector('#nr-new')?.addEventListener('click', resetForm);
+            body.querySelector('#nr-editor')?.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.ws-drawer__close') && val('nr-id')) resetForm(); });
+            body.querySelectorAll<HTMLElement>('[data-nr-new]').forEach((b) => b.addEventListener('click', () => { resetForm(); openEditor(); }));
             body.querySelectorAll<HTMLElement>('[data-nr-edit]').forEach((b) => b.addEventListener('click', () => {
                 const x = (d.posts || []).find((q: any) => q.id === b.dataset.nrEdit); if (!x) return;
-                set('nr-id', x.id); set('nr-title', x.title); set('nr-summary', x.summary || ''); set('nr-text', x.body);
+                set('nr-id', x.id); set('nr-client', x.clientId || ''); set('nr-title', x.title); set('nr-summary', x.summary || ''); set('nr-text', x.body);
                 (body.querySelector('#nr-editor-title') as HTMLElement).textContent = 'Edit release';
-                body.querySelector('#nr-editor')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                openEditor();
             }));
             body.querySelectorAll<HTMLElement>('[data-nr-act]').forEach((b) => b.addEventListener('click', async () => {
                 const act = b.dataset.nrAct!, done: Record<string, string> = { submit: 'Sent for approval.', publish: 'Published.', unpublish: 'Unpublished.', reject: 'Returned to draft.' };
@@ -3047,64 +3192,46 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         // ---- end newsroom media kit ----
 
-        /** Dashboard > Ask PRVAiL: questions answered from this organisation's own coverage, clients, pitches, contacts and work, with sources. */
+        /** Dashboard > V.Ai: questions answered from this organisation's own coverage, clients, pitches, contacts and work, with sources. */
         const assistantLog: { role: 'user' | 'assistant'; content: string; sources?: any[]; error?: boolean }[] = [];
         function renderAssistantView() {
             const container = document.getElementById('dashboard-assistant-view');
             if (!container) return;
-            const clientName = appState.currentClient?.name || '';
-            const suggestions = clientName
-                ? [`What has the coverage of ${clientName} been like this week?`, `Which outlets covered ${clientName} most this month?`, 'Which pitch follow-ups are due?', 'What is waiting on me?']
-                : ['What are the main stories this week?', 'Which pitch follow-ups are due?', 'Who on my media list covers banking?', 'What is waiting on me?'];
-            container.innerHTML = `
-                <div class="view-header"><div><h2>Ask PRVAiL ${estimateBadge('AI-assisted')}</h2>
-                    <p class="text-secondary">Ask about your coverage, clients, pitches, media list and tasks, in English, Bahasa Melayu, 中文 or தமிழ். Answers come only from your organisation's data, and every story is numbered to its source. Check the source before you act.</p></div>
-                    <button type="button" class="btn btn-outline" id="as-clear"${assistantLog.length ? '' : ' disabled'}>Clear conversation</button></div>
-                <div class="card"><div class="card-body">
-                    ${clientName ? `<p style="margin:0 0 .75rem;"><span class="client-chip" title="Questions are about this client unless you say otherwise">Client: ${escapeHtml(clientName)}</span></p>` : ''}
-                    <div id="as-log" class="as-log" role="log" aria-live="polite" aria-label="Conversation"></div>
-                    <div id="as-suggest" class="examples"${assistantLog.length ? ' hidden' : ''}><span class="text-secondary">Try:</span> ${suggestions.map((s, i) => `<button type="button" class="link-button" data-as-q="${i}">${escapeHtml(s)}</button>`).join(' ')}</div>
-                    <form id="as-form" class="as-form" novalidate>
-                        <label for="as-input" class="sr-only">Your question</label>
-                        <textarea id="as-input" class="textarea textarea-bordered w-full" rows="2" maxlength="2000" placeholder="e.g. Apa liputan tentang klien saya minggu ini?"></textarea>
-                        <div class="as-form__row"><span class="text-secondary" style="font-size:.8rem;">Enter to send, Shift+Enter for a new line. It reads your data; it cannot send, change or delete anything.</span>
-                        <button type="submit" class="btn btn-primary" id="as-send">Ask</button></div>
-                    </form>
-                </div></div>`;
-            const log = container.querySelector<HTMLElement>('#as-log')!, input = container.querySelector<HTMLTextAreaElement>('#as-input')!, send = container.querySelector<HTMLButtonElement>('#as-send')!;
-            const format = (text: string, sources: any[] = []) => {
-                const byN = new Map(sources.map((s: any) => [s.n, s]));
-                return escapeHtml(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-                    .replace(/\[(\d{1,3})\]/g, (m, n) => { const s = byN.get(Number(n)); return s ? `<a class="as-cite" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(s.source + ': ' + s.title)}">[${n}]</a>` : m; })
-                    .replace(/\n/g, '<br>');
-            };
-            const draw = () => {
-                log.innerHTML = assistantLog.map((m) => m.role === 'user'
-                    ? `<div class="as-msg as-msg--user"><span class="sr-only">You asked: </span>${escapeHtml(m.content).replace(/\n/g, '<br>')}</div>`
-                    : `<div class="as-msg as-msg--bot${m.error ? ' as-msg--error' : ''}"><span class="sr-only">PRVAiL answered: </span>${m.error ? escapeHtml(m.content) : format(m.content, m.sources)}
-                        ${m.sources && m.sources.length ? `<ol class="as-sources" aria-label="Sources">${m.sources.map((s: any) => `<li value="${s.n}"><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.title)}</a> <span class="text-secondary">${escapeHtml(s.source || '')}${s.date ? ', ' + escapeHtml(s.date) : ''}</span></li>`).join('')}</ol>` : ''}</div>`).join('');
-                log.scrollTop = log.scrollHeight;
-            };
-            const askNow = async (q: string) => {
-                q = q.trim(); if (!q || send.disabled) return;
-                const history = assistantLog.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.content }));
-                assistantLog.push({ role: 'user', content: q }); input.value = '';
-                container.querySelector('#as-suggest')?.setAttribute('hidden', '');
-                (container.querySelector('#as-clear') as HTMLButtonElement).disabled = false;
-                draw(); log.insertAdjacentHTML('beforeend', `<div class="as-msg as-msg--bot as-msg--pending">${loadingHtml('Reading your data…')}</div>`); log.scrollTop = log.scrollHeight;
-                send.disabled = true;
-                try {
-                    const r = await readApiJson(await apiFetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, history, clientId: appState.currentClientId || undefined }) }));
-                    if (r.error) throw new Error(r.error);
-                    assistantLog.push({ role: 'assistant', content: r.answer, sources: r.sources || [] });
-                } catch (e: any) { assistantLog.push({ role: 'assistant', content: e.message || 'Could not get an answer. Try again.', error: true }); }
-                finally { send.disabled = false; draw(); input.focus(); }
-            };
-            container.querySelector('#as-form')!.addEventListener('submit', (e) => { e.preventDefault(); askNow(input.value); });
-            input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); askNow(input.value); } });
-            container.querySelectorAll<HTMLElement>('[data-as-q]').forEach((b) => b.addEventListener('click', () => askNow(suggestions[Number(b.dataset.asQ)])));
-            container.querySelector('#as-clear')?.addEventListener('click', () => { assistantLog.length = 0; renderAssistantView(); });
-            draw();
+            renderReact(container, <Assistant {...assistantProps()} />);
+        }
+        const assistantProps = () => ({
+            clientName: appState.currentClient?.name || '', badgeHtml: estimateBadge('AI-assisted'), log: assistantLog,
+            onLog: (next: typeof assistantLog) => { assistantLog.length = 0; assistantLog.push(...next); },
+            ask: async (question: string, history: { role: string; content: string }[]) => {
+                const r = await readApiJson(await apiFetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, history, clientId: appState.currentClientId || undefined }) }));
+                if (r.error) throw new Error(r.error);
+                return { answer: r.answer, sources: r.sources || [] };
+            },
+        });
+        /** The floating V.Ai button inside the signed-in app: opens the same assistant in a small panel on any screen (hidden on V.Ai's own screen). */
+        function initFloatingVai() {
+            const app = document.getElementById('app-container');
+            if (!app || app.querySelector('.vai-fab')) return;
+            const fab = document.createElement('button');
+            fab.type = 'button'; fab.className = 'vai-fab'; fab.setAttribute('aria-label', 'Open V.Ai'); fab.setAttribute('aria-expanded', 'false'); fab.setAttribute('aria-controls', 'vai-app-panel');
+            fab.append(fabContent(document));
+            const panel = document.createElement('section');
+            panel.id = 'vai-app-panel'; panel.className = 'vai-panel vai-panel--app'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'V.Ai');
+            const x = document.createElement('button'); x.type = 'button'; x.className = 'vai-panel__close'; x.setAttribute('aria-label', 'Close V.Ai'); x.textContent = '×';
+            const body = document.createElement('div');
+            panel.append(x, body);
+            const close = () => { panel.hidden = true; fab.setAttribute('aria-expanded', 'false'); };
+            fab.addEventListener('click', () => {
+                if (!panel.hidden) { close(); fab.focus(); return; }
+                renderReact(body, <Assistant {...assistantProps()} />);
+                panel.hidden = false; fab.setAttribute('aria-expanded', 'true');
+                body.querySelector<HTMLElement>('#as-input')?.focus();
+            });
+            x.addEventListener('click', () => { close(); fab.focus(); });
+            panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); fab.focus(); } });
+            document.addEventListener('prvail:view', (e) => { const on = (e as CustomEvent).detail?.view === 'dashboard-assistant-view'; fab.hidden = on; if (on) close(); });
+            app.append(fab, panel);
+            fab.hidden = getActiveView() === 'dashboard-assistant-view';
         }
 
         /** Workspace > Campaigns & Tasks: campaign folders, tasks, notes and step-by-step approvals for the team. */
@@ -3661,12 +3788,13 @@ Return a single valid JSON object with these keys:
 
         // --- AUDIO COVERAGE: play a clip, read the transcript with brand mentions highlighted, jump to any mention ---
         let audioFilter: 'all' | 'Positive' | 'Negative' = 'all';
+        let audioPdfClip: { t: any; segs: AudioSegment[]; mentions: AudioMention[] } | null = null; // the clip on screen, for Export PDF
         let audioCurrentId: string | null = null;
 
         async function renderAudioView() {
             const container = document.getElementById('signal-audio-view');
             if (!container) return;
-            container.innerHTML = `<div class="view-header"><div><h2>Monitor: Audio Coverage</h2><p class="text-secondary">Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.</p></div></div>
+            container.innerHTML = `<div class="view-header"><div><h2>Monitor: Audio Coverage</h2><p class="text-secondary">Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.</p></div><button type="button" id="au-pdf" class="btn btn-outline">Export PDF</button></div>
                 <details class="card pnew" id="au-add" style="margin-bottom:1rem;"><summary class="card-body pb-0"><h3>Add a clip</h3></summary><div class="card-body">
                     <p class="text-secondary">Upload a broadcast or podcast clip, or a video clip (audio up to 8 MB; video up to about 4 minutes). For a video, its sound and six still frames are taken in your browser, and the video itself is not uploaded. AI transcribes the sound, your clients' names are searched for, and each spoken mention is rated, with a short summary and topics. The frames are checked for on-screen text and logos, which can reveal a client that is shown but never spoken; those are marked "On screen" and are not rated. Only six moments are looked at, so something shown between them is missed. This takes about a minute. Check the transcript before you rely on it.</p>
                     <div class="cmp-fields">
@@ -3675,8 +3803,31 @@ Return a single valid JSON object with these keys:
                         <div class="form-control"><label for="au-lang">Language</label><select id="au-lang" class="select select-bordered w-full"><option value="auto">Detect it</option><option value="en">English</option><option value="ms">Bahasa Malaysia</option><option value="zh">中文</option><option value="ta">தமிழ்</option></select></div>
                     </div>
                     <button id="au-upload" class="btn btn-primary" type="button">Upload and transcribe</button> <span id="au-msg" class="text-secondary" role="status"></span>
+                    <div class="form-control" style="margin-top:1rem;"><label for="au-link">Or a link to the file</label><input id="au-link" type="url" class="input input-bordered w-full" placeholder="https://example.com/episode.mp3" /><p class="text-secondary" style="font-size:.85rem;margin:.25rem 0 0;">A direct link to an audio or video file, up to 8 MB. A page on YouTube, Facebook, TikTok or similar is not a file: save the video and upload it above.</p></div>
+                    <button id="au-link-go" class="btn btn-outline" type="button">Fetch and transcribe</button> <span id="au-link-msg" class="text-secondary" role="status"></span>
                 </div></details>
                 <div id="au-body"><div class="card"><div class="card-body"><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--chart"></div><div class="skeleton skeleton--row"></div></div></div></div>`;
+            // Export PDF: a written report of the clip on screen (summary, next step for the client, mentions, chapters, quotes, transcript), not a picture of the player.
+            document.getElementById('au-pdf')?.addEventListener('click', (ev) => runDataReport(ev.currentTarget as HTMLButtonElement, async () => {
+                const c = audioPdfClip;
+                if (!c) throw new Error('Open a clip first.');
+                let ins: any = {};
+                try { const r = await apiFetch('/api/audio-insights', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.t.id }) }); const o = await r.json(); if (r.ok) ins = o; } catch { /* the report is still written without chapters and a next step */ }
+                const now = new Date(), tm = (s: number) => fmtAudioTime(Number(s) || 0);
+                const clientName = appState.currentClient?.name || (ins.clients && ins.clients.length === 1 ? ins.clients[0] : '');
+                const spokenOrScreen = (m: AudioMention) => (m as any).via === 'screen';
+                buildClipPdf(jspdf.jsPDF, {
+                    org: authState.org?.name || '', client: clientName, reference: reportReference(now), generated: now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+                    kind: c.t.kind === 'video' ? 'video' : 'audio', source: c.t.source || '', language: c.t.language || 'auto', durationSec: c.t.durationSec || 0,
+                    addedLabel: c.t.createdAt ? new Date(c.t.createdAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '',
+                    summary: decodeEntities(c.t.summary || ''), topics: (c.t.topics || []).map((x: string) => decodeEntities(x)),
+                    mentions: c.mentions.map((m) => ({ time: tm(m.startSec), entity: m.entity, sentiment: m.sentiment, confidence: m.confidence != null && !spokenOrScreen(m) ? Math.round(Number(m.confidence) * 100) + '%' : '', via: (m as any).via || 'speech', context: decodeEntities(m.context || '') })),
+                    chapters: (ins.chapters || []).map((x: any) => ({ time: tm(x.t), title: decodeEntities(x.title) })), quotes: (ins.quotes || []).map((x: any) => ({ time: tm(x.t), text: decodeEntities(x.text) })),
+                    talkingPoints: (ins.talkingPoints || []).map((x: string) => decodeEntities(x)), action: decodeEntities(ins.action || ''), clients: ins.clients || [],
+                    transcript: c.segs.map((s) => ({ time: tm(s.start), text: decodeEntities(s.text) })),
+                    onScreen: c.mentions.filter(spokenOrScreen).map((m) => decodeEntities(m.context || '')).filter(Boolean),
+                }).save(reportFileName(c.t.kind === 'video' ? 'Video Coverage' : 'Audio Coverage', clientName, now));
+            }));
             document.getElementById('au-upload')?.addEventListener('click', async (ev) => {
                 const btn = ev.currentTarget as HTMLButtonElement, msg = document.getElementById('au-msg')!;
                 const file = (document.getElementById('au-file') as HTMLInputElement).files?.[0];
@@ -3727,6 +3878,23 @@ Return a single valid JSON object with these keys:
                     renderAudioView();
                 } catch (e: any) { msg.className = 'error-message'; msg.textContent = e.message || 'Could not add the clip.'; btn.disabled = false; }
             });
+            // A link to a media file: the server fetches it, transcribes it and finds mentions, the same as an upload.
+            document.getElementById('au-link-go')?.addEventListener('click', async (ev) => {
+                const btn = ev.currentTarget as HTMLButtonElement, msg = document.getElementById('au-link-msg')!;
+                const link = (document.getElementById('au-link') as HTMLInputElement).value.trim();
+                const src = (document.getElementById('au-source') as HTMLInputElement).value.trim();
+                msg.className = 'error-message';
+                if (!link.toLowerCase().startsWith('https://')) { msg.textContent = 'Paste a link that starts with https://.'; return; }
+                btn.disabled = true; msg.className = 'text-secondary'; msg.textContent = 'Fetching and transcribing… this can take a minute.';
+                try {
+                    const res = await apiFetch(`/api/audio?url=${encodeURIComponent(link)}&source=${encodeURIComponent(src)}&language=${encodeURIComponent((document.getElementById('au-lang') as HTMLSelectElement).value)}`, { method: 'POST' });
+                    const out = await readApiJson(res);
+                    if (out.error) throw new Error(out.error);
+                    audioCurrentId = out.id;
+                    showToast(`Clip added. ${out.mentions} mention${out.mentions === 1 ? '' : 's'} found.`);
+                    renderAudioView();
+                } catch (e: any) { msg.className = 'error-message'; msg.textContent = e.message || 'Could not add the clip.'; btn.disabled = false; }
+            });
             const body = document.getElementById('au-body')!;
             const fail = (msg: string, retry: () => void) => { body.innerHTML = `<div class="empty-state"><h4>Couldn't load audio coverage</h4><p>${escapeHtml(msg)}</p><button id="au-retry" class="btn btn-primary" type="button">Try again</button></div>`; document.getElementById('au-retry')?.addEventListener('click', retry); };
             let list: any[];
@@ -3750,6 +3918,7 @@ Return a single valid JSON object with these keys:
             } catch (e: any) { fail(e.message, () => showAudioClip(body, list, fail)); return; }
             const t = det.transcript, mentions: AudioMention[] = det.mentions || [];
             const segs: AudioSegment[] = t.segments || [];
+            audioPdfClip = { t, segs, mentions };
             const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const markOf = (s: string) => AUDIO_MARK[(s as 'Positive') || 'Neutral'] || AUDIO_MARK.Neutral;
             const mentionBtn = (m: AudioMention, text: string) => { const k = markOf(m.sentiment); return `<button type="button" class="au-mention au-mention--${k.cls}" data-mention="${escapeHtml(m.id)}" aria-label="${escapeHtml(audioMentionLabel(m))}" title="${escapeHtml((m.context || '') + (m.confidence != null ? ` (confidence ${Math.round(m.confidence * 100)}%)` : ''))}">${escapeHtml(text)}<span class="au-mention__mark" aria-hidden="true"> ${k.symbol}</span></button>`; };
@@ -3757,14 +3926,15 @@ Return a single valid JSON object with these keys:
             const tickHtml = audioTicks(t.durationSec, mentions).map((k) => `<button type="button" class="au-tick au-tick--${markOf(k.sentiment).cls}" style="left:${k.pct}%" data-tick="${escapeHtml(k.id)}" aria-label="Jump to mention at ${fmtAudioTime((mentions.find((m) => m.id === k.id) || { startSec: 0 }).startSec)}"></button>`).join('');
             const ribbonHtml = audioRibbon(t.durationSec, mentions).map((r) => `<i class="au-r au-r--${r.sentiment ? markOf(r.sentiment).cls : 'none'}"></i>`).join('');
             const listHtml = () => { const shown = filterAudioMentions(mentions, audioFilter); return shown.length ? `<ul class="au-list">${shown.map((m) => { const k = markOf(m.sentiment); return `<li><div><strong>${escapeHtml(m.entity)}</strong> ${m.via === 'screen' ? '<span class="au-chip au-chip--neu">On screen</span>' : `<span class="au-chip au-chip--${k.cls}">${k.symbol} ${k.label}</span>`}<div class="text-secondary au-list__ctx">${escapeHtml(m.context || '')}</div></div><button type="button" class="btn btn-outline" data-jump="${escapeHtml(m.id)}" aria-label="Jump to ${escapeHtml(audioMentionLabel(m))}">${fmtAudioTime(m.startSec)}</button></li>`; }).join('')}</ul>` : '<p class="text-secondary">No mentions match this filter.</p>'; };
-            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="select select-bordered w-full">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${c.kind === 'video' ? 'Video · ' : ''}${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-delete" class="btn btn-outline" type="button">Delete clip</button></div>
+            body.innerHTML = `<div class="au-pick"><label for="au-clip" class="sr-only">Clip</label><select id="au-clip" class="select select-bordered w-full">${list.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === id ? 'selected' : ''}>${c.kind === 'video' ? 'Video · ' : ''}${escapeHtml(c.source)} · ${escapeHtml(fmtWhen(c.createdAt))} · ${c.mentions} mention${c.mentions === 1 ? '' : 's'}</option>`).join('')}</select><button id="au-save-clip" class="btn btn-outline" type="button">Save to Clippings</button><button id="au-delete" class="btn btn-outline" type="button">Delete clip</button></div>
                 <div class="au-layout" id="au-root" tabindex="0" aria-label="Audio player. Space plays or pauses, left and right arrows move 5 seconds.">
                     <div class="au-left">
                         ${t.summary || (t.topics || []).length || t.kind === 'video' ? `<div class="card"><div class="card-body pb-0"><h3>About this clip</h3></div><div class="card-body">
                             ${t.kind === 'video' ? `<p class="text-secondary" style="margin-top:0;">A video clip, analysed through what is said, plus on-screen text and logos in six frames. ${t.hasVideo ? 'The video plays below.' : 'Only its sound was kept, so playback is of the sound.'}</p>` : ''}
                             ${t.summary ? `<p>${escapeHtml(t.summary)}</p>` : ''}
                             ${(t.topics || []).length ? `<ul class="pf-flags">${(t.topics as string[]).map((x) => `<li class="pf-flag">${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
-                            <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">${estimateBadge()} The summary and topics are written by AI from the transcript. Check them before you use them.</p></div></div>` : ''}
+                            <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0;">${estimateBadge()} The summary and topics are written by AI from the transcript. Check them before you use them.</p>
+                            <p style="margin:0.75rem 0 0;"><button type="button" id="au-insights-btn" class="btn btn-outline btn-sm">Chapters and key quotes</button></p><div id="au-insights" aria-live="polite"></div></div></div>` : ''}
                         <div class="card"><div class="card-body">
                             ${t.hasStream && !t.hasVideo ? '<div id="au-stream" class="au-stream" role="region" aria-label="Video player" aria-live="polite"><p class="text-secondary">Loading the video…</p></div>' : ''}${t.hasVideo ? `<video id="au-el" class="au-video" controls playsinline preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}&video=1"></video>` : t.hasAudio ? `<audio id="au-el" preload="metadata" src="/api/audio-file?id=${encodeURIComponent(id)}"></audio>` : '<p class="vcard__warn" role="note">The audio file is not available for this clip. The transcript is shown without playback.</p>'}
                             <div class="au-track"><div class="au-ribbon" aria-hidden="true">${ribbonHtml}</div><div class="au-ticks">${tickHtml}</div>
@@ -3816,8 +3986,36 @@ Return a single valid JSON object with these keys:
             body.querySelectorAll<HTMLElement>('[data-mention]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.mention!)));
             body.querySelectorAll<HTMLElement>('[data-tick]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.tick!)));
             body.querySelectorAll<HTMLElement>('[data-jump]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.jump!)));
+            {
+                const ib = body.querySelector<HTMLButtonElement>('#au-insights-btn'), io = body.querySelector<HTMLElement>('#au-insights');
+                if (ib && io) ib.addEventListener('click', async () => {
+                    ib.disabled = true; io.innerHTML = '<p class="text-secondary">Writing chapters and quotes…</p>';
+                    try {
+                        const r = await readApiJson(await apiFetch('/api/audio-insights', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }));
+                        const at = (s: number) => `<button type="button" class="link-button" data-seek="${s}">${fmtAudioTime(s)}</button>`;
+                        io.innerHTML = (r.chapters.length ? '<h4>Chapters</h4><ul>' + r.chapters.map((c: any) => `<li>${at(c.t)} ${escapeHtml(c.title)}</li>`).join('') + '</ul>' : '')
+                            + (r.quotes.length ? '<h4>Key quotes</h4><ul>' + r.quotes.map((q: any) => `<li>${at(q.t)} “${escapeHtml(q.text)}”</li>`).join('') + '</ul>' : '')
+                            + (r.talkingPoints.length ? '<h4>Be ready to respond to</h4><ul>' + r.talkingPoints.map((p: string) => `<li>${escapeHtml(p)}</li>`).join('') + '</ul>' : '')
+                            + `<p class="text-secondary" style="font-size:0.8rem;">${escapeHtml(r.note)}</p>`;
+                        io.querySelectorAll<HTMLElement>('[data-seek]').forEach((sb) => sb.addEventListener('click', () => { seekTo(Number(sb.dataset.seek)); if (el && el.paused) toggle(); }));
+                    } catch (e: any) { io.innerHTML = errorHtml(e.message); }
+                    ib.disabled = false;
+                });
+            }
             body.querySelectorAll<HTMLElement>('[data-seek]').forEach((b) => b.addEventListener('click', () => { seekTo(Number(b.dataset.seek)); if (el && el.paused) toggle(); }));
             body.querySelectorAll<HTMLElement>('[data-filter]').forEach((b) => b.addEventListener('click', () => { audioFilter = b.dataset.filter as 'all' | 'Positive' | 'Negative'; showAudioClip(body, list, fail); }));
+            // Keeps this clip (its summary, topics and mentions) in the Clippings library; saving it twice opens the same clipping.
+            document.getElementById('au-save-clip')?.addEventListener('click', async (ev) => {
+                const btn = ev.currentTarget as HTMLButtonElement;
+                if (btn.dataset.saved) { switchView('signal-clippings-view'); return; }
+                btn.disabled = true;
+                try {
+                    const out = await readApiJson(await apiFetch(`/api/clippings?fromTranscript=${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }));
+                    if (out.error) throw new Error(out.error);
+                    btn.dataset.saved = '1'; btn.textContent = 'Open in Clippings';
+                    showToast(out.existing ? 'This clip is already in Clippings.' : 'Saved to Clippings.');
+                } catch (e: any) { showToast(e.message || 'Could not save the clip.', 'error'); } finally { btn.disabled = false; }
+            });
             document.getElementById('au-delete')?.addEventListener('click', () => showConfirmationModal('Delete this clip, its transcript and its mentions? This cannot be undone.', async () => {
                 await apiFetch(`/api/audio?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
                 audioCurrentId = null;
@@ -3855,6 +4053,36 @@ Return a single valid JSON object with these keys:
         const statusBadge = (s: string) => `<span class="badge ${s === 'Met' ? 'badge-success' : s === 'Behind' ? 'badge-error' : 'badge-ghost'}">${escapeHtml(s)}</span>`;
         const optionList = (items: string[], blank: string) => `<option value="">${blank}</option>` + items.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('');
         let measureDays = 30;
+
+        /** A read-only client link to the latest approved saved report. The link is shown once here; only its hash is kept. */
+        async function shareClientLink() {
+            try {
+                const list = await readApiJson(await apiFetch('/api/snapshots'));
+                if (list.error) throw new Error(list.error);
+                const approved = (list.snapshots || []).find((s: any) => s.approval);
+                if (!approved) { showToast('No approved report yet. Save and approve one in Measure, then share it with your client.', 'error'); return; }
+                const who = (appState.currentClient && appState.currentClient.name) || (authState.org && authState.org.name) || 'Client';
+                const out = await readApiJson(await apiFetch('/api/report-shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: approved.key, title: `${who} — communications report` }) }));
+                if (out.error) throw new Error(out.error);
+                showClientLink(out.url, out.expiresAt);
+            } catch (e: any) { showToast(e.message || 'Could not create the client link.', 'error'); }
+        }
+
+        function showClientLink(url: string, expiresAt: number) {
+            document.getElementById('client-link-dialog')?.remove();
+            const dlg = document.createElement('dialog');
+            dlg.id = 'client-link-dialog'; dlg.className = 'feedback-dialog';
+            dlg.innerHTML = `<form method="dialog"><h3>Client link</h3>
+                <p class="text-secondary">Read-only, frozen at the approved report. It expires ${new Date(expiresAt * 1000).toLocaleDateString('en-MY', { dateStyle: 'medium' })}. The link is shown once; copy it now.</p>
+                <div class="form-control"><input id="client-link-url" class="input input-bordered w-full" readonly value="${escapeHtml(url)}"></div>
+                <div class="feedback-dialog__actions"><button type="button" class="btn btn-outline" id="client-link-copy">Copy link</button><button type="submit" class="btn btn-primary">Done</button></div></form>`;
+            document.body.append(dlg);
+            dlg.querySelector('#client-link-copy')!.addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(url); showToast('Client link copied.'); } catch { (dlg.querySelector('#client-link-url') as HTMLInputElement).select(); showToast('Copy failed — the link is selected; copy it manually.', 'error'); }
+            });
+            dlg.showModal();
+            (dlg.querySelector('#client-link-url') as HTMLInputElement).select();
+        }
 
         /** Saved report snapshots kept in Cloudflare R2, so results can be shown over time. */
         function setupSnapshots(container: HTMLElement) {
@@ -4590,9 +4818,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <td><strong>${escapeHtml(r.email)}</strong><div class="text-secondary">${escapeHtml(r.role)}</div></td>
                 <td>${when(r.createdAt)}</td>
                 <td>${r.contactedAt ? `<span class="badge badge-success">Contacted ${when(r.contactedAt)}</span>` : '<span class="badge badge-ghost">Waiting</span>'}</td>
-                <td class="access-actions">${r.contactedAt ? '' : `<button class="btn btn-primary" data-access-trial="${escapeHtml(r.id)}" data-email="${escapeHtml(r.email)}">Create trial link</button> <button class="btn btn-outline" data-access-contacted="${escapeHtml(r.id)}">Mark as contacted</button> `}<button class="btn btn-outline" data-access-remove="${escapeHtml(r.id)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No requests yet. They appear here when someone uses Request early access on the landing page.</td></tr>';
+                <td class="access-actions">${r.contactedAt ? '' : `<button class="btn btn-primary" data-access-invite="${escapeHtml(r.id)}">Send invite</button> <button class="btn btn-outline" data-access-trial="${escapeHtml(r.id)}" data-email="${escapeHtml(r.email)}">Create trial link</button> <button class="btn btn-outline" data-access-contacted="${escapeHtml(r.id)}">Mark as contacted</button> `}<button class="btn btn-outline" data-access-remove="${escapeHtml(r.id)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">No requests yet. They appear here when someone uses Request early access on the landing page.</td></tr>';
             el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Early-access requests (${waiting} waiting)</h3></div><div class="card-body" style="overflow-x:auto;">
-                <p class="text-secondary">People who asked for an invite. Send each a trial link from the list below, then mark the request as contacted. Remove a request when the person asks for their data to be deleted.</p>
+                <p class="text-secondary">People who asked for an invite. <strong>Send invite</strong> emails a personal trial link and marks the person contacted; the bulk button does the next ten still waiting. Create trial link remains for handing a link over by hand. Remove a request when the person asks for their data to be deleted.</p>
+                <p><button class="btn btn-outline" data-access-invite-bulk ${waiting ? '' : 'disabled'}>Invite next 10 waiting by email</button></p>
                 <table class="table table-sm"><thead><tr><th>Person</th><th>Asked</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>
             </div></div>`;
             // One click makes a trial link for this person (the default trial length, 7 days, labelled with their address) and offers to copy it or open an email with it.
@@ -4625,6 +4854,19 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (out.error) { showToast(out.error, 'error'); return; }
                 showToast('Request removed.'); renderAccessRequestsCard(el);
             })));
+            // The blast: the server creates the personal trial link, emails it, and marks contacted only if the mail went.
+            const invite = async (body: any, btn: HTMLButtonElement) => {
+                btn.disabled = true;
+                try {
+                    const out = await readApiJson(await apiFetch('/api/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+                    if (out.error) throw new Error(out.error);
+                    const n = (out.sent || []).length, f = (out.failed || []).length;
+                    showToast(f ? `${n} sent, ${f} failed (${out.failed[0].reason}). Nothing was marked contacted for the failures.` : `${n} invite${n === 1 ? '' : 's'} sent by email.`, f ? 'error' : undefined);
+                    renderAccessRequestsCard(el);
+                } catch (e: any) { showToast(e.message || 'Could not send the invite.', 'error'); btn.disabled = false; }
+            };
+            el.querySelectorAll<HTMLElement>('[data-access-invite]').forEach((b) => b.addEventListener('click', () => invite({ id: b.dataset.accessInvite }, b as HTMLButtonElement)));
+            el.querySelector<HTMLElement>('[data-access-invite-bulk]')?.addEventListener('click', (ev) => invite({ count: 10 }, ev.currentTarget as HTMLButtonElement));
         }
 
         /** Site admin only: create trial links and manage the trials they started. */
@@ -4668,7 +4910,28 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 box.innerHTML = `<div class="card" role="status"><div class="card-body">
                     <p><strong>${out.links.length} link${out.links.length === 1 ? '' : 's'} created.</strong> Copy them now: they cannot be shown again. Each works once and must be used within ${out.linkValidDays} days.</p>
                     <textarea id="trial-links-text" class="input input-bordered w-full" rows="${Math.min(out.links.length + 1, 12)}" readonly aria-label="Trial links">${escapeHtml(text)}</textarea>
-                    <button id="trial-links-copy" class="btn btn-primary" style="margin-top:0.5rem;">Copy all</button></div></div>`;
+                    <button id="trial-links-copy" class="btn btn-primary" style="margin-top:0.5rem;">Copy all</button>
+                    <h4 style="margin-top:1.25rem;">Write the message for each person</h4>
+                    <p class="text-secondary">Pick who it is for and where you will send it. The name, trial length and link are filled in. Send it yourself; nothing is sent from here.</p>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:0.75rem;">
+                        <div class="form-control"><label for="inv-sender">Your name</label><input id="inv-sender" class="input input-bordered w-full" maxlength="60" value="${escapeHtml(String(authState.user?.name || ''))}"></div>
+                        <div class="form-control"><label for="inv-audience">Who is it for</label><select id="inv-audience" class="select select-bordered w-full">${INVITE_AUDIENCES.map((a) => '<option value="' + a.id + '">' + escapeHtml(a.label) + '</option>').join('')}</select></div>
+                        <div class="form-control"><label for="inv-channel">Where you will send it</label><select id="inv-channel" class="select select-bordered w-full">${INVITE_CHANNELS.map((c) => '<option value="' + c.id + '">' + escapeHtml(c.label) + '</option>').join('')}</select></div>
+                    </div>
+                    <div id="inv-list" style="margin-top:0.75rem;"></div></div></div>`;
+                const paintInvites = () => {
+                    const g = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+                    const list = document.getElementById('inv-list')!;
+                    list.innerHTML = out.links.map((l: any, idx: number) => '<div style="margin-bottom:0.75rem;"><label for="inv-m' + idx + '"><strong>' + escapeHtml(l.label || 'Message ' + (idx + 1)) + '</strong></label>'
+                        + '<textarea id="inv-m' + idx + '" class="input input-bordered w-full" rows="9" readonly>' + escapeHtml(buildInvite({ channel: g('inv-channel') as any, audience: g('inv-audience') as any, name: String(l.label || ''), days: out.days, link: l.link, sender: g('inv-sender') })) + '</textarea>'
+                        + '<button type="button" class="btn btn-outline" data-inv-copy="' + idx + '" style="margin-top:0.25rem;">Copy message</button></div>').join('');
+                    list.querySelectorAll('[data-inv-copy]').forEach((b) => b.addEventListener('click', async () => {
+                        const ta = document.getElementById('inv-m' + (b as HTMLElement).dataset.invCopy) as HTMLTextAreaElement;
+                        try { await navigator.clipboard.writeText(ta.value); showToast('Message copied.'); } catch { ta.select(); showToast('Press Ctrl+C to copy.'); }
+                    }));
+                };
+                ['inv-sender', 'inv-audience', 'inv-channel'].forEach((id) => document.getElementById(id)?.addEventListener('input', paintInvites));
+                paintInvites();
                 document.getElementById('trial-links-copy')?.addEventListener('click', async () => {
                     const ta = document.getElementById('trial-links-text') as HTMLTextAreaElement;
                     try { await navigator.clipboard.writeText(ta.value); showToast('Links copied.'); } catch { ta.select(); showToast('Press Ctrl+C to copy.'); }
@@ -4726,6 +4989,37 @@ const AUDIT_LABELS: { [k: string]: string } = {
         }
 
         /** Owners only: the organisation's recent security-relevant actions. */
+        /** Members & Invites > WhatsApp alerts: who receives live brand alerts as WhatsApp messages (owners only; numbers are stored encrypted and never shown in full). */
+        async function renderWaAlertsCard(el: HTMLElement | null) {
+            if (!el) return;
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>WhatsApp alerts</h3></div><div class="card-body">${loadingHtml('Loading…')}</div></div>`;
+            const box = el.querySelector<HTMLElement>('.card-body:last-child')!;
+            let d: any;
+            try { d = await readApiJson(await apiFetch('/api/wa-alerts')); if (d.error) throw new Error(d.error); } catch (e: any) { box.innerHTML = errorHtml(e.message); return; }
+            const rows = (d.recipients || []).map((r: any) => `<tr><td>${escapeHtml(r.label || 'Recipient')}</td><td>•••• ${escapeHtml(r.last4)}</td><td>Agreed ${fullDate(r.optedInAt)}</td>
+                <td><button class="btn btn-outline" data-wa-test="${escapeHtml(r.id)}" type="button">Send test</button> <button class="btn btn-outline" data-wa-del="${escapeHtml(r.id)}" type="button">Remove</button></td></tr>`).join('');
+            box.innerHTML = `<p class="text-secondary">When a live alert is raised (negative or risk-flagged coverage about a client), these people also get it on WhatsApp. Messages come from the PRVAIL WhatsApp number as the approved template <code>${escapeHtml(d.template)}</code>. ${d.configured ? '' : '<strong>Not switched on yet:</strong> the site operator must set <code>WHATSAPP_SEND_TOKEN</code>, <code>WHATSAPP_SEND_PHONE_NUMBER_ID</code> and <code>MFA_ENCRYPTION_KEY</code>. You can add recipients now.'}</p>
+                ${rows ? `<div style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Name</th><th>Number</th><th>Opt-in</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="text-secondary">No recipients yet.</p>'}
+                ${(d.recipients || []).length < d.max ? `<div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end; margin-top:0.75rem;">
+                    <div class="form-control"><label for="waa-label">Name</label><input id="waa-label" class="input input-bordered w-full" maxlength="80"></div>
+                    <div class="form-control"><label for="waa-phone">WhatsApp number with country code</label><input id="waa-phone" class="input input-bordered w-full" inputmode="tel" placeholder="60123456789" autocomplete="off"></div>
+                    <button id="waa-add" class="btn btn-primary" type="button">Add</button></div>
+                    <label style="display:block; margin-top:0.5rem;"><input type="checkbox" id="waa-optin"> This person agreed to receive WhatsApp alerts from us. WhatsApp only allows messaging people who opted in.</label>` : '<p class="text-secondary">The list is full.</p>'}`;
+            const call = async (url: string, method: string, body?: any) => {
+                const r = await readApiJson(await apiFetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }));
+                if (r.error) { showToast(r.error, 'error'); return null; }
+                return r;
+            };
+            box.querySelector('#waa-add')?.addEventListener('click', async () => {
+                const r = await call('/api/wa-alerts', 'POST', { label: (box.querySelector('#waa-label') as HTMLInputElement).value, phone: (box.querySelector('#waa-phone') as HTMLInputElement).value, optIn: (box.querySelector('#waa-optin') as HTMLInputElement).checked });
+                if (r) { showToast('Added. Use Send test to check it.'); renderWaAlertsCard(el); }
+            });
+            box.querySelectorAll('[data-wa-test]').forEach((b) => b.addEventListener('click', async () => { if (await call(`/api/wa-alerts?test=${encodeURIComponent((b as HTMLElement).dataset.waTest!)}`, 'POST')) showToast('Test message sent.'); }));
+            box.querySelectorAll('[data-wa-del]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Remove this number from WhatsApp alerts?', async () => {
+                if (await call(`/api/wa-alerts?id=${encodeURIComponent((b as HTMLElement).dataset.waDel!)}`, 'DELETE')) renderWaAlertsCard(el);
+            })));
+        }
+
         async function renderAuditCard(el: HTMLElement) {
             el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Activity log</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
             const entries: any[] = [];
@@ -4947,22 +5241,30 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Person</th><th>Role</th><th>Email</th><th></th></tr></thead><tbody>${memberRows}</tbody></table></div></div>
                 ${owner ? `<div class="card"><div class="card-body pb-0"><h3>Pending invitations (${body.invites.length})</h3></div>
                     <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead><tbody>${inviteRows || '<tr><td colspan="4" class="text-secondary">No pending invitations.</td></tr>'}</tbody></table></div></div>` : ''}
-                ${authState.user?.email === 'admin@prvail.local' || authState.user?.platformAdmin ? '<div id="team-access" style="margin-top:1.5rem;"></div><div id="team-trials" style="margin-top:1.5rem;"></div>' : ''}
+                ${authState.user?.email === 'hello@prvail.my' || authState.user?.platformAdmin ? '<div id="team-access" style="margin-top:1.5rem;"></div><div id="team-trials" style="margin-top:1.5rem;"></div><div id="team-feedback" style="margin-top:1.5rem;"></div>' : ''}
                 ${owner ? '<div id="team-org" style="margin-top:1.5rem;"></div>' : ''}
                 <div id="team-plan" style="margin-top:1.5rem;"></div>
                 <div id="team-mfa" style="margin-top:1.5rem;"></div>
                 <div id="team-sessions" style="margin-top:1.5rem;"></div>
+                ${owner ? '<div id="team-keys" style="margin-top:1.5rem;"></div>' : ''}
+                ${owner ? '<div id="team-wa-alerts" style="margin-top:1.5rem;"></div>' : ''}
+                <div id="team-spikes" style="margin-top:1.5rem;"></div>
                 ${owner ? '<div id="team-audit" style="margin-top:1.5rem;"></div>' : ''}
-                ${owner && authState.user?.email !== 'admin@prvail.local' ? '<div id="team-privacy" style="margin-top:1.5rem;"></div>' : ''}`;
+                ${owner && authState.user?.email !== 'hello@prvail.my' ? '<div id="team-privacy" style="margin-top:1.5rem;"></div>' : ''}`;
             teamLinkBox = null;
             const trialsEl = container.querySelector('#team-trials') as HTMLElement | null;
             if (trialsEl) renderTrialsCard(trialsEl);
             const accessEl = container.querySelector('#team-access') as HTMLElement | null;
             if (accessEl) renderAccessRequestsCard(accessEl);
+            const feedbackEl = container.querySelector('#team-feedback') as HTMLElement | null;
+            if (feedbackEl) renderFeedbackCard(feedbackEl);
             renderOrgCard(container.querySelector('#team-org') as HTMLElement | null);
             renderPlanCard(container.querySelector('#team-plan') as HTMLElement);
             renderMfaCard(container.querySelector('#team-mfa') as HTMLElement);
             renderSessionsCard(container.querySelector('#team-sessions') as HTMLElement);
+            if (owner) void renderKeysCard(container.querySelector('#team-keys') as HTMLElement | null);
+            if (owner) void renderWaAlertsCard(container.querySelector('#team-wa-alerts') as HTMLElement | null);
+            void renderSpikesCard(container.querySelector('#team-spikes') as HTMLElement | null, appState.clients.map((c) => ({ id: c.id, name: c.name })), owner);
             renderPrivacyCard(container.querySelector('#team-privacy') as HTMLElement | null);
             if (owner) renderAuditCard(container.querySelector('#team-audit') as HTMLElement);
 
@@ -5012,7 +5314,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const container = document.getElementById('workspace-feeds-view');
             if (!container) return;
             // The sources are shared by every organisation, so only the platform operator manages them (the API refuses anyone else).
-            const isOperator = authState.user?.email === 'admin@prvail.local' || !!authState.user?.platformAdmin;
+            const isOperator = authState.user?.email === 'hello@prvail.my' || !!authState.user?.platformAdmin;
             if (!isOperator) {
                 container.innerHTML = `<div class="view-header"><div><h2>Workspace: News Sources</h2></div></div>
                     <div class="empty-state"><h4>Managed by the platform</h4><p>These sources are shared by every organisation, so they are managed by the platform operator. Tell us if there is a source you would like added.</p></div>`;
@@ -5028,79 +5330,60 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the sources: ${escapeHtml(e.message)}</p></div>`;
                 return;
             }
-            const feeds: any[] = body.feeds || [];
-            const when = (ts: number | null) => ts ? new Date(ts * 1000).toLocaleString('en-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
-            const health = (f: any) => {
-                if (f.last_ts == null) return '<span class="text-secondary">not pulled yet</span>';
-                if (f.last_ok) return `<span class="badge badge-success">OK</span> <span class="text-secondary">${f.last_items ?? 0} items · ${escapeHtml(when(f.last_ts))}</span>`;
-                return `<span class="badge badge-error">Failed</span> <span class="text-secondary" title="${escapeHtml(String(f.last_error || ''))}">${escapeHtml((String(f.last_error || 'error')).slice(0, 60))} · ${escapeHtml(when(f.last_ts))}</span>`;
-            };
-            const rows = feeds.map((f) => `
-                <tr>
-                    <td><strong>${escapeHtml(f.name)}</strong><div class="text-secondary"><a href="${httpUrl(f.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(f.url)}</a></div></td>
-                    <td>${escapeHtml((f.lang || '—').toUpperCase())}</td>
-                    <td>${health(f)}</td>
-                    <td><label class="switch-label"><input type="checkbox" data-toggle-feed="${escapeHtml(f.id)}" ${f.active ? 'checked' : ''} aria-label="Active" /> ${f.active ? 'On' : 'Off'}</label></td>
-                    <td><button class="btn btn-outline" data-del-feed="${escapeHtml(f.id)}" data-feed-name="${escapeHtml(f.name)}">Remove</button></td>
-                </tr>`).join('');
-            const failing = feeds.filter((f) => f.last_ts != null && !f.last_ok).length;
-            container.innerHTML = `
-                <div class="view-header"><div>
-                    <h2>Workspace: News Sources</h2>
-                    <p class="text-secondary">The RSS feeds the monitor reads. Add, disable or remove sources and see each one's last pull — no deploy needed. ${feeds.length} source${feeds.length === 1 ? '' : 's'}${failing ? `, <span class="error-message">${failing} failing</span>` : ''}.</p>
-                </div></div>
-                <div class="card" style="margin-bottom:1.5rem;">
-                    <div class="card-body pb-0"><h3>Add a source</h3></div>
-                    <div class="card-body">
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:0.75rem;">
-                            <div class="form-control"><label for="feed-name">Name</label><input id="feed-name" class="input input-bordered w-full" maxlength="80" placeholder="e.g. The Star" /></div>
-                            <div class="form-control"><label for="feed-url">RSS URL</label><input id="feed-url" class="input input-bordered w-full" type="url" maxlength="400" placeholder="https://…/feed" /></div>
-                            <div class="form-control"><label for="feed-lang">Language</label><select id="feed-lang" class="select select-bordered w-full"><option value="en">English</option><option value="ms">Malay</option><option value="zh">Chinese</option><option value="ta">Tamil</option><option value="mixed">Mixed</option></select></div>
-                        </div>
-                        <button id="feed-add" class="btn btn-primary">Add source</button> <span id="feed-msg" class="error-message" role="alert"></span>
-                    </div>
-                </div>
-                <div class="card"><div class="card-body pb-0"><h3>Sources (${feeds.length})</h3></div>
-                    <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Source</th><th>Lang</th><th>Last pull</th><th>Active</th><th></th></tr></thead>
-                    <tbody>${rows || '<tr><td colspan="5" class="text-secondary">No sources yet. Add one above.</td></tr>'}</tbody></table></div></div>`;
-
-            document.getElementById('feed-add')?.addEventListener('click', async () => {
-                const msg = document.getElementById('feed-msg')!;
-                msg.textContent = '';
-                const name = (document.getElementById('feed-name') as HTMLInputElement).value.trim();
-                const url = (document.getElementById('feed-url') as HTMLInputElement).value.trim();
-                const lang = (document.getElementById('feed-lang') as HTMLSelectElement).value;
-                if (!name || !url) { msg.textContent = 'Give the source a name and an RSS URL.'; return; }
-                const res = await apiFetch('/api/feeds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, url, lang }) });
-                const out = await readApiJson(res);
-                if (!res.ok || out.error) { msg.textContent = out.error || 'Could not add the source.'; return; }
-                showToast('Source added.');
-                renderFeedsView();
+            const refresh = () => { void renderFeedsView(); };
+            // Find more sources: an AI model suggests sites, the server checks each has a real feed, and the operator adds the ones they want.
+            container.innerHTML = '<section id="feeds-discover" class="card"><div class="card-body"></div></section><div id="feeds-main"></div>';
+            const disc = container.querySelector('#feeds-discover .card-body') as HTMLElement;
+            disc.innerHTML = '<h3>Find more sources with AI</h3><p class="text-secondary">An AI model suggests Malaysian news sites, blogs, forums and community pages. Each is checked here first: it must allow readers and publish a working feed. Nothing is added until you add it.</p><div class="au-pick"><label for="disc-focus" class="sr-only">Focus (optional)</label><input id="disc-focus" class="input input-bordered" maxlength="120" placeholder="Focus, for example property, banking or Sabah (optional)" /> <button type="button" id="disc-go" class="btn btn-primary">Find sources</button></div><div id="disc-out" aria-live="polite"></div>';
+            const out = disc.querySelector('#disc-out') as HTMLElement;
+            (disc.querySelector('#disc-go') as HTMLButtonElement).addEventListener('click', async (ev) => {
+                const go = ev.currentTarget as HTMLButtonElement; go.disabled = true;
+                out.innerHTML = '<p class="text-secondary">Searching and checking sites. This can take up to a minute…</p>';
+                try {
+                    const r = await readApiJson(await apiFetch('/api/feeds-discover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ focus: (disc.querySelector('#disc-focus') as HTMLInputElement).value }) }));
+                    if (r.error) throw new Error(r.error);
+                    out.innerHTML = (r.candidates.length ? '<ul class="dash-list">' + r.candidates.map((c: any, i: number) => `<li class="dash-headline"><strong>${escapeHtml(c.name)}</strong> <span class="text-secondary">(${escapeHtml(c.kind)}, ${c.items} recent items)</span><div class="text-secondary">${escapeHtml(c.feedUrl)}</div><button type="button" class="btn btn-outline btn-sm" data-add="${i}">Add this source</button></li>`).join('') + '</ul>' : '<p>No new working feeds were found this time.</p>')
+                        + (r.skipped.length ? `<details><summary>${r.skipped.length} suggestions were skipped</summary><ul>${r.skipped.map((s: any) => `<li>${escapeHtml(s.name)}: ${escapeHtml(s.reason)}</li>`).join('')}</ul></details>` : '');
+                    out.querySelectorAll<HTMLButtonElement>('[data-add]').forEach((b) => b.addEventListener('click', async () => {
+                        const c = r.candidates[Number(b.dataset.add)]; b.disabled = true;
+                        const res = await apiFetch('/api/feeds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: c.name, url: c.feedUrl }) });
+                        const o = await readApiJson(res);
+                        if (!res.ok || o.error) { showToast(o.error || 'Could not add the source.', 'error'); b.disabled = false; } else { showToast('Source added.'); b.textContent = 'Added'; }
+                    }));
+                } catch (e: any) { out.innerHTML = errorHtml(e.message); }
+                go.disabled = false;
             });
-            container.querySelectorAll('[data-toggle-feed]').forEach((el) => el.addEventListener('change', async () => {
-                const id = (el as HTMLElement).dataset.toggleFeed || '';
-                const active = (el as HTMLInputElement).checked ? 1 : 0;
-                const res = await apiFetch(`/api/feeds?id=${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active }) });
-                const out = await readApiJson(res);
-                if (!res.ok || out.error) showToast(out.error || 'Could not change the source.', 'error');
-                else showToast(active ? 'Source enabled.' : 'Source disabled.');
-                renderFeedsView();
-            }));
-            container.querySelectorAll('[data-del-feed]').forEach((btn) => btn.addEventListener('click', () => {
-                const id = (btn as HTMLElement).dataset.delFeed || '';
-                const name = (btn as HTMLElement).dataset.feedName || 'this source';
-                showConfirmationModal(`Remove "${name}"? The monitor will stop reading it. Stored headlines already pulled from it stay.`, async () => {
-                    const res = await apiFetch(`/api/feeds?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+            renderReact(container.querySelector('#feeds-main') as HTMLElement, <NewsSources feeds={body.feeds || []} actions={{
+                add: async (input) => {
+                    const res = await apiFetch('/api/feeds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
                     const out = await readApiJson(res);
-                    if (!res.ok || out.error) showToast(out.error || 'Could not remove the source.', 'error');
-                    else showToast('Source removed.');
-                    renderFeedsView();
-                });
-            }));
+                    if (!res.ok || out.error) return out.error || 'Could not add the source.';
+                    showToast('Source added.');
+                    refresh();
+                    return null;
+                },
+                toggle: async (id, on) => {
+                    const res = await apiFetch(`/api/feeds?id=${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: on ? 1 : 0 }) });
+                    const out = await readApiJson(res);
+                    if (!res.ok || out.error) showToast(out.error || 'Could not change the source.', 'error');
+                    else showToast(on ? 'Source enabled.' : 'Source disabled.');
+                    refresh();
+                },
+                remove: (id, name) => {
+                    showConfirmationModal(`Remove "${name || 'this source'}"? The monitor will stop reading it. Stored headlines already pulled from it stay.`, async () => {
+                        const res = await apiFetch(`/api/feeds?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+                        const out = await readApiJson(res);
+                        if (!res.ok || out.error) showToast(out.error || 'Could not remove the source.', 'error');
+                        else showToast('Source removed.');
+                        refresh();
+                    });
+                },
+            }} />);
         }
 
         // --- CLIENT COVERAGE: what the stored news and social coverage says about one client, from that client's watchlist ---
         let coverageDays = 30;
+        let autoCoveragePdf = false; // set by the Weekly and Monthly report buttons: build the PDF once the period is drawn
         let coverageRange: { from: string; to: string } | null = null; // custom dates; null means use coverageDays
         const todayYmd = () => new Date().toISOString().slice(0, 10);
         const daysAgoYmd = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -5139,7 +5422,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const sp = sparkPath(r.series, 84, 28);
                 const delta = r.previous ? deltaText(r.mentions, r.previous.mentions) : '';
                 const net = r.netSentiment === null ? '—' : (r.netSentiment > 0 ? '+' : '') + r.netSentiment;
-                return `<article class="card pf-card pf-card--${tone || 'calm'}">
+                return `<article class="card pf-card pf-card--${tone || 'calm'}" data-card-client="${escapeHtml(r.id)}">
                     <div class="pf-card__head"><div><h3>${escapeHtml(r.name)}</h3>${r.industry ? `<div class="text-secondary pf-card__ind">${escapeHtml(r.industry)}</div>` : ''}</div>
                         <svg class="spark ${tone ? 'spark--' + tone : ''}" viewBox="0 0 84 28" role="img" aria-label="Mentions per day over the last ${portfolioDays} days"><path d="${sp.d}"/>${sp.last ? `<circle cx="${sp.last.x}" cy="${sp.last.y}" r="2.2"/>` : ''}</svg></div>
                     <div class="pf-card__nums">
@@ -5182,6 +5465,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 appState.currentClientId = b.dataset.openClient || null;
                 updateCurrentClient(); updateClientSwitcher();
                 switchView('client-coverage-view');
+            }));
+            container.querySelectorAll<HTMLElement>('[data-card-client]').forEach((card) => card.addEventListener('click', (e) => {
+                if ((e.target as HTMLElement).closest('a, button, select, input')) return; // links and buttons keep their own action
+                card.querySelector<HTMLElement>('[data-open-client]')?.click();
             }));
             document.getElementById('pf-export')?.addEventListener('click', async (e) => {
                 const btn = e.currentTarget as HTMLButtonElement;
@@ -5295,11 +5582,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="card-body"><ul class="cc-insights__list">${insights.map((i) => `<li class="cc-insight cc-insight--${i.tone}"><span class="cc-insight__tag">${i.tone === 'bad' ? 'Watch' : i.tone === 'good' ? 'Good' : 'Note'}</span><span>${escapeHtml(i.text)}</span></li>`).join('')}</ul></div></div>`;
             const periodLabel = coverageRange ? `${coverageRange.from} to ${coverageRange.to}` : (COVERAGE_PERIODS.find(([d]) => d === r.days) || [0, `Last ${r.days} days`])[1] as string;
             const mentionLi = (m: any) => `
-                <li class="mention-card"><div class="mention-card-body">
-                    <div class="mention-card__source"><span class="badge badge-ghost">${m.kind === 'social' ? 'Social' : 'News'}</span> ${escapeHtml(m.source)} <span class="text-secondary">· ${new Date(m.publishedAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+                <li class="mention-card" data-sent="${escapeHtml(String(m.sentiment || ''))}"><div class="mention-card-body">
+                    <div class="mention-card__source"><span class="badge badge-ghost">${m.kind === 'social' ? 'Social' : 'News'}</span> ${outletMark(m.source)} <span class="text-secondary">· ${new Date(m.publishedAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
                     <p class="mention-card__content"><a href="${escapeHtml(httpUrl(m.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.title)}</a></p>
                     <div class="mention-card__footer">${m.sentiment ? `<div class="sentiment-tag sentiment-tag--${escapeHtml(String(m.sentiment).toLowerCase())}">${escapeHtml(m.sentiment)}</div>` : '<div class="sentiment-tag">Untagged</div>'}
-                    ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}${reviewControl(m)}</div>
+                    ${m.matchedTerm ? `<div class="mention-card__author">matched “${escapeHtml(m.matchedTerm)}”</div>` : ''}${reviewControl(m)}${authState.role !== 'viewer' ? ' <button type="button" class="link-button" data-not-about="1" title="Add words to Ignore stories containing, so look-alike stories stop appearing">Not about this client</button>' : ''}</div>
                     ${headlineActions(m.title, m.url)}
                 </div></li>`;
             const mentionsHtml = !cov ? '' : (cov.latest.map(mentionLi).join('') || '<li class="text-secondary">No mentions in this period.</li>');
@@ -5329,7 +5616,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <td>${t.warning ? `<span class="badge badge-ghost">${t.warning.kind === 'boilerplate' ? 'Not a name' : 'Too broad'}</span> <span class="text-secondary">${escapeHtml(t.warning.note)}</span>` : ''}</td>
                 </tr>`).join('');
             const termsCard = !wl || !cov ? '' : `<details id="cc-terms" class="card cc-details" style="margin-bottom:1.5rem;" ${zero || noisy.length ? 'open' : ''}>
-                <summary class="card-body pb-0"><h3>Search terms (${cov.terms.length})</h3>${noisy.length ? `<span class="badge badge-ghost">${noisy.length} to check</span>` : ''}</summary>
+                <summary class="card-body pb-0"><h3>Search terms (${cov.terms.length})</h3>${cov.terms[0] ? `<span class="text-secondary cc-terms-peek">${escapeHtml(cov.terms[0].term)}${cov.terms.length > 1 ? ` +${cov.terms.length - 1}` : ''} · ${cov.terms.reduce((n: number, t: any) => n + (t.mentions || 0), 0)} matches</span>` : ''}${noisy.length ? `<span class="badge badge-ghost">${noisy.length} to check</span>` : ''}</summary>
                 <div class="card-body" style="overflow-x:auto;">
                     <table class="table table-sm"><thead><tr><th>Term</th><th>Matches</th><th>Notes</th></tr></thead><tbody>${termRows}</tbody></table>
                     ${noisy.length && canEdit ? `<button id="cc-clean-terms" class="btn btn-outline" type="button" style="margin-top:0.75rem;">Remove ${noisy.length} noisy term${noisy.length === 1 ? '' : 's'}</button> <span id="cc-clean-msg" class="error-message" role="alert"></span>` : ''}
@@ -5345,9 +5632,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${wl ? `<div style="display:flex; gap:0.75rem;">
                         <select id="cc-days" aria-label="Reporting period" class="select select-bordered w-full">${COVERAGE_PERIODS.map(([d, label]) => `<option value="${d}" ${!coverageRange && d === r.days ? 'selected' : ''}>${label}</option>`).join('')}<option value="custom" ${coverageRange ? 'selected' : ''}>Custom dates…</option></select>
                         ${showForm ? '' : '<button id="cc-edit" class="btn btn-outline" type="button">Edit watchlist</button>'}
-                        ${cov && !zero ? '<button id="cc-export-csv" class="btn btn-outline" type="button">Export CSV</button><button id="cc-export-pdf" class="btn btn-outline" type="button">Export PDF</button>' : ''}
+                        ${cov && !zero ? '<button id="cc-export-csv" class="btn btn-outline" type="button">Export CSV</button><button id="cc-export-pdf" class="btn btn-outline" type="button">Export PDF</button><button id="cc-weekly" class="btn btn-outline" type="button">Weekly report</button><button id="cc-monthly" class="btn btn-outline" type="button">Monthly report</button>' : ''}
                     </div>` : ''}
                 </div>
+                <div id="cc-research"></div>
                 ${coverageRange ? `<div class="card" style="margin-bottom:1rem;"><div class="card-body"><form id="cc-range-form" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
                     <div class="form-control" style="margin:0;"><label for="cc-from">From</label><input id="cc-from" type="date" class="input input-bordered w-full" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.from)}" required></div>
                     <div class="form-control" style="margin:0;"><label for="cc-to">To (included)</label><input id="cc-to" type="date" class="input input-bordered w-full" min="2000-01-01" max="${todayYmd()}" value="${escapeHtml(coverageRange.to)}" required></div>
@@ -5361,20 +5649,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${insightsHtml}
                 <div class="card" id="cc-social-card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Social buzz, worldwide</h3></div><div class="card-body">
                     <p class="text-secondary" style="margin-top:0;">Live mentions and mood across X, TikTok, YouTube, Reddit and news around the world, for ${escapeHtml(client.name)}. This is global data: a small local brand may show little or nothing, and a name shared with other things can be mixed up with them. Each check uses one credit and is reused for 30 minutes.</p>
-                    <button id="cc-social-go" class="btn btn-outline" type="button">Check social buzz</button> <button id="cc-social-posts" class="btn btn-outline" type="button">Show top posts</button>
+                    <button id="cc-social-go" class="btn btn-outline" type="button">Check social buzz (1 credit)</button> <button id="cc-social-posts" class="btn btn-outline" type="button">Show top posts (same check)</button>
                     <div id="cc-social-out" aria-live="polite" style="margin-top:0.75rem;"></div><div id="cc-social-list" aria-live="polite" style="margin-top:0.75rem;"></div></div></div>
                 <div class="kpi-grid">
                     ${kpi('Mentions', String(cov.mentions), `${cov.news} news · ${cov.social} social${mentionsDelta ? `<br>${mentionsDelta}` : ''}`)}
                     ${kpi('Net sentiment', cov.netSentiment === null ? '—' : (cov.netSentiment > 0 ? '+' : '') + cov.netSentiment, (cov.tagged ? `${cov.tagged} tagged mentions` : 'no tagged mentions yet') + (sentimentDelta ? `<br>${sentimentDelta}` : ''))}
-                    ${kpi('Share of voice', hasRivals && ownShare?.share !== null ? ownShare.share + '%' : '—', hasRivals ? 'against your named competitors' : 'add competitors to compare')}
+                    ${kpi('Share of voice', hasRivals && ownShare?.share !== null ? ownShare.share + '%' : '—', hasRivals ? 'against your named competitors' : (canEdit ? '<button type="button" class="link-button" id="cc-add-rivals">Add competitors to compare</button>' : 'add competitors to compare'))}
                     ${kpi('Top source', cov.topSources[0] ? escapeHtml(cov.topSources[0].source) : '—', cov.topSources[0] ? `${cov.topSources[0].n} mentions` : 'no mentions yet')}
                 </div>
                 <div class="dash-grid">
                     <div class="card dash-wide"><div class="card-body pb-0"><h3>Mentions per ${cov.granularity === 'month' ? 'month' : 'day'}</h3></div><div class="card-body"><div id="cc-daily-chart"></div></div></div>
                     <div class="card"><div class="card-body pb-0"><h3>Sentiment</h3></div><div class="card-body"><div id="cc-sentiment-chart"></div></div></div>
                     ${hasRivals ? '<div class="card"><div class="card-body pb-0"><h3>Share of voice</h3></div><div class="card-body"><div id="cc-voice-chart"></div></div></div>' : ''}
-                    ${cov.topSources.length > 1 ? `<div class="card"><div class="card-body pb-0"><h3>Top sources</h3></div><div class="card-body"><ul class="dash-list">${cov.topSources.map((s: any) => `<li>${escapeHtml(s.source)} <span class="text-secondary">· ${s.n} mention${s.n === 1 ? '' : 's'}</span></li>`).join('')}</ul></div></div>` : ''}
-                    <div class="card dash-wide"><div class="card-body pb-0"><h3>Mentions, newest first</h3></div><div class="card-body"><ul id="cc-mentions" class="mention-list" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
+                    ${cov.topSources.length > 1 ? `<div class="card"><div class="card-body pb-0"><h3>Top sources</h3></div><div class="card-body"><ul class="dash-list">${cov.topSources.map((s: any) => `<li>${outletMark(s.source)} <span class="text-secondary">· ${s.n} mention${s.n === 1 ? '' : 's'}</span></li>`).join('')}</ul></div></div>` : ''}
+                    <div class="card dash-wide cc-feed"><div class="card-body pb-0"><h3>Mentions, newest first</h3><div class="cc-filters" role="group" aria-label="Filter the mentions">${[['', 'All'], ['Positive', 'Positive'], ['Neutral', 'Neutral'], ['Negative', 'Negative']].map(([v, l], i) => `<button type="button" class="cc-filter" data-cc-filter="${v}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div></div><div class="card-body"><ul id="cc-mentions" class="mention-list" data-filter="" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
                         <p id="cc-count" class="text-secondary" style="margin-top:0.75rem;">Showing ${cov.latest.length} of ${cov.mentions}</p>
                         ${cov.mentions > cov.latest.length ? '<button id="cc-more" class="btn btn-outline" type="button">Show more</button>' : ''}</div></div>
                 </div>
@@ -5382,6 +5670,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 ${historyDetails}` : ''}
                 ${wl ? archiveTrendSlot() : ''}`;
 
+            container.querySelectorAll<HTMLElement>('[data-cc-filter]').forEach((b) => b.addEventListener('click', () => {
+                container.querySelectorAll<HTMLElement>('[data-cc-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+                document.getElementById('cc-mentions')?.setAttribute('data-filter', b.dataset.ccFilter || '');
+            }));
             // --- form behaviour ---
             const read = () => ({
                 include: splitTerms((document.getElementById('wl-include') as HTMLTextAreaElement).value),
@@ -5423,6 +5715,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 } catch (err: any) { showToast(err.message, 'error'); btn.disabled = false; }
             });
             document.getElementById('cc-edit')?.addEventListener('click', () => { coverageEditing = true; renderClientCoverageView(); });
+            const editAndFocus = (field: string, msg: string) => { coverageEditing = true; renderClientCoverageView(); setTimeout(() => { const f = document.getElementById(field) as HTMLTextAreaElement | null; if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); showToast(msg); } }, 400); };
+            document.getElementById('cc-add-rivals')?.addEventListener('click', () => editAndFocus('wl-competitors', 'Add one competitor per line, then save the watchlist.'));
+            document.querySelectorAll('[data-not-about]').forEach((el) => el.addEventListener('click', () => editAndFocus('wl-exclude', 'Add a word or phrase from the unrelated story, then save the watchlist.')));
             document.getElementById('cc-social-posts')?.addEventListener('click', async (e) => {
                 const btn = e.currentTarget as HTMLButtonElement, box = document.getElementById('cc-social-list')!;
                 btn.disabled = true; box.innerHTML = '<div class="spinner"></div>';
@@ -5458,7 +5753,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 btn.disabled = false;
             });
             // Export PDF builds a written report from the coverage numbers (report-briefing.ts), not a picture of the screen.
-            document.getElementById('cc-export-pdf')?.addEventListener('click', (ev) => runDataReport(ev.currentTarget as HTMLButtonElement, () => {
+            document.getElementById('cc-export-pdf')?.addEventListener('click', (ev) => runDataReport(ev.currentTarget as HTMLButtonElement, async () => {
                 const now = new Date(), c = cov!, net = c.netSentiment as number | null, sign = (v: number | null) => (v === null ? '—' : (v > 0 ? '+' : '') + v);
                 const status = !c.tagged || net === null ? { k: 'collecting', label: 'Not enough tagged mentions yet' } : net > 5 ? { k: 'good', label: 'Favourable' } : net < -5 ? { k: 'watch', label: 'Watch' } : { k: 'stable', label: 'Balanced' };
                 const model: CoverageModel = {
@@ -5481,8 +5776,26 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     terms: (c.terms || []).map((t: any) => ({ term: t.term + (t.stored ? '' : ' (from the client name)'), mentions: t.mentions || 0, note: t.warning ? `${t.warning.kind === 'boilerplate' ? 'Not a name' : 'Too broad'}: ${t.warning.note}` : '' })),
                     notes: c.truncated ? ['More stories matched than can be read at once, so this report covers the newest ones. Choose custom dates to report on an older period.'] : [],
                 };
-                buildCoveragePdf(jspdf.jsPDF, model).save(reportFileName('Client Coverage', client.name, now));
+                // A weekly or monthly report also carries a written summary of the period; if the AI is unavailable the report is still built without it.
+                const kind = !coverageRange && r.days === 7 ? 'Weekly Report' : !coverageRange && r.days === 30 ? 'Monthly Report' : 'Client Coverage';
+                if (kind !== 'Client Coverage' || c.mentions) {
+                    try {
+                        const sres = await readApiJson(await apiFetch('/api/period-summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client: client.name, period: periodLabel, mentions: c.mentions, net: net, mix: model.mix, sources: model.sources.slice(0, 5).map((x) => x.name), headlines: c.latest.slice(0, 20).map((x: any) => ({ title: x.title, source: x.source, sentiment: x.sentiment || 'Untagged' })), insights: insights.map((i: any) => i.text).slice(0, 6) }) }));
+                        if (!sres.error && sres.summary) { model.aiSummary = sres.summary; model.aiAction = sres.action || ''; }
+                    } catch { /* built without the written summary */ }
+                }
+                if (kind !== 'Client Coverage') model.title = kind === 'Weekly Report' ? 'Weekly Report' : 'Monthly Report';
+                buildCoveragePdf(jspdf.jsPDF, model).save(reportFileName(kind, client.name, now));
             }));
+            { const rb = document.getElementById('cc-research'); if (rb && client.website) paintClientResearch(rb, client.id); }
+            // One click for the weekly or monthly report: switch to that period, and the report is built as soon as the numbers are on screen.
+            for (const [bid, days] of [['cc-weekly', 7], ['cc-monthly', 30]] as [string, number][]) {
+                document.getElementById(bid)?.addEventListener('click', () => {
+                    if (!coverageRange && coverageDays === days) { document.getElementById('cc-export-pdf')?.dispatchEvent(new MouseEvent('click')); return; }
+                    coverageRange = null; coverageDays = days; autoCoveragePdf = true; renderClientCoverageView();
+                });
+            }
+            if (autoCoveragePdf) { autoCoveragePdf = false; setTimeout(() => document.getElementById('cc-export-pdf')?.dispatchEvent(new MouseEvent('click')), 50); }
             // The CSV is built by the server (and written to the audit log), then saved by the browser.
             document.getElementById('cc-export-csv')?.addEventListener('click', async (e) => {
                 const btn = e.currentTarget as HTMLButtonElement;
@@ -5509,7 +5822,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     if (p.error) { out.innerHTML = ''; msg(p.error); return; }
                     const c = p.coverage;
                     out.innerHTML = `<p><strong>${c.mentions} mention${c.mentions === 1 ? '' : 's'}</strong> in the last 30 days${c.mentions ? ' (' + c.news + ' news, ' + c.social + ' social)' : ''}. ${c.mentions === 0 ? 'Try other spellings or aliases.' : 'Check these look right before saving:'}</p>
-                        <ul class="dash-list">${c.latest.map((m: any) => `<li>${escapeHtml(m.title)} <span class="text-secondary">· ${escapeHtml(m.source)}${m.matchedTerm ? ' · matched “' + escapeHtml(m.matchedTerm) + '”' : ''}</span></li>`).join('')}</ul>`;
+                        <ul class="dash-list">${c.latest.map((m: any) => `<li>${escapeHtml(m.title)} <span class="text-secondary">· ${outletMark(m.source)}${m.matchedTerm ? ' · matched “' + escapeHtml(m.matchedTerm) + '”' : ''}</span></li>`).join('')}</ul>`;
                 } catch { out.innerHTML = ''; msg('Could not preview. Try again.'); } finally { btn.disabled = false; }
             });
             document.getElementById('wl-save')?.addEventListener('click', async (e) => {
@@ -5579,7 +5892,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             make('ccDaily', '#cc-daily-chart', {
                 series: [{ name: 'Mentions', data: cov.byDay.map((d: any) => d.n) }],
                 chart: { type: 'bar', height: 260, toolbar: { show: false } }, dataLabels: { enabled: false }, plotOptions: { bar: { columnWidth: '70%' } },
-                xaxis: { categories: cov.byDay.map((d: any) => coverageAxisLabel(d.day, cov.granularity === 'month')), tickAmount: cov.granularity === 'month' ? 12 : 10, ...axisStyle }, yaxis: { ...axisStyle, forceNiceScale: true, labels: { formatter: (v: number) => String(Math.round(v)), style: { colors: 'var(--text-secondary)' } } },
+                xaxis: { categories: cov.byDay.map((d: any) => coverageAxisLabel(d.day, cov.granularity === 'month')), tickAmount: cov.granularity === 'month' ? 12 : 10, labels: { style: { colors: axisColor, fontSize: '11px' }, rotate: -35, rotateAlways: false, hideOverlappingLabels: true, trim: false }, tooltip: { enabled: false } }, yaxis: { ...axisStyle, forceNiceScale: true, labels: { formatter: (v: number) => String(Math.round(v)), style: { colors: 'var(--text-secondary)' } } },
                 colors: ['var(--primary)'],
             });
             const mix = cov.sentiment;
@@ -5657,7 +5970,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <select class="select select-bordered w-full" aria-label="Sentiment tag for this mention" data-review="${id}" data-kind="${kind}" style="width:auto; padding:2px 6px;">${m.sentiment ? '' : '<option value="" selected>Untagged</option>'}${options}</select>
                 ${m.reviewed
                     ? `<span class="text-secondary">checked${m.sentiment !== m.aiSentiment ? `, AI said ${escapeHtml(m.aiSentiment || 'nothing')}` : ''}</span> <button type="button" class="link-button" data-review-undo="${id}" data-kind="${kind}">Undo</button>`
-                    : (m.sentiment ? `<button type="button" class="link-button" data-review-ok="${id}" data-kind="${kind}" data-value="${escapeHtml(m.sentiment)}">Looks right</button>` : '')}
+                    : (m.sentiment ? `<button type="button" class="link-button" title="Confirms the AI tag is right. It then counts as checked in your numbers." data-review-ok="${id}" data-kind="${kind}" data-value="${escapeHtml(m.sentiment)}">Looks right</button>` : '')}
             </span>`;
         };
         function wireReviews(container: HTMLElement, rerender: () => void) {
@@ -5878,6 +6191,26 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </div>
 
                     ${renderChainHtml(report.chain || [])}
+                    <div class="card amec-guide" style="margin-bottom:1.5rem;">
+                        <div class="card-body">
+                            <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+                                <img src="/amec-ai.png" alt="" width="72" height="72" style="border-radius:50%;flex:none;" decoding="async">
+                                <div style="flex:1;min-width:14rem;"><h3 style="margin:0;">AMEC guide <span class="amec-stage-tag">AI estimate</span></h3>
+                                <p class="text-secondary" style="margin:.25rem 0 0;">Ask how AMEC works, or what to add to get a real result. It reads which stages of your chain are still empty and tells you, step by step, what to enter and where.</p></div>
+                            </div>
+                            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin:0.75rem 0;">
+                                <button type="button" class="btn btn-outline" data-amec-q="What should I add first to get a meaningful AMEC result?">What should I add first?</button>
+                                <button type="button" class="btn btn-outline" data-amec-q="Explain outputs, outtakes, outcomes and impact in plain words, with an example for my work.">Explain the stages</button>
+                                <button type="button" class="btn btn-outline" data-amec-q="How do I show a real outcome, not just coverage?">Show a real outcome</button>
+                            </div>
+                            <form id="amec-guide-form" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                                <label for="amec-guide-q" class="sr-only">Ask the AMEC guide</label>
+                                <input id="amec-guide-q" class="input input-bordered" style="flex:1;min-width:14rem;" maxlength="600" placeholder="Ask anything about measuring this client">
+                                <button class="btn btn-primary" type="submit">Ask</button>
+                            </form>
+                            <div id="amec-guide-out" role="status" aria-live="polite" style="margin-top:0.75rem;"></div>
+                        </div>
+                    </div>
                     <div class="card" style="margin-bottom:1.5rem;">
                         <div class="card-body pb-0"><h3>AI assistant <span class="amec-stage-tag">Estimate</span></h3></div>
                         <div class="card-body">
@@ -5920,6 +6253,24 @@ const AUDIT_LABELS: { [k: string]: string } = {
             wireMeasureScope(renderMeasureObjectivesView);
             document.getElementById('measure-days')?.addEventListener('change', (e) => { measureDays = Number((e.target as HTMLSelectElement).value); renderMeasureObjectivesView(); });
 
+            // The AMEC guide: explains AMEC and gives the steps to enter what is missing, from the empty stages of this chain.
+            const guideOut = document.getElementById('amec-guide-out');
+            const askGuide = async (question: string) => {
+                if (!guideOut) return;
+                guideOut.innerHTML = '<div class="spinner"></div> Thinking…';
+                try {
+                    const stages = (report.chain || []).map((st: any) => ({ key: st.key, items: (st.items || []).length, entered: (st.items || []).filter((i: any) => i.source === 'entered').length }));
+                    const res = await apiFetch('/api/amec-guide', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, clientId: measureClientId || undefined, stages, objectives: (report.impact?.objectives || []).length }) });
+                    const d = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(d.error || 'The guide could not answer.');
+                    guideOut.innerHTML = '<p>' + escapeHtml(d.answer || '') + '</p>'
+                        + (d.gap ? '<p><strong>Fill first:</strong> ' + escapeHtml(d.gap) + '</p>' : '')
+                        + (d.steps && d.steps.length ? '<ol>' + d.steps.map((x: any) => '<li><strong>' + escapeHtml(x.title) + '</strong>' + (x.where ? ' <span class="text-secondary">in ' + escapeHtml(x.where) + '</span>' : '') + (x.how ? '<div>' + escapeHtml(x.how) + '</div>' : '') + (x.example ? '<div class="text-secondary">' + escapeHtml(x.example) + '</div>' : '') + '</li>').join('') + '</ol>' : '')
+                        + '<p class="text-secondary">' + estimateBadge() + ' Guidance, not a result. The numbers you enter must come from your own measurement.</p>';
+                } catch (e: any) { guideOut.innerHTML = '<p class="error-message">' + escapeHtml(e.message) + '</p>'; }
+            };
+            document.querySelectorAll('[data-amec-q]').forEach(b => b.addEventListener('click', () => askGuide((b as HTMLElement).dataset.amecQ || '')));
+            document.getElementById('amec-guide-form')?.addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('amec-guide-q') as HTMLInputElement; askGuide(i.value.trim()); });
             // AI assistant for AMEC
             const aiOut = document.getElementById('ai-amec-output');
             document.getElementById('ai-suggest-objectives')?.addEventListener('click', async () => {
@@ -6010,64 +6361,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
         async function renderMeasureMethodologyView() {
             const container = document.getElementById('measure-methodology-view');
             if (!container) return;
-            let q: any = null;
-            let tr: any = null;
+            let q: any = null, tr: any = null;
             try { const rep = await (await apiFetch('/api/report?days=90')).json(); q = rep.dataQuality; tr = rep.tagReview; } catch { /* shown as unavailable */ }
-            const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
-            const principles = [
-                ['1', 'Set clear, measurable objectives', 'Measure → Objectives & Impact: objectives with a metric, target, scope and window, tracked against real coverage.', 'Supported'],
-                ['2', 'Define and understand stakeholder audiences', 'Each article is tagged with the stakeholder audience it chiefly concerns, filterable in the Live Feed and reported in Outcomes.', 'Supported (AI-tagged)'],
-                ['3', 'Measure all relevant channels', 'Online news (Free Malaysia Today, New Straits Times, Malaysiakini and, when enabled, GNews) plus YouTube comments and Reddit once an administrator connects them. Facebook, TikTok, X, WhatsApp and broadcast are not covered, so results are not the whole conversation.', 'Partial'],
-                ['4', 'Use qualitative and quantitative analysis', 'Counts, shares and sentiment (quantitative) sit alongside linked source headlines (qualitative). The qualitative read still needs a human analyst.', 'Partial'],
-                ['5', 'Do not use AVEs; judge by outcome and impact', 'The platform computes no advertising value equivalents. Impact is judged against your objectives, not a notional media price.', 'Supported'],
-                ['6', 'Report outputs, outcomes and impact', 'Measure → Objectives & Impact reports all three, exportable as PDF.', 'Supported'],
-                ['7', 'Ethics, governance and transparency', 'This page: sources, method, AI use and known limits are disclosed. Each organisation sees only its own data, and you can review the AI\'s tags below. Entered figures show their date and source. Not yet in place: a full audit log.', 'Partial'],
-            ];
-            const rows = principles.map(p => `<tr><td>${p[0]}</td><td><strong>${p[1]}</strong><div class="text-secondary">${p[2]}</div></td><td>${statusBadge(p[3] === 'Supported' ? 'Met' : p[3] === 'Partial' ? 'On track' : 'Behind').replace(/>[^<]*</, `>${escapeHtml(p[3])}<`)}</td></tr>`).join('');
-            container.innerHTML = `
-                <div class="view-header"><div>
-                    <h2>Measure: Methodology &amp; Ethics</h2>
-                    <p class="text-secondary">How this platform maps to the AMEC Barcelona Principles V4.0 (2025), and what its data can and cannot tell you.</p>
-                </div></div>
-                <div class="card" style="margin-bottom:1.5rem;"><div class="card-body pb-0"><h3>Barcelona Principles V4.0: coverage in this platform</h3></div>
-                    <div class="card-body" style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>#</th><th>Principle and how it is applied</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>
-                <div class="insights-grid">
-                    <div class="card"><div class="card-body pb-0"><h3>Data and method</h3></div><div class="card-body"><div class="ai-report-section"><ul>
-                        <li><strong>Sources:</strong> RSS feeds from Free Malaysia Today, New Straits Times and Malaysiakini, each linked to the original article. Social: public YouTube comments and Reddit posts through their official APIs, when enabled. No author names are stored, and social posts are deleted after 14 days.</li>
-                        <li><strong>GNews (optional):</strong> when enabled, Malaysian headlines in English, Chinese and Tamil (the service does not support Malay), delayed by up to 12 hours on its free plan. The free plan is for non-commercial use only.</li>
-                        <li><strong>Pulling:</strong> on a schedule (every 30 minutes) and on demand by organisation owners. A failed run leaves a gap until the next one, so check the freshest article date before reporting.</li>
-                        <li><strong>AI tagging:</strong> an AI model assigns sector, sentiment and audience from the headline only, not the full text.</li>
-                        <li><strong>De-duplication:</strong> articles are matched by URL; the same story from different outlets counts separately.</li>
-                    </ul></div></div></div>
-                    <div class="card"><div class="card-body pb-0"><h3>Data quality (last 90 days)</h3></div><div class="card-body">
-                        ${q ? `<div class="propagation-metric"><span class="propagation-metric__label">Articles stored</span><span class="propagation-metric__value">${q.total}</span></div>
-                        <div class="propagation-metric"><span class="propagation-metric__label">AI-tagged</span><span class="propagation-metric__value">${pct(q.tagged, q.total)}</span></div>
-                        <div class="propagation-metric"><span class="propagation-metric__label">With audience label</span><span class="propagation-metric__value">${pct(q.withAudience, q.total)}</span></div>` : '<p class="text-secondary">Unavailable right now.</p>'}
-                    </div></div>
-                    <div class="card"><div class="card-body pb-0"><h3>AI tag accuracy (your reviews)</h3></div><div class="card-body">
-                        ${tr ? `<table class="table table-sm"><thead><tr><th>Tag</th><th>Reviewed</th><th>AI was right</th><th>Range*</th></tr></thead><tbody>${['sentiment', 'sector', 'audience'].map(f => `<tr><td>${f}</td><td>${tr[f].reviewed}</td><td>${tr[f].rate === null ? '—' : tr[f].rate + '%'}</td><td>${tr[f].low === null ? '—' : tr[f].low + '–' + tr[f].high + '%'}</td></tr>`).join('')}</tbody></table>
-                        <p class="text-secondary">From the tags your organisation has confirmed or corrected in Client Coverage. *A range that reflects how few reviews there are: with only a handful, treat the figure as indicative. These figures describe the AI's headline tagging, not the quality of any client's coverage.</p>` : '<p class="text-secondary">Unavailable right now.</p>'}
-                    </div></div>
-                    <div class="card"><div class="card-body pb-0"><h3>Evaluation framework: where each stage comes from</h3></div><div class="card-body" style="overflow-x:auto;">
-                        <table class="table table-sm"><thead><tr><th>Stage</th><th>In this platform</th></tr></thead><tbody>
-                            <tr><td>Objectives</td><td>Set per client or for all coverage (Objectives &amp; Report). <em>Measured.</em></td></tr>
-                            <tr><td>Inputs</td><td>Budget, hours and similar. <em>Entered</em> under Outcomes &amp; Impact.</td></tr>
-                            <tr><td>Activities</td><td>Pitches sent and covered (Engage). <em>Measured.</em> Other activities <em>entered</em>.</td></tr>
-                            <tr><td>Outputs</td><td>Mentions, sources and share of voice. <em>Measured</em> from coverage.</td></tr>
-                            <tr><td>Out-takes</td><td>Tone of coverage. <em>Measured.</em> Survey recall or awareness <em>entered</em>.</td></tr>
-                            <tr><td>Outcomes</td><td>Changes in attitude or behaviour. <em>Entered</em> only: coverage cannot show them.</td></tr>
-                            <tr><td>Organisational impact</td><td>Results for the organisation. <em>Entered</em> only, with its date and source.</td></tr>
-                        </tbody></table>
-                    </div></div>
-                    <div class="card" style="grid-column:1 / -1;"><div class="card-body pb-0"><h3>Limits to keep in mind</h3></div><div class="card-body"><div class="ai-report-section"><ul>
-                        <li>Tags are machine-generated from headlines and are sometimes wrong. In Client Coverage you can confirm or correct each mention's sentiment: corrections apply to your own numbers and feed the accuracy figure on this page. Spot-check before using a number in a client report.</li>
-                        <li>Coverage is mainly news, so this is not public opinion and not polling. Outcomes and impact are not measured from coverage: they appear in the report only when your team enters them under Outcomes &amp; Impact.</li>
-                        <li>Sentiment describes the tone of an article, not the opinion of a stakeholder audience.</li>
-                        <li>Small samples (low n) swing wildly; the sample size is shown beside every measured value.</li>
-                        <li><strong>Why no AVE:</strong> the Barcelona Principles say invalid measures such as advertising value equivalents should not be used. AVEs convert coverage into a notional ad price and say nothing about outcome or impact.</li>
-                    </ul></div></div></div>
-                </div>
-                <p class="text-secondary" style="margin-top:1rem;">Reference: AMEC Barcelona Principles V4.0, amecorg.com. Paraphrased; read the original for the full text.</p>`;
+            renderReact(container, <Methodology quality={q} tagReview={tr} />);
         }
 
         // --- DASHBOARD: one-screen Malaysia overview built from real stored coverage ---
@@ -6150,9 +6446,17 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         /** The headlines for one region on the dashboard map, shown under the map when its circle is chosen. Only what the regions service returned: up to 4 stored headlines. */
         /** What a region's circle says when it is chosen: its numbers and its latest stored headlines, inside the map's own popup. */
+        if (!(window as any).__evdState) { (window as any).__evdState = true;
+            const fromRow = (t: HTMLElement) => {
+                const s = t.closest<HTMLElement>('[data-evidence-state]'); if (s) { void openEvidenceDrawer({ title: s.dataset.evidenceState + ' coverage', state: s.dataset.evidenceState }); return; }
+                const r = t.closest<HTMLElement>('[data-evidence-source]'); if (r && !t.closest('a')) void openEvidenceDrawer({ title: r.dataset.evidenceSource + ': recent headlines', source: r.dataset.evidenceSource, sector: r.dataset.evidenceSector });
+            };
+            document.addEventListener('click', (e) => fromRow(e.target as HTMLElement));
+            document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).matches?.('[data-evidence-source]')) { e.preventDefault(); fromRow(e.target as HTMLElement); } });
+        }
         function regionSpotHtml(r: any, net: number | null) {
             const items: any[] = Array.isArray(r.latest) ? r.latest : [];
-            return `<strong>${escapeHtml(r.name)}</strong> <span class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'} in the last 7 days${net !== null ? `, net sentiment ${net > 0 ? '+' : ''}${net}` : ''}</span>
+            return `<strong>${escapeHtml(r.name)}</strong> <button type="button" class="link-button" data-evidence-state="${escapeHtml(r.name)}">See all headlines</button> <span class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'} in the last 7 days${net !== null ? `, net sentiment ${net > 0 ? '+' : ''}${net}` : ''}</span>
                 <ul class="dash-list map-spot__list">${items.slice(0, 4).map((i) => `<li>${httpUrl(i.url) !== '#' ? `<a href="${escapeHtml(httpUrl(i.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>` : escapeHtml(i.title)}<div class="text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No stored headlines for this region.</li>'}</ul>`;
         }
 
@@ -6244,9 +6548,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 .sort((a, b) => b.total - a.total).slice(0, 8);
             const otherCount = sectorMap.Other ? sectorMap.Other.pos + sectorMap.Other.neu + sectorMap.Other.neg : 0;
 
-            const kpi = (label: string, value: string, sub: string, tone = '', goto = '', spark = '', detail = '') =>
-                `<div class="card kpi kpi--alive${goto ? ' kpi--link' : ''}"${goto ? ` role="button" tabindex="0" data-goto="${goto}"` : ' role="button" tabindex="0"'} data-detail="${escapeHtml(detail || sub)}"><div class="kpi__label">${label}</div><div class="kpi__row"><div class="kpi__value ${tone}">${value}</div>${spark}</div><div class="kpi__sub">${sub}</div><div class="kpi__detail" hidden>${detail || sub}</div></div>`;
-            const netTone = net === null ? '' : net > 5 ? 'kpi__value--good' : net < -5 ? 'kpi__value--bad' : '';
             const stale = !d.lastPull || (Date.now() / 1000 - d.lastPull) > 3600;
 
             const trendN = d.trendDays || 7, nowTs = Math.floor(Date.now() / 1000);
@@ -6258,19 +6559,16 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const sparkNet = sparkline(dailyNet, `Net sentiment per day over the last ${trendN} days: ${dailyNet.map((v) => (v === null ? 'no coverage' : v)).join(', ')}`, net === null ? '' : net > 5 ? 'good' : net < -5 ? 'bad' : '');
             const share = (n: number) => (tagged ? Math.round((n / tagged) * 100) : 0);
             const mixParts: [string, string, number][] = [['Positive', 'pos', mix.Positive], ['Neutral', 'neu', mix.Neutral], ['Negative', 'neg', mix.Negative]];
-            const leadCard = `<div class="card kpi kpi--lead"><div class="kpi__label">Net sentiment, last 7 days</div>
-                <div class="kpi__row"><div class="kpi__value ${netTone}">${net === null ? '—' : (net > 0 ? '+' : '') + net}</div>${sparkNet}</div>
-                <div class="kpi__sub">${tagged ? `Positive minus negative, across ${tagged} tagged articles` : 'No tagged articles yet'}</div>
-                ${tagged ? `<div class="sentbar" role="img" aria-label="${mixParts.map(([l, , n]) => `${l} ${share(n)}%`).join(', ')}">${mixParts.filter(([, , n]) => n > 0).map(([l, k, n]) => `<span class="sentbar__${k}" style="width:${(n / tagged) * 100}%" title="${l}: ${n}"></span>`).join('')}</div>
-                <ul class="sentbar__legend">${mixParts.map(([l, k, n]) => `<li><span class="sentbar__swatch sentbar__swatch--${k}"></span>${l} ${share(n)}% <span class="text-secondary">(${n})</span></li>`).join('')}</ul>` : ''}</div>`;
-
+            // the language of a headline, read from its characters and a few Malay function words, so the pills can filter by it
+            const MALAY = /\b(dan|yang|untuk|dengan|dalam|akan|tidak|kepada|oleh|pada|ini|itu|kata|kerajaan|mahkamah|polis|banjir|bagi|lebih|selepas|negara|projek|ahli)\b/gi;
+            const headlineLang = (t: string) => /[\u4e00-\u9fff]/.test(t) ? 'zh' : /[\u0B80-\u0BFF]/.test(t) ? 'ta' : ((String(t).match(MALAY) || []).length >= 2 ? 'ms' : 'en');
             const hideOther = (() => { try { return localStorage.getItem('prvail.dash.hideOther') === '1'; } catch { return false; } })();
             const headlineHtml = (hide: boolean) => d.latest.filter((i: any) => !hide || i.sector !== 'Other').slice(0, 10).map((i: any) => `
-                <li class="dash-headline" style="display:flex;gap:0.75rem;align-items:flex-start;">
+                <li class="dash-headline" data-sent="${escapeHtml(String(i.sentiment || ''))}" data-lang="${headlineLang(i.title)}" style="display:flex;gap:0.75rem;align-items:flex-start;">
                     ${i.imageUrl ? `<img src="${escapeHtml(i.imageUrl)}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:4px;flex-shrink:0;" loading="lazy" />` : ''}
                     <div style="flex:1;min-width:0;">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
-                    <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, <time datetime="${new Date(i.publishedAt * 1000).toISOString()}" title="${escapeHtml(stampOf(i.publishedAt))}">${timeAgo(i.publishedAt)} · ${escapeHtml(clockOf(i.publishedAt))}</time>${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
+                    <div class="dash-headline__meta text-secondary">${outletMark(i.source)} <time datetime="${new Date(i.publishedAt * 1000).toISOString()}" title="${escapeHtml(stampOf(i.publishedAt))}">${timeAgo(i.publishedAt)} · ${escapeHtml(clockOf(i.publishedAt))}</time>${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
                     ${headlineActions(i.title, i.url)}</div>
                 </li>`).join('');
 
@@ -6281,13 +6579,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 : (net <= -15 || negShare >= 0.4) ? { k: 'watch', label: 'Needs attention' }
                 : (net >= 15 && negShare < 0.25) ? { k: 'good', label: 'Favourable' } : { k: 'stable', label: 'Stable' };
             const heroLine = net === null
-                ? 'There are not enough tagged articles yet to judge the tone of coverage. Pull the latest news to start.'
+                ? 'There are not enough tagged articles yet to judge the tone of coverage. News is collected automatically every 5 minutes, so this fills in shortly.'
                 : `Coverage ${net > 5 ? 'leans positive' : net < -5 ? 'leans negative' : 'is balanced'} (net sentiment ${net > 0 ? '+' : ''}${net} across ${tagged} tagged articles in the last 7 days). ${d.articles24h} article${d.articles24h === 1 ? '' : 's'} in the last 24 hours${delta === null || delta === 0 ? '' : `, ${Math.abs(delta)}% ${delta > 0 ? 'more' : 'fewer'} than the 24 hours before`}.${d.objectives.total ? ` ${d.objectives.met} of ${d.objectives.total} objectives met.` : ''}`;
             const watch = d.latest.filter((i: any) => i.sentiment === 'Negative').slice(0, 4);
             const watchHtml = watch.length ? watch.map((i: any) => `
-                <li class="dash-headline">
+                <li class="dash-headline" data-sent="${escapeHtml(String(i.sentiment || ''))}" data-lang="${headlineLang(i.title)}">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
-                    <div class="dash-headline__meta text-secondary">${escapeHtml(i.source)}, ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}</div>
+                    <div class="dash-headline__meta text-secondary">${outletMark(i.source)} ${timeAgo(i.publishedAt)}${i.sector ? ', ' + escapeHtml(i.sector) : ''}</div>
                     ${headlineActions(i.title, i.url)}</li>`).join('') : '<li class="text-secondary">No negative headlines among the latest articles.</li>';
             // An alert when today's coverage turns negative: a rule over today's tagged articles, compared with the days before. It is shown on this
             // page only (the webhook event "sentiment.alert" is the way to send it out of the app). Hidden for the rest of the day once dismissed.
@@ -6309,19 +6607,16 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const socialClient = appState.currentClient;
             const startSteps = [
                 { done: (appState.clients || []).length > 0, text: 'Add your first client', hint: 'The people or brands you monitor.', go: 'clients-view', cta: 'Add a client' },
-                { done: d.quality.total > 0, text: 'Pull the latest news', hint: 'Collects Malaysian coverage so the numbers below fill in.', go: '', cta: 'Pull latest' },
+                { done: d.quality.total > 0, text: 'Wait for the first news', hint: 'The app collects Malaysian coverage by itself every 5 minutes, so the numbers below fill in.', go: '', cta: 'Check now' },
                 { done: d.objectives.total > 0, text: 'Set a measurable objective', hint: 'So the briefing can say whether you are on track.', go: 'measure-objectives-view', cta: 'Set an objective' },
             ];
-            const startDone = startSteps.filter((x) => x.done).length;
-            const startHidden = (() => { try { return localStorage.getItem('prvail.dash.start.dismissed') === '1'; } catch { return false; } })();
-            const startHtml = startDone === startSteps.length || startHidden ? '' : `<div class="card dash-start" data-no-pdf><div class="card-body">
-                <div class="dash-start__head"><h3>Get started <span class="badge badge-ghost">${startDone} of ${startSteps.length}</span></h3><span>${(appState.clients || []).length ? '' : '<button type="button" class="btn btn-primary btn-sm" id="dash-start-wizard">Guided setup</button> '}<button type="button" class="link-button" id="dash-start-dismiss">Hide</button></span></div>
-                <ol class="dash-start__steps">${startSteps.map((x) => `<li class="${x.done ? 'is-done' : ''}"><span class="dash-start__tick" aria-hidden="true">${x.done ? '✓' : ''}</span><span><strong>${x.text}</strong><br><span class="text-secondary">${x.hint}</span></span>${x.done ? '<span class="sr-only">Done</span>' : `<button type="button" class="btn btn-outline" ${x.go ? `data-start-go="${x.go}"` : 'data-start-pull'}>${x.cta}</button>`}</li>`).join('')}</ol>
-            </div></div>`;
             const headlines = headlineHtml(hideOther);
             // Every number on this page stands on coverage a person can read. `openEvidence` opens the feed showing exactly that coverage:
             // the dashboard counts national news, so the client's home state is cleared, and the channel is set back to news.
             const openEvidence = (e: { sentiment?: string; sector?: string }) => {
+                void openEvidenceDrawer({ title: [e.sentiment, e.sector].filter(Boolean).join(' · ') + (e.sentiment || e.sector ? ' coverage' : 'Newest coverage'), sector: e.sector, sentiment: e.sentiment, onMonitor: () => goFeedEvidence(e) });
+            };
+            const goFeedEvidence = (e: { sentiment?: string; sector?: string }) => {
                 feedChannel = 'news';
                 feedFilters.sector = e.sector || '';
                 feedFilters.sentiment = e.sentiment || '';
@@ -6341,15 +6636,18 @@ const AUDIT_LABELS: { [k: string]: string } = {
             })();
             const spikeMedian = [...dailyArticles].sort((a, b) => a - b)[Math.floor(dailyArticles.length / 2)];
             const spikeLabel = (ymd: string) => new Date(ymd + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+            const spikeObj = spikeIdx >= 0 ? { label: spikeLabel(dayKeys[spikeIdx]), n: dailyArticles[spikeIdx], ratio: Math.round((dailyArticles[spikeIdx] / spikeMedian) * 10) / 10 } : null;
+            const briefingActions = actionsFor({
+                tagged, net, negShare, todayAlert: alertDismissed ? '' : alertMsg, negativeLatest: watch.length,
+                sectors: namedSectors.map((r) => ({ name: r.name, pos: r.pos, neg: r.neg, total: r.total })),
+                spike: spikeObj, objectives: { total: d.objectives.total, met: d.objectives.met, behind: d.objectives.behind || 0 },
+                stale: !!(stale && d.quality.total),
+            });
             const briefing: BriefingProps = {
                 orgName: authState.org ? authState.org.name : '', updatedAgo: d.lastPull ? timeAgo(d.lastPull) : '',
-                canPull: canPullNews(), autoToggleHtml: autoToggleHtml(),
-                staleNote: stale && d.quality.total ? `The newest articles are more than an hour old.${!canPullNews() ? ' News is collected automatically every 30 minutes.' : autoPullOn() ? '' : ' Select Pull latest to fetch more.'}` : '',
-                noData: !d.quality.total, alertHtml, startHtml,
+                staleNote: stale && d.quality.total ? 'The newest articles are more than an hour old. News is collected automatically every 5 minutes, so a gap this long usually means a source is down.' : '',
+                noData: !d.quality.total, alertHtml,
                 status: { k: status.k, label: status.label }, heroLine,
-                // What slides past in the ticker: how the week stands, then the newest headlines with the outlet that ran them, the way a
-                // news channel runs its strap. Stored coverage only, so nothing here is written by a model.
-                ticker: [heroLine, ...d.latest.slice(0, 12).map((i: any) => `${i.source}: ${i.title}`)],
                 stamp: `${new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })} MYT`,
                 lead: {
                     value: net === null ? '—' : (net > 0 ? '+' : '') + net, tone: net === null ? '' : net > 5 ? 'good' : net < -5 ? 'bad' : '',
@@ -6365,6 +6663,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         sub: tagged ? `${mix.Negative} of ${tagged} tagged articles` : 'of tagged articles', detail: 'Share of tagged articles marked Negative. Tags are AI estimates from headlines.', attentionHtml: watchHtml, evidence: { label: 'See the negative coverage', sentiment: 'Negative' } },
                     { label: 'Top sector', value: namedSectors[0] ? namedSectors[0].name : '—', text: true, icon: 'bars',
                         sub: namedSectors[0] ? `${namedSectors[0].total} tagged articles` : 'No data yet',
+                        sectors: namedSectors.slice(0, 3).map((s) => ({ name: s.name, total: s.total, pct: tagged ? Math.round((s.total / tagged) * 100) : 0 })),
                         detail: namedSectors[0] ? 'Most covered named sector this week. General news tagged “Other” is left out.' : 'Pull coverage to see sector distribution.',
                         evidence: namedSectors[0] ? { label: `See ${namedSectors[0].name} coverage`, sector: namedSectors[0].name } : undefined },
                 ],
@@ -6373,10 +6672,19 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 socialClientName: socialClient ? socialClient.name : null,
                 taggedPct: d.quality.total ? Math.round((d.quality.tagged / d.quality.total) * 100) : 0,
                 sourcesText: d.sources.map((s: any) => `${s.source} (${s.n})`).join(', '),
-                spike: spikeIdx >= 0 ? { label: spikeLabel(dayKeys[spikeIdx]), n: dailyArticles[spikeIdx], ratio: Math.round((dailyArticles[spikeIdx] / spikeMedian) * 10) / 10 } : null,
+                spike: spikeObj,
                 sovClientName: socialClient ? socialClient.name : null,
                 onEvidence: openEvidence,
-                startSteps, onStartGo: (view: string) => { if (view) switchView(view); else (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click(); },
+                actions: briefingActions,
+                // a line's button: the coverage behind it, another screen, or a re-read of what is stored
+                onAction: (a: Action) => {
+                    if (a.target.kind === 'coverage') openEvidence({ sentiment: a.target.sentiment, sector: a.target.sector });
+                    else if (a.target.kind === 'view') switchView(a.target.view);
+                    else void renderDashboardView();
+                },
+                onWeekly: () => { switchView('client-coverage-view'); let n = 0; const go = () => { const b = document.getElementById('cc-weekly') as HTMLButtonElement | null; if (b) b.click(); else if (++n < 40) setTimeout(go, 250); }; setTimeout(go, 250); },
+                onClientLink: () => { void shareClientLink(); },
+                startSteps, onStartGo: (view: string) => { if (view) switchView(view); else void renderDashboardView(); },
             };
             renderReact(container, <BriefingDashboard {...briefing} />);
 
@@ -6384,7 +6692,15 @@ const AUDIT_LABELS: { [k: string]: string } = {
             (async () => {
                 const box = document.getElementById('dash-sov-body');
                 if (!box || !socialClient) return;
-                const goCoverage = (text: string) => { box.innerHTML = `<p class="m-0 text-slate-600 app-dark:text-slate-300">${text}</p><button type="button" class="mt-3 text-sm font-medium text-amber-700 underline underline-offset-2 app-dark:text-amber-400" data-sov-go>Open Client Coverage</button>`; box.querySelector('[data-sov-go]')?.addEventListener('click', () => switchView('client-coverage-view')); };
+                const sovKey = 'prvail.dash.sovDismissed';
+                const card = box.closest('section') as HTMLElement | null;
+                try { if (localStorage.getItem(sovKey) === '1' && card) card.hidden = true; } catch { /* the banner just shows */ }
+                const goCoverage = (text: string) => {
+                    box.classList.add('sov-empty');
+                    box.innerHTML = `<p class="m-0 text-slate-600 app-dark:text-slate-300">${text}</p><button type="button" class="text-sm font-semibold text-slate-700 underline underline-offset-2 app-dark:text-slate-200" data-sov-go>+ Add competitors</button><button type="button" class="text-sm text-slate-500" data-sov-dismiss aria-label="Dismiss this banner">Dismiss</button>`;
+                    box.querySelector('[data-sov-go]')?.addEventListener('click', () => switchView('client-coverage-view'));
+                    box.querySelector('[data-sov-dismiss]')?.addEventListener('click', () => { if (card) card.hidden = true; try { localStorage.setItem(sovKey, '1'); } catch { /* it comes back next visit */ } });
+                };
                 try {
                     const r = await readApiJson(await apiFetch(`/api/client-coverage?clientId=${encodeURIComponent(socialClient.id)}&days=7`));
                     if (r.error) throw new Error(r.error);
@@ -6412,7 +6728,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     const r = await apiFetch('/api/alerts');
                     const j = await r.json();
                     if (!j || !j.enabled || !Array.isArray(j.alerts) || !j.alerts.length) return;
-                    const why = (a: any) => a.reason === 'risk' ? 'Risk flag' : a.reason === 'negative+risk' ? 'Negative, risk flag' : 'Negative';
+                    const why = (a: any) => String(a.reason).split('+').map((p) => ({ negative: 'Negative', risk: 'Risk flag', '3r': '3R issue (race, religion or royalty)' } as { [k: string]: string })[p] || p).join(', ');
                     const link = (a: any) => /^https?:\/\//i.test(String(a.url || '')) ? `<a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.title)}</a>` : escapeHtml(a.title);
                     box.innerHTML = `<div class="live-alerts__head"><span class="badge badge-error">Live alerts ${j.alerts.length}</span><span class="text-secondary">last 7 days</span></div>
                         <ul class="dash-list">${j.alerts.slice(0, 5).map((a: any) => `<li class="dash-headline live-alerts__item">${link(a)}
@@ -6422,23 +6738,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
             })();
             // ---- end live alerts ----
 
-            const pullBtn = document.getElementById('dash-pull-button') as HTMLButtonElement;
-            // The reply used to be ignored, so a refused pull (a trial, a viewer, the 60-second cooldown) looked like a button that did nothing.
-            pullBtn.addEventListener('click', async () => {
-                const next = minutesToNextAutoPull();
-                if (!canPullNews()) {
-                    pullBtn.disabled = true; pullBtn.textContent = 'Refreshing…';
-                    await renderDashboardView();
-                    showToast(`Showing the newest stored coverage. News is collected automatically every 30 minutes; the next run is in about ${next} min.`);
-                    return;
-                }
-                pullBtn.disabled = true; pullBtn.textContent = 'Pulling…';
-                const r = await pullLatestNews();
-                await renderDashboardView();
-                if (!r || r.error) showToast(`Could not pull the news: ${r?.error || 'network error'}. The next automatic run is in about ${next} min.`, 'error');
-                else if (r.skipped) showToast(`The news was pulled moments ago. Try again in ${r.nextPullInSeconds} s.`);
-                else showToast(`${r.newItems} new article${r.newItems === 1 ? '' : 's'} collected${r.failedFeeds ? `; ${r.failedFeeds} source${r.failedFeeds === 1 ? ' was' : 's were'} unavailable` : ''}.`, 'success');
-            });
+            // The briefing re-reads the stored coverage every 5 minutes while it is open, in step with the app's own collection. There is nothing to press.
+            if ((appState as any).dashRefreshId) clearInterval((appState as any).dashRefreshId);
+            (appState as any).dashRefreshId = setInterval(() => {
+                const view = document.getElementById('dashboard-overview-view');
+                if (!view || view.classList.contains('view-hidden') || document.hidden) return;
+                void renderDashboardView();
+            }, 300000);
             // Topics of the day: recurring words and phrases counted from the last 24 hours of headlines (/api/topics). Choosing one searches the stored coverage for it.
             (async () => {
                 const body = document.getElementById('dash-topics-body');
@@ -6450,22 +6756,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     if (topics.length < 3) { body.innerHTML = '<p class="text-secondary">Not enough headlines in the last 24 hours to pick out topics yet.</p>'; return; }
                     const counts = topics.map((x) => x.n), lo = Math.min(...counts), hi = Math.max(...counts);
                     const bySize = [...topics].sort((a, b) => b.n - a.n), order: any[] = [];
+                    const rankOf = new Map<any, number>(bySize.map((x, k) => [x, k])); // the most mentioned word is red, then orange, amber, green, teal, blue, indigo and violet
                     while (bySize.length) { order.push(bySize.shift()); if (bySize.length) order.push(bySize.pop()); } // big and small alternate, so the cloud reads as scattered
                     body.innerHTML = order.map((x, i) => {
                         const size = 0.85 + 0.95 * ((x.n - lo) / Math.max(1, hi - lo));
-                        const tone = x.net === null ? '' : x.net >= 0.2 ? ' topic--pos' : x.net <= -0.2 ? ' topic--neg' : '';
+                        const tone = (x.net === null ? '' : x.net >= 0.2 ? ' topic--pos' : x.net <= -0.2 ? ' topic--neg topic--alert' : '') + (x.n >= lo + 0.6 * (hi - lo) ? ' topic--hot' : '');
                         const tip = `${x.n} headline${x.n === 1 ? '' : 's'}${x.net === null ? '' : ', average tone ' + (x.net > 0 ? '+' : '') + Math.round(x.net * 100)}`;
-                        return `<button type="button" class="topic${tone}" style="font-size:${size.toFixed(2)}rem;--t:${(5 + (i % 5) * 1.3).toFixed(1)}s;--d:-${((i * 1.7) % 6).toFixed(1)}s" data-term="${escapeHtml(x.term)}" title="${escapeHtml(tip)}">${escapeHtml(x.term)}<span class="sr-only">, ${escapeHtml(tip)}</span></button>`;
+                        const rank = rankOf.get(x) || 0, hue = rank === 0 ? 0 : 1 + ((rank - 1) % 7);
+                        return `<button type="button" class="topic${tone} topic--c${hue}" style="font-size:${size.toFixed(2)}rem;--t:${(5 + (i % 5) * 1.3).toFixed(1)}s;--d:-${((i * 1.7) % 6).toFixed(1)}s" data-term="${escapeHtml(x.term)}" title="${escapeHtml(tip)}">${escapeHtml(x.term)}<span class="sr-only">, ${escapeHtml(tip)}</span></button>`;
                     }).join('');
                     body.querySelectorAll<HTMLElement>('.topic').forEach((b) => b.addEventListener('click', () => { entitySearchPrefill = b.dataset.term || ''; switchView('duediligence-vetting-view'); }));
                 } catch (e: any) { body.innerHTML = `<p class="text-secondary">Topics could not be loaded: ${escapeHtml(e.message || 'try again')}</p>`; }
             })();
             document.getElementById('dash-alert-go')?.addEventListener('click', (e) => { e.preventDefault(); container.querySelector('.dash-attention')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
             document.getElementById('dash-alert-dismiss')?.addEventListener('click', () => { try { localStorage.setItem('prvail.dash.alert', alertToday); } catch { /* the choice just is not remembered */ } container.querySelector('.dash-alert')?.remove(); });
-            container.querySelectorAll<HTMLElement>('[data-start-go]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.startGo!)));
-            container.querySelector('[data-start-pull]')?.addEventListener('click', () => (document.getElementById('dash-pull-button') as HTMLButtonElement | null)?.click());
-            document.getElementById('dash-start-wizard')?.addEventListener('click', () => openSetupWizard());
-            document.getElementById('dash-start-dismiss')?.addEventListener('click', () => { try { localStorage.setItem('prvail.dash.start.dismissed', '1'); } catch { /* the choice just is not remembered */ } container.querySelector('.dash-start')?.remove(); });
             // Export PDF builds a written report from the data (report-briefing.ts): text, tables and drawn charts, not a picture of the screen.
             document.getElementById('dash-export-pdf')?.addEventListener('click', async (ev) => {
                 const btn = ev.currentTarget as HTMLButtonElement, label = btn.innerHTML;
@@ -6537,6 +6841,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const hide = (e.target as HTMLInputElement).checked;
                 try { localStorage.setItem('prvail.dash.hideOther', hide ? '1' : '0'); } catch { /* the choice just is not remembered */ }
                 const list = container.querySelector('.dash-headlines .dash-list');
+                (container as any).__paintVoices?.(hide);
                 if (list) { list.innerHTML = headlineHtml(hide) || `<li class="text-secondary">${hide && d.latest.length ? 'Every headline here is tagged Other. Turn the filter off to see them.' : 'Nothing yet.'}</li>`; wireHeadlineActions(container); }
             });
 
@@ -6556,8 +6861,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // modes. Sentiment is diverging: teal and vermilion poles with a grey midpoint. Green against red failed for deuteranopia (ΔE 5).
             const isDark = theme === 'dark';
             const PAL = {
-                pos: isDark ? '#0f9f92' : '#0d9488', neu: isDark ? '#64748b' : '#a3acb9', neg: isDark ? '#e8603a' : '#e4572e',
-                volume: isDark ? '#8ea3c0' : '#475f80', ink: isDark ? '#e2e8f0' : '#1e293b',
+                pos: '#10B981', neu: '#94A3B8', neg: '#EF4444', // fixed meanings everywhere: emerald is positive, slate is neutral, coral is negative
+                volume: isDark ? '#94A3B8' : '#334155', // volume that is not sentiment (outlets, voices) is one deep slate
+                ai: '#6366F1', // AI-generated content: badges, the summary card, V.Ai
+                ink: isDark ? '#e2e8f0' : '#1e293b',
                 grid: isDark ? 'rgba(148,163,184,0.18)' : 'rgba(15,23,42,0.08)', surface: isDark ? '#0f172a' : '#ffffff',
             };
             const quietGrid = { borderColor: PAL.grid, strokeDashArray: 3, xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } }, padding: { left: 4, right: 8, top: 0, bottom: 0 } };
@@ -6566,7 +6873,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             // Trend: volume columns + net sentiment line, over exactly the last `trendDays` calendar days, so the axis always
             // matches the "last 7 days" label even on days with no coverage (those show as a zero bar and a gap in the line).
-            const axisTitle = { style: { color: axisColor, fontWeight: 500 } }; // ApexCharts does not theme axis titles itself
             const trendDays = d.trendDays || 7;
             const byDay = new Map<string, any>((d.trend || []).map((r: any) => [r.day, r]));
             const ymdUTC = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 10);
@@ -6574,39 +6880,27 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const todayTs = Math.floor(Date.now() / 1000);
             const axisDays: string[] = [];
             for (let i = trendDays - 1; i >= 0; i--) axisDays.push(ymdUTC(todayTs - i * 86400));
-            // Two aligned charts instead of one with two y-axes: volume (bars) and net sentiment (a line around zero). They share the dates,
-            // the left gutter and a synced tooltip, so a day reads straight down.
-            const volume = axisDays.map((day) => (byDay.get(day) || {}).n || 0);
-            const netByDay = axisDays.map((day) => { const r = byDay.get(day); return r && r.n ? DASH_NS(r.pos, r.neg, r.n) : null; });
             const gutter = { minWidth: 34, maxWidth: 34 };
-            if (volume.some((n) => n > 0)) {
+            // One chart answers "is the tone shifting?": a column per day, as tall as the day's tagged articles, split into how they lean.
+            // The old pair (volume bars over a net-sentiment line) needed two reads to answer that; here the shift shows in the colours.
+            const toneByDay = axisDays.map((day) => { const r = byDay.get(day) || { n: 0, pos: 0, neg: 0 }; return { pos: r.pos || 0, neg: r.neg || 0, neu: Math.max(0, (r.n || 0) - (r.pos || 0) - (r.neg || 0)) }; });
+            if (appState.charts.dashNet) { appState.charts.dashNet.destroy(); delete appState.charts.dashNet; } // the net-sentiment line was folded into the columns
+            if (toneByDay.some((t) => t.pos + t.neu + t.neg > 0)) {
                 make('dashTrend', '#dash-trend-chart', {
-                    series: [{ name: 'Articles', data: volume }],
-                    chart: { ...baseChart, id: 'dashVolume', group: 'dashTrendDays', type: 'bar', height: 190 },
+                    series: [{ name: 'Positive', data: toneByDay.map((t) => t.pos) }, { name: 'Neutral', data: toneByDay.map((t) => t.neu) }, { name: 'Negative', data: toneByDay.map((t) => t.neg) }],
+                    chart: { ...baseChart, id: 'dashVolume', type: 'area', height: 280, stacked: true },
                     // a day with at least twice the usual articles is flagged on the chart, as in the card's header
                     ...(spikeIdx >= 0 ? { annotations: { xaxis: [{ x: label(axisDays[spikeIdx]), borderColor: '#d97706', strokeDashArray: 3, label: { text: 'Spike', orientation: 'horizontal', borderWidth: 0, style: { background: '#d97706', color: '#ffffff', fontSize: '10px', fontWeight: 600 } } }] } } : {}),
-                    plotOptions: { bar: { columnWidth: '52%', borderRadius: 4, borderRadiusApplication: 'end' } }, dataLabels: { enabled: false },
-                    colors: [PAL.volume], grid: quietGrid, legend: { show: false },
-                    xaxis: { categories: axisDays.map(label), ...quietAxis, labels: { show: false } },
-                    yaxis: { min: 0, forceNiceScale: true, tickAmount: 3, labels: { ...axisStyle.labels, ...gutter, formatter: wholeNumber } },
-                    tooltip: { y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
-                });
-            } else emptyNote('#dash-trend-chart', 'No coverage in the last 7 days yet.');
-            if (tagged) {
-                make('dashNet', '#dash-net-chart', {
-                    series: [{ name: 'Net sentiment', data: netByDay }],
-                    chart: { ...baseChart, id: 'dashNet', group: 'dashTrendDays', type: 'line', height: 175 },
-                    stroke: { width: 2, curve: 'straight' }, colors: [PAL.ink], dataLabels: { enabled: false },
-                    // each day's point is coloured by its sign; the line itself stays neutral ink
-                    markers: { size: 5, strokeColors: PAL.surface, strokeWidth: 2, hover: { size: 7 },
-                        discrete: netByDay.map((v, i) => (v === null ? null : { seriesIndex: 0, dataPointIndex: i, fillColor: v > 5 ? PAL.pos : v < -5 ? PAL.neg : PAL.neu, strokeColor: PAL.surface, size: 5 })).filter(Boolean) },
-                    annotations: { yaxis: [{ y: 0, borderColor: PAL.neu, strokeDashArray: 4 }] },
-                    grid: quietGrid, legend: { show: false },
+                    // smooth stacked areas with a soft gradient: the tone mix and the day's total rise and fall together
+                    stroke: { curve: 'smooth', width: 3 }, dataLabels: { enabled: false },
+                    markers: { size: 4, strokeWidth: 2, strokeColors: PAL.surface, hover: { size: 6 } },
+                    colors: [PAL.pos, PAL.neu, PAL.neg], fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.75, opacityTo: 0.15, stops: [0, 95, 100] } }, grid: quietGrid,
+                    legend: { position: 'top', horizontalAlign: 'left', fontSize: '12px', labels: { colors: axisColor }, markers: { size: 5, shape: 'circle' }, itemMargin: { horizontal: 8 } },
                     xaxis: { categories: axisDays.map(label), ...quietAxis, ...axisStyle },
-                    yaxis: { min: -100, max: 100, tickAmount: 2, labels: { ...axisStyle.labels, ...gutter, formatter: (v: number) => (v > 0 ? '+' : '') + Math.round(v) } },
-                    tooltip: { y: { formatter: (v: number | null) => (v === null ? 'no tagged coverage' : `${v > 0 ? '+' : ''}${v}`) } },
+                    yaxis: { min: 0, forceNiceScale: true, tickAmount: 4, labels: { ...axisStyle.labels, ...gutter, formatter: wholeNumber } },
+                    tooltip: { shared: true, intersect: false, y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
                 });
-            } else emptyNote('#dash-net-chart', 'No tagged coverage yet.');
+            } else emptyNote('#dash-trend-chart', 'No tagged coverage in the last 7 days yet.');
 
             // RAG query
             document.getElementById('rag-ask')?.addEventListener('click', async () => {
@@ -6625,18 +6919,22 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // AI summary
             const summaryEl = document.getElementById('dash-ai-summary');
             if (summaryEl) {
-                apiFetch('/api/ai-summary').then(r => r.json()).then((s: any) => {
+                apiFetch('/api/ai-summary' + (appState.currentClientId ? '?clientId=' + encodeURIComponent(appState.currentClientId) : '')).then(r => r.json()).then((s: any) => {
                     summaryEl.innerHTML = s.summary
                         ? `<p>${escapeHtml(s.summary)}</p>${s.action ? `<p style="margin-top:0.5rem;"><strong>Suggested next step:</strong> ${escapeHtml(s.action)}</p>` : ''}<p class="text-secondary" style="margin-top:0.5rem;font-size:0.8rem;">Based on ${s.grounded || 0} headlines. AI estimate and suggestion; check before acting.</p>`
-                        : '<p class="text-secondary">No summary available.</p>';
-                }).catch(() => { summaryEl.innerHTML = '<p class="text-secondary">Summary unavailable.</p>'; });
+                        : `<p class="text-secondary">${escapeHtml(s.error || 'No summary available.')}</p>`;
+                }).catch(() => { summaryEl.innerHTML = '<p class="text-secondary">Summary unavailable. Reload the page to try again.</p>'; });
             }
 
             // Top voices by sector
             const voicesEl = document.getElementById('dash-voices-body');
-            if (voicesEl && d.topVoices && d.topVoices.length) {
+            // Hide "Other" is one filter for the page: it narrows the headlines and the top voices together (the sector chart never counts "Other").
+            const paintVoices = (hide: boolean) => {
+            if (!voicesEl) return;
+            const topVoices = (d.topVoices || []).filter((v: any) => !hide || v.sector !== 'Other');
+            if (topVoices.length) {
               const bySector: { [k: string]: { source: string; n: number }[] } = {};
-              d.topVoices.forEach((v: any) => {
+              topVoices.forEach((v: any) => {
                 (bySector[v.sector] = bySector[v.sector] || []).push({ source: v.source, n: v.n });
               });
               const sectors = Object.keys(bySector).slice(0, 4);
@@ -6644,97 +6942,72 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div style="margin-bottom:0.75rem;">
                   <div style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.25rem;">${escapeHtml(s)}</div>
                   <ul style="margin:0;padding:0;list-style:none;font-size:0.85rem;">
-                    ${bySector[s].slice(0, 3).map(v => `<li style="display:flex;justify-content:space-between;padding:0.2rem 0;border-bottom:1px solid #f1f5f9;"><span>${escapeHtml(v.source)}</span><span class="text-secondary">${v.n}</span></li>`).join('')}
+                    ${bySector[s].slice(0, 3).map(v => `<li data-evidence-source="${escapeHtml(v.source)}" data-evidence-sector="${escapeHtml(s)}" tabindex="0" role="button" style="cursor:pointer;display:flex;justify-content:space-between;padding:0.2rem 0;border-bottom:1px solid #f1f5f9;"><span>${outletMark(v.source)}</span><span class="text-secondary">${v.n}</span></li>`).join('')}
                   </ul>
                 </div>`).join('') || '<p class="text-secondary">No outlet data yet.</p>';
-            } else if (voicesEl) {
-              voicesEl.innerHTML = '<p class="text-secondary">Pull coverage to see top outlets by sector.</p>';
+            } else {
+              voicesEl.innerHTML = '<p class="text-secondary">' + (hide && (d.topVoices || []).length ? 'Every voice here is in Other. Turn the filter off to see them.' : 'Pull coverage to see top outlets by sector.') + '</p>';
             }
+            };
+            paintVoices(hideOther);
+            (container as any).__paintVoices = paintVoices;
 
-            // Regional map (from Monitor: Regional Map data)
-            // Where the coverage is, over satellite imagery, in two panes.
-            //
-            // Peninsular Malaysia and Borneo are about 700 km apart, so one map of both spends a third of the card on the South China Sea.
-            // They are drawn as two panes side by side instead, the way an atlas insets Alaska: each pane fits its own half, so both are
-            // large enough to read. Choosing a circle flies that pane to the region and opens its headlines.
-            const mapPanes: [string, [[number, number], [number, number]], (lng: number) => boolean][] = [
-                ['dash-region-map', [[0.8, 99.3], [6.9, 104.8]], (lng) => lng < 105],   // Peninsular Malaysia
-                ['dash-region-map-east', [[0.6, 109.0], [7.6, 119.5]], (lng) => lng >= 105], // Sabah, Sarawak and Labuan
-            ];
-            if (typeof L !== 'undefined' && document.getElementById('dash-region-map')) {
-              const dashDark = document.documentElement.getAttribute('data-theme') === 'dark';
-              const made = (window as any).__dashMaps as any[] | undefined;
-              if (made) { made.forEach((m) => { try { m.remove(); } catch { /* already gone */ } }); }
-              const maps: any[] = [];
-              (window as any).__dashMaps = maps;
-              mapPanes.forEach(([id, bounds]) => {
-                const el = document.getElementById(id) as HTMLElement | null;
-                if (!el) return;
-                el.style.background = dashDark ? '#0b1220' : '#dbeafe';
-                const map = L.map(el, { zoomControl: id === 'dash-region-map', attributionControl: false, minZoom: 5, maxZoom: 12, scrollWheelZoom: false, zoomSnap: 0.25 })
-                  .fitBounds(bounds, { padding: [10, 10] });
-                // Satellite imagery (Esri World Imagery), with the state outlines drawn over it so a region is still easy to pick out.
-                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 17, crossOrigin: true }).addTo(map);
-                map.createPane('outlines');
-                fetch('/data/malaysia-states.geojson').then((res) => (res.ok ? res.json() : null)).then((geo) => {
-                    if (!geo) return;
-                    L.geoJSON(geo, { pane: 'outlines', interactive: false, style: () => ({ fill: false, color: '#ffffff', weight: 1, opacity: 0.55 }) }).addTo(map);
-                }).catch(() => { /* the circles still show where the coverage is */ });
-                maps.push(map);
-              });
-
-              apiFetch('/api/regions?days=7').then(r => r.json()).then((reg: any) => {
-                if (!reg || reg.error || !reg.regions) return;
-                const rows = reg.regions.filter((r: any) => r.total && r.lat && r.lng);
-                const maxTotal = Math.max(1, ...rows.map((r: any) => r.total || 0));
-                mapPanes.forEach(([id, bounds, belongs], i) => {
-                  const map = maps[i];
-                  if (!map) return;
-                  rows.filter((r: any) => belongs(r.lng)).forEach((r: any) => {
-                    const net = r.tagged ? Math.round(((r.pos - r.neg) / r.tagged) * 100) : null;
-                    const col = sentimentColor(net);
-                    const radius = 7 + Math.sqrt(r.total / maxTotal) * 15;
-                    const marker = L.circleMarker([r.lat, r.lng], {
-                      // a white ring keeps each circle readable over the imagery and where circles overlap
-                      radius, color: '#ffffff', weight: 2, fillColor: col, fillOpacity: 0.9,
-                    }).addTo(map).bindPopup(regionSpotHtml(r, net), { maxWidth: 300, className: 'map-spot', autoPan: false });
-                    // choosing a region flies to it, so its own coverage fills the pane; the zoom control takes the pane back out
-                    marker.on('click', () => map.flyTo([r.lat, r.lng], Math.min(9, map.getZoom() + 2), { duration: 0.6 }));
-                    marker.on('popupclose', () => map.flyToBounds(bounds, { padding: [10, 10], duration: 0.6 }));
-                  });
-                  requestAnimationFrame(() => map.invalidateSize());
-                });
-              }).catch(() => {});
-              setTimeout(() => maps.forEach((m, i) => { m.invalidateSize(); m.fitBounds(mapPanes[i][1], { padding: [10, 10] }); }), 300);
+            // Where the coverage is, in 3D (city-map.ts): two tilted panes, a circle on every region, and a flight into the region's main city
+            // when one is chosen. The library loads only now, when the dashboard is open. If the regions cannot be fetched the map is still drawn,
+            // just without circles.
+            if (document.getElementById('dash-region-map')) {
+                apiFetch('/api/regions?days=7').then((r) => r.json())
+                    .then((reg: any) => (reg && !reg.error && reg.regions ? reg.regions : []))
+                    .catch(() => [])
+                    .then((regions: any[]) => mountCityMaps({ rows: regions.filter((r: any) => r.total && r.lat && r.lng), spotHtml: regionSpotHtml, colorFor: sentimentColor }))
+                    .catch((e) => console.error('city map', e));
             }
 
             if (appState.charts.dashMix) { appState.charts.dashMix.destroy(); delete appState.charts.dashMix; } // the donut was replaced by the bar in the lead figure
 
-            if (namedSectors.length) {
+            // "Where is it worst?": one bar per sector, net sentiment from -100 to +100, vermilion to the left of zero and teal to the right.
+            // A sector's tone only means something with enough articles behind it, so those under MIN_SECTOR_SAMPLE are left out, and the count
+            // is in each label so a bar of +100 on five articles is never mistaken for one on five hundred.
+            const sectorNet = namedSectors.filter((r) => r.total >= MIN_SECTOR_SAMPLE)
+                .map((r) => ({ name: r.name, total: r.total, net: DASH_NS(r.pos, r.neg, r.total) as number }))
+                .sort((a, b) => a.net - b.net);
+            if (sectorNet.length) {
                 make('dashSector', '#dash-sector-chart', {
-                    series: [{ name: 'Positive', data: namedSectors.map(r => r.pos) }, { name: 'Neutral', data: namedSectors.map(r => r.neu) }, { name: 'Negative', data: namedSectors.map(r => r.neg) }],
-                    chart: { ...baseChart, type: 'bar', height: Math.max(200, namedSectors.length * 34 + 70), stacked: true },
-                    // a 2px gap in the card's own colour between segments, and rounded ends on the last segment only
-                    plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
-                    stroke: { width: 2, colors: [PAL.surface] }, dataLabels: { enabled: false },
-                    colors: [PAL.pos, PAL.neu, PAL.neg], fill: { opacity: 1 },
-                    grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
-                    xaxis: { categories: namedSectors.map(r => r.name), ...quietAxis, tickAmount: 4, labels: { ...axisStyle.labels, formatter: (v: any) => String(Math.round(Number(v))) } },
-                    yaxis: { labels: { style: { colors: axisColor, fontSize: '12px' }, maxWidth: 140 } },
-                    legend: { position: 'top', horizontalAlign: 'left', fontSize: '12px', labels: { colors: axisColor }, markers: { size: 5, shape: 'circle' }, itemMargin: { horizontal: 8 } },
-                    tooltip: { shared: true, intersect: false, y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'}` } },
+                    series: [{ name: 'Net sentiment', data: sectorNet.map((r) => r.net) }],
+                    chart: { ...baseChart, type: 'bar', height: Math.max(220, sectorNet.length * 38 + 60), events: { dataPointSelection: (_e: any, _c: any, cfg: any) => { const r = sectorNet[cfg.dataPointIndex]; if (r) void openEvidenceDrawer({ title: r.name + ' coverage', sector: r.name, onMonitor: () => goFeedEvidence({ sector: r.name }) }); } } },
+                    plotOptions: { bar: { horizontal: true, barHeight: '58%', borderRadius: 4, colors: { ranges: [{ from: -100, to: -1, color: PAL.neg }, { from: 0, to: 0, color: PAL.neu }, { from: 1, to: 100, color: PAL.pos }] } } },
+                    dataLabels: { enabled: true, formatter: (v: number) => (v > 0 ? '+' : '') + v, style: { fontSize: '11px', colors: [PAL.ink] }, offsetX: 18 },
+                    stroke: { width: 0 }, fill: { opacity: 1 }, grid: { ...quietGrid, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
+                    annotations: { xaxis: [{ x: 0, borderColor: PAL.neu, strokeDashArray: 0 }] },
+                    xaxis: { categories: sectorNet.map((r) => `${r.name} (${r.total})`), min: -100, max: 100, tickAmount: 4, ...quietAxis, labels: { ...axisStyle.labels, formatter: (v: any) => { const n = Math.round(Number(v)); return (n > 0 ? '+' : '') + n; } } },
+                    yaxis: { labels: { style: { colors: axisColor, fontSize: '12px' }, maxWidth: 150 } },
+                    legend: { show: false },
+                    tooltip: { y: { formatter: (v: number) => `net ${v > 0 ? '+' : ''}${v}` } },
                 });
-            } else emptyNote('#dash-sector-chart', otherCount ? 'Only general news (“Other”) so far this week.' : 'No sector data yet.');
+            } else emptyNote('#dash-sector-chart', namedSectors.length ? `No sector has ${MIN_SECTOR_SAMPLE} tagged articles yet.` : (otherCount ? 'Only general news (“Other”) so far this week.' : 'No sector data yet.'));
 
-            // Auto-refresh (off by default): if switched on and data is stale, pull once per visit. Otherwise it stays manual.
-            document.getElementById('auto-pull-toggle')?.addEventListener('change', (e) => {
-                setAutoPull((e.target as HTMLInputElement).checked);
-                if ((e.target as HTMLInputElement).checked && stale) { pullBtn.click(); }
-            });
-            if (autoPullOn() && stale && !(appState as any).dashAutoPulled) {
-                (appState as any).dashAutoPulled = true;
-                pullLatestNews().then(r => { if (r && r.ok && r.newItems) renderDashboardView(); });
-            }
+            // "Who is writing": articles by outlet, one hue, longest bar first. Counts every stored article, tagged or not.
+            const outlets = (d.sources || []).slice(0, 8);
+            const phone = window.matchMedia('(max-width: 767px)').matches;
+            if (outlets.length && phone) {
+                const top = Math.max(...outlets.map((x: any) => x.n)) || 1;
+                const box = document.getElementById('dash-outlet-chart');
+                if (box) box.innerHTML = `<ul class="m-0 flex list-none flex-col gap-3 p-0">${outlets.map((x: any) => `<li data-evidence-source="${escapeHtml(x.source)}" tabindex="0" role="button" class="cursor-pointer"><div class="flex items-baseline justify-between gap-3 text-sm"><span class="truncate text-slate-700 app-dark:text-slate-200">${escapeHtml(x.source)}</span><span class="tabular-nums font-semibold text-slate-900 app-dark:text-slate-50">${x.n}</span></div><div class="mt-1 h-2.5 rounded-full bg-slate-100 app-dark:bg-slate-800"><div class="h-2.5 rounded-full" style="width:${Math.max(3, Math.round((x.n / top) * 100))}%;background:${PAL.volume}"></div></div></li>`).join('')}</ul>`;
+            } else if (outlets.length) {
+                // Share of the week's stored articles by outlet, as a donut with the total in the middle; a slice opens that outlet's headlines.
+                const ramp = ['#6366F1', '#0EA5E9', '#14B8A6', '#8B5CF6', '#F59E0B', '#EC4899', '#06B6D4', '#3B82F6'];
+                const outletTotal = outlets.reduce((t: number, o: any) => t + o.n, 0);
+                make('dashOutlets', '#dash-outlet-chart', {
+                    series: outlets.map((o: any) => o.n), labels: outlets.map((o: any) => o.source),
+                    chart: { ...baseChart, type: 'donut', height: 300, events: { dataPointSelection: (_e: any, _c: any, cfg: any) => { const r = outlets[cfg.dataPointIndex]; if (r) void openEvidenceDrawer({ title: r.source + ': recent headlines', source: String(r.source) }); } } },
+                    colors: ramp, stroke: { width: 3, colors: [PAL.surface] }, dataLabels: { enabled: false },
+                    plotOptions: { pie: { expandOnClick: true, donut: { size: '66%', labels: { show: true, name: { show: true, fontSize: '13px', color: axisColor }, value: { show: true, fontSize: '24px', fontWeight: 700, color: PAL.ink, formatter: (v: any) => String(Math.round(Number(v))) }, total: { show: true, showAlways: true, label: 'Articles', color: axisColor, formatter: () => String(outletTotal) } } } } },
+                    legend: { position: 'right', fontSize: '12px', labels: { colors: axisColor }, markers: { size: 5 }, itemMargin: { vertical: 3 }, formatter: (name: string, o: any) => name + '  ' + outlets[o.seriesIndex].n },
+                    responsive: [{ breakpoint: 1100, options: { legend: { position: 'bottom' } } }],
+                    tooltip: { y: { formatter: (v: number) => `${v} article${v === 1 ? '' : 's'} (${Math.round((v / (outletTotal || 1)) * 100)}%)` } },
+                });
+            } else emptyNote('#dash-outlet-chart', 'No outlet data yet.');
+
         }
 
         // --- LIVE-DATA MODULES: regional map, sector insights, entity search, reputation monitor ---
@@ -6749,7 +7022,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         const sentimentColor = (net: number | null) => {
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
             if (net === null) return dark ? '#7c8ba1' : '#94a3b8'; // no tagged articles yet: a mid grey that still shows on the map
-            return net > 5 ? (dark ? '#0f9f92' : '#0d9488') : net < -5 ? (dark ? '#e8603a' : '#e4572e') : (dark ? '#64748b' : '#a3acb9');
+            return net > 5 ? '#10B981' : net < -5 ? '#EF4444' : '#94A3B8';
         };
         const loadingHtml = (msg: string) => `<div class="empty-state"><div class="spinner"></div><p>${msg}</p></div>`;
         const errorHtml = (msg: string) => `<div class="empty-state"><p class="error-message">${escapeHtml(msg)}</p></div>`;
@@ -6771,7 +7044,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const rows = [...d.regions].sort((a: any, b: any) => b.total - a.total);
             const listHtml = rows.filter((r: any) => r.total).map((r: any) => `
                 <li class="region-row" data-region="${escapeHtml(r.name)}" tabindex="0" role="button" aria-label="Show ${escapeHtml(r.name)} on the map"><div><strong>${escapeHtml(r.name)}</strong>${r.name === home ? ' <span class="badge badge-success">Home state</span>' : ''}<div class="text-secondary">${r.total} article${r.total === 1 ? '' : 's'}</div></div>${netBadge(netOf(r.pos, r.neg, r.tagged))}</li>`).join('')
-                || '<li class="text-secondary">No headlines in the last 7 days name a state. Pull the latest news first.</li>';
+                || '<li class="text-secondary">No headlines in the last 7 days name a state. News is collected automatically; this fills in shortly.</li>';
 
             container.innerHTML = `
                 <div class="view-header"><div>
@@ -6899,7 +7172,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <td>${r.pos} / ${r.neu} / ${r.neg}</td><td>${netBadge(netOf(r.pos, r.neg, r.n))}</td>
                     <td>${changeCell(changePct(r.n, r.prevN))}</td>
                     <td><button class="btn btn-outline" data-sector="${escapeHtml(r.sector)}">Headlines</button></td></tr>
-                    <tr class="sector-detail hidden" data-detail="${escapeHtml(r.sector)}"><td colspan="6"></td></tr>`).join('') || '<tr><td colspan="6" class="text-secondary">No tagged coverage yet. Pull the latest news first.</td></tr>';
+                    <tr class="sector-detail hidden" data-detail="${escapeHtml(r.sector)}"><td colspan="6"></td></tr>`).join('') || '<tr><td colspan="6" class="text-secondary">No tagged coverage yet. News is collected automatically every 5 minutes.</td></tr>';
                 const foot = sorted.length ? `<tfoot><tr class="table-total"><th scope="row">All sectors</th><td>${tot.n}</td><td>${tot.pos} / ${tot.neu} / ${tot.neg}</td><td>${netBadge(tot.n ? tot.net : null)}</td><td>${tot.change === null ? '<span class="text-secondary">n/a</span>' : changeCell(tot.change)}</td><td></td></tr></tfoot>` : '';
                 container.innerHTML = `
                 <div class="view-header"><div>
@@ -6951,11 +7224,17 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 + `<button type="button" class="link-button" data-action-search="${t}">Find coverage</button>`
                 + `<button type="button" class="link-button" data-action-pitch="${t}">Draft a pitch</button>`
                 + `<button type="button" class="link-button" data-action-risk="${t}">Plan a response</button>`
+                + (/[一-鿿஀-௿]/.test(String(title || '')) || (String(title || '').toLowerCase().match(/(yang|dan|untuk|dengan|akan|dalam|kerajaan|negeri|projek|syarikat|bagi|pada|oleh|telah|kata|tidak|ini|itu|rakyat|menteri)/g) || []).length >= 2 ? `<button type="button" class="link-button" data-action-translate="${t}">Translate to English</button>` : '')
                 + (sourceUrl ? `<button type="button" class="link-button" data-action-task-title="${t}" data-action-task-url="${sourceUrl}" aria-label="Create follow-up task: ${t}">Create follow-up task</button>` : '')
                 + `</span></details>`;
         }
         /** Wires the headline action buttons inside a container so they jump to the right module, prefilled. */
         function wireHeadlineActions(container: HTMLElement) {
+            container.querySelectorAll<HTMLElement>('[data-action-translate]').forEach(b => b.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                const menu = b.closest('details') as HTMLElement | null;
+                if (menu) void translateHeadline(b, menu, b.dataset.actionTranslate || '');
+            }));
             container.querySelectorAll<HTMLElement>('[data-action-claim]').forEach(b => b.addEventListener('click', (e) => {
                 e.preventDefault(); e.stopPropagation();
                 claimCheckPrefill = b.dataset.actionClaim || '';
@@ -7046,7 +7325,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const firstClaim = (() => { try { return localStorage.getItem('claimSeen') !== '1'; } catch { return true; } })();
                 try { localStorage.setItem('claimSeen', '1'); } catch { /* ok */ }
                 out.innerHTML = `
-                    <div class="card vf-result">
+                    <div class="card vf-result" data-claim-id="${escapeHtml(String(d.id || ''))}">
                         <div class="card-body">
                             <div class="vf-meta">
                                 ${clientName ? `<span class="client-chip" title="The client this check is filed under">Client: ${escapeHtml(clientName)}</span>` : ''}
@@ -7138,7 +7417,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const tagged = d.tally.Positive + d.tally.Neutral + d.tally.Negative;
             const oldest = d.corpus.oldest ? new Date(d.corpus.oldest * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'n/a';
             const newsHtml = d.news.map((n: any) => `<li class="dash-headline"><a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)}</a>
-                <div class="text-secondary">${escapeHtml(n.source)} · ${timeAgo(n.publishedAt)}${n.sector ? ' · ' + escapeHtml(n.sector) : ''}${n.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(n.sentiment.toLowerCase())}">${escapeHtml(n.sentiment)}</span>` : ''}</div></li>`).join('');
+                <div class="text-secondary">${outletMark(n.source)} · ${timeAgo(n.publishedAt)}${n.sector ? ' · ' + escapeHtml(n.sector) : ''}${n.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(n.sentiment.toLowerCase())}">${escapeHtml(n.sentiment)}</span>` : ''}</div></li>`).join('');
             const socialHtml = d.social.map((s: any) => `<li class="dash-headline"><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.text)}</a>
                 <div class="text-secondary">${escapeHtml(s.channel)} · ${escapeHtml(s.label || '')} · ${timeAgo(s.publishedAt)}</div></li>`).join('');
 
@@ -7200,7 +7479,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const keyOf = (i: any) => by === 'month' ? new Date(i.publishedAt * 1000).toISOString().slice(0, 7)
                 : by === 'sentiment' ? (i.sentiment || 'Untagged') : by === 'source' ? (i.source || 'Unknown') : (i.sector || 'Untagged');
             for (const i of items) { const k = keyOf(i); (map.get(k) || map.set(k, []).get(k)!).push(i); }
-            let groups = [...map.entries()].map(([key, list]) => ({
+            const groups = [...map.entries()].map(([key, list]) => ({
                 key, items: list,
                 label: by === 'month' ? new Date(key + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : key,
                 year: by === 'month' ? key.slice(0, 4) : undefined,
@@ -7221,13 +7500,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         function mentionLi(i: any) {
             return `<li class="dash-headline"><a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
-                <div class="text-secondary">${riskBadge(i)} ${escapeHtml(i.source)} · ${fullDate(i.publishedAt)}${i.sector ? ' · ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(String(i.sentiment).toLowerCase())}">${escapeHtml(i.sentiment)}${i.reviewed ? ' (reviewed)' : ''}</span>` : ' · <span class="text-secondary">not yet tagged</span>'}</div></li>`;
+                <div class="text-secondary">${riskBadge(i)} ${outletMark(i.source)} · ${fullDate(i.publishedAt)}${i.sector ? ' · ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` · <span class="sentiment-tag sentiment-tag--${escapeHtml(String(i.sentiment).toLowerCase())}">${escapeHtml(i.sentiment)}${i.reviewed ? ' (reviewed)' : ''}</span>` : ' · <span class="text-secondary">not yet tagged</span>'}</div></li>`;
         }
 
         function renderTimeline(out: HTMLElement, d: any) {
             const items: any[] = d.items;
             riskMinConf = d.minConf ?? riskMinConf;
-            if (!items.length) { out.innerHTML = `<div class="empty-state"><p>No stored coverage mentions ${escapeHtml(d.client.name)} yet. Load the all-time history above, or pull the latest news.</p></div>`; return; }
+            if (!items.length) { out.innerHTML = `<div class="empty-state"><p>No stored coverage mentions ${escapeHtml(d.client.name)} yet. Load the all-time history above. News is collected automatically every 5 minutes.</p></div>`; return; }
             const tagged = items.filter(i => i.sentiment).length;
             const pos = items.filter(i => i.sentiment === 'Positive').length, neg = items.filter(i => i.sentiment === 'Negative').length;
             const net = tagged ? Math.round(((pos - neg) / tagged) * 100) : null;
@@ -7270,7 +7549,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const plan = await readApiJson(res);
             if (plan.error) throw new Error(plan.error);
             const todo = plan.windows.filter((w: any) => !w.done);
-            let found = 0, capped = 0, failed: string[] = [];
+            let found = 0, capped = 0; const failed: string[] = [];
             for (let n = 0; n < todo.length; n++) {
                 if (repBackfillCancel) return { stopped: true, found, capped, failed };
                 const w = todo[n];
@@ -7320,7 +7599,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 </div></div>
                 <div id="rep-results">${loadingHtml('Loading coverage…')}</div>`;
             const out = container.querySelector('#rep-results') as HTMLElement;
-            const progress = container.querySelector('#rep-progress') as HTMLElement;
+            // The progress region is looked up by id on every update rather than captured here: the backfill runs for minutes while the
+            // person keeps using the app, and returning to this view rebuilds the markup, so a captured node could already be detached.
             const loadBtn = container.querySelector('#rep-load-history') as HTMLButtonElement | null; // absent for members
             const stopBtn = container.querySelector('#rep-cancel-history') as HTMLButtonElement | null;
 
@@ -7435,18 +7715,19 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     : forgot ? field('auth-email', 'Email', 'type="email" autocomplete="email" required')
                     : reset ? field('auth-password', 'New password', 'type="password" autocomplete="new-password" required', 'At least 10 characters.') + field('auth-password2', 'Confirm new password', 'type="password" autocomplete="new-password" required')
                     : invite ? field('auth-name', 'Your name', 'autocomplete="name" maxlength="80"') + field('auth-password', 'Choose a password', 'type="password" autocomplete="new-password" required', 'At least 10 characters.')
-                    : (signup ? field('auth-name', 'Your name', 'autocomplete="name" maxlength="80"') + field('auth-org', 'Organisation', 'autocomplete="off" placeholder="Your organisation\'s name" maxlength="80" required') : '')
+                    : (signup ? '<div class="auth-row">' + field('auth-name', 'Your name', 'autocomplete="name" maxlength="80"') + field('auth-org', 'Organisation', 'autocomplete="off" maxlength="80" required') + '</div>' : '')
                         + field('auth-email', 'Email', 'type="email" autocomplete="email" required')
                         + field('auth-password', 'Password', `type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" required`, signup ? 'At least 10 characters.' : '')
                         + (signup && trialToken ? '<p class="success-message">You have been invited to a free trial. Your account will work for a few days.</p>' : '')
-                            + (signup && !trialToken ? field('auth-code', 'Invite code <span class="text-secondary">(if you were given one)</span>', 'autocomplete="off"' + landingInvite) : '')
+                            + (signup && !trialToken ? (landingInvite ? field('auth-code', 'Invite code', 'autocomplete="off"' + landingInvite) : '<details class="auth-invite"><summary>Have an invite code?</summary>' + field('auth-code', 'Invite code', 'autocomplete="off"') + '</details>') : '')
                             + (signup ? '<div id="auth-turnstile" class="form-control" hidden></div>' : '')
-                    + (signup ? '<div class="form-control"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-consent" type="checkbox" required style="margin-top:0.3rem;"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. PRVAIL will process my personal data under Malaysia’s Personal Data Protection Act 2010 to run my account and provide the service.<span class="text-secondary" lang="ms" style="display:block; font-size:0.85rem; margin-top:0.25rem;">Saya bersetuju dengan Terma Perkhidmatan dan Dasar Privasi. PRVAIL akan memproses data peribadi saya di bawah Akta Perlindungan Data Peribadi 2010 untuk mengurus akaun saya dan menyediakan perkhidmatan.</span></span></label></div><div class="form-control"><label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="auth-marketing" type="checkbox" style="margin-top:0.3rem;"><span>Send me product updates by email. I can unsubscribe at any time. <span class="text-secondary">(Optional)</span><span class="text-secondary" lang="ms" style="display:block; font-size:0.85rem; margin-top:0.25rem;">Hantar kemas kini produk kepada saya melalui e-mel. Saya boleh berhenti melanggan pada bila-bila masa. (Pilihan)</span></span></label></div>' : '');
+                    + (signup ? '<div class="form-control auth-consent"><label><input id="auth-consent" type="checkbox" required><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. PRVAIL will process my personal data under Malaysia’s Personal Data Protection Act 2010 to run my account and provide the service.<span class="text-secondary" lang="ms">Saya bersetuju dengan Terma Perkhidmatan dan Dasar Privasi. PRVAIL akan memproses data peribadi saya di bawah Akta Perlindungan Data Peribadi 2010 untuk mengurus akaun saya dan menyediakan perkhidmatan.</span></span></label><label><input id="auth-marketing" type="checkbox" style="margin-top:0.25rem;"><span>Send me product updates <span class="text-secondary">(optional)</span></span></label></div>' : '');
                 const blurb = invite ? (inviteInfo ? `You were invited to join <strong>${escapeHtml(inviteInfo.orgName)}</strong> as ${escapeHtml(inviteInfo.email)}.` : 'Checking your invitation…') : escapeHtml(blurbs[mode] || '');
                 const submitLabel = mfa ? 'Verify' : magic ? 'Email me the link' : admin ? 'Enter' : signup ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Save new password' : invite ? 'Join and sign in' : 'Sign in';
                 overlay.innerHTML = `
                     <div class="auth-card card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
                         <div class="card-body">
+                            ${(mode === 'login' || mode === 'signup') && !trialToken ? `<div class="auth-tabs" role="tablist" aria-label="Account"><button type="button" role="tab" class="auth-tab${mode === 'login' ? ' is-on' : ''}" aria-selected="${mode === 'login'}" data-mode="login">Sign in</button><button type="button" role="tab" class="auth-tab${mode === 'signup' ? ' is-on' : ''}" aria-selected="${mode === 'signup'}" data-mode="signup">Create account</button></div>` : ''}
                             <h2 id="auth-title">${titles[mode]}</h2>
                             <p class="text-secondary">${blurb}</p>
                             ${notice ? `<p class="success-message" role="status">${escapeHtml(notice)}</p>` : ''}
@@ -7629,7 +7910,54 @@ const AUDIT_LABELS: { [k: string]: string } = {
             await new Promise<void>(resolve => showAuthOverlay(resolve, initial));
         }
 
+        /** Beta feedback: a small button on every screen opens a short form. What is written is saved with the screen the person was on. */
+        function ensureFeedbackButton() {
+            if (document.getElementById('feedback-open')) return;
+            const btn = document.createElement('button');
+            btn.id = 'feedback-open'; btn.type = 'button'; btn.className = 'feedback-open'; btn.textContent = 'Feedback';
+            btn.title = 'Tell us what helped, what confused you, what is missing';
+            const dlg = document.createElement('dialog');
+            dlg.id = 'feedback-dialog'; dlg.className = 'feedback-dialog';
+            dlg.innerHTML = `<form method="dialog" id="feedback-form"><h3>Tell us what you think</h3>
+                <p class="text-secondary">What helped, what confused you, what is missing. A few words is enough.</p>
+                <div class="form-control"><label for="fb-rating">How useful is this so far?</label><select id="fb-rating" class="select select-bordered w-full"><option value="">Choose</option><option value="5">5 - very useful</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1 - not useful</option></select></div>
+                <div class="form-control"><label for="fb-message">Your feedback</label><textarea id="fb-message" class="textarea textarea-bordered w-full" rows="5" maxlength="2000" required></textarea></div>
+                <p class="error-message" id="fb-error" hidden></p>
+                <div class="feedback-dialog__actions"><button type="button" class="btn btn-outline" id="fb-cancel">Cancel</button><button type="submit" class="btn btn-primary" id="fb-send">Send feedback</button></div></form>`;
+            document.body.append(btn, dlg);
+            const screenName = () => { const v = [...document.querySelectorAll('.view')].find((x) => !x.classList.contains('view-hidden')); return v ? v.id : ''; };
+            btn.addEventListener('click', () => { (document.getElementById('fb-error') as HTMLElement).hidden = true; dlg.showModal(); (document.getElementById('fb-message') as HTMLTextAreaElement).focus(); });
+            document.getElementById('fb-cancel')?.addEventListener('click', () => dlg.close());
+            document.getElementById('feedback-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const msg = (document.getElementById('fb-message') as HTMLTextAreaElement).value.trim(), rating = (document.getElementById('fb-rating') as HTMLSelectElement).value;
+                const err = document.getElementById('fb-error') as HTMLElement, send = document.getElementById('fb-send') as HTMLButtonElement;
+                send.disabled = true;
+                try {
+                    const out = await readApiJson(await apiFetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, rating: rating || undefined, screen: screenName() }) }));
+                    if (out.error) throw new Error(out.error);
+                    (document.getElementById('fb-message') as HTMLTextAreaElement).value = ''; dlg.close(); showToast('Thank you. We read every message.', 'success');
+                } catch (ex: any) { err.textContent = ex.message || 'Could not send. Try again.'; err.hidden = false; }
+                send.disabled = false;
+            });
+        }
+
+        /** Site admin only: what testers wrote, newest first. */
+        async function renderFeedbackCard(el: HTMLElement) {
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Tester feedback</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
+            try {
+                const out = await readApiJson(await apiFetch('/api/feedback'));
+                if (out.error) throw new Error(out.error);
+                const when = (ts: number) => new Date(ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+                const rows = (out.feedback as any[]).map((f) => `<tr><td>${when(f.createdAt)}</td><td><strong>${escapeHtml(f.email || '')}</strong><div class="text-secondary">${escapeHtml(f.screen || '')}</div></td><td>${f.rating ? f.rating + '/5' : ''}</td><td>${escapeHtml(f.message)}</td></tr>`).join('');
+                const rated = (out.feedback as any[]).filter((f) => f.rating);
+                const avg = rated.length ? (rated.reduce((s, f) => s + f.rating, 0) / rated.length).toFixed(1) : '';
+                el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Tester feedback (${out.feedback.length})</h3>${avg ? `<p class="text-secondary">Average usefulness ${avg} of 5 from ${rated.length} rating${rated.length === 1 ? '' : 's'}.</p>` : ''}</div><div class="card-body">${rows ? `<table class="data-table"><thead><tr><th>When</th><th>Who and where</th><th>Rating</th><th>What they wrote</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="text-secondary">Nothing yet. The Feedback button is on every screen.</p>'}</div></div>`;
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load feedback: ${escapeHtml(e.message)}</p></div></div>`; }
+        }
+
         function renderUserMenu() {
+            ensureFeedbackButton();
             const el = document.getElementById('user-menu-container');
             if (!el || !authState.user) return;
             const unverified = authState.user.emailVerified === false;
@@ -7648,7 +7976,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // On a phone the header has no room for these, so the same controls sit at the bottom of the menu drawer (see .sidebar__account).
             const acct = document.getElementById('nav-account');
             if (acct) {
-                acct.innerHTML = `<div class="nav-account__who"><strong>${escapeHtml(authState.user.name || authState.user.email)}</strong><div class="text-secondary">${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</div></div>${trialLeft() ? '<span class="badge badge-ghost">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="nav-verify-resend" class="btn btn-outline" type="button">Confirm email</button>' : ''}${'<button type="button" class="btn btn-outline" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>'}<button id="nav-logout-button" class="btn btn-outline" type="button">Sign out</button>`;
+                // One quiet row at the foot of the menu: who is signed in and which workspace, with a sign-out icon. Anything that needs attention (a trial,
+                // an unconfirmed email) and the install pill sit above it, and only when they apply.
+                acct.innerHTML = `${trialLeft() ? '<span class="badge badge-ghost">Trial · ' + trialLeft() + '</span>' : ''}${unverified ? '<button id="nav-verify-resend" class="nav-pill" type="button">Confirm email</button>' : ''}<button type="button" class="nav-pill nav-install" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button><div class="nav-account__row"><div class="nav-account__who"><strong>${escapeHtml(authState.user.name || authState.user.email)}</strong><div class="text-secondary">${escapeHtml(authState.org?.name || '')}${authState.role === 'viewer' ? ' · Read-only' : ''}</div></div><button id="nav-logout-button" class="nav-account__out" type="button" aria-label="Sign out" title="Sign out"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></button></div>`;
                 document.getElementById('nav-verify-resend')?.addEventListener('click', resend);
                 document.getElementById('nav-logout-button')?.addEventListener('click', logout);
             }
@@ -7686,8 +8016,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'duediligence-vetting-view': renderEntitySearchView,
             'veritas-integrity-view': renderVeritasIntegrityView,
             'veritas-claim-view': renderClaimCheckView,
+            'aegis-3r-view': () => { const el = document.getElementById('aegis-3r-view'); if (el) void renderR3View(el); },
+            'veritas-cases-view': () => { const el = document.getElementById('veritas-cases-view'); if (el) void renderCasesView(el); },
             'signal-feed-view': renderSignalFeedView,
             'signal-audio-view': renderAudioView,
+            'attention-view': () => { const el = document.getElementById('attention-view'); if (el) void renderAttentionView(el); },
+            'signal-clippings-view': () => { const el = document.getElementById('signal-clippings-view'); if (el) void renderClippingsView(el, appState.clients.map((c) => ({ id: c.id, name: c.name }))); },
             'signal-image-analysis-view': renderSignalImageAnalysisView,
             'amplify-comms-view': renderAmplifyCommsView,
             'clients-view': renderClientsView,
@@ -7713,7 +8047,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         function getActiveView(): string {
              const activeLink = document.querySelector('.sub-nav-item.active');
-             return activeLink ? activeLink.getAttribute('data-view') || 'dashboard-overview-view' : 'dashboard-overview-view';
+             return activeLink ? activeLink.getAttribute('data-view') || 'attention-view' : 'attention-view';
         }
 
         function switchView(viewId: string) {
@@ -7723,7 +8057,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 targetView.classList.remove('view-hidden');
                 viewRenderers[viewId]?.();
                 updateSidebar(viewId);
+                if (document.querySelector('#nav-more [data-view="' + viewId + '"]')) (document.getElementById('nav-more') as HTMLDetailsElement | null)?.setAttribute('open', '');
                 updateHeaderTitle(viewId);
+                document.dispatchEvent(new CustomEvent('prvail:view', { detail: { view: viewId } }));
                 // Invalidate map size if switching to map view to fix rendering issues
                 if (viewId === 'nusapulse-map-view' && appState.currentClient && appState.mapInstance) {
                      setTimeout(() => appState.mapInstance.invalidateSize(), 10);
@@ -7778,7 +8114,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const titleEl = document.getElementById('view-title');
             const navItem = document.querySelector(`.sub-nav-item[data-view="${viewId}"]`);
             if (titleEl && navItem) {
-                titleEl.textContent = navItem.textContent;
+                titleEl.textContent = (navItem as HTMLElement).dataset.title || navItem.textContent;
             } else if (titleEl && viewId === 'clients-view') {
                  titleEl.textContent = 'Client Management';
             }
@@ -7862,16 +8198,19 @@ const AUDIT_LABELS: { [k: string]: string } = {
         function renderAppStructure() {
             if (!appContainer) return;
             appContainer.innerHTML = `
+                <a class="skip-link" href="#main-content">Skip to the content</a>
                 <div class="nav-backdrop" id="nav-backdrop" aria-hidden="true"></div>
-                <aside class="sidebar" id="sidebar">
+                <aside class="sidebar" id="sidebar" aria-label="Side navigation">
                     <div class="sidebar__header">
                         <div class="sidebar__title-container">
                             <div class="sidebar__logo-wrapper">
-                                <span class="sidebar__title">PR<span class="sidebar__title-v">V</span>AiL</span>
+                                <img class="sidebar__logo" src="/logo.png?v=1" alt="PRVAIL" width="360" height="212">
                             </div>
                             <span class="sidebar__tagline">Comms Intelligence</span>
                         </div>
+                        <button type="button" id="sidebar-collapse" class="sidebar__collapse" aria-label="Collapse side navigation" aria-expanded="true" aria-controls="sidebar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
                     </div>
+                    <button type="button" class="sidebar__search" data-open-palette aria-label="Search and jump"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><span class="sidebar__search-text">Search</span><kbd>Ctrl K</kbd></button>
                     <nav class="sidebar__nav">
                         <div class="nav-pillar">
                             <div class="nav-item active-parent open" data-parent="dashboard">
@@ -7882,12 +8221,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                             <ul class="sub-nav-list open">
-                                <li><a class="sub-nav-item active" data-view="dashboard-overview-view">Overview</a></li>
-                                <li><a class="sub-nav-item" data-view="dashboard-assistant-view">Ask PRVAiL</a></li>
+                                <li><a class="sub-nav-item active" data-view="attention-view">Today</a></li>
+                                <li><a class="sub-nav-item" data-view="dashboard-overview-view">This week</a></li>
                                 <li><a class="sub-nav-item" data-view="client-coverage-view">Client Coverage</a></li>
                                 <li><a class="sub-nav-item" data-view="client-portfolio-view">All Clients</a></li>
                             </ul>
                         </div>
+                        <div class="nav-group" role="presentation">Intelligence</div>
                         <div class="nav-pillar">
                             <div class="nav-item" data-parent="signal">
                                 <div class="nav-item__content">
@@ -7898,6 +8238,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                             <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="signal-feed-view">Real-Time Feed</a></li>
+                                <li><a class="sub-nav-item" data-view="signal-clippings-view">Clippings</a></li>
                                 <li><a class="sub-nav-item" data-view="signal-audio-view">Audio Coverage</a></li>
                                 <li><a class="sub-nav-item" data-view="signal-image-analysis-view">Image Analysis</a></li>
                                 <li><a class="sub-nav-item" data-view="nusapulse-map-view">Regional Map</a></li>
@@ -7914,6 +8255,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="veritas-claim-view">Claim Check</a></li>
+                                <li><a class="sub-nav-item" data-view="veritas-cases-view">Case Files</a></li>
                             </ul>
                         </div>
                          <div class="nav-pillar">
@@ -7925,10 +8267,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                              <ul class="sub-nav-list">
+                                <li><a class="sub-nav-item" data-view="aegis-3r-view">3R Watch</a></li>
                                 <li><a class="sub-nav-item" data-view="aegis-reputation-view">Reputation Monitor</a></li>
                                 <li><a class="sub-nav-item" data-view="aegis-scenario-view">Scenario Planner</a></li>
                             </ul>
                         </div>
+                        <details class="nav-more" id="nav-more">
+                        <summary class="nav-group nav-more__summary">More tools</summary>
+                        <div class="nav-group" role="presentation">Act &amp; measure</div>
                         <div class="nav-pillar">
                             <div class="nav-item" data-parent="amplify">
                                 <div class="nav-item__content">
@@ -7959,6 +8305,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <li><a class="sub-nav-item" data-view="measure-methodology-view">Methodology &amp; Ethics</a></li>
                             </ul>
                         </div>
+                        </details>
+                        <div class="nav-group" role="presentation">Team</div>
                         <div class="nav-pillar">
                             <div class="nav-item" data-parent="workspace">
                                 <div class="nav-item__content">
@@ -7979,7 +8327,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="main-wrapper">
                     <header class="header">
                         <button type="button" id="nav-toggle" class="btn btn-ghost btn-sm btn-square nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
-                        <h2 id="view-title">Dashboard</h2>
+                        <h1 id="view-title">Dashboard</h1>
                         <div class="header__actions">
                             <button type="button" class="btn btn-outline palette-button" data-open-palette aria-label="Search and jump"><span>Search</span><kbd>Ctrl K</kbd></button>
                             <div id="user-menu-container" class="user-menu"></div>
@@ -7993,15 +8341,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         </div>
                     </header>
                     <main class="main-content" id="main-content" tabindex="0" aria-label="Main content">
+                        <div id="module-tabs" class="module-tabs" role="tablist" hidden></div>
                         <!-- Views are rendered here -->
                         <div id="dashboard-overview-view" class="view"></div>
                         <div id="nusapulse-map-view" class="view view-hidden"></div>
                         <div id="nusapulse-insights-view" class="view view-hidden"></div>
+                        <div id="aegis-3r-view" class="view view-hidden"></div>
                         <div id="aegis-reputation-view" class="view view-hidden"></div>
                         <div id="duediligence-vetting-view" class="view view-hidden"></div>
                         <div id="veritas-integrity-view" class="view view-hidden"></div>
                         <div id="veritas-claim-view" class="view view-hidden"></div>
+                        <div id="veritas-cases-view" class="view view-hidden"></div>
                         <div id="signal-feed-view" class="view view-hidden"></div>
+                        <div id="signal-clippings-view" class="view view-hidden"></div>
+                        <div id="attention-view" class="view view-hidden"></div>
                         <div id="signal-audio-view" class="view view-hidden"></div>
                         <div id="signal-image-analysis-view" class="view view-hidden"></div>
                         <div id="amplify-comms-view" class="view view-hidden"></div>
@@ -8032,9 +8385,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         async function initializeApp() {
             if (appState.isInitialized) return;
+            const appRoot = document.getElementById('app-container'); if (appRoot) initAppA11y(appRoot);
+            initModules(document);
+            initFloatingVai();
+            const tabsHost = document.getElementById('module-tabs'); if (tabsHost) createRoot(tabsHost).render(<ModuleTabs initialView={getActiveView()} />);
+            document.addEventListener('prvail:retry', () => switchView(getActiveView()));
             const stored = localStorage.getItem('theme');
-            const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const theme = stored || (systemDark ? 'dark' : 'light');
+            // Light is the default, as in the approved design; dark only when the person chose it.
+            const theme = stored === 'dark' ? 'dark' : 'light';
             document.body.className = theme;
             document.documentElement.setAttribute('data-theme', theme);
             const sunIcon = document.getElementById('theme-icon-sun');
@@ -8047,7 +8405,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
             try {
                 await fetchClients();
                 updateClientSwitcher();
-                switchView('dashboard-overview-view');
+                // Today is the first screen after sign-in or registration, unless the person already navigated while the libraries
+                // were loading: setupEventListeners() runs before this, so a click in that window must survive, not be redrawn over.
+                // getActiveView() falls back to attention-view when nothing is active, which is the usual case.
+                switchView(getActiveView());
                 appState.isInitialized = true;
                 // A brand-new workspace opens the guided setup once; it can be reopened from the Get started card.
                 const wizardSeen = (() => { try { return localStorage.getItem('prvail.wizard.done') === '1'; } catch { return true; } })();
@@ -8083,7 +8444,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // Sidebar Navigation
             document.querySelectorAll('.nav-item').forEach(item => {
                 item.addEventListener('click', () => {
-                    const parentId = item.getAttribute('data-parent');
                     const subList = item.nextElementSibling as HTMLElement | null;
 
                     const isOpen = item.classList.contains('open');
@@ -8120,18 +8480,34 @@ const AUDIT_LABELS: { [k: string]: string } = {
             
             // Launch Button
             document.querySelectorAll('[data-launch]').forEach(btn => btn.addEventListener('click', async () => {
+                const libs = loadAppLibs(); // maps, charts and PDF export start downloading now, while the person signs in
                 await ensureSignedIn();
                 landingPage?.classList.add('hidden');
                 appContainer?.classList.remove('hidden');
                 renderAppStructure();
                 renderUserMenu();
                 setupEventListeners(); // Re-attach listeners to the newly rendered DOM
+                await libs;
                 initializeApp();
             }));
             // A link from an email or invitation (trial, invite, reset password, verify, sign-in link) goes straight to its screen, once, without a click on Sign in.
             if (!emailLinkOpened && /[?&](trial|invite|reset|verify|magic)=/.test(location.search)) {
                 emailLinkOpened = true;
                 setTimeout(() => document.querySelector<HTMLElement>('[data-launch]')?.click(), 0);
+            }
+            // A returning visitor with a valid session goes straight into the app, not back to the marketing page. The check is
+            // quiet: an unauthenticated visitor keeps the landing page, and an email link above has already claimed the entry.
+            // The hidden test also covers a Sign in pressed while this request was in flight, so the app is never entered twice.
+            if (!emailLinkOpened && !/[?&](trial|invite|reset|verify|magic)=/.test(location.search)) {
+                void (async () => {
+                    try {
+                        const me = await (await apiFetch('/api/auth/me')).json();
+                        if (me.authenticated && !emailLinkOpened && appContainer?.classList.contains('hidden')) {
+                            emailLinkOpened = true;
+                            document.querySelector<HTMLElement>('[data-launch]')?.click();
+                        }
+                    } catch { /* offline or refused: the landing page stays, and Sign in still works */ }
+                })();
             }
 
             // Theme Toggle
@@ -8150,32 +8526,11 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 });
             }
 
-            // Follow system preference when user has not set one
-            if (!localStorage.getItem('theme')) {
-                window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-                    const isDark = e.matches;
-                    document.body.classList.remove('light', 'dark'); document.body.classList.add(isDark ? 'dark' : 'light');
-                    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-                    document.getElementById('theme-icon-sun')?.classList.toggle('hidden', isDark);
-                    document.getElementById('theme-icon-moon')?.classList.toggle('hidden', !isDark);
-                    switchView(getActiveView());
-                });
-            }
-
+            
             // --- Info Modal Listeners ---
             const infoModalOverlay = document.getElementById('info-modal-overlay');
             const infoModalClose = document.getElementById('info-modal-close');
 
-            const showInfoModal = (title: string, content: string) => {
-                const titleEl = document.getElementById('info-modal-title');
-                const contentEl = document.getElementById('info-modal-content');
-                if (titleEl && contentEl && infoModalOverlay) {
-                    titleEl.textContent = title;
-                    contentEl.innerHTML = content;
-                    infoModalOverlay.classList.add('visible');
-                }
-            };
-            
             const hideInfoModal = () => {
                 infoModalOverlay?.classList.remove('visible');
             };
@@ -8231,6 +8586,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (!website) { showToast("Enter the client's website address.", 'error'); return; }
                 if (!name) { showToast('Enter the client name.', 'error'); return; }
                 if (!industry) { showToast("Choose the client's industry.", 'error'); return; }
+                btn.disabled = true;
+                await addSiteDetect.whenDone().catch(() => undefined); // the site may still be being read
+                btn.disabled = false;
                 const found = addSiteDetect.suggestedNames();
                 const include = [...new Set([name, ...found])];
                 const competitors = ((document.getElementById('add-client-competitors-input') as HTMLInputElement | null)?.value || '').split(/[,;\n]/).map((t) => t.trim()).filter((t) => t.length >= 2).slice(0, 5).map((n) => ({ name: n, terms: [n] }));
@@ -8254,21 +8612,12 @@ const AUDIT_LABELS: { [k: string]: string } = {
         
         // Initial setup for the landing page
         initLanding();
-        // The hero's living background: drifting points joined into a network, with packets travelling the links (landing-bg.ts). It sits
-        // behind the glass panel, so the headline reads against frosted glass while the network moves underneath. It is one still picture
-        // for anyone who asks for reduced motion, and it pauses when the page is hidden or scrolled away.
-        (() => {
-            const hero = document.querySelector('#landing-page .hero-light') as HTMLElement | null;
-            if (!hero || hero.querySelector('.hero-bg')) return;
-            const canvas = document.createElement('canvas');
-            canvas.className = 'hero-bg';
-            canvas.setAttribute('aria-hidden', 'true');
-            hero.prepend(canvas);
-            // the hero is a light panel, where the module's own alphas (chosen for a dark page) would be invisible
-            const strength = () => (document.documentElement.getAttribute('data-theme') === 'dark' ? 1.6 : 4.5);
-            try { initLandingBackground(canvas, hero, strength()); } catch (e) { canvas.remove(); console.error('hero background', e); }
-        })();
+        initNewsTicker(document.getElementById('landing-page') || document);
+        initOutletMarks();
+        initModulesSelector(document.getElementById('landing-page') || document);
+        const ctaBand = document.querySelector<HTMLElement>('.cta-band'); if (ctaBand) initCtaParticles(ctaBand);
         setupEventListeners();
+        initPublicVai(document);
         initInstall((m) => showToast(m));
         initAccess(document.getElementById('landing-page') || document);
         initTableSort(); // click-to-sort on every analysis table
@@ -8279,6 +8628,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
             return String(out.text || '');
         }, (m, isError) => showToast(m, isError ? 'error' : 'success'));
         // Ctrl+K: modules, clients and actions, read from what the menu already offers so it never drifts from it.
+        initBottomTabs((view) => switchView(view));
+        initWorkspaceUi();
+        initTopbar();
         initCommandPalette(() => {
             const out: Command[] = [];
             document.querySelectorAll<HTMLElement>('.sub-nav-item[data-view]').forEach((a) => {

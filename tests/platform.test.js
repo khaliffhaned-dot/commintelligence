@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { api, makeEnv, signUp, bizSignUp, site, load } from './helpers.js';
+import { api, makeEnv, bizSignUp, site, load } from './helpers.js';
 import { sha256 } from '../functions/_lib/intel.js';
 import { buildRouteMap, auditExemptList, routes } from '../scripts/route-map.mjs';
 

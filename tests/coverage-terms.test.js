@@ -82,3 +82,26 @@ test('API: client coverage returns the terms, flags the noisy ones, and does not
     assert.equal(byTerm['Acme All Rights Reserved'].warning.kind, 'boilerplate');
     assert.equal(byTerm['Acme Holdings'].stored, false, 'added automatically from the client name, not something the person saved');
 });
+
+test('page names: the full official names in the footer and body are found, in English and Bahasa Malaysia, without the words around them', async () => {
+    const { extractPageNames } = await import('../functions/_lib/site.js');
+    const html = '<body><p>Join the Public Relations Practitioners Society of Malaysia today. SIGN UP NOW &amp; BECOME A PART OF OUR CAUSE REGISTER NOW</p>'
+        + '<footer>PERSATUAN PENGAMAL PERHUBUNGAN AWAM MALAYSIA Menara Prima, B-06-15, Jalan PJU 1/39</footer></body>';
+    const names = extractPageNames(html);
+    assert.ok(names.includes('Public Relations Practitioners Society of Malaysia'), names.join(' | '));
+    assert.ok(names.includes('Persatuan Pengamal Perhubungan Awam Malaysia'), names.join(' | '));
+    assert.equal(names.some((n) => /^join|menara|register/i.test(n)), false);
+    assert.deepEqual(extractPageNames('<p>Maybank is a bank. We love Society.</p>'), []);
+});
+
+
+test('detect on a full address: pasting or pausing on one starts the check, and saving waits for a check still running', async () => {
+    const { readFileSync } = await import('node:fs');
+    const app = readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    assert.equal((app.match(/autoOnFullUrl\(site,/g) || []).length, 2, 'the add form and the wizard both detect by themselves');
+    assert.match(app, /await addSiteDetect\.whenDone\(\)/);
+    assert.match(app, /await pendingWz\.catch/);
+    const re = /^(https?:\/\/)?[^\s/?#:@]+\.[a-z]{2,}(\/\S*)?$/i;
+    for (const ok of ['https://practitioners.my', 'www.maybank.com.my/about', 'tm.com.my']) assert.ok(re.test(ok), ok);
+    for (const bad of ['practitioners', 'https://prac', 'maybank.c', 'two words.com']) assert.ok(!re.test(bad), bad);
+});

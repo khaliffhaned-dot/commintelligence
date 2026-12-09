@@ -42,7 +42,7 @@ test('the add-client form fills the logo from the website and the sign-up form n
     const app = read('../index.tsx');
     assert.match(app, /if \(d\.logo && \/\^data:image\\\/\/\.test\(d\.logo\)\) applyDetectedLogo\(/);
     assert.match(app, /if \(prefix !== 'add-client' \|\| appState\.modalLogoDataUrl\) return;/, 'a logo the person already chose is kept');
-    assert.match(app, /field\('auth-org', 'Organisation', 'autocomplete="off" placeholder=/);
+    assert.match(app, /field\('auth-org', 'Organisation', 'autocomplete="off" maxlength=/);
     assert.doesNotMatch(app, /field\('auth-org'[^)]*autocomplete="organization"/);
     assert.match(read('../functions/api/client-detect.js'), /logo: await logoFor\(site\.url, d\.logo\)/, 'the site logo first, then the favicon service');
 });

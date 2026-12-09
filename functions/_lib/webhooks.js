@@ -9,7 +9,7 @@
 // that retrying will not change, so it fails at once. A delivery that is still failing a day after it was created is given up on.
 // Every give-up is also written to failed_jobs so it is visible in one place.
 import { isPublicHost } from './site.js';
-import { encryptSecret, decryptSecret, mfaConfigured } from './totp.js';
+import { decryptSecret, mfaConfigured } from './totp.js';
 import { withBreaker, CircuitOpenError } from './circuit-breaker.js';
 import { fetchCandidates, findMentions, parseStored, withClientName } from './watchlist.js';
 import { track } from './metrics.js';
@@ -191,7 +191,6 @@ export async function produceDataEvents(env, { fetchFn, now = Math.floor(Date.no
         out.organisations++;
         const cursorKey = `wh_cursor:${orgId}`;
         const cursor = Number(await metaGet(env, cursorKey)) || 0;
-        const since = Math.max(cursor, 0);
         const clients = (await env.DB.prepare('SELECT id, name, watchlist FROM clients WHERE org_id = ? AND archived_at IS NULL ORDER BY name LIMIT 50').bind(orgId).all()).results;
         const dayAgo = now - 86400;
         const digest = [];

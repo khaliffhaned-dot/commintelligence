@@ -10,10 +10,14 @@ test('a trial, invite, reset, verify or sign-in link opens its screen straight a
     assert.match(app, /querySelector<HTMLElement>\('\[data-launch\]'\)\?\.click\(\)/);
 });
 
-test('third-party libraries load asynchronously, so a slow CDN cannot hold up the app or the sign-up page', () => {
+test('third-party libraries are not in the landing page: app-libs.ts loads them asynchronously when the app is opened, and a dead CDN cannot hang it', () => {
     const html = read('../index.html');
-    const tags = html.match(/<script [^>]*src="https:\/\/(?:unpkg\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)[^"]*"[^>]*>/g) || [];
-    assert.equal(tags.length, 4);
-    for (const t of tags) assert.match(t, /^<script async /, t);
-    assert.match(html, /<script type="module" src="index\.tsx"><\/script>/);
+    for (const host of ['unpkg.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net']) assert.ok(!html.includes(host), host + ' is not in the page');
+    assert.ok(html.includes('<script type="module" src="index.tsx"></script>'));
+    const libs = read('../app-libs.ts');
+    for (const u of ['leaflet.css', 'leaflet.js', 'html2canvas.min.js', 'jspdf.umd.min.js', 'npm/apexcharts']) assert.ok(libs.includes(u), u);
+    assert.ok(libs.includes('el.async = true'));
+    assert.ok(libs.includes('el.onerror = () => resolve()'), 'a blocked CDN does not stop the app');
+    assert.ok(libs.includes('Promise.race'), 'and the wait has a limit');
+    const app = read('../index.tsx'); assert.ok(app.indexOf('const libs = loadAppLibs();') > 0 && app.indexOf('await libs;') > app.indexOf('const libs = loadAppLibs();'));
 });

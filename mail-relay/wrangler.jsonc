@@ -1,0 +1,15 @@
+{
+  // The private mailer: holds the Cloudflare Email Service send_email binding that Pages cannot hold.
+  // The app reaches it over HTTPS at MAIL_RELAY_URL; every request must carry X-Mailer-Secret (see src/index.js).
+  // Deploy: cd mail-relay && npx wrangler secret put MAIL_RELAY_SECRET && npx wrangler deploy
+  "name": "commet-mailer",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  // It needs a reachable address for MAIL_RELAY_URL. The secret, not the address, is what keeps it private.
+  "workers_dev": true,
+  "preview_urls": false,
+  // The sending domain must be onboarded in Cloudflare Email Service and the account on the Workers Paid plan.
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": { "EMAIL_FROM": "welcome@prvail.my" },
+  "observability": { "enabled": true }
+}

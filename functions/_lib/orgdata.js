@@ -23,6 +23,9 @@ export const ORG_TABLES = [
     { table: 'claim_checks' },
     { table: 'wa_connections', redact: ['pairing_code'] },
     { table: 'wa_messages' },
+    { table: 'wa_alert_recipients', redact: ['phone_enc', 'phone_hash'] },
+    { table: 'fb_pages', redact: ['token_enc'] },
+    { table: 'fb_mentions' },
     { table: 'invites', redact: ['token_hash'] },
     { table: 'consents' },
     { table: 'audit_log' },
@@ -35,6 +38,14 @@ export const ORG_TABLES = [
     { table: 'audio_transcripts' },
     { table: 'audio_mentions' },
     { table: 'alerts' }, // live crisis alerts (migration 0043)
+    { table: 'api_keys', redact: ['key_hash'] }, // migration 0046
+    { table: 'spike_rules' },
+    { table: 'spike_events' },
+    { table: 'evidence_entries' },
+    { table: 'verification_cases' }, // migration 0047
+    { table: 'clippings' }, // migration 0048
+    { table: 'feedback' }, // migration 0050
+    { table: 'client_research' }, // migration 0051
     { table: 'vision_analyses' }, // org_id is NULL for the platform's own machine analyses, so those are never matched here
     { table: 'sessions', redact: ['token_hash'], exportAs: null }, // deleted with the organisation, not exported
     { table: 'trial_invites', redact: ['token_hash'], exportAs: null },

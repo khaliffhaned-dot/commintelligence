@@ -4,7 +4,6 @@ import { api, makeEnv, signUp, site } from './helpers.js';
 import { sha256 } from '../functions/_lib/intel.js';
 import { decryptSecret } from '../functions/_lib/totp.js';
 import { EVENTS, MAX_ATTEMPTS, emit, retryDue, runWebhookJobs, sign, validateWebhookUrl } from '../functions/_lib/webhooks.js';
-import { onRequestPost as snapshotPost } from '../functions/api/snapshots.js';
 
 const NOW = () => Math.floor(Date.now() / 1000);
 const KEY = 'k'.repeat(40);
@@ -270,7 +269,7 @@ test('report.ready is sent when a snapshot is saved, to that organisation only',
 const seedItem = (env, id, title, publishedAt, sentiment) => env.sql.prepare('INSERT INTO items (id, title, url, source, published_at, fetched_at, sentiment, classified) VALUES (?,?,?,?,?,?,?,1)').run(id, title, 'https://news.example/' + id, 'Daily', publishedAt, publishedAt, sentiment);
 
 test('article.matched: the first run only sets the starting point; later runs send new coverage of each client, once', async () => {
-    const env = mk(), owner = await signUp(env), org = orgIdOf(env, owner);
+    const env = mk(), owner = await signUp(env);
     await api(env, 'clients', 'POST', { cookie: owner.cookie, body: site('Zorblax Holdings') });
     await create(env, owner, ['article.matched']);
     const t0 = NOW();
@@ -291,7 +290,7 @@ test('article.matched: the first run only sets the starting point; later runs se
 });
 
 test('sentiment.alert: a mostly-negative day for a client, at most once a day; daily.digest: one per day at 09:00 Malaysia time or later', async () => {
-    const env = mk(), owner = await signUp(env), org = orgIdOf(env, owner);
+    const env = mk(), owner = await signUp(env);
     await api(env, 'clients', 'POST', { cookie: owner.cookie, body: site('Zorblax Holdings') });
     await create(env, owner, ['sentiment.alert', 'daily.digest']);
     const day = Math.floor(NOW() / 86400) * 86400;

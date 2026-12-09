@@ -3,8 +3,10 @@ import { classify } from '../_lib/classify.js';
 import { fetchYouTube, fetchReddit } from '../_lib/social.js';
 import { requireOwner } from '../_lib/roles.js';
 import { purgeWhatsApp, tagWhatsApp } from '../_lib/whatsapp.js';
+import { pullFacebook, purgeFacebook, tagFacebook } from '../_lib/facebook.js';
 
 const COOLDOWN_SECONDS = 120;
+const SCHEDULED_COOLDOWN_SECONDS = 1200; // 20 minutes
 const RETENTION_DAYS = 14;        // data minimisation: social posts are deleted after this long
 const MAX_CLASSIFY_PER_PULL = 48;
 const BATCH = 12;
@@ -20,16 +22,22 @@ export async function onRequestPost({ env, data }) {
 
     const last = await env.DB.prepare("SELECT value FROM meta WHERE key = 'last_pull_social'").first();
     const age = last ? now - Number(last.value) : Infinity;
-    if (age < COOLDOWN_SECONDS) return json({ skipped: true, nextPullInSeconds: Math.ceil(COOLDOWN_SECONDS - age) });
+    // The scheduled run (every 5 minutes) waits longer than a person pressing the button, so YouTube's daily quota is not spent on repeats.
+    const cooldown = data && data.cron ? SCHEDULED_COOLDOWN_SECONDS : COOLDOWN_SECONDS;
+    if (age < cooldown) return json({ skipped: true, nextPullInSeconds: Math.ceil(cooldown - age) });
     await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('last_pull_social', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(String(now)).run();
 
     // Client WhatsApp messages arrive by webhook, not by pulling: here they are tagged and the expired ones deleted.
     let whatsapp = { tagged: 0 };
     try { await purgeWhatsApp(env); whatsapp = await tagWhatsApp(env); } catch (e) { console.error('whatsapp tagging failed', e && e.message); }
 
+    // Client Facebook Pages are read here (each Page has its own 20-minute cooldown), then tagged and the expired mentions deleted.
+    let facebook = { pages: 0, added: 0, tagged: 0 };
+    try { await purgeFacebook(env); const pulled = await pullFacebook(env); const t = await tagFacebook(env); facebook = { ...pulled, tagged: t.tagged }; } catch (e) { console.error('facebook pull failed', e && e.message); }
+
     const [yt, rd] = await Promise.all([fetchYouTube(env), fetchReddit(env)]);
     const status = { youtube: { configured: yt.configured, found: yt.posts.length, errors: yt.errors }, reddit: { configured: rd.configured, found: rd.posts.length, errors: rd.errors } };
-    if (!yt.configured && !rd.configured) return json({ ok: true, configured: false, status, newPosts: 0, whatsapp });
+    if (!yt.configured && !rd.configured) return json({ ok: true, configured: false, status, newPosts: 0, whatsapp, facebook });
 
     // Only keep posts inside the retention window, de-duplicated by id.
     const cutoff = now - RETENTION_DAYS * 86400;
@@ -69,5 +77,5 @@ export async function onRequestPost({ env, data }) {
 
     await env.DB.prepare('DELETE FROM social_posts WHERE published_at < ?').bind(cutoff).run();
     const left = await env.DB.prepare('SELECT COUNT(*) AS n FROM social_posts WHERE classified = 0').first();
-    return json({ ok: true, configured: true, status, newPosts, tagged, untaggedRemaining: left.n, aiFailures, whatsapp });
+    return json({ ok: true, configured: true, status, newPosts, tagged, untaggedRemaining: left.n, aiFailures, whatsapp, facebook });
 }

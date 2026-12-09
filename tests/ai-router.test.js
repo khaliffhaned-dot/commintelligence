@@ -29,6 +29,9 @@ test('the model map is the one specified, task by task', () => {
         'vision.query': '@cf/qwen/qwen3.8-27b',
         'vision.deep': '@cf/qwen/qwen3.8-27b',
         'vision.ai_detect': '@cf/qwen/qwen3.8-27b',
+        'text.explain': '@cf/meta/llama-4-scout-17b-16e-instruct',
+        'text.insights': '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+        'text.amec': '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
         'translation': '@cf/meta/m2m100-1.2b',
         'code.extract': '@cf/qwen/qwen2.5-coder-32b-instruct',
     });
@@ -72,6 +75,26 @@ test('route: when the preferred model fails, the next one answers, and the calle
     assert.equal(r.model, LLAMA_8B);
     assert.equal(r.attempts, 2);
     assert.deepEqual(env.calls.map((c) => c.model), [LLAMA_70B, LLAMA_8B]);
+});
+
+test('tagging: a reasoning model that leaves content null counts as a failure, and the next model answers (no retry loop)', async () => {
+    const QWEN = '@cf/qwen/qwen3.8-27b';
+    const nul = { choices: [{ message: { role: 'assistant', content: null, reasoning: 'We need to classify...' } }], usage: { completion_tokens: 2560 } };
+    const env = makeEnv((model) => (model === QWEN ? nul : chat('{"results":[]}')));
+    const r = await route(env, 'text.tagging', { messages: [] }, { models: [QWEN, LLAMA_70B] });
+    assert.equal(r.model, LLAMA_70B);
+    assert.equal(r.attempts, 2);
+    assert.deepEqual(env.calls.map((c) => c.model), [QWEN, LLAMA_70B], 'one call per model, never the same batch four times');
+    const err = await route(makeEnv(() => nul), 'text.tagging', { messages: [] }, { models: [QWEN, LLAMA_70B] }).catch((e) => e);
+    assert.equal(err.name, 'AIRouteError');
+    assert.deepEqual(err.attempts.map((a) => a.error), ['tagging_empty_content', 'tagging_empty_content']);
+});
+
+test('tagging keeps its token budget (not raised to hide reasoning output), and the Chinese chain is two models at most', async () => {
+    const { PRESETS } = await import('../functions/_lib/ai-router.js');
+    const { CHAINS } = await import('../functions/_lib/tag-routing.js');
+    assert.equal(PRESETS['text.tagging'].max_tokens, 2560);
+    assert.ok(CHAINS.han.length <= 2 && CHAINS.tamil.length <= 2);
 });
 
 test('route: when nothing works it throws with every attempt, and the message leaks nothing', async () => {
@@ -149,4 +172,35 @@ test('text.draft: SEA-LION first, then DeepSeek (asked to reason briefly), then 
     assert.equal(r.result, '{"ok":true}', 'a reasoning model that left content empty is read from its reasoning');
     assert.equal(seen[1].input.reasoning_effort, 'low');
     assert.ok(!Object.values(MODEL_MAP).some((m) => /kimi-k2\.6|llama-3\.1-8b/.test(m)), 'no model Cloudflare no longer lists');
+});
+
+test('direct Qwen is opt-in per task, tried first, and Workers AI stays the fallback', async () => {
+    const realFetch = globalThis.fetch;
+    const seen = [];
+    globalThis.fetch = async (url, init) => { seen.push({ url, auth: init.headers.Authorization, body: JSON.parse(init.body) }); return new Response(JSON.stringify({ content: [{ type: 'thinking', thinking: '..' }, { type: 'text', text: 'qwen says hi' }], usage: { input_tokens: 5, output_tokens: 3 } }), { status: 200 }); };
+    try {
+        const messages = [{ role: 'user', content: 'hello' }];
+        // key set but the task is not listed: Workers AI answers, Qwen is never called
+        let env = makeEnv(() => chat('cf'), { QWEN_API_KEY: 'k' });
+        let out = await route(env, 'text.draft', { messages });
+        assert.equal(out.model, MODEL_MAP['text.draft']); assert.equal(seen.length, 0);
+        // listed: Qwen answers first, with the key sent only in the header
+        env = makeEnv(() => chat('cf'), { QWEN_API_KEY: 'k', QWEN_DIRECT_TASKS: 'text.draft, text.insights', QWEN_MODEL: 'qwen-max' });
+        out = await route(env, 'text.draft', { messages });
+        assert.equal(out.model, 'qwen:qwen-max');
+        assert.equal(seen[0].auth, 'Bearer k'); assert.match(seen[0].url, /\/apps\/anthropic\/v1\/messages$/); assert.equal(out.result, 'qwen says hi'); assert.equal(seen[0].body.model, 'qwen-max'); assert.equal(env.calls.length, 0);
+        // Qwen fails: Workers AI takes over
+        globalThis.fetch = async () => new Response('no', { status: 500 });
+        env = makeEnv(() => chat('cf'), { QWEN_API_KEY: 'k', QWEN_DIRECT_TASKS: 'text.draft' });
+        out = await route(env, 'text.draft', { messages });
+        assert.equal(out.model, MODEL_MAP['text.draft']); assert.equal(out.attempts, 2);
+        // "all" turns it on for every chat task
+        globalThis.fetch = async (url, init) => { seen.push({ url, auth: init.headers.Authorization, body: JSON.parse(init.body) }); return new Response(JSON.stringify({ content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200 }); };
+        env = makeEnv(() => chat('cf'), { QWEN_API_KEY: 'k', QWEN_DIRECT_TASKS: 'all' });
+        assert.equal((await route(env, 'text.insights', { messages })).model, 'qwen:qwen4-max');
+        // not a chat task: never routed to Qwen
+        env = makeEnv(() => [{ label: 'POSITIVE', score: 0.9 }], { QWEN_API_KEY: 'k', QWEN_DIRECT_TASKS: 'text.sentiment' });
+        out = await route(env, 'text.sentiment', { text: 'good' });
+        assert.equal(out.model, MODEL_MAP['text.sentiment']);
+    } finally { globalThis.fetch = realFetch; }
 });

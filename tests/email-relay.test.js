@@ -45,3 +45,21 @@ test('a refused or failed relay call is reported as not sent, without throwing a
         assert.deepEqual(await sendEmail({}, msg), { sent: false, reason: 'not_configured' });
     } finally { globalThis.fetch = real; console.error = oe; }
 });
+
+test('email can be sent through the Cloudflare Email Service REST API with a token, account id and sender', async () => {
+    const env = { CF_EMAIL_TOKEN: 'tok', CF_ACCOUNT_ID: 'acc123', EMAIL_FROM: 'noreply@prvail.my' };
+    assert.equal(emailConfigured(env), true);
+    assert.equal(emailConfigured({ CF_EMAIL_TOKEN: 'tok', EMAIL_FROM: 'x@y.my' }), false, 'needs the account id too');
+    assert.equal(emailConfigured({ CF_EMAIL_TOKEN: 'tok', CF_EMAIL_ID: 'acc123', EMAIL_FROM: 'x@y.my' }), true, 'CF_EMAIL_ID is accepted as the account id');
+    const real = globalThis.fetch; let seen;
+    globalThis.fetch = async (url, init) => { seen = { url, init }; return new Response(JSON.stringify({ success: true }), { status: 200 }); };
+    try {
+        assert.deepEqual(await sendEmail(env, msg), { sent: true });
+        assert.equal(seen.url, 'https://api.cloudflare.com/client/v4/accounts/acc123/email/sending/send');
+        assert.equal(seen.init.headers.Authorization, 'Bearer tok');
+        const body = JSON.parse(seen.init.body);
+        assert.equal(body.from, 'noreply@prvail.my'); assert.equal(body.to, 'a@example.my');
+        globalThis.fetch = async () => new Response(JSON.stringify({ errors: [{ code: 'E_SENDER_NOT_VERIFIED' }] }), { status: 403 });
+        assert.deepEqual(await sendEmail(env, msg), { sent: false, reason: 'E_SENDER_NOT_VERIFIED' });
+    } finally { globalThis.fetch = real; }
+});

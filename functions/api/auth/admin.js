@@ -2,7 +2,7 @@ import { audit } from '../../_lib/audit.js';
 import { hashPassword, createSession, sessionCookie, SESSION_DAYS, allowAttempt, clientIp, json } from '../../_lib/auth.js';
 import { sha256 } from '../../_lib/intel.js';
 
-const ADMIN_EMAIL = 'admin@prvail.local'; // reserved: ordinary sign-up refuses this domain
+const ADMIN_EMAIL = 'hello@prvail.my'; // reserved: ordinary sign-up refuses this domain
 const GLOBAL_PER_HOUR = 120;
 
 // POST /api/auth/admin { passcode }

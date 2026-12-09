@@ -1,3 +1,4 @@
+import { aveMessage, aveTerm } from '../_lib/amecrules.js';
 import { json } from '../_lib/intel.js';
 import { loadClient, canAccessClientId } from '../_lib/clientaccess.js';
 import { requireOwner } from '../_lib/roles.js';
@@ -41,6 +42,7 @@ export async function onRequestPost({ request, env, data }) {
     const orgId = data.auth.org.id;
     const name = clip(b.name, 80), unit = clip(b.unit, 20);
     if (!name) return json({ error: 'Give the indicator a name.' }, 400);
+    { const bad = aveTerm(name + ' ' + unit); if (bad) return json({ error: aveMessage(bad), code: 'ave_refused' }, 400); }
     if (!STAGES.includes(b.stage)) return json({ error: 'Choose a stage: input, activity, out-take, outcome or impact.' }, 400);
     const t = parseTarget(b);
     if (t.error) return json({ error: t.error }, 400);
@@ -68,6 +70,7 @@ export async function onRequestPatch({ request, env, data }) {
     if (!cur || !(await canAccessClientId(env, data.auth, cur.client_id))) return json({ error: 'Not found.' }, 404);
     const name = b.name !== undefined ? clip(b.name, 80) : cur.name;
     if (!name) return json({ error: 'Give the indicator a name.' }, 400);
+    { const bad = aveTerm(name + ' ' + (b.unit !== undefined ? clip(b.unit, 20) : '')); if (bad) return json({ error: aveMessage(bad), code: 'ave_refused' }, 400); }
     const unit = b.unit !== undefined ? clip(b.unit, 20) : cur.unit;
     let comparator = cur.comparator, target = cur.target;
     if (b.target !== undefined || b.comparator !== undefined) {

@@ -8,7 +8,7 @@
 @plugin "daisyui/theme" {
   name: "light";
   default: true;
-  --color-primary: #b91c1c;
+  --color-primary: #0F766E;
   --color-primary-content: #ffffff;
   --color-secondary: #475569;
   --color-secondary-content: #ffffff;
@@ -30,8 +30,8 @@
 
 @plugin "daisyui/theme" {
   name: "dark";
-  --color-primary: #e53e3e;
-  --color-primary-content: #ffffff;
+  --color-primary: #2DD4BF;
+  --color-primary-content: #020617;
   --color-secondary: #94a3b8;
   --color-secondary-content: #0f172a;
   --color-accent: #f1f5f9;

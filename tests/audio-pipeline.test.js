@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { api, makeEnv, bizSignUp, signUp, site } from './helpers.js';
 import { ROUTES } from '../functions/api/v1/_registry.js';
 import * as mw from '../functions/api/_middleware.js';

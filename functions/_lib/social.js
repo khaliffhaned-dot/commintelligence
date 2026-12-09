@@ -69,7 +69,7 @@ export async function fetchYouTube(env) {
 export async function fetchReddit(env) {
     if (!redditConfigured(env)) return { configured: false, posts: [], errors: [] };
     const ua = env.REDDIT_USER_AGENT || 'web:commet-intel:1.0';
-    const subs = (env.REDDIT_SUBREDDITS || 'malaysia').split(',').map((s) => s.trim().replace(/^r\//, '')).filter(Boolean).slice(0, 3);
+    const subs = (env.REDDIT_SUBREDDITS || 'malaysia').split(',').map((s) => s.trim().replace(/^r\//, '')).filter(Boolean).slice(0, 6);
     const posts = [], errors = [];
     try {
         const tokenRes = await fetch('https://www.reddit.com/api/v1/access_token', {

@@ -305,6 +305,7 @@ test('restricted clients: every API file that reads client-keyed data goes throu
         'client-logo.js': 'uses loadClient',
         'team.js': 'membership only',
         'health.js': 'schema probe only, returns no data',
+        'pilot-digest.js': 'site admin only (requireSiteAdmin): counts clients per organisation for the pilot digest; returns counts, never client rows',
     };
     const offenders = [];
     for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.js'))) {

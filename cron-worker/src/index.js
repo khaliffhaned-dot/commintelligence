@@ -8,6 +8,12 @@ import { runPullRounds } from './rounds.js';
 import { handleBatch } from './queue.js';
 import { callCron, jobFor } from './jobs.js';
 import { drainAlerts } from './alerts.js';
+import { runLive } from './live.js';
+import { handleEmail } from './email.js';
+export { LiveStream } from './stream.js';
+export { LiveHub } from './hub.js';
+import { runSpikes } from '../../functions/_lib/spike.js';
+import { notifyHub } from './notify.js';
 
 export class NewsWorkflow extends WorkflowEntrypoint {
     async run(_event, step) {
@@ -16,10 +22,13 @@ export class NewsWorkflow extends WorkflowEntrypoint {
 }
 
 export default {
-    // Fires on the schedules in wrangler.jsonc: every 30 minutes (news) and once a day (backup).
+    // Fires on the schedules in wrangler.jsonc: every 5 minutes (news) and once a day (backup).
     async scheduled(controller, env, ctx) {
         // Live crisis alerts (only when LIVE_ALERTS=on and the one-minute trigger was added; see docs/LIVE-ALERTS.md).
         if (jobFor(controller) === 'alerts') {
+            // Spike rules: every five minutes. A rule that fires also tells open browsers.
+            if (new Date().getUTCMinutes() % 5 === 0) ctx.waitUntil(runSpikes(env).then((r) => { if (r.fired) return notifyHub(env, 'spike', r.fired); }, (e) => console.error('spike rules failed', e && e.message)));
+            ctx.waitUntil(runLive(env).then((r) => { if (!r.skipped && (r.error || r.streamError)) console.warn('live sources', JSON.stringify(r)); }, (e) => console.error('live sources failed', e && e.message)));
             ctx.waitUntil(drainAlerts(env).then(
                 (r) => { if (!r.skipped && (r.batches || r.error)) console.log('live alerts', JSON.stringify(r).slice(0, 300)); },
                 (e) => console.error('live alerts failed', e && e.message),
@@ -33,11 +42,17 @@ export default {
             ));
             return;
         }
+        // Once an hour (the first five-minute run of each hour), save new client mentions to Clippings.
+        if (new Date().getUTCMinutes() < 5) ctx.waitUntil(callCron(env, '/api/cron/auto-clip').then((r) => console.log('auto-clip', JSON.stringify(r).slice(0, 200)), (e) => console.error('auto-clip failed', e && e.message)));
         ctx.waitUntil(env.NEWS_WORKFLOW.create({ params: { trigger: 'cron' } }));
     },
     // Collection jobs queued by the app. Each message is retried with a growing pause, then recorded in failed_jobs.
     async queue(batch, env) {
         await handleBatch(batch, env);
+    },
+    // Mail routed to this Worker (Cloudflare Email Routing). Off unless EMAIL_INTAKE=on; see docs/LIVE-SOURCES.md.
+    async email(message, env) {
+        try { const r = await handleEmail(message, env); console.log('email intake', JSON.stringify(r)); } catch (e) { console.error('email intake failed', e && e.message); throw e; }
     },
     // No public endpoints: the old /create route let anyone start runs and spend quota, so it is gone.
     async fetch() { return new Response('Not found.', { status: 404 }); },
