@@ -76,20 +76,23 @@ Monitored today
 
 - Malaysian news outlets
 - Google News Malaysia
-- YouTube comments and Reddit*
-- Facebook Page mentions and Threads mentions¶
-- Telegram groups the PRVAIL bot is added to¶
-- WhatsApp groups your client pairs§
-- Social buzz: X, TikTok, YouTube, Reddit, Instagram†
+- Telegram public channels and bot groups (live)
+- WhatsApp Business (client-paired)§
 - Broadcast, podcast and video clips you add‡
 
 Coming Soon
 
 ### Coming soon
 
+- Facebook Page mentions
+- Threads mentions
+- YouTube comments
+- Reddit posts
+- Instagram
+- X / TikTok social buzz
 - Live broadcast capture
 
-* When connected. § Only the client's own paired WhatsApp Business number; private groups are never scraped. ¶ Pages and profiles your organisation owns and connects, and Telegram groups where the bot has been added; private chats are never read. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
+* When connected. § Only the client's own paired WhatsApp Business number; private groups are never scraped. ¶ Pages and profiles your organisation owns and connects, and Telegram groups where the bot has been added; private chats are never read. Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
 
 Plans
 

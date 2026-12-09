@@ -21,8 +21,9 @@ test('every platform named in "What coverage includes" has its real logo, and th
 test('the logos are decoration: hidden from assistive technology, with every name still in the text', () => {
     assert.ok(!/<span class="brand [^"]*"(?![^>]*aria-hidden="true")/.test(cov), 'every logo is aria-hidden');
     const text = cov.replace(/<[^>]+>/g, '');
-    assert.match(text, /Social buzz: X, TikTok, YouTube, Reddit, Instagram†/, 'the sentence reads the same');
-    assert.match(text, /YouTube comments and Reddit\*/);
+    assert.match(text, /X \/ TikTok social buzz/, 'the sentence reads the same');
+    assert.match(text, /YouTube comments/);
+    assert.match(text, /Reddit posts/);
     for (const w of ['Google News Malaysia', 'Facebook', 'WhatsApp']) assert.ok(text.includes(w), w);
 });
 
