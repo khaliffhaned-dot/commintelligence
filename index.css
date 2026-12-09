@@ -6774,3 +6774,52 @@ html[data-theme="dark"] #app-container .table thead th { background: var(--surfa
 @media (max-width: 800px) {
   .hero-headline { font-size: 2.1rem; max-width: 340px; }
 }
+
+/* ============================================================
+   Responsive typography (fluid with clamp)
+   Applied app-wide so type scales smoothly from phone to desktop.
+   ============================================================ */
+:root {
+  --fs-body: clamp(0.95rem, 0.9rem + 0.25vw, 1.05rem);
+  --fs-small: clamp(0.8rem, 0.75rem + 0.2vw, 0.9rem);
+  --fs-h1: clamp(2.1rem, 1.5rem + 3vw, 3.25rem);
+  --fs-h2: clamp(1.5rem, 1.2rem + 1.5vw, 2.25rem);
+  --fs-h3: clamp(1.15rem, 1rem + 0.6vw, 1.4rem);
+}
+
+body { font-size: var(--fs-body); }
+
+h1, .hero-headline {
+  font-size: var(--fs-h1);
+  line-height: 1.12;
+  max-width: 520px;
+}
+h2, .features-headline, .view-header h2, .lp-title {
+  font-size: var(--fs-h2);
+  line-height: 1.2;
+}
+h3, .card__header h3, .feature-card__title {
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+}
+
+.hero-subheadline, .features-subheadline, .lp-lede {
+  font-size: clamp(0.95rem, 0.85rem + 0.4vw, 1.1rem);
+  line-height: 1.55;
+  max-width: 65ch;
+}
+
+p, .card__body, .mention-card__content {
+  line-height: 1.6;
+  max-width: 70ch;
+}
+
+.sidebar__title { font-size: clamp(1.4rem, 1.2rem + 1vw, 1.75rem); }
+.sidebar__tagline, .section-kicker, .hero-kicker {
+  font-size: clamp(0.7rem, 0.65rem + 0.2vw, 0.85rem);
+}
+
+/* Keep signature style intact on the verify word */
+.ai-highlight.signature {
+  font-size: 1.15em;
+}
