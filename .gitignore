@@ -35,3 +35,5 @@ tests/visual/snapshots/**/*.png
 
 # Audit working files from the War Room reviews
 .warroom/
+
+Prvail_Bot/
