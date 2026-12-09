@@ -6876,3 +6876,39 @@ html[data-theme] body #landing-page .lp-hero .hero-headline .ai-highlight.signat
 html[data-theme] body #landing-page .lp-hero .hl-pair .ai-highlight.signature { margin-right: 0.2em; }
 /* The headline breaks after "noise" on a wide screen, so "into proof and verify your" is the middle line; on a phone it wraps freely. */
 @media (max-width: 600px) { html[data-theme] body #landing-page .lp-hero .hero-headline .hl-br { display: none; } }
+
+/* ============================================================
+   Accessibility fixes
+   ============================================================ */
+
+/* Skip link: ensure 4.5:1 contrast */
+.skip-link {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 2px solid #0f172a;
+}
+.skip-link:focus {
+  outline: 3px solid #0f766e;
+  outline-offset: 2px;
+}
+
+/* Sidebar nav labels: darker for contrast on light backgrounds */
+.nav-item__text,
+.sub-nav-item,
+.sidebar-nav-label {
+  color: #1e293b;
+}
+body.dark .nav-item__text,
+body.dark .sub-nav-item,
+body.dark .sidebar-nav-label {
+  color: #e2e8f0;
+}
+
+/* Ensure focus is visible */
+.nav-item:focus-visible,
+.sub-nav-item:focus-visible,
+.toggle-btn:focus-visible,
+.btn:focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 2px;
+}
