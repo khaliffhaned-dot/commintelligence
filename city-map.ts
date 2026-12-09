@@ -77,7 +77,7 @@ export async function mountCityMaps(opts: MountOptions): Promise<any[]> {
         maplibregl = await import('maplibre-gl');
         maplibregl.setWorkerUrl(workerUrl);
         await import('maplibre-gl/dist/maplibre-gl.css');
-    } catch { return fallback(present, opts); }
+    } catch (e) { console.error('city map: the map library did not load', e); return fallback(present, opts, 'load'); }
 
     const max = Math.max(1, ...opts.rows.map((r) => r.total || 0));
     for (const pane of present) {
@@ -90,7 +90,11 @@ export async function mountCityMaps(opts: MountOptions): Promise<any[]> {
                 pitch: COUNTRY_VIEW.pitch, bearing: COUNTRY_VIEW.bearing, maxPitch: 75, attributionControl: false,
                 cooperativeGestures: true, // scrolling the page does not zoom the map; two fingers or ctrl+scroll does
             });
-        } catch { return fallback(present, opts); }
+        } catch (e) {
+            // MapLibre 6 needs WebGL 2 and says so in the message; any other failure to start is reported on its own
+            console.error('city map: the map could not start', e);
+            return fallback(present, opts, /webgl/i.test(String((e as Error)?.message ?? e)) ? 'webgl' : 'start');
+        }
         map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
         // Start collapsed to the "i" button (the credit stays one tap away, as the map licences require).
         const collapseCredit = () => el.querySelectorAll('.maplibregl-ctrl-attrib').forEach((c) => { c.classList.remove('maplibregl-compact-show'); c.removeAttribute('open'); });
@@ -133,8 +137,16 @@ export async function mountCityMaps(opts: MountOptions): Promise<any[]> {
     return maps;
 }
 
-/** No WebGL: the map lists the regions with their counts, the same figures the circles carry. */
-function fallback(panes: Pane[], opts: MountOptions): any[] {
+/** Why the map is not drawn: the library did not load, the browser has no WebGL 2, or the map failed to start for another reason. */
+export type FallbackReason = 'load' | 'webgl' | 'start';
+export const FALLBACK_TEXT: Record<FallbackReason, string> = {
+    load: 'The 3D map could not be loaded, usually a dropped connection or a page left open across an update. Try again, or reload the page. The same figures, by region:',
+    webgl: 'The 3D map needs WebGL 2, which this browser or device does not provide or has turned off (for example, hardware acceleration is off). The same figures, by region:',
+    start: 'The 3D map could not start in this browser. The same figures, by region:',
+};
+
+/** The map cannot be drawn: it lists the regions with their counts, the same figures the circles carry, and says why. */
+function fallback(panes: Pane[], opts: MountOptions, why: FallbackReason): any[] {
     for (const pane of panes) {
         const el = document.getElementById(pane.id);
         if (!el) continue;
@@ -142,10 +154,17 @@ function fallback(panes: Pane[], opts: MountOptions): any[] {
         const box = document.createElement('div');
         box.className = 'city-fallback';
         const p = document.createElement('p');
-        p.textContent = 'The 3D map needs WebGL, which this browser has turned off. The same figures, by region:';
+        p.textContent = FALLBACK_TEXT[why];
         const ul = document.createElement('ul');
         for (const r of rows) { const li = document.createElement('li'); li.textContent = `${r.name}: ${r.total} article${r.total === 1 ? '' : 's'}`; ul.appendChild(li); }
-        box.append(p, ul);
+        box.append(p);
+        if (why !== 'webgl') { // a retry can only help when the browser is able to draw the map
+            const retry = document.createElement('button');
+            retry.type = 'button'; retry.className = 'btn btn-outline btn-sm'; retry.textContent = 'Try again';
+            retry.addEventListener('click', () => { void mountCityMaps(opts); });
+            box.append(retry);
+        }
+        box.append(ul);
         el.replaceChildren(box);
     }
     return [];
