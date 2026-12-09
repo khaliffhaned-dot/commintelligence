@@ -88,7 +88,7 @@ export function initLanding(root: Document = document): void {
         if (after) h1.appendChild(root.createTextNode(after));
         h1.lang = h.lang;
         const c = HERO_COPY[key];
-        const kicker = page.querySelector<HTMLElement>('.landing-hero .section-kicker'), sub = page.querySelector<HTMLElement>('.hero-subheadline');
+        const kicker = page.querySelector<HTMLElement>('.landing-hero .hero-kicker'), sub = page.querySelector<HTMLElement>('.hero-subheadline');
         if (c && kicker) { kicker.textContent = c.kicker; kicker.lang = h.lang; }
         if (c && sub) { sub.textContent = c.sub; sub.lang = h.lang; }
         buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.langBtn === key)));

@@ -9,9 +9,9 @@ test('Image Analysis needs no input: no prompt box, it starts when the picture i
     assert.match(app, /"Briefly describe what you see, name the key objects, and assess brand safety\."/);
 });
 
-test('Image Analysis is in the Monitor menu again; the separate deepfake check stays off (IMAGE_CHECK)', () => {
+test('Image Analysis is in the Monitor menu, and the image authenticity check is re-enabled (IMAGE_CHECK)', () => {
     assert.match(app, /<li><a class="sub-nav-item" data-view="signal-image-analysis-view">Image Analysis<\/a><\/li>/);
-    assert.match(fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'), /"IMAGE_CHECK": "off"/);
+    assert.match(fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'), /"IMAGE_CHECK": "on"/);
 });
 
 test('every brand-safety rating has a badge colour, so white badge text is never on a pale background', () => {

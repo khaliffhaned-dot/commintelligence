@@ -160,7 +160,7 @@ test('the opening paragraph and the line above the headline change with the lang
     assert.equal(HERO_COPY.ms.sub, 'Berita Malaysia dalam empat bahasa, dikumpul setiap lima minit, serta perbualan yang melibatkan klien anda: WhatsApp, Halaman Facebook, Threads dan Telegram mereka. Setiap sebutan dipetik bersama sumbernya, setiap cerita perkauman, agama dan diraja ditanda, dan setiap laporan serta draf ditulis dengan bukti di sebaliknya — bukan metrik kotak hitam.');
     const clean = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     assert.equal(clean((html.match(/<p class="hero-subheadline[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.sub);
-    assert.equal(clean((html.match(/<p class="section-kicker[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.kicker);
+    assert.equal(clean((html.match(/<p class="hero-kicker[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.kicker);
     assert.match(landingSrc, /HERO_COPY\[key\]/, 'the toggle applies it');
 });
 
