@@ -7,8 +7,8 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
 const landing = html.slice(html.indexOf('<div id="landing-page"'), html.indexOf('</body>'));
 
-test('honesty: the product tour says it is sample data, and the page says no AVEs', () => {
-    assert.match(landing, /Illustration with sample data\. Headlines, outlets and numbers are examples, not real coverage\./);
+test('honesty: no sample data on the page, and it says no AVEs', () => {
+    assert.ok(!/sample data/i.test(landing), 'nothing on the page is sample data');
     assert.match(landing, /No AVEs, ever/);
 });
 
@@ -23,14 +23,10 @@ test('the headline can be read in four languages, with English as the default', 
     assert.match(landing, /<h1 class="hero-headline[^"]*">/);
 });
 
-test('the product logos are real files and the list is readable by screen readers', () => {
-    assert.match(landing, /class="ticker" role="group" aria-label="[^"]+"/);
-    for (const k of ['cloudflare', 'claude', 'qwen', 'deepseek', 'meta', 'google', 'github']) assert.ok(fs.existsSync(new URL(`../public/logos/${k}.svg`, import.meta.url)), k);
-});
 
 test('accessibility and motion: a skip link, the FAQ is linked, and reduced motion is respected', () => {
-    assert.match(landing, /class="skip-link" href="#how"/);
-    assert.match(landing, /href="#faq"/);
+    assert.match(landing, /class="skip-link" href="#product"/);
+    assert.match(landing, /id="faq"/, 'the questions are kept in the page, hidden while beta testing');
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });
 

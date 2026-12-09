@@ -13,6 +13,16 @@ response carries an `X-API-Version: 1` header. The list of routes is `docs/API.m
   change and its date are recorded here first.
 - The WhatsApp webhook (`/webhooks/whatsapp`) is not versioned: its address is registered with Meta.
 
+## 2026-12-04
+
+Not breaking (optional fields and response fields on an existing route; new route):
+
+- **`POST /api/draft`** now accepts an optional `coverage` object: `{ clientId, days? }` or `{ itemIds: [...] }`. When present, the server builds a factual brief from the matching recent mentions (negative and risk-flagged first) and uses it as the brief, or appends it to a user-supplied brief. The answer gains an optional `briefSource` field (`coverage` or `brief+coverage`).
+- **Holding statements:** `holding: true` or `format: "holding"` generates a calm, non-committal holding statement. The system prompt forbids liability admissions, speculation and invented facts. Temperature is lower. Defaults to 2 variants.
+- **External approval gate:** `external: true` plus `approverIds` (1–5 member user ids) creates an approval request in the existing approvals table, using the first variant as the body. The answer gains `approvalId` and `approvalStatus: "pending"`. The draft is still returned immediately; the approval is the gate for treating it as final for external use. Approvers must be organisation members.
+- **`GET /api/attention`** returns a ranked list of what needs a person today: 3R issues (last 24 h) that name a client of this organisation, overdue pitch follow-ups, approvals waiting on the current user, and high-confidence risk flags on news. Each item has a suggested primary action. Advisory only. Used by the Today view.
+- All previous limits, brand-voice handling and audit behaviour are unchanged. A pure `{ brief: "..." }` request continues to work exactly as before.
+
 ## 2026-11-20
 
 Not breaking (new routes and a new plan metric):

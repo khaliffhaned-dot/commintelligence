@@ -4,7 +4,7 @@
 //   const { result, model, latencyMs, cost } = await route(env, 'text.tagging', { messages }, { orgId });
 //
 // Every call goes through runAI, so AI Gateway, its fallback and the Analytics Engine metric ("ai.call") all apply.
-import { runAIDetailed } from './airun.js';
+import { runAIDetailed, QWEN_PREFIX, qwenConfigured } from './airun.js';
 
 // The preferred model for each task. Chosen by testing on Malaysian headlines and drafts in English, Malay, Chinese and Tamil (Nov 2026):
 // Llama 3.3 70B tags as accurately as the bigger models and is the fastest; SEA-LION v4 (AI Singapore, tuned for Southeast Asian languages)
@@ -19,6 +19,9 @@ export const MODEL_MAP = {
     'vision.query': '@cf/qwen/qwen3.8-27b',
     'vision.deep': '@cf/qwen/qwen3.8-27b',
     'vision.ai_detect': '@cf/qwen/qwen3.8-27b',
+    'text.explain': '@cf/meta/llama-4-scout-17b-16e-instruct',
+    'text.insights': '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+    'text.amec': '@cf/deepseek-ai/deepseek-v4.1-flash-1017', // the AMEC measurement guide: a reasoning model that works from the user's own gaps
     'translation': '@cf/meta/m2m100-1.2b',
     'code.extract': '@cf/qwen/qwen2.5-coder-32b-instruct',
 };
@@ -27,7 +30,6 @@ const LLAMA_70B = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const SEA_LION = '@cf/aisingapore/gemma-sea-lion-v4-27b-it'; // replaces Llama 3.1 8B, which Cloudflare no longer lists
 const DEEPSEEK = '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
 const LLAMA_VISION = '@cf/meta/llama-3.2-11b-vision-instruct';
-const MOONDREAM = '@cf/moondream/moondream3.1-9B-A2B';
 const LLAMA4_SCOUT = '@cf/meta/llama-4-scout-17b-16e-instruct';
 
 // Tried in order after the preferred model fails. A model only appears here if its answer can be put in the same shape, so the caller
@@ -43,6 +45,9 @@ export const FALLBACKS = {
     'vision.query': [LLAMA4_SCOUT, LLAMA_VISION],
     'vision.deep': [LLAMA4_SCOUT, LLAMA_VISION],
     'vision.ai_detect': [LLAMA4_SCOUT, LLAMA_VISION],
+    'text.explain': [LLAMA_70B],
+    'text.insights': [LLAMA_70B],
+    'text.amec': [LLAMA_70B],
     'translation': [],
     'code.extract': [LLAMA_70B],
 };
@@ -52,6 +57,9 @@ export const PRESETS = {
     'text.tagging': { temperature: 0.1, max_tokens: 2560 },
     'text.summarize': { temperature: 0.3, max_tokens: 600 },
     'text.draft': { temperature: 0.3, max_tokens: 2048 },
+    'text.explain': { temperature: 0.2, max_tokens: 400 },
+    'text.insights': { temperature: 0.3, max_tokens: 1500 },
+    'text.amec': { temperature: 0.25, max_tokens: 2000 },
     'code.extract': { temperature: 0.1, max_tokens: 1500 },
     'vision.query': { temperature: 0.2 },
     'vision.deep': { temperature: 0.3, max_tokens: 2048 },
@@ -59,7 +67,7 @@ export const PRESETS = {
 };
 
 const TIMEOUT_MS = { default: 30000, vision: 45000, draft: 45000 };
-const isChat = (task) => /^(text\.(tagging|summarize|draft)|code\.extract)$/.test(task);
+const isChat = (task) => /^(text\.(tagging|summarize|draft|explain|insights|amec)|code\.extract)$/.test(task);
 
 export class AIRouteError extends Error {
     constructor(task, attempts) {
@@ -74,6 +82,7 @@ export class AIRouteError extends Error {
 function adapt(task, model, input) {
     const preset = PRESETS[task] || {};
     // DeepSeek reasons at high effort by default, which is slow for a draft.
+    if (model.startsWith(QWEN_PREFIX)) return isChat(task) ? { ...preset, ...input } : null;
     if (model === DEEPSEEK) return { ...preset, ...input, reasoning_effort: 'low' };
     if (model === MODEL_MAP[task]) return { ...preset, ...input };
     // Fallbacks
@@ -106,11 +115,21 @@ function shape(task, model, result) {
         if (/^negative/.test(word)) return { label: 'negative', score: null };
         return null;
     }
-    if (task === 'text.draft') { // text, whichever reply shape the model used (a reasoning model may leave content empty and answer in its reasoning)
+    if (task === 'text.draft' || task === 'text.insights' || task === 'text.amec') { // text, whichever reply shape the model used (a reasoning model may leave content empty and answer in its reasoning)
         if (typeof result === 'string') return result.trim() ? result : null;
         const msg = result && result.choices && result.choices[0] && result.choices[0].message;
         if (msg) { const t = typeof msg.content === 'string' && msg.content.trim() ? msg.content : msg.reasoning || msg.reasoning_content || ''; return t.trim() ? t : null; }
         return result && typeof result === 'object' ? result : null; // a model that already returned the parsed JSON object
+    }
+    if (task === 'text.tagging') { // a reasoning model can spend its whole budget thinking and leave content null: that is a failure, so the next model answers
+        const msg = result && result.choices && result.choices[0] && result.choices[0].message;
+        if (msg && !(typeof msg.content === 'string' && msg.content.trim())) {
+            const e = new Error('tagging_empty_content');
+            e.reasoningPresent = Boolean(msg.reasoning || msg.reasoning_content);
+            e.tokensOut = (result.usage && result.usage.completion_tokens) ?? null;
+            throw e;
+        }
+        return result;
     }
     if (task === 'text.embeddings') return result && Array.isArray(result.data) ? result.data : null; // number[][]
     if (task === 'vision.caption') return { caption: typeof result === 'string' ? result : (result && result.caption) || '' };
@@ -132,7 +151,9 @@ const withTimeout = (p, ms) => {
  */
 export async function route(env, task, input = {}, options = {}) {
     if (!MODEL_MAP[task]) throw new Error(`Unknown AI task "${task}".`);
-    const chain = options.models || [MODEL_MAP[task], ...FALLBACKS[task]];
+    let chain = options.models || [MODEL_MAP[task], ...FALLBACKS[task]];
+    // Opt-in: with QWEN_API_KEY set, the tasks named in QWEN_DIRECT_TASKS (comma list, or "all" for every chat task) try Alibaba's Qwen first; Workers AI stays the fallback.
+    if (!options.models && isChat(task) && qwenConfigured(env) && String(env.QWEN_DIRECT_TASKS || '').split(',').map((t) => t.trim()).some((t) => t === task || t === 'all')) chain = [QWEN_PREFIX + (env.QWEN_MODEL || 'qwen4-max'), ...chain];
     const timeoutMs = options.timeoutMs || (task.startsWith('vision.') ? TIMEOUT_MS.vision : task === 'text.draft' ? TIMEOUT_MS.draft : TIMEOUT_MS.default);
     const attempts = [];
     const t0 = Date.now();
@@ -149,7 +170,7 @@ export async function route(env, task, input = {}, options = {}) {
             };
         } catch (e) {
             attempts.push({ model, error: String((e && e.message) || e).slice(0, 200) });
-            console.warn('ai route attempt failed', task, model, attempts[attempts.length - 1].error);
+            console.warn('ai route attempt failed', task, model, attempts[attempts.length - 1].error, e && e.reasoningPresent !== undefined ? { reasoningPresent: e.reasoningPresent, tokensOut: e.tokensOut } : '');
         }
     }
     throw new AIRouteError(task, attempts);

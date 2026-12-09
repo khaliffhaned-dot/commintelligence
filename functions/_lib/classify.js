@@ -1,6 +1,7 @@
 import { SECTORS, SENTIMENTS, AUDIENCES, extractJson } from './intel.js';
 import { route } from './ai-router.js';
 import { RISKS, normalizeRisk } from './risk.js';
+import { planBatch, replyOf } from './tag-routing.js';
 
 /**
  * Tags a batch of short texts (headlines, comments, posts, messages) with sector, sentiment, stakeholder audience and an optional
@@ -8,6 +9,16 @@ import { RISKS, normalizeRisk } from './risk.js';
  * The risk flag is advisory and deliberately conservative: it is read from the text alone, and anything doubtful is "none".
  */
 export async function classify(env, batch, kind = 'news headlines') {
+    const plan = planBatch(batch, env);
+    if (plan.length === 1) return classifyGroup(env, batch, kind, plan[0].models);
+    // Chinese and Tamil headlines go to the model that reads them best; the parts run together and are put back in the original order.
+    const parts = await Promise.all(plan.map((p) => classifyGroup(env, p.indexes.map((i) => batch[i]), kind, p.models)));
+    const out = new Array(batch.length);
+    plan.forEach((p, k) => p.indexes.forEach((i, j) => { out[i] = parts[k][j]; }));
+    return out;
+}
+
+async function classifyGroup(env, batch, kind, models) {
     const list = batch.map((it, i) => `${i}. ${String(it.text).replace(/\s+/g, ' ').slice(0, 300)}`).join('\n');
     const prompt = `Classify these Malaysian ${kind}. They may be in English, Malay, Chinese, Tamil or mixed ("rojak").
 For each, return:
@@ -30,8 +41,8 @@ Return only JSON: {"results":[{"i":0,"sector":"...","sentiment":"...","audience"
             { role: 'system', content: 'You are a precise, conservative media analyst for Malaysia. Reply with one valid JSON object only.' },
             { role: 'user', content: prompt },
         ],
-    }, { models: env.AI_TEXT_MODEL ? [env.AI_TEXT_MODEL] : undefined });
-    const raw = out && out.response !== undefined ? out.response : out;
+    }, { models });
+    const raw = replyOf(out);
     const parsed = raw && typeof raw === 'object' ? raw : extractJson(raw);
     const results = Array.isArray(parsed.results) ? parsed.results : [];
     const byIndex = new Map(results.map((r) => [Number(r.i), r]));

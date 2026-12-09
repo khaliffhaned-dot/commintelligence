@@ -12,11 +12,14 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/ai-summary` | GET | signed in | - | - | - | - |
 | `/api/ai` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/alerts` | GET | signed in | - | - | - | - |
+| `/api/amec-guide` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/approvals` | GET, POST, PATCH | signed in | blocked | specific entries | - | - |
 | `/api/archive` | GET | signed in | - | - | yes | - |
 | `/api/assistant` | POST | signed in | yes (asks only; reads) | exempt (see middleware) | yes | yes |
+| `/api/attention` | GET | signed in | - | - | - | - |
 | `/api/audio-file` | GET, POST | signed in | blocked | automatic | - | - |
 | `/api/audio-frames` | POST | signed in | blocked | automatic | yes | yes |
+| `/api/audio-insights` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/audio` | GET, POST, DELETE | signed in | blocked | automatic | yes | yes |
 | `/api/audit` | GET | signed in; owner for some actions | - | - | - | - |
 | `/api/auth/accept-invite` | GET, POST | anyone (rate-limited) | - | own entries | yes | - |
@@ -36,26 +39,36 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/backfill` | GET, POST | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/brand-voice` | GET, PUT | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/campaigns` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
+| `/api/cases` | GET, POST, PATCH | signed in | blocked | specific entries | - | - |
 | `/api/claim-history` | GET, PATCH | signed in | blocked | specific entries | - | - |
 | `/api/claim` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/client-coverage` | GET, POST | signed in | blocked | exempt (see middleware) | yes | - |
 | `/api/client-detect` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/client-logo` | GET | signed in | - | - | - | - |
+| `/api/client-research` | GET, POST | signed in | blocked | automatic | yes | yes |
 | `/api/clients` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | yes |
+| `/api/clippings` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/contact-finder` | GET, POST | signed in | blocked | exempt (see middleware) | yes | - |
 | `/api/contacts` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | yes | - |
 | `/api/cron/alerts` | POST | cron secret | - | n/a (system) | - | - |
+| `/api/cron/auto-clip` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/backup` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/pull` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/webhooks` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/detect` | POST | signed in | blocked | exempt (see middleware) | yes | yes |
 | `/api/draft` | POST, GET | signed in | blocked | specific entries | yes | yes |
 | `/api/event` | POST | signed in | blocked | automatic | yes | - |
+| `/api/evidence` | GET, POST | signed in | blocked | specific entries | - | - |
+| `/api/facebook` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/feed` | GET | signed in | - | - | - | - |
+| `/api/feedback` | POST, GET | platform admin | blocked | automatic | yes | - |
+| `/api/feeds-discover` | POST | platform admin | blocked | specific entries | yes | - |
 | `/api/feeds` | GET, POST, DELETE, PATCH | platform admin | blocked | specific entries | - | - |
 | `/api/health` | GET | anyone | - | - | - | - |
 | `/api/indicator-values` | POST, DELETE | signed in | blocked | automatic | - | - |
 | `/api/indicators` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | automatic | - | - |
+| `/api/keys` | GET, POST, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
+| `/api/live` | GET | signed in | - | - | - | - |
 | `/api/media-kit` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
 | `/api/mfa` | GET, POST | signed in | yes (own security) | specific entries | yes | - |
 | `/api/newsroom` | GET, PUT, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
@@ -65,10 +78,17 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/org-data` | GET, DELETE | signed in; owner for some actions | blocked | exempt (see middleware) | yes | - |
 | `/api/org` | GET, PATCH | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/overview` | GET | signed in | - | - | - | - |
+| `/api/period-summary` | POST | signed in | blocked | automatic | yes | - |
+| `/api/pilot-digest` | GET | platform admin | - | - | - | - |
 | `/api/pitches` | GET, POST, PATCH, DELETE | signed in | blocked | automatic | - | - |
 | `/api/plan` | GET | signed in | - | - | - | - |
+| `/api/public/outlet-icon` | GET | anyone | - | - | - | - |
+| `/api/public/ticker` | GET | anyone | - | - | - | - |
+| `/api/public/vai` | GET | anyone | - | - | yes | - |
 | `/api/pull-social` | POST | signed in; owner for some actions | blocked | automatic | - | - |
 | `/api/pull` | POST | signed in; owner for some actions | blocked | specific entries | - | - |
+| `/api/r3-explain` | POST | signed in | blocked | automatic | yes | yes |
+| `/api/r3` | GET | signed in | - | - | - | - |
 | `/api/rag` | POST, PUT | signed in | blocked | automatic | - | - |
 | `/api/regions` | GET | signed in | - | - | - | - |
 | `/api/report-shares` | GET, POST, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
@@ -83,17 +103,21 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/social-pulse` | GET | signed in | - | - | yes | - |
 | `/api/social` | GET | signed in | - | - | - | - |
 | `/api/speech` | POST | signed in | blocked | automatic | yes | yes |
+| `/api/spike-rules` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/stats` | GET | signed in | - | - | - | - |
 | `/api/stream` | GET, PATCH, POST | signed in | blocked | automatic | yes | yes |
 | `/api/tag-reviews` | GET, POST, DELETE | signed in | blocked | automatic | yes | - |
 | `/api/tasks` | GET, POST, PATCH, DELETE | signed in | blocked | automatic | - | - |
 | `/api/team` | GET, POST, DELETE, PATCH | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/topics` | GET | signed in | - | - | - | - |
+| `/api/translate` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/trials` | GET, POST, PATCH, DELETE | platform admin | blocked | specific entries | - | - |
 | `/api/vision/analyze` | POST, GET | cron secret | - | n/a (system) | - | - |
-| `/api/waitlist` | GET, PATCH, DELETE | platform admin | blocked | automatic | - | - |
+| `/api/wa-alerts` | GET, POST, DELETE | signed in; owner for some actions | blocked | specific entries | yes | - |
+| `/api/waitlist` | GET, PATCH, DELETE, POST | platform admin | blocked | specific entries | - | - |
 | `/api/webhooks` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/whatsapp` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | yes | - |
-| `/webhooks/whatsapp` | GET, POST | signed by Meta | - | n/a (system) | - | - |
+| `/webhooks/telegram` | POST | signed by the sender (secret or signature) | - | n/a (system) | - | - |
+| `/webhooks/whatsapp` | GET, POST | signed by the sender (secret or signature) | - | n/a (system) | - | - |
 
 Audit values: **specific entries** = the route writes its own named audit actions; **automatic** = the middleware records `<resource>.<create|update|delete>`; **exempt** = the route keeps its own record or changes nothing of the customer's (see `AUDIT_EXEMPT` in the middleware).

@@ -1,4 +1,4 @@
-# robots.txt for https://peranti.app (RFC 9309)
+# robots.txt for https://prvail.my (RFC 9309)
 # Policy: public pages can be found by search engines and AI answer engines; AI model-training crawlers are not welcome;
 # the API and everything behind sign-in is never for indexing. A crawler follows only the most specific group that names it,
 # so every group below repeats the /api/ rule.
@@ -32,4 +32,4 @@ User-agent: Amazonbot
 Disallow: /
 Content-Signal: ai-train=no, search=no, ai-input=no
 
-Sitemap: https://peranti.app/sitemap.xml
+Sitemap: https://prvail.my/sitemap.xml

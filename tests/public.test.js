@@ -76,7 +76,7 @@ test('robots.txt: valid per RFC 9309, with explicit AI-crawler rules, the API al
     assert.deepEqual(signals(groupFor(robots, 'GPTBot')), { 'ai-train': 'no', search: 'no', 'ai-input': 'no' });
     for (const g of robots.groups) assert.equal(signals(g)['ai-train'], 'no', 'nobody may train on the content: ' + g.agents.join(', '));
 
-    assert.deepEqual(robots.sitemaps, ['https://peranti.app/sitemap.xml'], 'an absolute URL on the official domain');
+    assert.deepEqual(robots.sitemaps, ['https://prvail.my/sitemap.xml'], 'an absolute URL on the official domain');
     assert.ok(fs.existsSync(path.join(pub, 'sitemap.xml')), 'the sitemap it names exists');
 });
 
@@ -88,7 +88,7 @@ test('sitemap.xml: well formed, official domain only, and every page it lists ex
     assert.ok(locs.length >= 3 && new Set(locs).size === locs.length, 'no duplicates');
     for (const loc of locs) {
         const u = new URL(loc);
-        assert.equal(u.origin, 'https://peranti.app');
+        assert.equal(u.origin, 'https://prvail.my');
         if (u.pathname !== '/') assert.ok(fs.existsSync(path.join(pub, u.pathname.slice(1) + '.html')), loc + ' is a page in public/ (clean URL, no .html)');
     }
     assert.ok(!locs.some((l) => l.includes('/api/')), 'nothing from the API');
@@ -100,7 +100,7 @@ test('CSP allows exactly what the Content Credentials check needs, and nothing b
     assert.match(csp, /script-src [^;]*'wasm-unsafe-eval'/, 'WebAssembly may compile');
     assert.ok(!csp.replace("'wasm-unsafe-eval'", '').includes('unsafe-eval'), 'plain unsafe-eval is not allowed');
     assert.match(csp, /worker-src 'self' blob:/, 'the library runs in a worker made from a blob');
-    assert.match(csp, /connect-src 'self' https:\/\/accounts\.google\.com\/gsi\/ https:\/\/upload\.videodelivery\.net https:\/\/cloudflareinsights\.com(;|$)/, 'network access stays same-origin, plus the address large videos are sent to, Google sign-in (/gsi/ only) and the cookieless analytics beacon');
+    assert.match(csp, /connect-src 'self' https:\/\/accounts\.google\.com\/gsi\/ https:\/\/upload\.videodelivery\.net https:\/\/cloudflareinsights\.com https:\/\/tiles\.openfreemap\.org(;|$)/, 'network access stays same-origin, plus the address large videos are sent to, Google sign-in (/gsi/ only), the cookieless analytics beacon and the one host the 3D map reads its styles and tiles from');
     assert.match(csp, /script-src [^;]*https:\/\/static\.cloudflareinsights\.com/, 'the analytics script Cloudflare adds is allowed');
     assert.ok(!/script-src[^;]*'unsafe-inline'/.test(csp), 'no inline scripts');
 });

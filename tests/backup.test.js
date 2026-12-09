@@ -310,7 +310,7 @@ test('erase-tenant: the admin\'s own organisation cannot be erased', async () =>
 
 test('the daily backup and live-alerts triggers are configured, and the Worker tells the triggers apart', () => {
     const cfg = JSON.parse(fs.readFileSync(new URL('../cron-worker/wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
-    assert.deepEqual(cfg.triggers.crons, ['*/30 * * * *', BACKUP_CRON, ALERTS_CRON]);
+    assert.deepEqual(cfg.triggers.crons, ['*/5 * * * *', BACKUP_CRON, ALERTS_CRON]);
     assert.equal(jobFor({ cron: ALERTS_CRON }), 'alerts', 'the one-minute trigger only drains live alerts, it never starts a news run');
     assert.equal(jobFor({ cron: BACKUP_CRON }), 'backup');
     assert.equal(jobFor({ cron: '*/30 * * * *' }), 'news');

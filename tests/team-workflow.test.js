@@ -84,3 +84,15 @@ test('approvals: the requester or an owner can cancel a pending request; a viewe
     assert.equal((await api(env, 'approvals', 'PATCH', { cookie: stranger.cookie, qs: '?id=' + r.body.id, body: { cancel: true } })).status, 403);
     assert.equal((await api(env, 'approvals', 'PATCH', { cookie: req.cookie, qs: '?id=' + r.body.id, body: { cancel: true } })).body.status, 'cancelled');
 });
+
+test('AMEC Principle 5: an indicator or objective that uses an AVE name is refused', async () => {
+    const env = makeEnv();
+    const owner = await signUp(env, { orgName: 'Alpha' });
+    const bad = await api(env, 'indicators', 'POST', { cookie: owner.cookie, body: { stage: 'impact', name: 'Earned media value (RM)' } });
+    assert.equal(bad.status, 400); assert.equal(bad.body.code, 'ave_refused');
+    const good = await api(env, 'indicators', 'POST', { cookie: owner.cookie, body: { stage: 'outcome', name: 'Enquiries from press mentions' } });
+    assert.equal(good.status, 200);
+    assert.equal((await api(env, 'indicators', 'PATCH', { cookie: owner.cookie, qs: '?id=' + good.body.id, body: { name: 'Total AVE' } })).status, 400);
+    const obj = await api(env, 'objectives', 'POST', { cookie: owner.cookie, body: { name: 'Reach 1m EMV', metric: 'mentions', comparator: 'atleast', target: 10, days: 30 } });
+    assert.equal(obj.status, 400);
+});

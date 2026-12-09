@@ -3,7 +3,7 @@ import { allowAttempt } from '../_lib/auth.js';
 import { consume, limitResponse } from '../_lib/plans.js';
 import { ask, MAX_MESSAGE } from '../_lib/assistant.js';
 
-// Ask PRVAiL: questions about this organisation's coverage, clients, pitches, contacts and work, answered from its own data with sources.
+// V.Ai: questions about this organisation's coverage, clients, pitches, contacts and work, answered from its own data with sources.
 // POST /api/assistant   { question, history?: [{ role: 'user'|'assistant', content }], clientId? }
 //   -> { answer, sources: [{ n, title, url, source, date }], tools: [...], models: [...] }
 // Reads only; changes nothing. Counts as one AI request against the plan.

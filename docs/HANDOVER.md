@@ -10,7 +10,7 @@ State: everything is committed and pushed (`0488023`), 609 tests pass, https://p
 ## Before inviting trial users
 1. Rotate `CRON_SECRET` (it was pasted in a chat).
 2. Confirm the latest Cloudflare Pages deploy is green.
-3. Set up `hello@peranti.app` as sender: `EMAIL_FROM` plus the `EMAIL` send binding (needs the domain onboarded and the Workers Paid plan). Until then, verification emails are not sent.
+3. Sender is `noreply@hello.peranti.app` (the onboarded sending domain): `EMAIL_FROM` plus the `EMAIL` send binding (needs the domain onboarded and the Workers Paid plan). Until then, verification emails are not sent.
 4. Test one trial link yourself from a private window.
 5. Trial links 1 to 12 are in production, unused. Messages are in the chat history; copy text is in `docs/TRIAL-INVITATION.md` and `docs/COPYWRITING.md`.
 

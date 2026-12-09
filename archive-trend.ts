@@ -2,7 +2,7 @@
 // with share of voice when the client has competitors. Self-contained: index.tsx only places the slot and calls mountArchiveTrend().
 // When the archive is switched off, the card says so plainly and makes no further requests.
 
-declare var ApexCharts: any;
+declare let ApexCharts: any;
 
 export type Granularity = 'year' | 'month';
 export interface ArchivePoint { period: string; mentions: number; netSentiment: number | null; shareOfVoice: number | null; sentiment: { positive: number; neutral: number; negative: number } }
@@ -85,7 +85,7 @@ export function mountArchiveTrend(opts: { clientId: string; fetchJson: (url: str
         }
         if (!r || r.error || !r.series) { out.innerHTML = `<p class="error-message">${esc((r && r.error) || 'The archive could not be read just now.')}</p>`; return; }
         const outlets = (r.topOutlets || []).slice(0, 5);
-        out.innerHTML = `<div id="cc-archive-chart"></div><p class="text-secondary" style="margin-bottom:0;">${esc(trendSummary(r))}${outlets.length ? ` Top outlets: ${outlets.map((o) => `${esc(o.source)} (${o.mentions})`).join(', ')}.` : ''}</p>`;
+        out.innerHTML = `<div id="cc-archive-chart"></div><p class="text-secondary" style="margin-bottom:0;">${esc(trendSummary(r))}${outlets.length ? ` Top outlets: ${outlets.map((o) => `${esc(o.source)} (${o.mentions})`).join(', ')}.` : ''} <span style="display:block;font-size:0.8rem;">Counted from the all-time archive, a separate store from the period shown above, so the two totals can differ.</span></p>`;
         const theme = document.body.classList.contains('dark') ? 'dark' : 'light';
         const axisColor = getComputedStyle(document.body).getPropertyValue('--text-secondary').trim() || (theme === 'dark' ? '#b0b3b8' : '#565e65');
         const el = document.getElementById('cc-archive-chart');

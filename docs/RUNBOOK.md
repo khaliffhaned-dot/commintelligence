@@ -4,8 +4,8 @@ For whoever is on call (today: you). Keep it short and test it. Untested backups
 
 ## Is it up?
 
-- Public check: `https://peranti.app/api/health` returns 200 when healthy, 503 with `"schema": "behind"` when the database is behind the code, or `"database": "fail"` when D1 is unreachable.
-- Human-readable: `https://peranti.app/status.html`.
+- Public check: `https://prvail.my/api/health` returns 200 when healthy, 503 with `"schema": "behind"` when the database is behind the code, or `"database": "fail"` when D1 is unreachable.
+- Human-readable: `https://prvail.my/status.html`.
 - Set an uptime monitor on `/api/health` that emails you (Cloudflare Health Checks, or any external monitor). This is a one-time setup you must do.
 
 ## First response to an incident

@@ -21,12 +21,14 @@ test('guided setup: three steps (client, search names, first coverage), an own-c
 
 test('guided setup opens once for a new workspace with no clients, can be reopened, and can be skipped', () => {
     assert.match(tsx, /if \(!appState\.clients\.length && !wizardSeen && \(authState\.role === 'owner' \|\| authState\.role === 'admin'\)\) setTimeout\(openSetupWizard, 600\)/);
-    assert.match(tsx, /id="dash-start-wizard">Guided setup/);
+    assert.match(tsx, /id="clients-guided-setup"[^>]*>Guided setup<\/button>/, 'reopened from the Clients view');
+    assert.match(tsx, /getElementById\('clients-guided-setup'\)\?\.addEventListener\('click', \(\) => openSetupWizard\(\)\)/);
     assert.match(wiz, /id="wz-skip">Not now/);
     assert.match(wiz, /localStorage\.setItem\('prvail\.wizard\.done', '1'\)/);
     assert.match(css, /dialog\.wizard \{ border: 0;/);
 });
 
-test('the collapsed sidebar shows the V of the wordmark, not a P', () => {
-    assert.match(css, /sidebar-collapsed #app-container \.sidebar__header::before \{ content: "V";/);
+test('the collapsed sidebar shows the brand mark, not a letter tile', () => {
+    assert.match(css, /sidebar-collapsed #app-container \.sidebar__header::before \{ content: "";/);
+    assert.match(css, /sidebar-collapsed #app-container \.sidebar__header::before \{[^}]*url\('\/logo\.png/);
 });

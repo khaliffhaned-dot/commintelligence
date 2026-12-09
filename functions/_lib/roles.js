@@ -1,7 +1,7 @@
 // Role checks. Roles: owner (manages the organisation, team, objectives, snapshots and data pulls) and member (uses the app).
 import { json } from './intel.js';
 
-export const ADMIN_EMAIL = 'admin@prvail.local'; // the account reached with the admin passcode (see api/auth/admin.js)
+export const ADMIN_EMAIL = 'hello@prvail.my'; // the account reached with the admin passcode (see api/auth/admin.js)
 
 /** Addresses that sign-up, invitations and accepting an invitation must refuse (the admin account lives here). */
 export const isReservedEmail = (email) => /@([^@]+\.)?prvail\.local$/i.test(String(email || '').trim());

@@ -84,7 +84,7 @@ test('image check: a strong verdict alone is not enough, and a generator is only
 });
 
 test('image check: the response carries everything the screen shows (per-model verdicts, located findings, evidence, which models failed)', async () => {
-    const QWEN = '@cf/qwen/qwen3.8-27b', DEEPSEEK = '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
+    const QWEN = '@cf/qwen/qwen3.8-27b';
     const env = makeEnv({ ai: { run: async (m) => { if (m !== QWEN) throw new Error('429: busy'); return forensic('Likely AI-generated', [strong('Hands & fingers', 'six fingers', 'left hand'), { category: 'lighting', observation: 'shadow points the wrong way', region: 'under the chair', strength: 'weak' }], 72); } } });
     const u = await signUp(env);
     env.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(u.org.id);

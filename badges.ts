@@ -4,6 +4,8 @@
 //   unverified a check that could not settle the question (inconclusive, not found, not checked)
 // Each badge carries a mark as well as a colour, so the meaning survives colour blindness and black-and-white print.
 
+import { escapeHtml as esc } from './escape';
+
 export type EpistemicKind = 'verified' | 'estimate' | 'unverified';
 
 export const EPISTEMIC_LABEL: Record<EpistemicKind, string> = {
@@ -11,8 +13,6 @@ export const EPISTEMIC_LABEL: Record<EpistemicKind, string> = {
     estimate: 'AI estimate',
     unverified: 'Unverified',
 };
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 /** The badge as HTML. `label` replaces the default wording, for example "Inconclusive" for an unverified result. */
 export function epistemicBadge(kind: EpistemicKind, label?: string, title?: string): string {

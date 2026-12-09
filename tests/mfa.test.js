@@ -93,15 +93,19 @@ test('mfa sign-in: a right password alone gives no session; a code (or recovery 
     const second = (tok, code) => api(env, 'auth/mfa', 'POST', { body: { mfaToken: tok, code } });
     assert.equal((await second('not-a-real-token-not-a-real-token', '123456')).status, 401);
     assert.equal((await second(first.body.mfaToken, '000000')).status, 401, 'wrong code');
-    const good = await second(first.body.mfaToken, await totpCode(secret));
+    // Pin the code to the step actually accepted. Replay protection is per 30-second step (totp_last_step), so recomputing
+    // from the live clock hands over a fresh code if the test straddles a step boundary, and the replay assertion then fails
+    // at random. Replaying the very code that was accepted is what "cannot be replayed" means, at any clock position.
+    const usedAt = Date.now();
+    const good = await second(first.body.mfaToken, await totpCode(secret, usedAt));
     assert.equal(good.status, 200);
     assert.ok(good.cookie, 'a session is issued after the second step');
     assert.equal((await api(env, 'plan', 'GET', { cookie: good.cookie })).status, 200);
 
     // The same token cannot be used again, and the same code cannot be replayed on a new sign-in.
-    assert.equal((await second(first.body.mfaToken, await totpCode(secret))).status, 401);
+    assert.equal((await second(first.body.mfaToken, await totpCode(secret, usedAt))).status, 401);
     const again = await login();
-    assert.equal((await second(again.body.mfaToken, await totpCode(secret))).status, 401, 'the step was already used');
+    assert.equal((await second(again.body.mfaToken, await totpCode(secret, usedAt))).status, 401, 'the step was already used');
 
     // A recovery code works once.
     const rec = await login();

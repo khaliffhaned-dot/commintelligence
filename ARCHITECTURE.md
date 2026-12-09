@@ -1,6 +1,6 @@
 # PRVAiL / commet — System architecture
 
-Malaysian media-monitoring and PR-measurement SaaS, served at https://peranti.app. This document describes how the system is put together, what each of the nine enterprise upgrades does, where it deviates from the original brief and why, and what an operator has to do. Route documentation is generated into `docs/API.md`; change history is in `CHANGELOG.md`.
+Malaysian media-monitoring and PR-measurement SaaS, served at https://prvail.my. This document describes how the system is put together, what each of the nine enterprise upgrades does, where it deviates from the original brief and why, and what an operator has to do. Route documentation is generated into `docs/API.md`; change history is in `CHANGELOG.md`.
 
 ## 1. Platform at a glance
 

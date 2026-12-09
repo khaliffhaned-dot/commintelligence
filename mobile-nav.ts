@@ -31,15 +31,19 @@ export function initMobileNav(root: Document = document): void {
 
     // On a wide screen the same button collapses the sidebar to an icon rail and back; the choice is remembered.
     const store = (v?: string) => { try { if (v === undefined) return localStorage.getItem('sidebar'); localStorage.setItem('sidebar', v); } catch { /* storage can be unavailable */ } return null; };
+    const chevron = root.getElementById('sidebar-collapse');
     const paintRail = () => {
         const collapsed = root.body.classList.contains('sidebar-collapsed');
         if (mq && mq.matches) return;
-        toggle.setAttribute('aria-expanded', String(!collapsed));
-        toggle.setAttribute('aria-label', collapsed ? 'Expand menu' : 'Collapse menu');
+        const label = collapsed ? 'Expand side navigation' : 'Collapse side navigation';
+        for (const b of [toggle, chevron]) { if (!b) continue; b.setAttribute('aria-expanded', String(!collapsed)); b.setAttribute('aria-label', label); }
     };
+    /** Collapses the sidebar to the icon rail, or expands it again; remembered for next time. */
+    const toggleRail = () => { const c = root.body.classList.toggle('sidebar-collapsed'); store(c ? 'collapsed' : 'expanded'); paintRail(); };
+    chevron?.addEventListener('click', toggleRail);
     if (store() === 'collapsed') root.body.classList.add('sidebar-collapsed');
     toggle.addEventListener('click', () => {
-        if (mq && !mq.matches) { const c = root.body.classList.toggle('sidebar-collapsed'); store(c ? 'collapsed' : 'expanded'); paintRail(); return; }
+        if (mq && !mq.matches) { toggleRail(); return; }
         setOpen(!open);
         if (open) (sidebar.querySelector<HTMLElement>('.sub-nav-item.active, .nav-item') || sidebar).focus();
     });

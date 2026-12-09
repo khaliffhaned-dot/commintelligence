@@ -54,7 +54,7 @@ test('route: not set up says so plainly; only the client\'s own name or watchlis
     assert.deepEqual([r.status, r.body.code], [503, 'not_configured']);
     env.LUNARCRUSH_API_KEY = 'k';
     const realFetch = globalThis.fetch;
-    globalThis.fetch = async (url) => ({ status: 200, ok: true, json: async () => ({ data: { num_posts: 2, interactions_24h: 10, num_contributors: 2 } }) });
+    globalThis.fetch = async () => ({ status: 200, ok: true, json: async () => ({ data: { num_posts: 2, interactions_24h: 10, num_contributors: 2 } }) });
     try {
         assert.equal((await api(env, 'social-pulse', 'GET', { cookie: u.cookie, qs: `?clientId=${id}&term=bitcoin` })).status, 400, 'a free-typed topic is refused');
         assert.equal((await api(env, 'social-pulse', 'GET', {})).status, 401);
@@ -129,7 +129,7 @@ test('posts: friendly network names, up to 8 posts with web-address links only, 
     assert.equal(posts[1].url, null, 'only web addresses become links');
     assert.deepEqual(parsePosts({ data: [{}] }), []);
     const calls = [];
-    const f = async (url, init) => { calls.push(url); return { status: 200, ok: true, json: async () => ({ data: [{ post_title: 'x', post_link: 'https://a.test/1' }] }) }; };
+    const f = async (url) => { calls.push(url); return { status: 200, ok: true, json: async () => ({ data: [{ post_title: 'x', post_link: 'https://a.test/1' }] }) }; };
     assert.equal((await fetchPosts({ LUNARCRUSH_API_KEY: 'k' }, 'umno', f)).length, 1);
     assert.equal(calls[0], 'https://lunarcrush.com/api4/public/topic/umno/posts/v1');
     assert.deepEqual(await fetchPosts({ LUNARCRUSH_API_KEY: 'k' }, 'x', async () => ({ status: 404, ok: false, json: async () => ({}) })), []);
@@ -172,16 +172,24 @@ test('trial accounts: 5 social lookups a day that spend a credit (numbers and po
     } finally { globalThis.fetch = realFetch; }
 });
 
-test('the landing page says what is covered now: social buzz and clips are in, live capture and Facebook are not', () => {
+test('the landing page says what is covered now: Telegram is live; WhatsApp and clips are covered; Facebook, Threads, YouTube, Reddit, Instagram and X/TikTok are coming soon', () => {
     const html = read('../index.html');
     const cov = html.slice(html.indexOf('<div class="cov"'), html.indexOf('</section>', html.indexOf('<div class="cov"')));
-    assert.match(cov, /Social buzz: X, TikTok, YouTube, Reddit, Instagram†/);
+    const text = cov.replace(/<[^>]+>/g, '');
+    assert.match(text, /Telegram public channels and bot groups \(live\)/);
     assert.match(cov, /Broadcast, podcast and video clips you add‡/);
-    assert.match(cov, /<h3>Not covered<\/h3><ul class="cov__list cov__list--no"><li>Facebook<\/li><li>WhatsApp<\/li><li>Live broadcast capture<\/li><\/ul>/);
+    assert.match(cov, /WhatsApp Business \(client-paired\)§/, 'WhatsApp is listed as covered');
+    assert.match(cov, /Only the client's own paired WhatsApp Business number; private groups are never scraped\./);
+    assert.match(text, /X \/ TikTok social buzz/);
+    assert.match(text, /Facebook Page mentions/);
+    assert.match(text, /Threads mentions/);
+    assert.match(text, /YouTube comments/);
+    assert.match(text, /Reddit posts/);
+    assert.match(text, /Instagram/);
+    assert.match(text, /Live broadcast capture/);
+    assert.match(cov, /Anything under <em>Coming soon<\/em> is being built and is not monitored today\./, '"soon" never reads as "today"');
     assert.match(cov, /a small local brand may show little or nothing/);
     assert.match(cov, /PRVAIL does not record live broadcasts/);
-    assert.doesNotMatch(cov, /<li>TikTok<\/li>|<li>X<\/li>/, 'TikTok and X are no longer listed as not covered');
-    assert.match(html, /Worldwide social buzz and audio or video clips are added on demand./);
 });
 
 test('trial social buzz limit is per person: the 5 a day is counted for each user, not shared by the organisation', () => {

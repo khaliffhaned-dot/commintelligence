@@ -23,10 +23,7 @@ test('landing header: one row at every width; the early-access button has a shor
     assert.match(block, /@media \(max-width: 359px\) \{[\s\S]*?\.nav-request__long \{ display: none; \}[\s\S]*?\.nav-request__short \{ display: inline; \}/);
 });
 
-test('landing modules match the app: no hidden screens advertised, current features named, trial length right', () => {
-    const titles = [...html.slice(html.indexOf('id="modules"'), html.indexOf('</section>', html.indexOf('id="modules"'))).matchAll(/feature-card__title[^>]*>([^<]+)</g)].map((m) => m[1]);
-    assert.deepEqual(titles, ['Monitor', 'Insights', 'Verify', 'Ask PRVAiL', 'Measure', 'Protect', 'Engage', 'Workspace']);
-    assert.equal(titles.length % 2, 0, 'an even number of cards: the two-column grid has no card left alone');
-    assert.doesNotMatch(html, /Due diligence|deepfake|Deepfake|Image Analysis|Prep Lab|Comms Suite|Narrative Integrity/, 'nothing that is hidden or withdrawn in the app');
-    for (const s of [/public newsroom with a media kit/, /finds journalists from their bylines/, /step-by-step approvals/, /Share an approved report with a client by private link/, /7-day trial workspace/]) assert.match(html, s);
+test('the landing page has no "How it works" or "Modules" sections, and nothing hidden or withdrawn in the app is advertised', () => {
+    assert.ok(!html.includes('id="how"') && !html.includes('id="modules"'));
+    assert.doesNotMatch(html, /Due diligence|deepfake|Deepfake|Image Analysis|Prep Lab|Comms Suite|Narrative Integrity/);
 });

@@ -19,7 +19,14 @@ export const DRAFT_MODELS = {
 };
 export const LANGUAGES = { en: 'English', ms: 'Bahasa Malaysia', zh: 'Simplified Chinese', ta: 'Tamil' };
 export const QUALITIES = ['standard', 'fast', 'polish'];
-export const FORMATS = { general: 'general campaign copy', social: 'a social media post', press: 'a press release lead', email: 'an email to journalists or customers', ad: 'a short advertisement' };
+export const FORMATS = {
+    general: 'general campaign copy',
+    social: 'a social media post',
+    press: 'a press release lead',
+    email: 'an email to journalists or customers',
+    ad: 'a short advertisement',
+    holding: 'a calm, non-committal holding statement for media or stakeholders',
+};
 export const MAX_VARIANTS = 5;
 export const MAX_BRIEF = 2000;
 
@@ -67,31 +74,44 @@ export function mergeBrand(stored, inline) {
 
 // --- the prompts ---
 
-export function systemPrompt({ language, brand }) {
+export function systemPrompt({ language, brand, holding }) {
     const b = cleanBrand(brand);
     const lines = [
-        'You are a senior copywriter at a Malaysian communications agency.',
+        holding
+            ? 'You are a senior communications adviser writing a calm holding statement for a Malaysian organisation.'
+            : 'You are a senior copywriter at a Malaysian communications agency.',
         `Write every word of the copy in ${LANGUAGES[language] || 'English'}.`,
-        `Voice: ${b.tone || 'clear, confident and warm, with no jargon'}.`,
+        `Voice: ${b.tone || (holding ? 'calm, factual and non-committal' : 'clear, confident and warm, with no jargon')}.`,
         `Reading level: ${b.readingLevel || 'plain language that most adults read easily'}.`,
     ];
     if (b.bannedWords.length) lines.push(`Never use these words or phrases, in any form: ${b.bannedWords.join(', ')}.`);
-    lines.push('Do not invent facts, figures, quotes, awards or claims that the brief does not give. Where a detail is missing, write a placeholder in square brackets such as [figure].');
+    if (holding) {
+        lines.push(
+            'This is a holding statement only. Do not admit liability, speculate about causes, promise outcomes, or invent facts.',
+            'Acknowledge that the organisation is aware, say that the matter is being looked into, and note that further information will be shared when available.',
+            'Keep the tone measured. Do not use dramatic language.',
+        );
+    } else {
+        lines.push('Do not invent facts, figures, quotes, awards or claims that the brief does not give. Where a detail is missing, write a placeholder in square brackets such as [figure].');
+    }
     if (b.examples.length) lines.push('Examples of past copy in this brand\'s voice. Match their tone and rhythm, but do not copy them:', ...b.examples.map((e, i) => `Example ${i + 1}:\n${e}`));
     lines.push(
         'Return ONLY valid JSON and nothing else: no markdown, no code fences, no commentary. Use exactly this shape:',
         '{"variants":[{"headline":"...","body":"...","cta":"...","hashtags":["..."]}]}',
-        'Each variant takes a different angle. "hashtags" is an array of short hashtags without spaces.',
+        holding
+            ? 'Each variant is a different measured wording of the same holding position. "hashtags" may be empty.'
+            : 'Each variant takes a different angle. "hashtags" is an array of short hashtags without spaces.',
     );
     return lines.join('\n');
 }
 
-export function userPrompt({ brief, format, variants, seed }) {
-    return [`Write ${variants} variant${variants === 1 ? '' : 's'} of ${FORMATS[format] || FORMATS.general}.`, '', 'Brief:', brief, '', `Return exactly ${variants} variant${variants === 1 ? '' : 's'} in the JSON shape described.`, `(Variation seed: ${seed})`].join('\n');
+export function userPrompt({ brief, format, variants, seed, holding }) {
+    const kind = holding ? FORMATS.holding : (FORMATS[format] || FORMATS.general);
+    return [`Write ${variants} variant${variants === 1 ? '' : 's'} of ${kind}.`, '', 'Brief:', brief, '', `Return exactly ${variants} variant${variants === 1 ? '' : 's'} in the JSON shape described.`, `(Variation seed: ${seed})`].join('\n');
 }
 
-/** Formal copy is written more carefully (0.4); everything else is allowed to be more creative (0.8). */
-export const temperatureFor = (tone) => (/\bformal\b/i.test(String(tone || '')) ? 0.4 : 0.8);
+/** Formal or holding copy is written more carefully (0.4); everything else is allowed to be more creative (0.8). */
+export const temperatureFor = (tone, holding) => (holding || /\bformal\b/i.test(String(tone || '')) ? 0.4 : 0.8);
 
 // --- reading what came back ---
 
@@ -160,19 +180,20 @@ export function respectBanned(variants, banned) {
 // --- the call ---
 
 /**
- * input = { brief, language, tone, brand, format, variants, quality, orgId }. `brand` is the brand voice already merged by the caller.
+ * input = { brief, language, tone, brand, format, variants, quality, orgId, holding? }.
  * Returns { variants, model, language, latencyMs, parsed, filtered }. Throws DraftError when no model could answer.
  */
 export async function draftCampaign(env, input) {
     const language = LANGUAGES[input.language] ? input.language : 'en';
     const quality = QUALITIES.includes(input.quality) ? input.quality : 'standard';
     const variants = Math.min(MAX_VARIANTS, Math.max(1, Number(input.variants) || 3));
+    const holding = !!input.holding || input.format === 'holding';
     const brand = cleanBrand({ ...cleanBrand(input.brand), tone: clip(input.tone, 120) || cleanBrand(input.brand).tone });
     const messages = [
-        { role: 'system', content: systemPrompt({ language, brand }) },
-        { role: 'user', content: userPrompt({ brief: clip(input.brief, MAX_BRIEF) || String(input.brief || '').slice(0, MAX_BRIEF), format: input.format, variants, seed: Math.random().toString(36).slice(2, 8) }) },
+        { role: 'system', content: systemPrompt({ language, brand, holding }) },
+        { role: 'user', content: userPrompt({ brief: clip(input.brief, MAX_BRIEF) || String(input.brief || '').slice(0, MAX_BRIEF), format: input.format, variants, seed: Math.random().toString(36).slice(2, 8), holding }) },
     ];
-    const params = { messages, max_tokens: 1200, temperature: temperatureFor(brand.tone) };
+    const params = { messages, max_tokens: 1200, temperature: temperatureFor(brand.tone, holding) };
 
     const t0 = Date.now();
     let reply = null, used = null;

@@ -120,7 +120,7 @@ async function portfolio({ request, env, data, u }) {
  * Not offered for "all time" (nothing comes before it), and withheld when either period was cut short by the row cap, because comparing
  * a complete period with a partial one would show a change that is not real.
  */
-async function previousPeriod(env, { effective, orgId, w, now, current }) {
+async function previousPeriod(env, { effective, orgId, w, current }) {
     if (!w.custom && w.days >= ALL_TIME_DAYS) return null;
     if (current.truncated) return null;
     const length = w.untilTs ? w.untilTs - w.sinceTs : w.days * DAY;

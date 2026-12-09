@@ -36,9 +36,9 @@ test('dashboard: trend and sectors come first, then the headlines beside voices 
     // the page is a React component now (src/dashboard/BriefingDashboard.tsx)
     const comp = fs.readFileSync(new URL('../src/dashboard/BriefingDashboard.tsx', import.meta.url), 'utf8');
     const page = comp.slice(comp.indexOf('export function BriefingDashboard'));
-    const order = ['Coverage and net sentiment by day', 'Most covered sectors', 'Latest headlines', 'Coverage & trust'].map((t) => page.indexOf(t));
-    assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || v > order[i - 1]), 'trend, sectors, headlines, trust');
-    assert.match(page, /className="dash-headlines lg:col-span-2"/);
+    const order = ['Latest headlines', 'Is this escalating?', 'Who is driving it?', 'Coverage & trust'].map((t) => page.indexOf(t));
+    assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || v > order[i - 1]), 'headlines beside the map, then escalation, drivers, trust');
+    assert.match(page, /className="dash-headlines p-4"/);
     assert.match(page, /id="dash-hide-other" defaultChecked=\{p\.hideOther\}/);
     assert.match(src, /localStorage\.setItem\('prvail\.dash\.hideOther'/);
 });

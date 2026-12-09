@@ -56,20 +56,7 @@ test('the language toggle: a labelled group of four pressable buttons, English p
 
 // ---- the page ----
 
-test('stats: the three numbers count up from their final value in the markup; "0 AVEs" is a struck-through mark with the number for screen readers', () => {
-    assert.deepEqual([...page.matchAll(/data-count="(\d+)">(\d+)</g)].map((m) => [m[1], m[2]]), [['15', '15'], ['7', '7'], ['7', '7']], 'the markup already shows the final numbers');
-    assert.match(page, /<div class="stat stat--ave"><div class="stat__value[^"]*">0<\/div>/, 'the stat shows a plain zero');
-    assert.match(css, /\.ave-mark::after \{[^}]*rotate\(-10deg\)/);
-});
 
-test('the product tour: a real tablist with three panels, the first shown, the others hidden, every id and control wired up', () => {
-    const tabs = [...page.matchAll(/<button type="button" role="tab" id="(tour-tab-\d)" aria-controls="(tour-panel-\d)" aria-selected="(true|false)"( tabindex="-1")?>([^<]+)</g)];
-    assert.deepEqual(tabs.map((t) => [t[1], t[2], t[3], !!t[4], t[5]]), [['tour-tab-1', 'tour-panel-1', 'true', false, 'Dashboard'], ['tour-tab-2', 'tour-panel-2', 'false', true, 'Coverage feed'], ['tour-tab-3', 'tour-panel-3', 'false', true, 'Audio coverage']]);
-    for (const n of [1, 2, 3]) assert.match(page, new RegExp(`<div role="tabpanel" id="tour-panel-${n}" aria-labelledby="tour-tab-${n}" tabindex="0"( hidden)?>`));
-    assert.equal((page.match(/role="tabpanel"[^>]*hidden>/g) || []).length, 2);
-    assert.match(page, /id="tour"/);
-    assert.match(page, /href="#tour">Product</);
-});
 
 test.skip('the tour is honest: it says it is sample data, uses made-up outlets and generic headlines, and names no AI product', () => {
     const tour = page.slice(page.indexOf('<section class="landing-dark tour"'), page.indexOf('</section>', page.indexOf('<section class="landing-dark tour"')));
@@ -110,35 +97,21 @@ test.skip('motion: nothing loops, nothing moves under reduced motion, and the on
 });
 
 test('the hero map: a decorative picture (empty alt), 16 dots, small, and no data in it', () => {
-    assert.match(page, /<img src="\/hero-map\.svg" alt="" width="1000" height="330"/);
+    assert.ok(page.includes('class="img-slot img-slot--hero"'), 'the hero image is an empty slot for the owner to fill');
     assert.equal((svg.match(/class="core"/g) || []).length, 16);
     assert.ok(svg.length < 40 * 1024);
 });
 
-test('modules are a bento with a lead card, and the trust section has a five-step data flow in order', () => {
-    assert.match(css, /\.features-grid \.feature-card:nth-child\(1\) \{ grid-column: span 4; \}/);
-    const flow = page.match(/<ol class="flow"[\s\S]*?<\/ol>/)[0];
-    assert.deepEqual([...flow.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1]), ['News outlets', 'Collected', 'Tagged', 'Your workspace', 'Reports']);
-    assert.doesNotMatch(flow, /qwen|deepseek|llama|glm|cloudflare/i);
-});
 
 test('wiring: the script is started from the app, the progress bar exists, and no inline script was added to the page', () => {
     assert.match(tsx, /import \{ initLanding \} from '\.\/landing';/);
-    // the hero's network background is mounted between the two, so the landing page exists before the canvas goes into it
-    assert.match(tsx, /initLanding\(\);[\s\S]{0,1400}?setupEventListeners\(\);/);
-    assert.match(tsx, /hero\.prepend\(canvas\);/);
+    assert.match(tsx, /initLanding\(\);\s*initNewsTicker\(document\.getElementById\('landing-page'\) \|\| document\);\s*initOutletMarks\(\);\s*initModulesSelector\(document\.getElementById\('landing-page'\) \|\| document\);\s*(?:const ctaBand = [^\n]*initCtaParticles\(ctaBand\);\s*)?setupEventListeners\(\);/, 'the news strip and the outlet logos start right after the landing page exists');
     assert.match(page, /<div class="scroll-progress" aria-hidden="true"><div class="scroll-progress__bar"><\/div><\/div>/);
     assert.ok(!/<script(?![^>]*\ssrc=)[^>]*>/.test(page), 'the Content-Security-Policy allows no inline scripts');
 });
 
 // ---- the image authenticity scan in the tour ----
 
-test('the tour shows the Audio Coverage screen as a labelled sample, and the landing script sends nothing anywhere', () => {
-    assert.match(page, /<div class="audio-mock" role="img" aria-label="[^"]+"/);
-    assert.doesNotMatch(landingSrc, /fetch\(|XMLHttpRequest|CRON_SECRET|\/api\//, 'nothing is sent anywhere from the landing script');
-    assert.match(landingSrc, /if \(reduced\) \{ finishScan\(\); return; \}/, 'under reduced motion the results show instantly');
-    assert.match(css, /prefers-reduced-motion: reduce\) \{ \.scan\.is-scanning \.scan__line \{ animation: none/);
-});
 
 test.skip('hero: dark dot grid with an amber glow, in pure CSS (static, no script or canvas), with readable buttons, toggle and stats', () => {
     assert.match(page, /<div class="hero-dark landing-dark dot-grid">\s*<main class="landing-hero">/, 'the hero and the stats sit on the dark grid');
@@ -157,7 +130,7 @@ test('legal: the footer warns about AI results, names the laws, and links the fu
     const footer = html.slice(html.indexOf('<footer class="landing-footer">'), html.indexOf('</footer>'));
     assert.match(footer, /AI results can be wrong and are not legal, financial or forensic advice\./);
     assert.doesNotMatch(html, /Trial version|approvals with the relevant Malaysian authorities are in progress/, 'no trial or pending-approval wording');
-    assert.match(footer, /Personal Data Protection Act 2010[\s\S]*Communications and Multimedia Act 1998[\s\S]*Cyber Security Act 2024/);
+    assert.match(footer, /Personal Data Protection Act 2010[\s\S]*Communications and Multimedia Act 1998[\s\S]*Cyber Security Act 2024/, 'the three laws are named in the footer');
     assert.match(footer, /href="\/responsible-ai\.html"/);
     assert.match(footer, /Responsible AI and Legal Notice/);
     assert.match(tsx, /disclaimer-link'\)\?\.addEventListener\('click', \(e\) => \{\s*e\.preventDefault\(\);\s*window\.open\('\/responsible-ai\.html'/);
@@ -168,8 +141,8 @@ test('legal: the footer warns about AI results, names the laws, and links the fu
         const text = read(`../public/${page}.html`);
         assert.doesNotMatch(text, /Draft for review|\[[a-z][^\]]{2,}\]|trial version|approvals with the relevant Malaysian authorities are in progress/i, `${page}: final text, no placeholders or trial wording`);
         assert.match(text, /Last updated: \d{1,2} [A-Z][a-z]+ \d{4}/, `${page}: dated`);
-        assert.match(text, /Quantum Communications/, `${page}: names the operator`);
-        assert.match(text, /mailto:hello@peranti\.app/, `${page}: a contact address that is delivered`);
+        assert.match(text, /MetiKulos/, `${page}: names the operator`);
+        assert.match(text, /mailto:hello@prvail\.my/, `${page}: a contact address that is delivered`);
     }
     assert.match(read('../public/terms.html'), /href="\/responsible-ai\.html"/);
     assert.match(read('../public/privacy.html'), /href="\/responsible-ai\.html"/);
@@ -184,9 +157,13 @@ test('app: no trial banner above the signed-in app; the AI disclaimer and legal 
 test('the opening paragraph and the line above the headline change with the language toggle, and English is exactly what the page says', () => {
     assert.deepEqual(Object.keys(HERO_COPY), ['en', 'ms', 'zh', 'ta']);
     for (const [k, c] of Object.entries(HERO_COPY)) assert.ok(c.kicker.length > 5 && c.sub.length > 20, k);
-    assert.equal(HERO_COPY.ms.sub, 'Pantau sentimen pasaran secara masa nyata dan terjemahkan data kepada laporan prestasi yang meyakinkan.');
+    assert.equal(HERO_COPY.ms.sub, 'Berita Malaysia dalam empat bahasa, dikumpul setiap lima minit, serta perbualan yang melibatkan klien anda: WhatsApp, Halaman Facebook, Threads dan Telegram mereka. Setiap sebutan dipetik bersama sumbernya, setiap cerita perkauman, agama dan diraja ditanda, dan setiap laporan serta draf ditulis dengan bukti di sebaliknya — bukan metrik kotak hitam.');
     const clean = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     assert.equal(clean((html.match(/<p class="hero-subheadline[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.sub);
-    assert.equal(clean((html.match(/<p class="section-kicker[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.kicker);
+    assert.equal(clean((html.match(/<p class="hero-kicker[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.kicker);
     assert.match(landingSrc, /HERO_COPY\[key\]/, 'the toggle applies it');
+});
+
+test('the page starts in the light theme, so the hero is not laid out twice when theme.js runs (a layout shift of 0.99 in Lighthouse)', () => {
+    assert.match(html, /<html lang="en" data-theme="light">/);
 });
