@@ -5234,6 +5234,7 @@ html[data-theme] body.sidebar-collapsed #app-container .sidebar .nav-item__conte
 .city-back:hover { background: #1e293b; }
 .city-fallback { padding: 1rem 1.25rem; color: #0f172a; font-size: 0.85rem; }
 .city-fallback ul { margin: 0.5rem 0 0; padding-left: 1.1rem; }
+.city-fallback button { margin-top: 0.5rem; }
 .maplibregl-popup.map-spot .maplibregl-popup-content { padding: 0.8rem 1rem 0.9rem; border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35); font-size: 0.85rem; color: #0f172a; }
 .maplibregl-popup.map-spot .maplibregl-popup-close-button { font-size: 1.2rem; padding: 0.2rem 0.5rem; color: #475569; }
 .maplibregl-ctrl-attrib { font-size: 10px; }
