@@ -99,7 +99,7 @@ export async function tagSocial(env, limit = 24) {
 }
 
 export const threadsConfigured = (env) => !!env.THREADS_ACCESS_TOKEN;
-export const telegramChannels = (env) => String(env.TELEGRAM_PUBLIC_CHANNELS || '').split(',').map((s) => s.trim().replace(/^@/, '')).filter((s) => /^[A-Za-z0-9_]{4,32}$/.test(s)).slice(0, 20);
+export const telegramChannels = (env) => String(env.TELEGRAM_PUBLIC_CHANNELS || '').split(',').map((s) => s.trim().replace(/^@/, '')).filter((s) => /^[A-Za-z0-9_]{4,32}$/.test(s)).slice(0, 50);
 
 /** Threads: the newest posts mentioning one term (official keyword search; needs the app's threads_keyword_search permission). */
 export async function fetchThreads(env, term, fetchFn = fetch) {

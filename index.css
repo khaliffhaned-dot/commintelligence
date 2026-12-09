@@ -6823,3 +6823,35 @@ p, .card__body, .mention-card__content {
 .ai-highlight.signature {
   font-size: 1.15em;
 }
+
+/* Flexible Monitor layouts */
+.monitor-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.monitor-topbar .toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+.monitor-topbar .toggle-btn {
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+.signal-feed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+@media (max-width: 720px) {
+  .monitor-topbar .toggle-group { width: 100%; }
+  .monitor-topbar .toggle-btn { flex: 1 1 calc(50% - 0.25rem); justify-content: center; }
+  html[data-theme] #signal-feed-view .feed-split { grid-template-columns: 1fr; }
+}
+@media (min-width: 1400px) {
+  html[data-theme] #signal-feed-view .feed-split { grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1.2fr); }
+}
