@@ -164,6 +164,21 @@ test('the opening paragraph and the line above the headline change with the lang
     assert.match(landingSrc, /HERO_COPY\[key\]/, 'the toggle applies it');
 });
 
+test('the English headline in the toggle is exactly the page headline, and the toggle keeps the signature style on a Latin word', () => {
+    const clean = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const [before, word, after] = HEADLINES.en.parts;
+    assert.equal(before + word + after, clean((html.match(/<h1 class="hero-headline[^>]*>([\s\S]*?)<\/h1>/) || [])[1]), 'clicking EN must not bring back an older headline');
+    assert.match(html, new RegExp(`<span class="ai-highlight signature">${word}</span>`), 'the page marks the same word');
+    assert.match(landingSrc, /\? 'ai-highlight signature' : 'ai-highlight'/, 'the rebuilt headline keeps the class');
+});
+
+test('the hero body runs in a wide block, and the signature style outranks the earlier hero rules', () => {
+    const last = css.slice(css.lastIndexOf('Landing hero, the last word'));
+    assert.match(last, /\.lp-hero \.hero-copy \{ max-width: 62rem;/);
+    assert.match(last, /\.lp-hero \.hero-subheadline \{\s*max-width: 60rem !important;/);
+    assert.match(last, /\.lp-hero \.hero-headline \.ai-highlight\.signature \{[^}]*font-family: "Caveat"[^}]*!important/);
+});
+
 test('the page starts in the light theme, so the hero is not laid out twice when theme.js runs (a layout shift of 0.99 in Lighthouse)', () => {
     assert.match(html, /<html lang="en" data-theme="light">/);
 });
