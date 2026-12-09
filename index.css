@@ -6874,3 +6874,5 @@ html[data-theme] body #landing-page .lp-hero .hero-headline .ai-highlight.signat
 /* "verify your" stays together on one line; the tilted word gets a little room before "your" */
 .hl-pair { white-space: nowrap; }
 html[data-theme] body #landing-page .lp-hero .hl-pair .ai-highlight.signature { margin-right: 0.2em; }
+/* The headline breaks after "noise" on a wide screen, so "into proof and verify your" is the middle line; on a phone it wraps freely. */
+@media (max-width: 600px) { html[data-theme] body #landing-page .lp-hero .hero-headline .hl-br { display: none; } }

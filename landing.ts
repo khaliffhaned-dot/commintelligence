@@ -7,7 +7,7 @@ export type HeadlineParts = [string, string, string]; // before, the highlighted
 
 /** The headline in each language the platform collects in. Parts, so the highlighted word keeps its style in every language. */
 export const HEADLINES: Record<string, { lang: string; label: string; name: string; parts: HeadlineParts }> = {
-    en: { lang: 'en', label: 'EN', name: 'English', parts: ['Turn noise into proof and ', 'verify', '\u00a0your work’s real impact.'] },
+    en: { lang: 'en', label: 'EN', name: 'English', parts: ['Turn noise \ninto proof and ', 'verify', '\u00a0your work’s real impact.'] },
     ms: { lang: 'ms', label: 'BM', name: 'Bahasa Melayu', parts: ['Fahami Suara Malaysia. ', 'Buktikan', ' Impak Anda.'] },
     zh: { lang: 'zh-Hans', label: '中文', name: '中文', parts: ['了解马来西亚在说什么，并', '证明', '您的工作成果'] },
         ta: { lang: 'ta', label: 'தமிழ்', name: 'தமிழ்', parts: ['மலேசியா என்ன பேசுகிறது என்பதை அறியுங்கள், உங்கள் பணி சாதித்ததை ', 'நிரூபியுங்கள்', ''] },
@@ -83,7 +83,8 @@ export function initLanding(root: Document = document): void {
         if (!h1 || !h) return;
         h1.textContent = '';
         const [before, word, after] = h.parts;
-        if (before) h1.appendChild(root.createTextNode(before));
+        // a newline in the text is a line break that only applies on a wide screen (the .hl-br rule hides it on a phone)
+        before.split('\n').forEach((t, i) => { if (i) { const br = root.createElement('br'); br.className = 'hl-br'; h1.appendChild(br); } if (t) h1.appendChild(root.createTextNode(t)); });
         // the signature style is a handwriting font with Latin letters only, so the Chinese and Tamil words keep the plain highlight
         const hi = root.createElement('span'); hi.className = /^[\p{Script=Latin}\s]+$/u.test(word) ? 'ai-highlight signature' : 'ai-highlight'; hi.textContent = word;
         // a word joined to the highlight by a no-break space (\u00a0) stays on its line with it: "verify your"
