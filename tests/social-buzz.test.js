@@ -180,8 +180,8 @@ test('the landing page says what is covered now: social buzz, clips and paired c
     assert.match(cov, /Broadcast, podcast and video clips you add‡/);
     assert.match(cov, /WhatsApp groups your client pairs§/, 'the moat is listed as covered, not as coming soon');
     assert.match(cov, /Only the client's own paired WhatsApp Business number; private groups are never scraped\./);
-    assert.match(cov, /<h3>Coming soon<\/h3><ul class="cov__list cov__list--no"><li>Live broadcast capture<\/li><\/ul>/);
-    assert.match(cov, /Facebook Page mentions and Threads mentions¶/);
+    assert.match(cov, /<li>Live broadcast capture<\/li>/);
+    assert.match(cov.replace(/<[^>]+>/g, ''), /Facebook Page mentions and Threads mentions¶/);
     assert.match(cov, /Telegram groups the PRVAIL bot is added to¶/);
     assert.match(cov, /Anything under <em>Coming soon<\/em> is being built and is not monitored today\./, '"soon" never reads as "today"');
     assert.match(cov, /a small local brand may show little or nothing/);

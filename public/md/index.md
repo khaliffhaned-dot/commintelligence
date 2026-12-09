@@ -4,9 +4,9 @@ Early access open · for Malaysian comms teams
 
 The communications intelligence platform for Malaysia
 
-# Know what Malaysia is saying, and Validate what your work achieved
+# Turn public conversation into proof—and verify your work’s real impact.
 
-Malaysian news in four languages, collected every five minutes, plus the conversations your clients are part of: their WhatsApp, Facebook Page, Threads and Telegram. Every mention is clipped with its source, every race, religion and royalty story is flagged, and every report and draft is written with the evidence behind it — not black-box metrics.
+We capture Malaysian news in four languages every five minutes alongside your clients’ direct conversations on WhatsApp, Facebook Pages, Threads, and Telegram. Every mention stays tied to its original source, every race, religion, and royalty sensitivity is flagged, and every report is built on transparent evidence rather than black-box metrics.
 
 By invitation, for beta testers. Every figure links to its source, and every AI estimate is labelled as one.
 
@@ -26,7 +26,7 @@ News in English, Bahasa Melayu, 中文 and தமிழ் is collected automati
 
 Channels
 
-Go beyond the news. Connect a client's own WhatsApp Business number, Facebook Page or Threads profile, or add the PRVAIL bot to a Telegram group, and what people say about the client lands next to the headlines. Only the text, link and time are kept: no names, no phone numbers.
+Go beyond the news. Connect a client's own WhatsApp Business number, Facebook Page or Threads profile, or connect Telegram (public channels and groups with the bot). Telegram updates arrive as they are posted and are AI-tagged immediately. Only the text, link and time are kept: no names, no phone numbers.
 
 Protect
 
@@ -77,9 +77,9 @@ Monitored today
 - Malaysian news outlets
 - Google News Malaysia
 - YouTube comments and Reddit*
-- WhatsApp groups your client pairs§
 - Facebook Page mentions and Threads mentions¶
 - Telegram groups the PRVAIL bot is added to¶
+- WhatsApp groups your client pairs§
 - Social buzz: X, TikTok, YouTube, Reddit, Instagram†
 - Broadcast, podcast and video clips you add‡
 
@@ -89,7 +89,7 @@ Coming Soon
 
 - Live broadcast capture
 
-* When connected. § Only the client's own paired WhatsApp Business number; private groups are never scraped. ¶ Pages and profiles your organisation owns and connects, and Telegram groups where the bot has been added; private chats are never read. Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
+* When connected. § Only the client's own paired WhatsApp Business number; private groups are never scraped. ¶ Pages and profiles your organisation owns and connects, and Telegram groups where the bot has been added; private chats are never read. † Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
 
 Plans
 

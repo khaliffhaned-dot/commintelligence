@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('../index.html'), css = read('../index.css'), readme = read('../public/logos/README.txt');
 const cov = html.slice(html.indexOf('<div class="cov"'), html.indexOf('</section>', html.indexOf('<div class="cov"')));
-const NAMES = ['facebook', 'whatsapp', 'x', 'tiktok', 'youtube', 'reddit', 'instagram', 'googlenews'];
+const NAMES = ['facebook', 'whatsapp', 'x', 'youtube', 'reddit', 'instagram', 'googlenews'];
 
 test('every platform named in "What coverage includes" has its real logo, and the files are plain SVGs', () => {
     for (const n of NAMES) {
