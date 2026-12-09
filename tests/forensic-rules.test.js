@@ -56,9 +56,9 @@ test('the vote asks all three configured models once each for one image, and the
     assert.equal(r.perModel[MISTRAL].verdict, 'Likely authentic', 'each model keeps its own answer'); assert.ok(r.perModel[INKLING] && r.perModel[QWEN]);
 });
 
-test('the vote lives behind /api/detect, which IMAGE_CHECK=off closes (this is why Mistral and Inkling show zero usage)', () => {
+test('the vote lives behind /api/detect, which IMAGE_CHECK=on opens (when it is off, Mistral and Inkling show zero usage)', () => {
     const wr = fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
-    assert.match(wr, /"IMAGE_CHECK": "off"/);
+    assert.match(wr, /"IMAGE_CHECK": "on"/);
     const detect = fs.readFileSync(new URL('../functions/api/detect.js', import.meta.url), 'utf8');
     assert.match(detect, /if \(!imageCheckEnabled\(env\)\) return json\(/);
 });
