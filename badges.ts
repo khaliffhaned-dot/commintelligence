@@ -1,3 +1,4 @@
+import { escapeHtml as esc } from './escape';
 // Epistemic status badges. PRVAIL shows three kinds of claim and they must never look alike:
 //   verified   a figure or fact that links to stored source articles
 //   estimate   something an AI wrote or rated: it can be wrong, so check before acting
