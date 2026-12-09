@@ -13,12 +13,12 @@ export const HEADLINES: Record<string, { lang: string; label: string; name: stri
         ta: { lang: 'ta', label: 'தமிழ்', name: 'தமிழ்', parts: ['மலேசியா என்ன பேசுகிறது என்பதை அறியுங்கள், உங்கள் பணி சாதித்ததை ', 'நிரூபியுங்கள்', ''] },
 };
 
-/** The line above the headline and the paragraph under it, in each language, so the whole opening changes with the toggle. The Chinese and Tamil wording should be read by a native speaker. */
-export const HERO_COPY: Record<string, { kicker: string; sub: string }> = {
-    en: { kicker: 'The communications intelligence platform for Malaysia', sub: 'We capture Malaysian news in four languages every five minutes alongside your clients’ direct conversations on WhatsApp, Facebook Pages, Threads, and Telegram. Every mention stays tied to its original source, every race, religion, and royalty sensitivity is flagged, and every report is built on transparent evidence rather than black-box metrics.' },
-    ms: { kicker: 'Platform analitik komunikasi untuk Malaysia', sub: 'Berita Malaysia dalam empat bahasa, dikumpul setiap lima minit, serta perbualan yang melibatkan klien anda: WhatsApp, Halaman Facebook, Threads dan Telegram mereka. Setiap sebutan dipetik bersama sumbernya, setiap cerita perkauman, agama dan diraja ditanda, dan setiap laporan serta draf ditulis dengan bukti di sebaliknya — bukan metrik kotak hitam.' },
-    zh: { kicker: '马来西亚传播情报平台', sub: '每五分钟收集马来语、英语、中文和泰米尔语的马来西亚新闻，并涵盖客户所处的对话：他们的 WhatsApp、Facebook 主页、Threads 和 Telegram。每条提及都附有来源，每条涉及种族、宗教与王室的报道都被标记，每份报告和草稿都写明背后的证据——而非黑箱指标。' },
-    ta: { kicker: 'மலேசியாவுக்கான தகவல்தொடர்பு நுண்ணறிவு தளம்', sub: 'ஐந்து நிமிடங்களுக்கு ஒருமுறை நான்கு மொழிகளில் மலேசிய செய்திகள் சேகரிக்கப்படுகின்றன; கூடவே உங்கள் வாடிக்கையாளர்கள் பங்கேற்கும் உரையாடல்களும்: அவர்களின் WhatsApp, Facebook பக்கம், Threads மற்றும் Telegram. ஒவ்வொரு குறிப்பும் அதன் ஆதாரத்துடன் பதிவு செய்யப்படுகிறது, இனம், மதம், அரசு தொடர்பான ஒவ்வொரு செய்தியும் குறிக்கப்படுகிறது, ஒவ்வொரு அறிக்கையும் வரைவும் அதன் பின்னணியில் உள்ள சான்றுகளுடன் எழுதப்படுகிறது — கருப்புப்பெட்டி அளவீடுகள் அல்ல.' },
+/** The paragraph under the headline, in each language, so the whole opening changes with the toggle. The Chinese and Tamil wording should be read by a native speaker. */
+export const HERO_COPY: Record<string, { sub: string }> = {
+    en: { sub: 'We capture Malaysian news in four languages every five minutes alongside your clients’ direct conversations on WhatsApp, Facebook Pages, Threads, and Telegram. Every mention stays tied to its original source, every race, religion, and royalty sensitivity is flagged, and every report is built on transparent evidence rather than black-box metrics.' },
+    ms: { sub: 'Berita Malaysia dalam empat bahasa, dikumpul setiap lima minit, serta perbualan yang melibatkan klien anda: WhatsApp, Halaman Facebook, Threads dan Telegram mereka. Setiap sebutan dipetik bersama sumbernya, setiap cerita perkauman, agama dan diraja ditanda, dan setiap laporan serta draf ditulis dengan bukti di sebaliknya — bukan metrik kotak hitam.' },
+    zh: { sub: '每五分钟收集马来语、英语、中文和泰米尔语的马来西亚新闻，并涵盖客户所处的对话：他们的 WhatsApp、Facebook 主页、Threads 和 Telegram。每条提及都附有来源，每条涉及种族、宗教与王室的报道都被标记，每份报告和草稿都写明背后的证据——而非黑箱指标。' },
+    ta: { sub: 'ஐந்து நிமிடங்களுக்கு ஒருமுறை நான்கு மொழிகளில் மலேசிய செய்திகள் சேகரிக்கப்படுகின்றன; கூடவே உங்கள் வாடிக்கையாளர்கள் பங்கேற்கும் உரையாடல்களும்: அவர்களின் WhatsApp, Facebook பக்கம், Threads மற்றும் Telegram. ஒவ்வொரு குறிப்பும் அதன் ஆதாரத்துடன் பதிவு செய்யப்படுகிறது, இனம், மதம், அரசு தொடர்பான ஒவ்வொரு செய்தியும் குறிக்கப்படுகிறது, ஒவ்வொரு அறிக்கையும் வரைவும் அதன் பின்னணியில் உள்ள சான்றுகளுடன் எழுதப்படுகிறது — கருப்புப்பெட்டி அளவீடுகள் அல்ல.' },
 };
 
 /** The seven checks of the image review, in the order the sample scan walks through them, and what each one found in the sample. */
@@ -89,8 +89,7 @@ export function initLanding(root: Document = document): void {
         if (after) h1.appendChild(root.createTextNode(after));
         h1.lang = h.lang;
         const c = HERO_COPY[key];
-        const kicker = page.querySelector<HTMLElement>('.landing-hero .hero-kicker'), sub = page.querySelector<HTMLElement>('.hero-subheadline');
-        if (c && kicker) { kicker.textContent = c.kicker; kicker.lang = h.lang; }
+        const sub = page.querySelector<HTMLElement>('.hero-subheadline');
         if (c && sub) { sub.textContent = c.sub; sub.lang = h.lang; }
         buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.langBtn === key)));
     };

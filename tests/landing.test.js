@@ -154,13 +154,13 @@ test('app: no trial banner above the signed-in app; the AI disclaimer and legal 
     assert.match(tsx, /disclaimer-link/);
 });
 
-test('the opening paragraph and the line above the headline change with the language toggle, and English is exactly what the page says', () => {
+test('the opening paragraph changes with the language toggle, and English is exactly what the page says', () => {
     assert.deepEqual(Object.keys(HERO_COPY), ['en', 'ms', 'zh', 'ta']);
-    for (const [k, c] of Object.entries(HERO_COPY)) assert.ok(c.kicker.length > 5 && c.sub.length > 20, k);
+    for (const [k, c] of Object.entries(HERO_COPY)) assert.ok(c.sub.length > 20, k);
     assert.equal(HERO_COPY.ms.sub, 'Berita Malaysia dalam empat bahasa, dikumpul setiap lima minit, serta perbualan yang melibatkan klien anda: WhatsApp, Halaman Facebook, Threads dan Telegram mereka. Setiap sebutan dipetik bersama sumbernya, setiap cerita perkauman, agama dan diraja ditanda, dan setiap laporan serta draf ditulis dengan bukti di sebaliknya — bukan metrik kotak hitam.');
     const clean = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     assert.equal(clean((html.match(/<p class="hero-subheadline[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.sub);
-    assert.equal(clean((html.match(/<p class="hero-kicker[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.kicker);
+    assert.doesNotMatch(html, /hero-kicker/, 'the small caption above the headline is gone');
     assert.match(landingSrc, /HERO_COPY\[key\]/, 'the toggle applies it');
 });
 

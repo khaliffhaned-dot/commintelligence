@@ -6862,7 +6862,9 @@ p, .card__body, .mention-card__content {
    block cannot be wider than the screen, so the body wraps onto more lines there. */
 html[data-theme] body #landing-page .lp-hero .hero-copy { max-width: 62rem; width: 100%; }
 html[data-theme] body #landing-page .lp-hero .hero-subheadline {
-  max-width: 60rem !important; font-size: clamp(0.95rem, 0.8rem + 0.45vw, 1.05rem) !important; line-height: 1.6 !important; text-wrap: balance;
+  max-width: 60rem !important; margin-bottom: 1.1rem !important; line-height: 1.4 !important; text-wrap: balance;
+  /* 2px smaller than before (16.8px to 14.8px on desktop), never below 12px on a phone */
+  font-size: max(12px, calc(clamp(0.95rem, 0.8rem + 0.45vw, 1.05rem) - 2px)) !important;
 }
 html[data-theme] body #landing-page .lp-hero .hero-headline .ai-highlight.signature {
   display: inline-block !important; font-family: "Caveat", "Segoe Script", "Brush Script MT", cursive !important; font-weight: 600 !important;
