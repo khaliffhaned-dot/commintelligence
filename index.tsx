@@ -3668,6 +3668,17 @@ Return a single valid JSON object with these keys:
             const results = document.getElementById('cmp-results')!;
             const val = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
             brief.addEventListener('input', () => { count.textContent = String(brief.value.length); });
+            // A new campaign name makes an old "which one?" choice stale.
+            document.getElementById('cmp-campaign')?.addEventListener('input', () => { const box = document.getElementById('cmp-campaign-pick'); if (box) { box.hidden = true; box.innerHTML = ''; } });
+
+            // --- the people a draft can go to for approval ---
+            let composerMembers: any[] = [];
+            try { composerMembers = (await readApiJson(await apiFetch('/api/team'))).members || []; } catch { /* sending is still offered; the server names the problem */ }
+            // Fetched when a draft is sent, so a campaign created in another tab is found at once.
+            const loadCampaigns = async (): Promise<any[] | null> => {
+                try { return (await readApiJson(await apiFetch('/api/campaigns'))).campaigns || []; } catch { return null; }
+            };
+            const approverOptions = `<option value="">Choose an approver</option>` + composerMembers.map((m: any) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name || m.email)}${m.isYou ? ' (you)' : ''}</option>`).join('');
 
             // --- brand voice ---
             const fillVoice = (b: any) => {
@@ -3712,9 +3723,13 @@ Return a single valid JSON object with these keys:
                         <label class="vcard__label" for="vb-${i}">Body</label><textarea id="vb-${i}" class="textarea textarea-bordered w-full" rows="7" lang="${lang}" data-vf="body">${escapeHtml(d.body)}</textarea>
                         <label class="vcard__label" for="vc-${i}">Call to action</label><input id="vc-${i}" class="input input-bordered w-full" lang="${lang}" data-vf="cta" value="${escapeHtml(d.cta)}" />
                         <label class="vcard__label" for="vt-${i}">Hashtags</label><input id="vt-${i}" class="input input-bordered w-full" lang="${lang}" data-vf="hashtags" value="${escapeHtml((d.hashtags || []).join(' '))}" />
-                        <div class="vcard__actions"><button class="btn btn-primary" data-copy-variant="${i}">Copy</button><button class="btn btn-outline" data-to-pitch="${i}">Add to Pitch Board</button></div>
+                        <div class="vcard__actions"><button class="btn btn-primary" data-copy-variant="${i}">Copy</button><button class="btn btn-outline" data-to-pitch="${i}">Add to Pitch Board</button><button class="btn btn-outline" data-send-approval="${i}">Send for approval</button></div>
                     </article>`).join('');
-                results.innerHTML = `<div class="view-header" style="margin-bottom:0.75rem;"><div><h3>Your options</h3><p class="text-secondary" style="margin:0;">Edit anything, then copy it or add it to the Pitch Board as a draft pitch.${composerLast.note ? ` <strong>${escapeHtml(composerLast.note)}</strong>` : ''}</p></div></div><div class="vgrid">${cards}</div>`;
+                results.innerHTML = `<div class="view-header" style="margin-bottom:0.75rem;"><div><h3>Your options</h3><p class="text-secondary" style="margin:0;">Edit anything, then copy it, add it to the Pitch Board, or send it for approval.${composerLast.note ? ` <strong>${escapeHtml(composerLast.note)}</strong>` : ''}</p></div></div>
+                    <div class="card" style="margin-bottom:1rem;"><div class="card-body"><p class="text-secondary" style="margin:0 0 0.5rem;">Who approves? Up to three people, in order.</p>
+                        <div class="cmp-fields">${[1, 2, 3].map((n) => `<div class="form-control"><label for="cmp-ap${n}">Approver ${n}${n > 1 ? ' (optional)' : ''}</label><select id="cmp-ap${n}" class="select select-bordered w-full">${approverOptions}</select></div>`).join('')}</div>
+                        <div id="cmp-campaign-pick" hidden></div></div></div>
+                    <div class="vgrid">${cards}</div>`;
                 const read = (i: number) => {
                     const f = (k: string) => (results.querySelector<HTMLInputElement>(`[data-vcard="${i}"] [data-vf="${k}"]`)?.value || '');
                     return { headline: f('headline'), body: f('body'), cta: f('cta'), hashtags: tagsFromText(f('hashtags')) };
@@ -3732,6 +3747,53 @@ Return a single valid JSON object with these keys:
                         if (out.error) throw new Error(out.error);
                         showToast('Added to the Pitch Board as a draft.');
                     } catch (e: any) { showToast(e.message || 'Could not add the pitch.', 'error'); b.disabled = false; }
+                }));
+                results.querySelectorAll<HTMLButtonElement>('[data-send-approval]').forEach(b => b.addEventListener('click', async () => {
+                    const i = Number(b.dataset.sendApproval);
+                    const v = read(i);
+                    if (!variantText(v).trim()) { showToast('Add a headline or some text first.', 'error'); return; }
+                    const approverIds = [1, 2, 3].map((n) => (document.getElementById('cmp-ap' + n) as HTMLSelectElement | null)?.value || '').filter(Boolean);
+                    if (!approverIds.length) { showToast('Choose at least one approver before you send.', 'error'); return; }
+                    // The campaign box holds a name, because it also tags pitches. An approval needs the campaign id.
+                    const campaignName = val('cmp-campaign').trim(), clientId = val('cmp-client');
+                    let campaignId: string | null = null;
+                    if (campaignName) {
+                        const campaigns = await loadCampaigns();
+                        if (!campaigns) { showToast('Could not load your campaigns. Reload the page and try again.', 'error'); return; }
+                        const named = campaigns.filter((c: any) => String(c.name || '').trim().toLowerCase() === campaignName.toLowerCase());
+                        const sameClient = named.filter((c: any) => clientId && c.clientId === clientId);
+                        const choices = sameClient.length ? sameClient : named;   // the client narrows the list; if it matches nothing, use all
+                        if (!choices.length) { showToast(`No campaign is called “${campaignName}”. Create it in Campaigns & Tasks first, or clear the box.`, 'error'); return; }
+                        // More than one campaign has this name? Ask which one. Never take the first match.
+                        const pick = document.getElementById('cmp-campaign-pick-sel') as HTMLSelectElement | null;
+                        const chosen = choices.length === 1 ? choices[0] : choices.find((c: any) => c.id === (pick?.value || ''));
+                        if (!chosen) {
+                            const box = document.getElementById('cmp-campaign-pick');
+                            if (box) {
+                                box.hidden = false;
+                                box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                                box.innerHTML = `<div class="form-control"><label for="cmp-campaign-pick-sel">${choices.length} campaigns are called “${escapeHtml(campaignName)}”. Which one?</label><select id="cmp-campaign-pick-sel" class="select select-bordered w-full"><option value="">Choose a campaign</option>${choices.map((c: any) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${c.clientName ? ` — ${escapeHtml(c.clientName)}` : ' — no client'}${c.createdAt ? ` (created ${new Date(c.createdAt * 1000).toLocaleDateString()})` : ''}</option>`).join('')}</select></div>`;
+                            }
+                            showToast('More than one campaign has that name. Choose the one you want, then press Send for approval again.', 'error');
+                            return;
+                        }
+                        if (clientId && chosen.clientId && chosen.clientId !== clientId) { showToast('That campaign belongs to a different client. Pick the right campaign, or clear the client.', 'error'); return; }
+                        campaignId = chosen.id;
+                    }
+                    b.disabled = true;
+                    try {
+                        const res = await apiFetch('/api/approvals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+                            title: pitchSubject(v), body: variantText(v), approverIds, campaignId }) });
+                        const out = await readApiJson(res);
+                        if (out.error) throw new Error(out.error);
+                        const waited = approverIds.map((id) => (composerMembers.find((m: any) => m.id === id) || {}).name || 'your approver');
+                        const actions = results.querySelector<HTMLElement>(`[data-vcard="${i}"] .vcard__actions`);
+                        if (actions) {
+                            actions.innerHTML = `<p class="text-secondary" style="margin:0;">Waiting on ${escapeHtml(waited.join(', then '))}</p><button type="button" class="btn btn-outline" data-open-approvals>Open Campaigns &amp; Tasks</button>`;
+                            actions.querySelector('[data-open-approvals]')?.addEventListener('click', () => switchView('workspace-workflow-view'));
+                        }
+                        showToast('Sent for approval.');
+                    } catch (e: any) { showToast(e.message || 'Could not send it for approval.', 'error'); b.disabled = false; }
                 }));
             };
             paintResults();
