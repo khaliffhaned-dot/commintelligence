@@ -421,8 +421,8 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Verify: Narrative Integrity Shield</h2>
-                        <p class="text-secondary">Detect multi-modal disinformation and 'fitnah' before it spreads.</p>
+                        <h2>Risk summary</h2>
+                        <p class="text-secondary">AI suggestions for a person to check. Nothing is hidden or reported automatically.</p>
                     </div>
                     <button id="export-vetting-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button>
                 </div>
@@ -430,8 +430,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="input-panel">
                          <div class="card">
                             <div class="card-body pb-0">
-                                <h3>Live Integrity Analysis</h3>
-                                <p class="text-secondary">Submit content for real-time AI risk assessment.</p>
+                                <h3>Check a piece of content</h3>
+                                <p class="text-secondary">Paste a message to get an AI read on it.</p>
                             </div>
                             <div class="card-body">
                                 <textarea id="content-verification-input" class="textarea textarea-bordered w-full" placeholder="Enter content here..."></textarea>${exampleChips('integrity')}
@@ -906,12 +906,13 @@ document.addEventListener('DOMContentLoaded', () => {
         let riskMinConf = 60; // the organisation's threshold, refreshed from every response that carries it
         function riskBadge(it: any): string {
             if (!it || !it.risk || it.risk === 'none' || (it.riskConf ?? 0) < riskMinConf) return '';
-            return `<span class="badge badge-error" title="An AI suggestion for a person to review (${Number(it.riskConf)}% confident). Nothing has been hidden or reported.">⚑ ${escapeHtml(RISK_LABELS[it.risk] || it.risk)} · review</span>`;
+            // The advisory words sit on screen, not only in the tooltip: a phone shows no tooltip, and red alone reads as a finding.
+            return `<span class="badge badge-warning" title="An AI suggestion for a person to review. Nothing has been hidden or reported.">⚑ ${escapeHtml(RISK_LABELS[it.risk] || it.risk)} (${Number(it.riskConf)}%) — AI suggestion, check before acting</span>`;
         }
 
         /** Verify: counts of flagged items over a period, the organisation's threshold, a CSV for client reports and the newest flags. */
         async function renderRiskSummary(el: HTMLElement, days = 30) {
-            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Risk summary</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
+            el.innerHTML = `<div class="card"><div class="card-body"><div class="spinner"></div></div></div>`;
             try {
                 const d = await readApiJson(await apiFetch(`/api/risk?days=${days}`));
                 if (d.error) throw new Error(d.error);
@@ -921,9 +922,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const rows = Object.keys(d.counts).map(k => `<tr><td>${sources[k] || k}</td>${labels.map(l => `<td>${d.counts[k][l] || 0}</td>`).join('')}</tr>`).join('');
                 const list = d.items.slice(0, 10).map((i: any) => `<li class="dash-headline">${riskBadge(i)} ${i.url ? `<a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.text.slice(0, 160))}</a>` : escapeHtml(i.text.slice(0, 160))}
                     <div class="text-secondary">${sources[i.kind] || i.kind} · ${fullDate(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No flags in this period.</li>';
-                el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Risk summary</h3>
-                    <p class="text-secondary">Items the AI thinks may be a scam, impersonation, racial or religious hate, or other harm. They are suggestions for a person to check, not findings. Nothing is hidden or reported automatically.</p></div>
-                    <div class="card-body">
+                el.innerHTML = `<div class="card"><div class="card-body">
+                    <p class="text-secondary">Items the AI thinks may be a scam, impersonation, racial or religious hate, or other harm. They are suggestions for a person to check, not findings.</p>
                         <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-bottom:0.75rem;">
                             <label for="risk-days"><strong>Period</strong></label>
                             <select id="risk-days" class="select select-bordered w-full" style="width:auto;">${[7, 30, 90].map(n => `<option value="${n}" ${n === d.days ? 'selected' : ''}>Last ${n} days</option>`).join('')}</select>
@@ -3674,10 +3674,6 @@ Return a single valid JSON object with these keys:
             // --- the people a draft can go to for approval ---
             let composerMembers: any[] = [];
             try { composerMembers = (await readApiJson(await apiFetch('/api/team'))).members || []; } catch { /* sending is still offered; the server names the problem */ }
-            // Fetched when a draft is sent, so a campaign created in another tab is found at once.
-            const loadCampaigns = async (): Promise<any[] | null> => {
-                try { return (await readApiJson(await apiFetch('/api/campaigns'))).campaigns || []; } catch { return null; }
-            };
             const approverOptions = `<option value="">Choose an approver</option>` + composerMembers.map((m: any) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name || m.email)}${m.isYou ? ' (you)' : ''}</option>`).join('');
 
             // --- brand voice ---
@@ -3758,8 +3754,10 @@ Return a single valid JSON object with these keys:
                     const campaignName = val('cmp-campaign').trim(), clientId = val('cmp-client');
                     let campaignId: string | null = null;
                     if (campaignName) {
-                        const campaigns = await loadCampaigns();
-                        if (!campaigns) { showToast('Could not load your campaigns. Reload the page and try again.', 'error'); return; }
+                        // Fetched now, so a campaign created in another tab is found at once.
+                        let campaigns: any[];
+                        try { campaigns = (await readApiJson(await apiFetch('/api/campaigns'))).campaigns || []; }
+                        catch { showToast('Could not load your campaigns. Reload the page and try again.', 'error'); return; }
                         const named = campaigns.filter((c: any) => String(c.name || '').trim().toLowerCase() === campaignName.toLowerCase());
                         const sameClient = named.filter((c: any) => clientId && c.clientId === clientId);
                         const choices = sameClient.length ? sameClient : named;   // the client narrows the list; if it matches nothing, use all
@@ -3768,12 +3766,10 @@ Return a single valid JSON object with these keys:
                         const pick = document.getElementById('cmp-campaign-pick-sel') as HTMLSelectElement | null;
                         const chosen = choices.length === 1 ? choices[0] : choices.find((c: any) => c.id === (pick?.value || ''));
                         if (!chosen) {
-                            const box = document.getElementById('cmp-campaign-pick');
-                            if (box) {
-                                box.hidden = false;
-                                box.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                                box.innerHTML = `<div class="form-control"><label for="cmp-campaign-pick-sel">${choices.length} campaigns are called “${escapeHtml(campaignName)}”. Which one?</label><select id="cmp-campaign-pick-sel" class="select select-bordered w-full"><option value="">Choose a campaign</option>${choices.map((c: any) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${c.clientName ? ` — ${escapeHtml(c.clientName)}` : ' — no client'}${c.createdAt ? ` (created ${new Date(c.createdAt * 1000).toLocaleDateString()})` : ''}</option>`).join('')}</select></div>`;
-                            }
+                            const box = document.getElementById('cmp-campaign-pick')!;
+                            box.hidden = false;
+                            box.innerHTML = `<div class="form-control"><label for="cmp-campaign-pick-sel">${choices.length} campaigns are called “${escapeHtml(campaignName)}”. Which one?</label><select id="cmp-campaign-pick-sel" class="select select-bordered w-full"><option value="">Choose a campaign</option>${choices.map((c: any) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${c.clientName ? ` — ${escapeHtml(c.clientName)}` : ' — no client'}${c.createdAt ? ` (created ${new Date(c.createdAt * 1000).toLocaleDateString()})` : ''}</option>`).join('')}</select></div>`;
+                            box.scrollIntoView({ block: 'center', behavior: 'smooth' });
                             showToast('More than one campaign has that name. Choose the one you want, then press Send for approval again.', 'error');
                             return;
                         }
@@ -8227,7 +8223,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div class="client-switcher__logo">${currentClientLogo}</div>
                         <div class="client-switcher__info">
                             <div class="client-switcher__name">${escapeHtml(appState.currentClient.name)}</div>
-                            <div class="client-switcher__label">Current Client</div>
+                            <div class="client-switcher__label">Current client</div>
                         </div>
                          <svg class="client-switcher__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </div>
@@ -8332,6 +8328,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="veritas-claim-view">Claim Check</a></li>
                                 <li><a class="sub-nav-item" data-view="veritas-cases-view">Case Files</a></li>
+                                <li><a class="sub-nav-item" data-view="veritas-integrity-view">Risk summary</a></li>
                             </ul>
                         </div>
                          <div class="nav-pillar">

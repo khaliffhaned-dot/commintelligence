@@ -5820,7 +5820,7 @@ html[data-theme] #app-container .main-wrapper > .header { position: sticky; top:
   .mobile-strip__pill { flex: none; min-height: 36px; padding: 0 0.9rem; display: inline-flex; align-items: center; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface); color: var(--text-primary); font-size: 0.85rem; font-weight: 600; }
   span.mobile-strip__pill { color: var(--text-secondary); background: var(--surface-light); }
   .bottom-tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom)); background: color-mix(in oklab, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--border-color); }
-  .bottom-tabs__tab { display: grid; justify-items: center; gap: 0.15rem; min-height: 52px; padding: 0.35rem 0.1rem; border: 0; border-radius: 12px; background: transparent; color: var(--text-secondary); font-size: 0.7rem; font-weight: 600; }
+  .bottom-tabs__tab { display: grid; justify-items: center; gap: 0.15rem; min-height: 52px; padding: 0.35rem 0.1rem; border: 0; border-radius: 12px; background: transparent; color: var(--text-secondary); font-size: 0.75rem; font-weight: 600; }
   .bottom-tabs__tab.is-current { color: var(--app-accent); background: color-mix(in oklab, var(--app-accent) 10%, transparent); }
   html[data-theme] #app-container .main-content { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
@@ -6726,58 +6726,27 @@ html[data-theme] #app-container .table td[colspan] { padding: 2rem 1rem; text-al
 html[data-theme="dark"] #app-container .table thead th { background: var(--surface); }
 @media (max-width: 640px) { html[data-theme] #app-container .table tbody td { padding-block: 0.85rem; } }
 
-/* Campaigns table: one stacked card per campaign on phones and tablets, so no column is hidden behind a sideways scroll. Above 1024px the table has room to keep its columns. */
+/* Campaigns table: one stacked card per campaign up to 1024px, so no column hides behind a sideways scroll. Above that the table has room for its columns. */
 @media (max-width: 1024px) {
   html[data-theme] #app-container .wf-camp-table,
-  html[data-theme] #app-container .wf-camp-table thead,
   html[data-theme] #app-container .wf-camp-table tbody,
   html[data-theme] #app-container .wf-camp-table tr,
-  html[data-theme] #app-container .wf-camp-table td { display: block; width: 100%; box-sizing: border-box; }
+  html[data-theme] #app-container .wf-camp-table td { display: block; }
   html[data-theme] #app-container .wf-camp-table thead { display: none; }
   html[data-theme] #app-container .wf-camp-table tr.wf-camp-row {
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    margin-bottom: 0.7rem;
-    padding: 0.5rem 0.75rem;
-    background: var(--surface);
+    border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 0.7rem; padding: 0.5rem 0.75rem; background: var(--surface);
   }
   html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td {
-    display: grid;
-    grid-template-columns: 10rem minmax(0, 1fr);
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.45rem 0;
-    background: transparent !important;
-    border: 0;
-    border-top: 1px solid color-mix(in oklab, var(--border-color) 65%, transparent);
-    text-align: left;
+    display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: center; gap: 0.75rem; padding: 0.45rem 0;
+    border: 0; border-top: 1px solid color-mix(in oklab, var(--border-color) 65%, transparent); background: transparent !important; text-align: left;
   }
   html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td[data-label]::before {
-    content: attr(data-label);
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    text-align: left;
+    content: attr(data-label); font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);
   }
-  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td:first-child {
-    display: block;
-    padding: 0.15rem 0 0.7rem;
-    border-top: 0;
-    text-align: left;
-  }
-  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td.nr-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: 0.4rem;
-  }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td:first-child { display: block; padding: 0.15rem 0 0.7rem; border-top: 0; }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td.nr-actions { display: flex; gap: 0.4rem; }
   html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td .select { justify-self: start; width: auto; min-width: 8rem; max-width: 100%; }
-  html[data-theme] #app-container .wf-camp-table tr.wf-camp-notes {
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    margin: -0.35rem 0 0.8rem;
-    background: var(--surface);
-  }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-notes { border: 1px solid var(--border-color); border-radius: 10px; margin: -0.35rem 0 0.8rem; background: var(--surface); }
   html[data-theme] #app-container .wf-camp-table tr.wf-camp-notes td { padding: 0.75rem; text-align: left; color: var(--text-primary); }
 }
 @media (max-width: 640px) {

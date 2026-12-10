@@ -168,11 +168,12 @@ export async function renderAttentionView(container: HTMLElement): Promise<void>
     // 3. Risk flags, counted from the attention list (items a person should look at)
     const nRisk = items.filter((i) => i.kind === 'risk').length;
     const nR3 = items.filter((i) => i.kind === 'r3').length;
-    const c3 = card('Risk flags');
+    // The title says what the count covers, so it cannot be confused with the wider Risk summary screen.
+    const c3 = card('Risk flags and 3R, last 24 hours');
     c3.appendChild(el('p', 'today-big' + (nRisk + nR3 ? ' today-big--danger' : ''), String(nRisk + nR3)));
     const ul3 = el('ul', 'today-legend');
-    ul3.append(legendRow('neg', 'Risk signals', String(nRisk)), legendRow('neu', '3R issues naming a client', String(nR3)));
-    c3.append(ul3, link('Open 3R', 'aegis-3r-view'));
+    ul3.append(legendRow('neg', 'Risk flags on news', String(nRisk)), legendRow('neu', '3R (race, religion, royalty) issues naming a client', String(nR3)));
+    c3.append(ul3, link('See all risk flags', 'veritas-integrity-view'), link('Open 3R watch', 'aegis-3r-view'));
     grid.appendChild(c3);
 
     // AI briefing: a short written read of the last 24 hours with one suggested next step. Loaded after the screen, so a slow model never holds it up.
