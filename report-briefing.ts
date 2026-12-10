@@ -514,6 +514,14 @@ export interface ClipModel {
     action: string; clients: string[];
     transcript: { time: string; text: string }[];
     onScreen: string[];
+    /** The video's visual analysis, when it has one (see functions/_lib/video-visual.js). */
+    visual?: ClipVisual | null;
+}
+export interface ClipVisual {
+    framesRead?: number; framesAnalysed?: number; brandSafety?: string; worst?: string; flagged?: number;
+    frames?: { t: number; thumb?: string; description?: string; people?: string; text?: string[]; logos?: string[]; worst?: string }[];
+    riskChecks?: { check: string; severity: string; details: string; t?: number }[];
+    text?: string[]; logos?: string[];
 }
 
 export function buildClipPdf(jsPDF: any, m: ClipModel): any {
@@ -540,6 +548,44 @@ export function buildClipPdf(jsPDF: any, m: ClipModel): any {
     if (m.summary) { k.sub('Summary'); k.y += k.para(`${m.summary} (AI estimate)`, M, CONTENT_W, 10.5, 'normal', C.ink) + 8; }
     if (m.topics.length) { k.sub('Topics'); k.bullets(m.topics.map((t) => ({ text: t }))); k.y += 4; }
     if (spoken.length) k.mixBar({ Positive: pos, Neutral: neu, Negative: neg }, 'How the clip speaks about your clients');
+
+    const v = isVideo && m.visual && Array.isArray(m.visual.frames) && m.visual.frames.length ? m.visual : null;
+    if (v) {
+        const LEVEL: Record<string, number> = { None: 0, Low: 1, Medium: 2, High: 3 };
+        const checks = v.riskChecks || [], frames = v.frames || [], mm = (t: number) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+        k.newPage();
+        k.heading('Visual analysis (AI estimate)', `What ${v.framesAnalysed ?? frames.length} still frames from the video show, read by an AI vision model. Only these moments were looked at.`);
+        k.kpis([
+            { label: 'Brand safety', value: v.brandSafety || 'Neutral', sub: 'worst frame decides', tone: v.brandSafety === 'High-Risk' ? 'bad' : v.brandSafety === 'Safe' ? 'good' : '' },
+            { label: 'Highest risk found', value: v.worst || 'None', sub: `across ${checks.length} checks`, tone: v.worst === 'High' ? 'bad' : '' },
+            { label: 'Checks flagged', value: `${v.flagged ?? 0} of ${checks.length}`, sub: 'Low, Medium or High', tone: v.flagged ? 'bad' : 'good' },
+            { label: 'Frames read', value: `${v.framesAnalysed ?? frames.length} of ${v.framesRead ?? frames.length}`, sub: 'moments in the clip' },
+        ]);
+        // A strip of the frames that were looked at, with the time and the worst risk seen in each.
+        const per = Math.min(3, frames.length), gap = 10, fw = (CONTENT_W - gap * (per - 1)) / per, fh = fw * 0.5625 + 38;
+        for (let i = 0; i < frames.length; i += per) {
+            const row = frames.slice(i, i + per);
+            k.need(fh + 12); const y0 = k.y;
+            row.forEach((f, j) => {
+                const x = M + j * (fw + gap), c = SEVERITY_COLOR[f.worst || 'None'] || C.pos;
+                k.color(C.panel, 'fill'); k.doc.roundedRect(x, y0, fw, fh, 4, 4, 'F');
+                if (f.thumb) { try { k.doc.addImage(`data:image/jpeg;base64,${f.thumb}`, 'JPEG', x, y0, fw, fw * 0.5625); } catch { /* the caption still stands */ } }
+                k.color(c, 'fill'); k.doc.rect(x, y0 + fw * 0.5625, fw, 2.5, 'F');
+                k.font(8, 'bold', c); k.doc.text(`${mm(Number(f.t) || 0)}  ·  ${(f.worst || 'None') === 'None' ? 'CLEAR' : String(f.worst).toUpperCase()}`, x + 6, y0 + fw * 0.5625 + 15);
+                k.font(7.5, 'normal', C.body); k.doc.splitTextToSize(decodeEntities(f.description || ''), fw - 12).slice(0, 2).forEach((l: string, n: number) => k.doc.text(l, x + 6, y0 + fw * 0.5625 + 26 + n * 9));
+            });
+            k.y = y0 + fh + 10;
+        }
+        k.y += 6;
+        if (checks.length) {
+            k.levelBars('Risk profile', checks.map((c) => ({ name: c.check, level: LEVEL[c.severity] ?? 0, label: c.severity === 'None' ? 'Clear' : c.severity, color: SEVERITY_COLOR[c.severity] || C.bar })));
+            const flaggedList = checks.filter((c) => c.severity !== 'None');
+            if (flaggedList.length) { k.sub('What was flagged'); k.bullets(flaggedList.map((c) => ({ text: `${decodeEntities(c.check)}. ${decodeEntities(c.details)} Seen at ${mm(Number(c.t) || 0)}.`, tag: c.severity, tone: SEVERITY_COLOR[c.severity] || C.bar }))); }
+        }
+        if (v.text?.length) { k.sub('Text seen on screen'); k.bullets(v.text.map((t) => ({ text: decodeEntities(t) }))); }
+        if (v.logos?.length) { k.sub('Logos seen'); k.bullets(v.logos.map((t) => ({ text: decodeEntities(t) }))); }
+        k.y += k.para('The AI does not identify people and does not say whether the video is real or edited. Anything shown between the sampled moments is missed.', M, CONTENT_W, 9, 'normal', C.muted, 1.3) + 6;
+    }
 
     if (m.chapters.length || m.quotes.length || m.talkingPoints.length) {
         k.newPage();

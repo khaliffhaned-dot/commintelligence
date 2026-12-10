@@ -224,3 +224,14 @@ test('the audio screen exports a written clip report, not a screenshot', () => {
     const src = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
     assert.ok(src.includes('id="au-pdf"') && src.includes('buildClipPdf(jspdf.jsPDF,'));
 });
+
+test('buildClipPdf: a video with a visual analysis gets its own pages with scorecard, frames, risk profile and flags; audio and old clips are unchanged', () => {
+    const base = { org: 'A', client: 'B', reference: 'R', generated: 'G', kind: 'video', source: 'TV3', language: 'en', durationSec: 60, addedLabel: '', summary: '', topics: [], mentions: [], chapters: [], quotes: [], talkingPoints: [], action: '', clients: [], transcript: [], onScreen: [] };
+    const visual = { framesRead: 6, framesAnalysed: 5, brandSafety: 'High-Risk', worst: 'High', flagged: 1,
+        frames: [{ t: 5, thumb: 'AAAA', description: 'A rally.', worst: 'High' }, { t: 15, description: 'A stage.', worst: 'None' }],
+        riskChecks: [{ check: 'Political content', severity: 'High', details: 'Party banner.', t: 5 }, { check: 'Violence or harm', severity: 'None', details: 'Nothing seen.', t: 5 }], text: ['VOTE NOW'], logos: ['Maybank'] };
+    const text = allText(buildClipPdf(function () { return FakePdf(); }, { ...base, visual }));
+    for (const s of ['Visual analysis (AI estimate)', 'Highest risk found', 'Checks flagged', 'Frames read', 'Risk profile', 'What was flagged', 'Party banner.', 'Text seen on screen', 'VOTE NOW', 'Logos seen', 'Maybank']) assert.ok(text.includes(s), `has "${s}"`);
+    assert.ok(!allText(buildClipPdf(function () { return FakePdf(); }, { ...base })).includes('Visual analysis'), 'no visual section without a visual');
+    assert.ok(!allText(buildClipPdf(function () { return FakePdf(); }, { ...base, kind: 'audio', visual })).includes('Visual analysis'), 'audio never shows one');
+});

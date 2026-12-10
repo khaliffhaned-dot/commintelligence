@@ -3818,6 +3818,7 @@ Return a single valid JSON object with these keys:
                     talkingPoints: (ins.talkingPoints || []).map((x: string) => decodeEntities(x)), action: decodeEntities(ins.action || ''), clients: ins.clients || [],
                     transcript: c.segs.map((s) => ({ time: tm(s.start), text: decodeEntities(s.text) })),
                     onScreen: c.mentions.filter(spokenOrScreen).map((m) => decodeEntities(m.context || '')).filter(Boolean),
+                    visual: c.t.visual || null,
                 }).save(reportFileName(c.t.kind === 'video' ? 'Video Coverage' : 'Audio Coverage', clientName, now));
             }));
             document.getElementById('au-upload')?.addEventListener('click', async (ev) => {
@@ -3900,6 +3901,26 @@ Return a single valid JSON object with these keys:
             await showAudioClip(body, list, fail);
         }
 
+        /** The visual analysis of a video clip: scorecard, one thumbnail per frame, a risk bar per check, and what was read on screen. Shown only when the clip has one. */
+        function visualCardHtml(v: any): string {
+            if (!v || !Array.isArray(v.frames)) return '';
+            const P = plainText, sev = (x: string) => (x === 'High' ? 'high' : x === 'Medium' ? 'medium' : x === 'Low' ? 'low' : 'safe');
+            const lvl = (x: string) => (x === 'High' ? 3 : x === 'Medium' ? 2 : x === 'Low' ? 1 : 0);
+            const checks: any[] = Array.isArray(v.riskChecks) ? v.riskChecks : [];
+            const frames: any[] = v.frames;
+            const bars = checks.map((c) => `<div class="vv-bar"><span class="vv-bar__name">${escapeHtml(P(c.check))}</span><span class="vv-bar__track" aria-hidden="true"><i class="vv-bar__fill vv-bar__fill--${sev(c.severity)}" style="width:${Math.round(lvl(c.severity) / 3 * 100)}%"></i></span><strong class="vv-bar__val vv-bar__val--${sev(c.severity)}">${c.severity === 'None' ? 'Clear' : escapeHtml(String(c.severity))}</strong></div>${c.severity !== 'None' ? `<p class="text-secondary vv-bar__note">${escapeHtml(P(c.details))} (seen at ${fmtAudioTime(Number(c.t) || 0)})</p>` : ''}`).join('');
+            const strip = frames.map((f) => `<figure class="vv-frame vv-frame--${sev(f.worst)}">${f.thumb ? `<img src="data:image/jpeg;base64,${escapeHtml(String(f.thumb))}" alt="Frame at ${fmtAudioTime(Number(f.t) || 0)}" loading="lazy" />` : ''}<figcaption><button type="button" class="link-button" data-seek="${Number(f.t) || 0}">${fmtAudioTime(Number(f.t) || 0)}</button> <span class="vv-bar__val vv-bar__val--${sev(f.worst)}">${f.worst === 'None' ? 'Clear' : escapeHtml(String(f.worst))}</span><br>${escapeHtml(P(f.description))}</figcaption></figure>`).join('');
+            const chips = (a: any[]) => (a || []).map((x) => `<span class="au-chip au-chip--neu">${escapeHtml(P(x))}</span>`).join(' ');
+            return `<div class="card"><div class="card-body pb-0"><h3>Visual analysis ${estimateBadge()}</h3></div><div class="card-body">
+                <div class="vv-kpis"><div><span>Brand safety</span><strong>${escapeHtml(String(v.brandSafety || 'Neutral'))}</strong></div><div><span>Highest risk</span><strong>${escapeHtml(String(v.worst || 'None'))}</strong></div><div><span>Checks flagged</span><strong>${Number(v.flagged) || 0} of ${checks.length}</strong></div><div><span>Frames read</span><strong>${Number(v.framesAnalysed) || 0} of ${Number(v.framesRead) || frames.length}</strong></div></div>
+                <div class="vv-strip">${strip}</div>
+                ${checks.length ? `<h4>Risk profile</h4><div class="vv-bars">${bars}</div>` : ''}
+                ${(v.text || []).length ? `<h4>Text seen on screen</h4><div class="vv-chips">${chips(v.text)}</div>` : ''}
+                ${(v.logos || []).length ? `<h4>Logos seen</h4><div class="vv-chips">${chips(v.logos)}</div>` : ''}
+                <p class="text-secondary" style="font-size:.8rem;">Six moments were looked at, so anything shown between them is missed. The AI does not identify people and does not say whether the video is real. Check before you use it.</p>
+            </div></div>`;
+        }
+
         async function showAudioClip(body: HTMLElement, list: any[], fail: (m: string, r: () => void) => void) {
             const id = audioCurrentId!;
             let det: any;
@@ -3935,6 +3956,7 @@ Return a single valid JSON object with these keys:
                                 <span class="au-speeds" role="group" aria-label="Speed">${[1, 1.5, 2].map((s) => `<button type="button" class="btn btn-outline" data-speed="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</span></div>
                             <p class="text-secondary au-legend">The ribbon shows where the brand is mentioned: <span class="au-chip au-chip--pos">▲ positive</span> <span class="au-chip au-chip--neu">● neutral</span> <span class="au-chip au-chip--neg">▼ negative</span>. Sentiment is an AI estimate.</p>
                         </div></div>
+                        ${visualCardHtml(t.visual)}
                         <div class="card"><div class="card-body pb-0"><h3>Mentions (${mentions.length})</h3></div><div class="card-body">
                             ${mentions.length ? `<div class="segment-tabs" role="group" aria-label="Filter mentions">${(['all', 'Positive', 'Negative'] as const).map((f) => `<button type="button" class="segment-tab ${audioFilter === f ? 'active' : ''}" data-filter="${f}" aria-pressed="${audioFilter === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div><div id="au-mlist">${listHtml()}</div>` : '<p class="text-secondary">No brand mentions detected in this clip.</p>'}
                         </div></div>
