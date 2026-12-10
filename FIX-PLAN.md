@@ -48,6 +48,8 @@
 
 ## Step 3 — B1: make the risk summary reachable
 
+**Status: DONE (2026-12-11)**
+
 **Why third:** it unlocks the explanation and the threshold behind the badge from step 2. It is a menu and link change, no new screen.
 
 **Files:**
