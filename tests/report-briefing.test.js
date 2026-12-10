@@ -151,6 +151,16 @@ test('buildImagePdf: brand-safety box, the AI description, objects in two column
     assert.ok(allText(buildImagePdf(function () { return FakePdf(); }, { org: '', client: '', reference: 'R', generated: 'G', image: null, imageW: 0, imageH: 0, description: 'x', objects: [], safety: 'High-Risk' })).includes('No objects were identified.'));
 });
 
+test('buildImagePdf: the fuller analysis is drawn when present, with severities and numbered steps', () => {
+    const doc = buildImagePdf(function () { return FakePdf(); }, { org: 'Acme', client: '', reference: 'R', generated: 'G', image: null, imageW: 0, imageH: 0, description: 'x', objects: [], safety: 'High-Risk',
+        reasoning: 'A party banner is visible.', text: ['VOTE NOW'], people: 'Three people at a rally.',
+        riskChecks: [{ check: 'Political content', severity: 'High', details: 'Party banner in frame.' }, { check: 'Violence or harm', severity: 'None', details: 'Nothing seen.' }],
+        suitableFor: ['Internal briefing'], avoidFor: ['Paid ads'], actions: ['Crop the banner out'], confidence: 'Medium', limitations: 'No caption.' });
+    const text = allText(doc);
+    for (const s of ['Why this brand-safety rating', 'A party banner is visible.', 'Text seen in the image', 'VOTE NOW', 'Risk checks', 'Political content', 'HIGH', 'CLEAR', 'Suitable for', 'Avoid using for', 'Recommended actions', 'STEP 1', 'Confidence and limits', 'Medium confidence.'])
+        assert.ok(text.includes(s), `has "${s}"`);
+});
+
 test('the Visual Intelligence Export PDF builds a data report, not a screenshot', () => {
     const src = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
     assert.ok(!src.includes("handleGenericPdfExport(\n                'image-analysis-results-container'") && !/handleGenericPdfExport\(\s*'image-analysis-results-container'/.test(src));

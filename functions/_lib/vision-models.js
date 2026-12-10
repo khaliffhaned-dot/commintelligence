@@ -176,14 +176,59 @@ export function mergeVisionJson(list) {
     }
     const safetyKey = SAFETY_KEYS.find((k) => list.some((j) => j && j[k] !== undefined));
     if (safetyKey) out[safetyKey] = SAFETY_LABELS[Math.max(...list.map((j) => (j && SAFETY_KEYS.some((k) => j[k] !== undefined) ? caution(SAFETY_KEYS.map((k) => j[k]).find((v) => v !== undefined)) : 0)))];
+    mergeDetail(out, list, safetyKey);
     return out;
+}
+
+// ---- the richer fields of the image report (every one is optional: a key is only set when some model gave it) ----
+const SEVERITIES = ['None', 'Low', 'Medium', 'High'];
+const severityRank = (v) => Math.max(0, SEVERITIES.findIndex((s) => s.toLowerCase() === String(v ?? '').trim().toLowerCase()));
+const CONFIDENCES = ['Low', 'Medium', 'High'];
+const textOf1 = (it) => (typeof it === 'object' && it ? String(it.text ?? it.name ?? it.action ?? '') : String(it ?? '')).trim();
+const arrayOf = (j, key) => { const v = j && j[key]; return Array.isArray(v) ? v : typeof v === 'string' ? v.split(/\n|;/) : []; };
+
+/** The union of the models' string lists, without repeats (compared in lower case), in the order first seen, at most `cap`. */
+function pooled(list, key, cap) {
+    const seen = new Set(), out = [];
+    for (const j of list) for (const it of arrayOf(j, key)) { const t = textOf1(it), k = t.toLowerCase(); if (k && !seen.has(k)) { seen.add(k); out.push(t); } }
+    return out.slice(0, cap);
+}
+
+/**
+ * Merges the detail fields. Risk checks are matched by name and the most severe reading of each one wins (with that model's explanation), so a
+ * single "High" is never averaged away, as with brand safety. Lists are pooled, the lowest confidence wins, and the reasoning comes from the model
+ * that gave the most cautious brand-safety rating.
+ */
+function mergeDetail(out, list, safetyKey) {
+    if (list.some((j) => j && (j.riskChecks !== undefined || j.risk_checks !== undefined))) {
+        const byName = new Map();
+        for (const j of list) {
+            const raw = j && (j.riskChecks ?? j.risk_checks);
+            for (const c of Array.isArray(raw) ? raw : []) {
+                if (!c || typeof c !== 'object') continue;
+                const name = String(c.check ?? c.checkName ?? c.name ?? '').trim(), key = name.toLowerCase();
+                if (!key) continue;
+                const sev = SEVERITIES[severityRank(c.severity)], had = byName.get(key);
+                if (!had || severityRank(sev) > severityRank(had.severity)) byName.set(key, { check: had ? had.check : name, severity: sev, details: String(c.details ?? c.detail ?? '').trim() });
+            }
+        }
+        delete out.risk_checks;
+        out.riskChecks = [...byName.values()];
+    }
+    for (const [key, cap] of [['textInImage', 20], ['suitableFor', 6], ['avoidFor', 6], ['recommendedActions', 6]]) {
+        if (list.some((j) => j && j[key] !== undefined)) out[key] = pooled(list, key, cap);
+    }
+    const levels = list.map((j) => j && String(j.confidence ?? '').trim().toLowerCase()).map((c) => CONFIDENCES.findIndex((x) => x.toLowerCase() === c)).filter((i) => i >= 0);
+    if (levels.length) out.confidence = CONFIDENCES[Math.min(...levels)];
+    const reasoned = list.map((j) => ({ j, c: j && safetyKey && j[safetyKey] !== undefined ? caution(j[safetyKey]) : -1 })).filter((x) => x.j && typeof x.j.brandSafetyReasoning === 'string' && x.j.brandSafetyReasoning.trim());
+    if (reasoned.length) out.brandSafetyReasoning = reasoned.sort((a, b) => b.c - a.c)[0].j.brandSafetyReasoning.trim();
 }
 
 /**
  * Asks every vision model for a JSON answer and merges what came back. Throws only when no model gave usable JSON.
  * Returns { result, models (those that answered), failed (those that did not) }.
  */
-export async function askVisionJson(env, { system, prompt, image, orgId, maxTokens = 1200 }) {
+export async function askVisionJson(env, { system, prompt, image, orgId, maxTokens = 3000 }) {
     const r = await askModels(env, { system, prompt, image, task: 'vision.query', orgId, maxTokens, expectJson: true, timeoutMs: 45000 });
     const usable = r.answers.map((a) => ({ model: a.model, json: a.json || (() => { try { return extractJson(a.text); } catch { return null; } })() })).filter((x) => x.json && typeof x.json === 'object');
     if (!usable.length) throw new Error('No vision model returned a usable answer.');
