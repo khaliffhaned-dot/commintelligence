@@ -70,6 +70,7 @@ function renderReact(container: HTMLElement, node: ReactNode) {
     flushSync(() => root.render(node));
 }
 import { coverageInsights, deltaText, pointsText, portfolioFlags, portfolioSummary, sortPortfolio, sparkPath, type PortfolioSort } from './coverage-insights';
+import { RISK_LABELS, RISK_TOOLTIP, riskFlagText } from './risk-badge';
 
 // --- Auth-aware API client ---
 // Every request carries X-Requested-With (the server rejects state-changing calls without it, as CSRF protection).
@@ -902,12 +903,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // --- RISK FLAGS (ONSA / fitnah / scam) ---
         // Flags are AI suggestions for a person to read. Nothing is hidden, removed or reported because of one.
-        const RISK_LABELS: { [k: string]: string } = { scam: 'Scam', impersonation: 'Impersonation', hate_racial: 'Racial / religious hate', other_harmful: 'Other harmful' };
         let riskMinConf = 60; // the organisation's threshold, refreshed from every response that carries it
         function riskBadge(it: any): string {
             if (!it || !it.risk || it.risk === 'none' || (it.riskConf ?? 0) < riskMinConf) return '';
             // The advisory words sit on screen, not only in the tooltip: a phone shows no tooltip, and red alone reads as a finding.
-            return `<span class="badge badge-warning" title="An AI suggestion for a person to review. Nothing has been hidden or reported.">⚑ ${escapeHtml(RISK_LABELS[it.risk] || it.risk)} (${Number(it.riskConf)}%) — AI suggestion, check before acting</span>`;
+            return `<span class="badge badge-warning" title="${RISK_TOOLTIP}">⚑ ${escapeHtml(riskFlagText(it.risk, it.riskConf))}</span>`;
         }
 
         /** Verify: counts of flagged items over a period, the organisation's threshold, a CSV for client reports and the newest flags. */
@@ -920,7 +920,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const labels = Object.keys(RISK_LABELS);
                 const sources: { [k: string]: string } = { news: 'News', social: 'Social', whatsapp: 'Client WhatsApp', facebook: 'Client Facebook', threads: 'Client Threads' };
                 const rows = Object.keys(d.counts).map(k => `<tr><td>${sources[k] || k}</td>${labels.map(l => `<td>${d.counts[k][l] || 0}</td>`).join('')}</tr>`).join('');
-                const list = d.items.slice(0, 10).map((i: any) => `<li class="dash-headline">${riskBadge(i)} ${i.url ? `<a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.text.slice(0, 160))}</a>` : escapeHtml(i.text.slice(0, 160))}
+                const list = d.items.slice(0, 10).map((i: any) => `<li class="dash-headline"><div>${riskBadge(i)}</div>${i.url ? `<a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.text.slice(0, 160))}</a>` : escapeHtml(i.text.slice(0, 160))}
                     <div class="text-secondary">${sources[i.kind] || i.kind} · ${fullDate(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No flags in this period.</li>';
                 el.innerHTML = `<div class="card"><div class="card-body">
                     <p class="text-secondary">Items the AI thinks may be a scam, impersonation, racial or religious hate, or other harm. They are suggestions for a person to check, not findings.</p>
@@ -8482,6 +8482,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 // were loading: setupEventListeners() runs before this, so a click in that window must survive, not be redrawn over.
                 // getActiveView() falls back to attention-view when nothing is active, which is the usual case.
                 switchView(getActiveView());
+                // The phone's bar is built here, once the app shell and the first view are in the page. The call in setupEventListeners()
+                // runs before the shell exists, so it cannot build it. initBottomTabs() does nothing when the bar is already there.
+                initBottomTabs((view) => switchView(view));
                 appState.isInitialized = true;
                 // A brand-new workspace opens the guided setup once; it can be reopened from the Get started card.
                 const wizardSeen = (() => { try { return localStorage.getItem('prvail.wizard.done') === '1'; } catch { return true; } })();

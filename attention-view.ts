@@ -4,6 +4,7 @@
 
 import { goFromAttention } from './attention-bridge';
 import { isNonEnglish, translateHeadline } from './ai-actions';
+import { RISK_TOOLTIP, riskFlagText } from './risk-badge';
 
 const api = async (url: string) => {
     const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
@@ -221,7 +222,12 @@ export async function renderAttentionView(container: HTMLElement): Promise<void>
             const body = el('div', 'att-card__body');
             const meta = el('div', 'att-card__meta');
             const k = KIND[it.kind] || { label: it.kind || 'Item', tone: 'neutral' };
-            meta.appendChild(el('span', 'att-badge att-badge--' + k.tone, k.label));
+            // A risk flag wears the same amber badge as the feed and the Risk summary, with the advisory words on screen.
+            if (it.kind === 'risk' && it.meta && it.meta.risk) {
+                const flag = el('span', 'badge badge-warning', '⚑ ' + riskFlagText(it.meta.risk, it.meta.riskConf));
+                flag.title = RISK_TOOLTIP;
+                meta.appendChild(flag);
+            } else meta.appendChild(el('span', 'att-badge att-badge--' + k.tone, k.label));
             if (it.detail) meta.appendChild(el('span', 'text-secondary att-card__detail', it.detail));
             body.append(meta, el('h3', 'att-card__title', it.title));
             const actions = el('div', 'att-card__actions');
