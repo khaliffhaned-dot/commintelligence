@@ -5335,7 +5335,7 @@ html[data-theme] body #app-container .sidebar__account .nav-account__who .text-s
 .sidebar__search svg { flex: none; }
 .sidebar__search-text { flex: 1; }
 .sidebar__search kbd { padding: 0.05rem 0.35rem; border: 1px solid #404040; border-radius: 0.3rem; background: transparent; color: inherit; font: inherit; font-size: 0.6875rem; }
-.nav-group { margin: 0.75rem 0 0.25rem; padding: 0 0.75rem; color: #737373; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.nav-group { margin: 0.75rem 0 0.25rem; padding: 0 0.75rem; color: #a3a3a3; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 html[data-theme] body #app-container .sidebar .nav-item__content > svg { display: block; flex: none; }
 html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar .nav-item__content { gap: 0.625rem; }
 html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar .nav-pillar > .nav-item { padding-left: 0.625rem; }
@@ -5358,7 +5358,7 @@ html[data-theme="light"] body #app-container .sidebar__collapse:hover { backgrou
 html[data-theme="light"] body #app-container .sidebar__search { border-color: #e2e8f0; background: #f8fafc; color: #64748b; }
 html[data-theme="light"] body #app-container .sidebar__search:hover { border-color: #cbd5e1; color: #0f172a; }
 html[data-theme="light"] body #app-container .sidebar__search kbd { border-color: #cbd5e1; }
-html[data-theme="light"] body #app-container .nav-group { color: #94a3b8; }
+html[data-theme="light"] body #app-container .nav-group { color: #475569; } /* 7.6:1 on white; the old #94a3b8 was 2.6:1 */
 html[data-theme="light"] body #app-container .nav-pillar > .nav-item { color: #475569; }
 html[data-theme="light"] body #app-container .nav-pillar > .nav-item:hover { background: #f1f5f9; color: #0f172a; }
 html[data-theme="light"] body #app-container .nav-pillar > .nav-item.active-parent { background: transparent; color: #0f172a; font-weight: 700; box-shadow: none; }
