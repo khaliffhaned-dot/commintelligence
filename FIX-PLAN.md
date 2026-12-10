@@ -28,6 +28,8 @@
 
 ## Step 2 — B5: make the risk badge say it is a suggestion
 
+**Status: DONE (2026-12-11)**
+
 **Why second:** it is a copy and style change in one function, and it removes the "red badge reads as a finding" problem on every list at once.
 
 **Files:**
