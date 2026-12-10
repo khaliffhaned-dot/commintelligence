@@ -154,14 +154,35 @@ test('app: no trial banner above the signed-in app; the AI disclaimer and legal 
     assert.match(tsx, /disclaimer-link/);
 });
 
-test('the opening paragraph and the line above the headline change with the language toggle, and English is exactly what the page says', () => {
+test('the opening paragraph changes with the language toggle, and English is exactly what the page says', () => {
     assert.deepEqual(Object.keys(HERO_COPY), ['en', 'ms', 'zh', 'ta']);
-    for (const [k, c] of Object.entries(HERO_COPY)) assert.ok(c.kicker.length > 5 && c.sub.length > 20, k);
+    for (const [k, c] of Object.entries(HERO_COPY)) assert.ok(c.sub.length > 20, k);
     assert.equal(HERO_COPY.ms.sub, 'Berita Malaysia dalam empat bahasa, dikumpul setiap lima minit, serta perbualan yang melibatkan klien anda: WhatsApp, Halaman Facebook, Threads dan Telegram mereka. Setiap sebutan dipetik bersama sumbernya, setiap cerita perkauman, agama dan diraja ditanda, dan setiap laporan serta draf ditulis dengan bukti di sebaliknya — bukan metrik kotak hitam.');
     const clean = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     assert.equal(clean((html.match(/<p class="hero-subheadline[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.sub);
-    assert.equal(clean((html.match(/<p class="hero-kicker[^>]*>([\s\S]*?)<\/p>/) || [])[1]), HERO_COPY.en.kicker);
+    assert.doesNotMatch(html, /hero-kicker/, 'the small caption above the headline is gone');
     assert.match(landingSrc, /HERO_COPY\[key\]/, 'the toggle applies it');
+});
+
+test('the English headline in the toggle is exactly the page headline, and the toggle keeps the signature style on a Latin word', () => {
+    const clean = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const [before, word, after] = HEADLINES.en.parts;
+    assert.equal((before + word + after).replace(/\u00a0/g, ' ').replace(/\n/g, ''), clean((html.match(/<h1 class="hero-headline[^>]*>([\s\S]*?)<\/h1>/) || [])[1]), 'clicking EN must not bring back an older headline');
+    assert.match(html, new RegExp(`<span class="ai-highlight signature">${word}</span>`), 'the page marks the same word');
+    assert.match(landingSrc, /\? 'ai-highlight signature' : 'ai-highlight'/, 'the rebuilt headline keeps the class');
+});
+
+test('the hero body runs in a wide block, and the signature style outranks the earlier hero rules', () => {
+    const last = css.slice(css.lastIndexOf('Landing hero, the last word'));
+    assert.match(last, /\.lp-hero \.hero-copy \{ max-width: 62rem;/);
+    assert.match(last, /\.lp-hero \.hero-subheadline \{\s*max-width: 60rem !important;/);
+    assert.match(last, /\.lp-hero \.hero-headline \.ai-highlight\.signature \{[^}]*font-family: "Caveat"[^}]*!important/);
+    assert.match(last, /\.hl-pair \{ white-space: nowrap; \}/, '"verify your" cannot be split across lines');
+    assert.match(html, /<span class="hl-pair"><span class="ai-highlight signature">verify<\/span> your<\/span>/, 'the page groups the two words');
+    assert.doesNotMatch(html.match(/<h1 class="hero-headline[\s\S]*?<\/h1>/)[0], /—/, 'no long dash in the headline');
+    assert.match(html, /Turn noise <br class="hl-br">into proof and/, 'the middle line starts at "into proof"');
+    assert.match(css, /max-width: 600px\) \{[^}]*\.hl-br \{ display: none; \}/, 'and the forced break is off on a phone');
+    assert.match(landingSrc, /split\('\\n'\)/, 'the toggle keeps the break');
 });
 
 test('the page starts in the light theme, so the hero is not laid out twice when theme.js runs (a layout shift of 0.99 in Lighthouse)', () => {

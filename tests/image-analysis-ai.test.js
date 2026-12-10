@@ -34,6 +34,20 @@ test('mergeVisionJson: objects are pooled without repeats, the most cautious bra
     assert.deepEqual(mergeVisionJson([{ objects: 'a, b' }, { objects: [{ name: 'c' }] }]).objects, ['a', 'b', 'c']);
 });
 
+test('mergeVisionJson: risk checks keep the worst reading, lists are pooled, the lowest confidence wins', () => {
+    const m = mergeVisionJson([
+        { brandSafety: 'Safe', brandSafetyReasoning: 'calm', riskChecks: [{ check: 'Political content', severity: 'None', details: 'none' }], textInImage: ['OPEN'], recommendedActions: ['Use it'], confidence: 'High' },
+        { brandSafety: 'High-Risk', brandSafetyReasoning: 'a banner', risk_checks: [{ check: 'political content', severity: 'High', details: 'party banner' }], textInImage: ['open', 'SALE'], recommendedActions: ['Crop it'], confidence: 'Medium' },
+    ]);
+    assert.equal(m.riskChecks.length, 1);
+    assert.equal(m.riskChecks[0].severity, 'High');
+    assert.equal(m.riskChecks[0].details, 'party banner');
+    assert.deepEqual(m.textInImage, ['OPEN', 'SALE']);
+    assert.deepEqual(m.recommendedActions, ['Use it', 'Crop it']);
+    assert.equal(m.confidence, 'Medium');
+    assert.equal(m.brandSafetyReasoning, 'a banner', 'the reasoning comes from the model with the most cautious rating');
+});
+
 test('image analysis screen: both models are asked, their answers are merged, and the response says which answered', async () => {
     const { calls, ai } = setup((m) => reply(m === QWEN
         ? { description: 'A cat on a sofa', identifiedObjects: ['Cat', 'Sofa'], brandSafety: 'Safe' }

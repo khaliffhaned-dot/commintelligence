@@ -5335,7 +5335,7 @@ html[data-theme] body #app-container .sidebar__account .nav-account__who .text-s
 .sidebar__search svg { flex: none; }
 .sidebar__search-text { flex: 1; }
 .sidebar__search kbd { padding: 0.05rem 0.35rem; border: 1px solid #404040; border-radius: 0.3rem; background: transparent; color: inherit; font: inherit; font-size: 0.6875rem; }
-.nav-group { margin: 0.75rem 0 0.25rem; padding: 0 0.75rem; color: #737373; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.nav-group { margin: 0.75rem 0 0.25rem; padding: 0 0.75rem; color: #a3a3a3; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 html[data-theme] body #app-container .sidebar .nav-item__content > svg { display: block; flex: none; }
 html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar .nav-item__content { gap: 0.625rem; }
 html[data-theme] body:not(.sidebar-collapsed) #app-container .sidebar .nav-pillar > .nav-item { padding-left: 0.625rem; }
@@ -5358,7 +5358,7 @@ html[data-theme="light"] body #app-container .sidebar__collapse:hover { backgrou
 html[data-theme="light"] body #app-container .sidebar__search { border-color: #e2e8f0; background: #f8fafc; color: #64748b; }
 html[data-theme="light"] body #app-container .sidebar__search:hover { border-color: #cbd5e1; color: #0f172a; }
 html[data-theme="light"] body #app-container .sidebar__search kbd { border-color: #cbd5e1; }
-html[data-theme="light"] body #app-container .nav-group { color: #94a3b8; }
+html[data-theme="light"] body #app-container .nav-group { color: #475569; } /* 7.6:1 on white; the old #94a3b8 was 2.6:1 */
 html[data-theme="light"] body #app-container .nav-pillar > .nav-item { color: #475569; }
 html[data-theme="light"] body #app-container .nav-pillar > .nav-item:hover { background: #f1f5f9; color: #0f172a; }
 html[data-theme="light"] body #app-container .nav-pillar > .nav-item.active-parent { background: transparent; color: #0f172a; font-weight: 700; box-shadow: none; }
@@ -6855,4 +6855,60 @@ p, .card__body, .mention-card__content {
 }
 @media (min-width: 1400px) {
   html[data-theme] #signal-feed-view .feed-split { grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1.2fr); }
+}
+
+/* Landing hero, the last word after every earlier hero layer: the body copy runs in three lines in a wider block, and "verify" is in
+   signature style. The selectors match the specificity of the .lp-hero rules above and come after them, so they win. On a phone the
+   block cannot be wider than the screen, so the body wraps onto more lines there. */
+html[data-theme] body #landing-page .lp-hero .hero-copy { max-width: 62rem; width: 100%; }
+html[data-theme] body #landing-page .lp-hero .hero-subheadline {
+  max-width: 60rem !important; margin-bottom: 1.1rem !important; line-height: 1.4 !important; text-wrap: balance;
+  /* 2px smaller than before (16.8px to 14.8px on desktop), never below 12px on a phone */
+  font-size: max(12px, calc(clamp(0.95rem, 0.8rem + 0.45vw, 1.05rem) - 2px)) !important;
+}
+html[data-theme] body #landing-page .lp-hero .hero-headline .ai-highlight.signature {
+  display: inline-block !important; font-family: "Caveat", "Segoe Script", "Brush Script MT", cursive !important; font-weight: 600 !important;
+  font-style: normal !important; font-size: 1.35em !important; letter-spacing: 0.01em !important; line-height: 1 !important;
+  transform: rotate(-6deg) translateY(2px); text-shadow: 0.5px 0.5px 0 rgba(0, 0, 0, 0.08);
+}
+/* "verify your" stays together on one line; the tilted word gets a little room before "your" */
+.hl-pair { white-space: nowrap; }
+html[data-theme] body #landing-page .lp-hero .hl-pair .ai-highlight.signature { margin-right: 0.2em; }
+/* The headline breaks after "noise" on a wide screen, so "into proof and verify your" is the middle line; on a phone it wraps freely. */
+@media (max-width: 600px) { html[data-theme] body #landing-page .lp-hero .hero-headline .hl-br { display: none; } }
+
+/* ============================================================
+   Accessibility fixes
+   ============================================================ */
+
+/* Skip link: ensure 4.5:1 contrast */
+.skip-link {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 2px solid #0f172a;
+}
+.skip-link:focus {
+  outline: 3px solid #0f766e;
+  outline-offset: 2px;
+}
+
+/* Sidebar nav labels: darker for contrast on light backgrounds */
+.nav-item__text,
+.sub-nav-item,
+.sidebar-nav-label {
+  color: #1e293b;
+}
+body.dark .nav-item__text,
+body.dark .sub-nav-item,
+body.dark .sidebar-nav-label {
+  color: #e2e8f0;
+}
+
+/* Ensure focus is visible */
+.nav-item:focus-visible,
+.sub-nav-item:focus-visible,
+.toggle-btn:focus-visible,
+.btn:focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 2px;
 }
