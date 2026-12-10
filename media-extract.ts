@@ -64,13 +64,18 @@ export function frameTimes(duration: number, count = 6): number[] {
 }
 
 /** A few still frames from a video, as base64 JPEG (never the whole video). Never throws: if the browser cannot do it, there are simply no frames. */
-export async function extractFrames(file: File, count = 6, maxSide = 768): Promise<{ t: number; data: string }[]> {
+const canvasW = (v: HTMLVideoElement) => v.videoWidth || 1, canvasH = (v: HTMLVideoElement) => v.videoHeight || 1;
+export async function extractFrames(file: File, count = 6, maxSide = 768): Promise<{ t: number; data: string; thumb: string }[]> {
     const url = URL.createObjectURL(file);
     try {
         const v = document.createElement('video');
         v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = url;
         await new Promise<void>((ok, bad) => { v.onloadedmetadata = () => ok(); v.onerror = () => bad(new Error('video')); setTimeout(() => bad(new Error('timeout')), 15000); });
-        const out: { t: number; data: string }[] = [];
+        const out: { t: number; data: string; thumb: string }[] = [];
+        // A small copy of each frame travels with it, so the report can show what was looked at (about 10 KB each).
+        const ts = Math.min(1, 320 / Math.max(canvasW(v), canvasH(v))), tc = document.createElement('canvas');
+        tc.width = Math.max(1, Math.round(v.videoWidth * ts)); tc.height = Math.max(1, Math.round(v.videoHeight * ts));
+        const tctx = tc.getContext('2d');
         const scale = Math.min(1, maxSide / Math.max(v.videoWidth || 1, v.videoHeight || 1));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(v.videoWidth * scale)); canvas.height = Math.max(1, Math.round(v.videoHeight * scale));
@@ -80,7 +85,9 @@ export async function extractFrames(file: File, count = 6, maxSide = 768): Promi
             await new Promise<void>((ok, bad) => { v.onseeked = () => ok(); v.onerror = () => bad(new Error('seek')); setTimeout(() => bad(new Error('timeout')), 8000); v.currentTime = t; });
             ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
             const data = canvas.toDataURL('image/jpeg', 0.7).split(',')[1];
-            if (data) out.push({ t, data });
+            let thumb = '';
+            if (tctx) { tctx.drawImage(v, 0, 0, tc.width, tc.height); thumb = tc.toDataURL('image/jpeg', 0.6).split(',')[1] || ''; }
+            if (data) out.push({ t, data, thumb });
         }
         return out;
     } catch { return []; }

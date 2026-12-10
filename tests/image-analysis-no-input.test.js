@@ -6,7 +6,9 @@ test('Image Analysis needs no input: no prompt box, it starts when the picture i
     assert.doesNotMatch(app, /image-analysis-prompt-input/);
     assert.match(app, /void handleImageAnalysis\(\); \/\/ straight to the analysis/);
     assert.match(app, /<button id="analyze-image-button" class="btn btn-outline" disabled>Analyze again<\/button>/);
-    assert.match(app, /"Briefly describe what you see, name the key objects, and assess brand safety\."/);
+    assert.match(app, /const prompt = IMAGE_ANALYSIS_PROMPT;/);
+    const rep = fs.readFileSync(new URL('../image-report.ts', import.meta.url), 'utf8');
+    for (const key of ['description', 'identifiedObjects', 'brandSafety', 'brandSafetyReasoning', 'textInImage', 'peopleAndSetting', 'riskChecks', 'suitableFor', 'avoidFor', 'recommendedActions', 'confidence', 'limitations']) assert.match(rep, new RegExp(`"${key}"`), key);
 });
 
 test('Image Analysis is in the Monitor menu, and the image authenticity check is re-enabled (IMAGE_CHECK)', () => {

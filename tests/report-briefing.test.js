@@ -151,6 +151,28 @@ test('buildImagePdf: brand-safety box, the AI description, objects in two column
     assert.ok(allText(buildImagePdf(function () { return FakePdf(); }, { org: '', client: '', reference: 'R', generated: 'G', image: null, imageW: 0, imageH: 0, description: 'x', objects: [], safety: 'High-Risk' })).includes('No objects were identified.'));
 });
 
+test('buildImagePdf: the fuller analysis is drawn when present, with severities and numbered steps', () => {
+    const doc = buildImagePdf(function () { return FakePdf(); }, { org: 'Acme', client: '', reference: 'R', generated: 'G', image: null, imageW: 0, imageH: 0, description: 'x', objects: [], safety: 'High-Risk',
+        reasoning: 'A party banner is visible.', text: ['VOTE NOW'], people: 'Three people at a rally.',
+        riskChecks: [{ check: 'Political content', severity: 'High', details: 'Party banner in frame.' }, { check: 'Violence or harm', severity: 'None', details: 'Nothing seen.' }],
+        suitableFor: ['Internal briefing'], avoidFor: ['Paid ads'], actions: ['Crop the banner out'], confidence: 'Medium', limitations: 'No caption.' });
+    const text = allText(doc);
+    for (const s of ['Why this brand-safety rating', 'A party banner is visible.', 'Text seen in the image', 'VOTE NOW', 'Risk checks', 'Political content', 'HIGH', 'CLEAR', 'Suitable for', 'Avoid using for', 'Recommended actions', 'STEP 1', 'Confidence and limits', 'Medium confidence.'])
+        assert.ok(text.includes(s), `has "${s}"`);
+});
+
+test('every section the Image Analysis screen shows is in its PDF, including the scorecard and the risk profile chart', () => {
+    const screen = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    const doc = buildImagePdf(function () { return FakePdf(); }, { org: 'A', client: '', reference: 'R', generated: 'G', image: null, imageW: 0, imageH: 0, description: 'd', objects: ['o'], safety: 'Safe',
+        reasoning: 'r', text: ['t'], people: 'p', riskChecks: [{ check: 'Racial sensitivity', severity: 'Low', details: 'x' }], suitableFor: ['s'], avoidFor: ['a'], actions: ['do'], confidence: 'High', limitations: 'l' });
+    const text = allText(doc);
+    // screen heading -> PDF heading
+    const pairs = [['AI Summary', 'What the image shows'], ['Identified Objects', 'Identified objects and concepts'], ['Text seen in the image', 'Text seen in the image'], ['Brand Safety Assessment', 'BRAND SAFETY'],
+        ['Risk checks', 'Risk checks'], ['Suitable for', 'Suitable for'], ['Avoid using for', 'Avoid using for'], ['Recommended actions', 'Recommended actions'], ['Confidence and limits', 'Confidence and limits']];
+    for (const [onScreen, inPdf] of pairs) { assert.ok(screen.includes(onScreen), `screen has ${onScreen}`); assert.ok(text.includes(inPdf), `pdf has ${inPdf}`); }
+    for (const s of ['Risk profile', 'Highest risk found', 'Checks flagged', 'Model confidence', 'LOW']) assert.ok(text.includes(s), `pdf has ${s}`);
+});
+
 test('the Visual Intelligence Export PDF builds a data report, not a screenshot', () => {
     const src = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
     assert.ok(!src.includes("handleGenericPdfExport(\n                'image-analysis-results-container'") && !/handleGenericPdfExport\(\s*'image-analysis-results-container'/.test(src));
@@ -201,4 +223,15 @@ test('buildClipPdf: with no client named it says so and still builds; audio is t
 test('the audio screen exports a written clip report, not a screenshot', () => {
     const src = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
     assert.ok(src.includes('id="au-pdf"') && src.includes('buildClipPdf(jspdf.jsPDF,'));
+});
+
+test('buildClipPdf: a video with a visual analysis gets its own pages with scorecard, frames, risk profile and flags; audio and old clips are unchanged', () => {
+    const base = { org: 'A', client: 'B', reference: 'R', generated: 'G', kind: 'video', source: 'TV3', language: 'en', durationSec: 60, addedLabel: '', summary: '', topics: [], mentions: [], chapters: [], quotes: [], talkingPoints: [], action: '', clients: [], transcript: [], onScreen: [] };
+    const visual = { framesRead: 6, framesAnalysed: 5, brandSafety: 'High-Risk', worst: 'High', flagged: 1,
+        frames: [{ t: 5, thumb: 'AAAA', description: 'A rally.', worst: 'High' }, { t: 15, description: 'A stage.', worst: 'None' }],
+        riskChecks: [{ check: 'Political content', severity: 'High', details: 'Party banner.', t: 5 }, { check: 'Violence or harm', severity: 'None', details: 'Nothing seen.', t: 5 }], text: ['VOTE NOW'], logos: ['Maybank'] };
+    const text = allText(buildClipPdf(function () { return FakePdf(); }, { ...base, visual }));
+    for (const s of ['Visual analysis (AI estimate)', 'Highest risk found', 'Checks flagged', 'Frames read', 'Risk profile', 'What was flagged', 'Party banner.', 'Text seen on screen', 'VOTE NOW', 'Logos seen', 'Maybank']) assert.ok(text.includes(s), `has "${s}"`);
+    assert.ok(!allText(buildClipPdf(function () { return FakePdf(); }, { ...base })).includes('Visual analysis'), 'no visual section without a visual');
+    assert.ok(!allText(buildClipPdf(function () { return FakePdf(); }, { ...base, kind: 'audio', visual })).includes('Visual analysis'), 'audio never shows one');
 });
