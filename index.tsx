@@ -8,7 +8,7 @@ import { buildInvite, AUDIENCES as INVITE_AUDIENCES, CHANNELS as INVITE_CHANNELS
 import { buildBriefingPdf, buildClaimPdf, buildClipPdf, buildCoveragePdf, buildImagePdf, decodeEntities, type BriefingModel, type ClaimModel, type CoverageModel } from './report-briefing';
 /** The last Image Analysis result, for its PDF. */
 let lastVisual: (ImageReport & { imageUrl: string }) | null = null;
-import { IMAGE_ANALYSIS_PROMPT, normaliseImageReport, type ImageReport } from './image-report';
+import { IMAGE_ANALYSIS_PROMPT, normaliseImageReport, plainText, plainList, type ImageReport } from './image-report';
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { LOGO_PNG, LOGO_RATIO } from './pdf-logo';
@@ -1797,24 +1797,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 const clientName = appState.currentClient?.name || 'a Malaysian company';
                 const orgName = (authState.org && authState.org.name) || 'the agency';
                 const prompt = `
-                    As a disinformation analyst for Malaysia, analyze the following content for potential risks, assuming it's related to ${clientName}.
+                    You are a senior disinformation and reputation-risk analyst for Malaysia. Analyse the content below as it may relate to ${clientName}.
+                    Judge only what the text says. Do not invent facts, sources or numbers, and label every inference as an inference. Never state that something is false unless the text itself shows it.
                     Content: "${content}"
 
-                    Provide a detailed analysis as a single valid JSON object with the following structure:
-                    1.  "riskScore": An integer from 0 to 100 indicating the overall risk level.
-                    2.  "scoreJustification": A brief sentence explaining the score.
-                    3.  "overallAssessment": A paragraph summarizing the content's potential for 'fitnah' or disinformation.
-                    4.  "recommendedAction": ONE concrete sentence for the communications team at ${orgName} acting for ${clientName}. It must name ${clientName} and tie to something specific in the content (for example "Prepare a holding statement for ${clientName} on the fee claim, and brief the spokesperson"). Never a bare label like "Monitor closely".
-                    5.  "complianceChecks": An array of objects, each representing a check. Include checks for:
-                        - "Racial Sensitivity"
-                        - "Religious Sensitivity"
-                        - "Political Neutrality"
-                        Each object must have "checkName", "severity" ("Low", "Medium", "High", or "None"), and "details" (a brief explanation).
-                    6.  "propagation": An object with narrative propagation predictions:
-                        - "viralityScore": An integer from 0 to 100.
-                        - "reachEstimate": An estimated number of people it could reach (integer).
-                        - "keyAmplifier": The most likely type of account to spread this (e.g., "Political blogs", "Anonymous social media accounts").
-                        - "timescale": The predicted time to reach peak virality (e.g., "6-12 hours", "2-3 days").
+                    Return a single valid JSON object with these keys:
+                    1.  "riskScore": integer 0 to 100 for overall risk to ${clientName}.
+                    2.  "scoreJustification": 2 to 3 sentences naming the specific phrases or features that drove the score.
+                    3.  "overallAssessment": a paragraph on the content's potential for 'fitnah' or disinformation, and who is likely to be hurt by it.
+                    4.  "recommendedAction": ONE concrete sentence for the communications team at ${orgName} acting for ${clientName}. It must name ${clientName} and tie to something specific in the content. Never a bare label like "Monitor closely".
+                    5.  "keyClaims": 2 to 6 objects, each with "claim" (the factual assertion, in plain words), "verifiability" ("Checkable", "Partly checkable" or "Opinion or rumour") and "howToCheck" (the specific record, body or source that could confirm or refute it).
+                    6.  "manipulationSignals": 0 to 6 objects, each with "signal" (for example emotional trigger, false urgency, anonymous authority, out-of-context quote, us-versus-them framing, forwarded-as-received) and "evidence" (the exact words that show it).
+                    7.  "complianceChecks": an array of exactly 5 objects in this order: "Racial Sensitivity", "Religious Sensitivity", "Political Neutrality", "Defamation and fitnah risk", "Privacy and personal data". Each has "checkName", "severity" ("None", "Low", "Medium" or "High") and "details" (one or two sentences naming what in the text triggers it, or "Nothing seen.").
+                    8.  "propagation": { "viralityScore": integer 0 to 100, "reachEstimate": integer, "keyAmplifier": the most likely type of account to spread it, "timescale": time to peak, "reasoning": one sentence on why }.
+                    9.  "responseOptions": 3 objects, each with "option" ("Stay silent and monitor", "Correct quietly" or "Public rebuttal" in that order), "when" (the situation in which it is the right call) and "risk" (the main downside).
+                    10. "verificationSteps": 3 to 5 concrete steps a person should take before responding, most important first.
+                    11. "confidence": "Low", "Medium" or "High", and "limitations": one sentence on what cannot be judged from the text alone.
                 `;
 
                 const result = await generateJson(prompt);
@@ -1848,7 +1846,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const container = document.getElementById('vetting-results-container');
             if (!container) return;
 
-            const complianceHtml = data.complianceChecks.map((check: any) => `
+            const asArr = (v: any) => (Array.isArray(v) ? v : []).filter((x: any) => x && typeof x === 'object');
+            const P = plainText;
+            const claims = asArr(data.keyClaims), signals = asArr(data.manipulationSignals), options = asArr(data.responseOptions);
+            const steps = plainList(data.verificationSteps, 6);
+            const confidenceLine = [P(data.confidence) ? `${P(data.confidence)} confidence.` : '', P(data.limitations)].filter(Boolean).join(' ');
+            const detailHtml = (claims.length || signals.length || options.length || steps.length || confidenceLine) ? `
+                <div class="vf-detail" style="margin-top:1.25rem;display:grid;gap:1.25rem;">
+                    ${claims.length ? `<section><h4>Claims in the content</h4><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Claim</th><th>Can it be checked</th><th>How to check</th></tr></thead><tbody>${claims.map((c: any) => `<tr><td>${escapeHtml(P(c.claim))}</td><td>${escapeHtml(P(c.verifiability))}</td><td>${escapeHtml(P(c.howToCheck))}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+                    ${signals.length ? `<section><h4>Manipulation signals</h4><ul>${signals.map((x: any) => `<li><strong>${escapeHtml(P(x.signal))}.</strong> ${escapeHtml(P(x.evidence))}</li>`).join('')}</ul></section>` : ''}
+                    ${options.length ? `<section><h4>Response options</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem;">${options.map((o: any) => `<div class="card"><div class="card-body"><strong>${escapeHtml(P(o.option))}</strong><p><em>Right when</em> ${escapeHtml(P(o.when))}</p><p class="text-secondary"><em>Main risk</em> ${escapeHtml(P(o.risk))}</p></div></div>`).join('')}</div></section>` : ''}
+                    ${steps.length ? `<section><h4>Check before you respond</h4><ol>${steps.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ol></section>` : ''}
+                    ${confidenceLine ? `<p class="text-secondary">${escapeHtml(confidenceLine)}</p>` : ''}
+                </div>` : '';
+            const complianceHtml = (Array.isArray(data.complianceChecks) ? data.complianceChecks : []).map((check: any) => `
                 <div class="compliance-card compliance-card--${String(check.severity).toLowerCase().replace(/[^a-z-]/g, '')}">
                     <div class="compliance-card-body pb-0">
                         <span class="compliance-card__title">${escapeHtml(String(check.checkName))}</span>
@@ -1884,6 +1895,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 ${complianceHtml}
                             </section>
                         </div>
+                        ${detailHtml}
                         <div class="vf-actions" data-no-pdf>
                             <button type="button" class="btn btn-outline" id="nr-to-holding">Draft holding statement in Protect</button>
                             <button type="button" class="btn btn-outline" id="nr-to-claim">Check as a claim</button>
@@ -3806,6 +3818,7 @@ Return a single valid JSON object with these keys:
                     talkingPoints: (ins.talkingPoints || []).map((x: string) => decodeEntities(x)), action: decodeEntities(ins.action || ''), clients: ins.clients || [],
                     transcript: c.segs.map((s) => ({ time: tm(s.start), text: decodeEntities(s.text) })),
                     onScreen: c.mentions.filter(spokenOrScreen).map((m) => decodeEntities(m.context || '')).filter(Boolean),
+                    visual: c.t.visual || null,
                 }).save(reportFileName(c.t.kind === 'video' ? 'Video Coverage' : 'Audio Coverage', clientName, now));
             }));
             document.getElementById('au-upload')?.addEventListener('click', async (ev) => {
@@ -3888,6 +3901,26 @@ Return a single valid JSON object with these keys:
             await showAudioClip(body, list, fail);
         }
 
+        /** The visual analysis of a video clip: scorecard, one thumbnail per frame, a risk bar per check, and what was read on screen. Shown only when the clip has one. */
+        function visualCardHtml(v: any): string {
+            if (!v || !Array.isArray(v.frames)) return '';
+            const P = plainText, sev = (x: string) => (x === 'High' ? 'high' : x === 'Medium' ? 'medium' : x === 'Low' ? 'low' : 'safe');
+            const lvl = (x: string) => (x === 'High' ? 3 : x === 'Medium' ? 2 : x === 'Low' ? 1 : 0);
+            const checks: any[] = Array.isArray(v.riskChecks) ? v.riskChecks : [];
+            const frames: any[] = v.frames;
+            const bars = checks.map((c) => `<div class="vv-bar"><span class="vv-bar__name">${escapeHtml(P(c.check))}</span><span class="vv-bar__track" aria-hidden="true"><i class="vv-bar__fill vv-bar__fill--${sev(c.severity)}" style="width:${Math.round(lvl(c.severity) / 3 * 100)}%"></i></span><strong class="vv-bar__val vv-bar__val--${sev(c.severity)}">${c.severity === 'None' ? 'Clear' : escapeHtml(String(c.severity))}</strong></div>${c.severity !== 'None' ? `<p class="text-secondary vv-bar__note">${escapeHtml(P(c.details))} (seen at ${fmtAudioTime(Number(c.t) || 0)})</p>` : ''}`).join('');
+            const strip = frames.map((f) => `<figure class="vv-frame vv-frame--${sev(f.worst)}">${f.thumb ? `<img src="data:image/jpeg;base64,${escapeHtml(String(f.thumb))}" alt="Frame at ${fmtAudioTime(Number(f.t) || 0)}" loading="lazy" />` : ''}<figcaption><button type="button" class="link-button" data-seek="${Number(f.t) || 0}">${fmtAudioTime(Number(f.t) || 0)}</button> <span class="vv-bar__val vv-bar__val--${sev(f.worst)}">${f.worst === 'None' ? 'Clear' : escapeHtml(String(f.worst))}</span><br>${escapeHtml(P(f.description))}</figcaption></figure>`).join('');
+            const chips = (a: any[]) => (a || []).map((x) => `<span class="au-chip au-chip--neu">${escapeHtml(P(x))}</span>`).join(' ');
+            return `<div class="card"><div class="card-body pb-0"><h3>Visual analysis ${estimateBadge()}</h3></div><div class="card-body">
+                <div class="vv-kpis"><div><span>Brand safety</span><strong>${escapeHtml(String(v.brandSafety || 'Neutral'))}</strong></div><div><span>Highest risk</span><strong>${escapeHtml(String(v.worst || 'None'))}</strong></div><div><span>Checks flagged</span><strong>${Number(v.flagged) || 0} of ${checks.length}</strong></div><div><span>Frames read</span><strong>${Number(v.framesAnalysed) || 0} of ${Number(v.framesRead) || frames.length}</strong></div></div>
+                <div class="vv-strip">${strip}</div>
+                ${checks.length ? `<h4>Risk profile</h4><div class="vv-bars">${bars}</div>` : ''}
+                ${(v.text || []).length ? `<h4>Text seen on screen</h4><div class="vv-chips">${chips(v.text)}</div>` : ''}
+                ${(v.logos || []).length ? `<h4>Logos seen</h4><div class="vv-chips">${chips(v.logos)}</div>` : ''}
+                <p class="text-secondary" style="font-size:.8rem;">Six moments were looked at, so anything shown between them is missed. The AI does not identify people and does not say whether the video is real. Check before you use it.</p>
+            </div></div>`;
+        }
+
         async function showAudioClip(body: HTMLElement, list: any[], fail: (m: string, r: () => void) => void) {
             const id = audioCurrentId!;
             let det: any;
@@ -3923,6 +3956,7 @@ Return a single valid JSON object with these keys:
                                 <span class="au-speeds" role="group" aria-label="Speed">${[1, 1.5, 2].map((s) => `<button type="button" class="btn btn-outline" data-speed="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</span></div>
                             <p class="text-secondary au-legend">The ribbon shows where the brand is mentioned: <span class="au-chip au-chip--pos">▲ positive</span> <span class="au-chip au-chip--neu">● neutral</span> <span class="au-chip au-chip--neg">▼ negative</span>. Sentiment is an AI estimate.</p>
                         </div></div>
+                        ${visualCardHtml(t.visual)}
                         <div class="card"><div class="card-body pb-0"><h3>Mentions (${mentions.length})</h3></div><div class="card-body">
                             ${mentions.length ? `<div class="segment-tabs" role="group" aria-label="Filter mentions">${(['all', 'Positive', 'Negative'] as const).map((f) => `<button type="button" class="segment-tab ${audioFilter === f ? 'active' : ''}" data-filter="${f}" aria-pressed="${audioFilter === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div><div id="au-mlist">${listHtml()}</div>` : '<p class="text-secondary">No brand mentions detected in this clip.</p>'}
                         </div></div>

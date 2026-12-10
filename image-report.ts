@@ -42,6 +42,8 @@ const unescapeHtml = (s: string) => s.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[0-9
     const n = k[1] === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10);
     return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m;
 });
+export const plainText = (v: unknown): string => unescapeHtml(String(v ?? '')).replace(/\s+/g, ' ').trim();
+export const plainList = (v: unknown, cap: number): string[] => list(v, cap);
 const text = (v: unknown): string => unescapeHtml(String(v ?? '')).replace(/\s+/g, ' ').trim();
 const first = (d: any, ...keys: string[]) => keys.map((k) => d?.[k]).find((v) => v !== undefined && v !== null);
 const list = (v: unknown, cap: number): string[] => {
