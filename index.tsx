@@ -1,6 +1,3 @@
-import { theNameFromStep1 } from './amec/wizard';
-import { anotherName } from './amec/progress-ribbon';
-import { yetAnother } from './amec/metric-card';
 import './amec/amec.css';
 /**
  * @license
@@ -10,7 +7,8 @@ import { paginate, contents, reportReference, formatStamp, reportFileName, block
 import { buildInvite, AUDIENCES as INVITE_AUDIENCES, CHANNELS as INVITE_CHANNELS } from './invite-messages';
 import { buildBriefingPdf, buildClaimPdf, buildClipPdf, buildCoveragePdf, buildImagePdf, decodeEntities, type BriefingModel, type ClaimModel, type CoverageModel } from './report-briefing';
 /** The last Image Analysis result, for its PDF. */
-let lastVisual: { description: string; objects: string[]; brandSafety: string; imageUrl: string } | null = null;
+let lastVisual: (ImageReport & { imageUrl: string }) | null = null;
+import { IMAGE_ANALYSIS_PROMPT, normaliseImageReport, type ImageReport } from './image-report';
 import { verifyCredentials } from './c2pa-verify';
 import { initLanding } from './landing';
 import { LOGO_PNG, LOGO_RATIO } from './pdf-logo';
@@ -581,7 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const cx = cv.getContext('2d'); if (cx) { cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height); try { image = cv.toDataURL('image/jpeg', 0.85); imageW = cv.width; imageH = cv.height; } catch { image = null; } }
                 }
                 const client = appState.currentClient?.name || '';
-                buildImagePdf(jspdf.jsPDF, { org: authState.org?.name || '', client, reference: reportReference(now), generated: formatStamp(now), image, imageW, imageH, description: v.description, objects: v.objects, safety: v.brandSafety })
+                buildImagePdf(jspdf.jsPDF, { org: authState.org?.name || '', client, reference: reportReference(now), generated: formatStamp(now), image, imageW, imageH, description: v.description, objects: v.objects, safety: v.brandSafety, reasoning: v.reasoning, text: v.text, people: v.people, riskChecks: v.riskChecks, suitableFor: v.suitableFor, avoidFor: v.avoidFor, actions: v.actions, confidence: v.confidence, limitations: v.limitations })
                     .save(reportFileName('Visual Intelligence Report', client, now));
             }));
         }
@@ -1923,14 +1921,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (exportButton) exportButton.style.display = 'none';
 
             try {
-                const userPrompt = "Briefly describe what you see, name the key objects, and assess brand safety.";
-                const prompt = `
-                    Analyze the image based on this prompt: "${userPrompt}".
-                    Return a single valid JSON object with the following keys:
-                    1. "description": A detailed description of the image (string).
-                    2. "identifiedObjects": An array of strings naming the key objects/concepts identified.
-                    3. "brandSafety": One of "Safe", "Neutral", or "High-Risk".
-                `;
+                const prompt = IMAGE_ANALYSIS_PROMPT;
 
                 const result = await generateJson(prompt, [
                     { mimeType: appState.uploadedImageData.mimeType, data: appState.uploadedImageData.data }
@@ -1964,22 +1955,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const container = document.getElementById('image-analysis-results-container');
             if (!container) return;
 
-            // The model does not always follow the requested shape (missing keys, snake_case, a comma-separated string),
-            // so normalise before rendering instead of assuming it.
-            // A model sometimes writes its quotes as HTML entities (&#39;). Turn them back into plain text here; the screen escapes again when it draws.
-            const plain = (s: string) => { const un = (t: string) => t.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);/gi, (m, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" } as any)[e.toLowerCase()] ?? (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : m)); return un(un(s)); };
-            const rawObjects = data.identifiedObjects ?? data.identified_objects ?? data.objects ?? [];
-            const objects: string[] = (Array.isArray(rawObjects) ? rawObjects : String(rawObjects).split(','))
-                .map((o: any) => plain(String(typeof o === 'object' && o ? (o.name ?? o.label ?? JSON.stringify(o)) : o)).trim()).filter(Boolean);
-            const description = plain(String(data.description ?? data.summary ?? '')).trim() || 'The model did not return a description for this image.';
-            const safetyRaw = String(data.brandSafety ?? data.brand_safety ?? '').toLowerCase();
-            const brandSafety = /high|risk|unsafe/.test(safetyRaw) ? 'High-Risk' : /safe/.test(safetyRaw) ? 'Safe' : 'Neutral';
-            data = { ...data, description, brandSafety };
-            lastVisual = { description, objects, brandSafety, imageUrl: data.imageUrl || appState.uploadedImageData?.url || '' };
-
-            const tagsHtml = objects.length ? objects.map((tag: string) => `
-                <span class="sentiment-tag sentiment-tag--neutral" style="background-color: var(--info-bg); color: var(--info);">${escapeHtml(String(tag))}</span>
-            `).join(' ') : '<span class="text-secondary">No objects were identified.</span>';
+            // The model does not always follow the requested shape, so normalise before rendering (image-report.ts).
+            const r = normaliseImageReport(data);
+            const imageUrl = data.imageUrl || appState.uploadedImageData?.url || '';
+            lastVisual = { ...r, imageUrl };
+            const brandSafety = r.brandSafety;
+            const chips = (items: string[], empty: string) => items.length ? items.map((t) => `<span class="sentiment-tag sentiment-tag--neutral" style="background-color: var(--info-bg); color: var(--info);">${escapeHtml(t)}</span>`).join(' ') : `<span class="text-secondary">${empty}</span>`;
+            const bullets = (items: string[]) => items.length ? `<ul>${items.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : '<p class="text-secondary">None given.</p>';
+            const sevClass = (s: string) => s === 'High' ? 'high' : s === 'Medium' ? 'medium' : s === 'Low' ? 'low' : 'safe';
+            const checksHtml = r.riskChecks.length ? `<div style="display:grid;gap:8px;">${r.riskChecks.map((c) => `
+                <div class="compliance-card compliance-card--${sevClass(c.severity)}"><div class="compliance-card-body pb-0">
+                    <span class="compliance-card__title">${escapeHtml(c.check)}</span><span class="compliance-card__severity">${c.severity}</span></div>
+                    <div class="compliance-card-body"><p>${escapeHtml(c.details)}</p></div></div>`).join('')}</div>` : '<p class="text-secondary">The model did not return the detailed checks.</p>';
+            const section = (title: string, body: string, badge = false) => `<div class="ai-report-section"><h4>${title}${badge ? ' ' + estimateBadge() : ''}</h4>${body}</div>`;
 
             container.innerHTML = `
                 <div class="ai-report-header">
@@ -1987,34 +1975,26 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${aiDraftHeader('The description and brand-safety rating')}
                 </div>
                 <div class="card" style="margin-bottom: 1.5rem;">
-                    <img src="${data.imageUrl}" alt="Analyzed image" style="width: 100%; height: auto; border-bottom: 1px solid var(--border-color);" />
+                    <img src="${escapeHtml(imageUrl)}" alt="Analyzed image" style="width: 100%; height: auto; border-bottom: 1px solid var(--border-color);" />
                     <div class="card-body">
-                        <div class="ai-report-section">
-                            <h4>AI Summary ${estimateBadge()}</h4>
-                            <p>${escapeHtml(data.description)}</p>
-                        </div>
+                        ${section('AI Summary', `<p>${escapeHtml(r.description)}</p>${r.people ? `<p class="text-secondary">${escapeHtml(r.people)}</p>` : ''}`, true)}
                     </div>
                 </div>
-                 <div class="card">
-                    <div class="card-body pb-0">
-                        <h4>Analysis Details</h4>
-                    </div>
-                     <div class="card-body">
-                        <div class="ai-report-section">
-                            <h4>Identified Objects & Concepts</h4>
-                            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                                ${tagsHtml}
-                            </div>
+                <div class="card">
+                    <div class="card-body pb-0"><h4>Analysis Details</h4></div>
+                    <div class="card-body">
+                        ${section('Identified Objects & Concepts', `<div style="display: flex; flex-wrap: wrap; gap: 8px;">${chips(r.objects, 'No objects were identified.')}</div>`)}
+                        ${r.text.length ? section('Text seen in the image', `<div style="display: flex; flex-wrap: wrap; gap: 8px;">${chips(r.text, '')}</div>`) : ''}
+                        ${section('Brand Safety Assessment', `
+                            <div class="compliance-card compliance-card--${brandSafety.toLowerCase()}">
+                                <div class="compliance-card-body pb-0"><span class="compliance-card__title">Risk Level</span><span class="compliance-card__severity">${brandSafety}</span></div>
+                            </div>${r.reasoning ? `<p>${escapeHtml(r.reasoning)}</p>` : ''}`, true)}
+                        ${section('Risk checks', checksHtml, true)}
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;">
+                            ${section('Suitable for', bullets(r.suitableFor))}${section('Avoid using for', bullets(r.avoidFor))}
                         </div>
-                        <div class="ai-report-section">
-                            <h4>Brand Safety Assessment ${estimateBadge()}</h4>
-                             <div class="compliance-card compliance-card--${data.brandSafety.toLowerCase().replace(' ', '-')}">
-                                <div class="compliance-card-body pb-0">
-                                    <span class="compliance-card__title">Risk Level</span>
-                                    <span class="compliance-card__severity">${data.brandSafety}</span>
-                                </div>
-                            </div>
-                        </div>
+                        ${r.actions.length ? section('Recommended actions', `<ol>${r.actions.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ol>`) : ''}
+                        ${r.confidence || r.limitations ? section('Confidence and limits', `<p>${r.confidence ? `<strong>${r.confidence} confidence.</strong> ` : ''}${escapeHtml(r.limitations)}</p>`) : ''}
                     </div>
                 </div>
             `;
