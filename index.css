@@ -6726,6 +6726,61 @@ html[data-theme] #app-container .table td[colspan] { padding: 2rem 1rem; text-al
 html[data-theme="dark"] #app-container .table thead th { background: var(--surface); }
 @media (max-width: 640px) { html[data-theme] #app-container .table tbody td { padding-block: 0.85rem; } }
 
+/* Campaigns table: one stacked card per campaign on phones, so no column is hidden behind a sideways scroll. */
+@media (max-width: 640px) {
+  html[data-theme] #app-container .wf-camp-table,
+  html[data-theme] #app-container .wf-camp-table thead,
+  html[data-theme] #app-container .wf-camp-table tbody,
+  html[data-theme] #app-container .wf-camp-table tr,
+  html[data-theme] #app-container .wf-camp-table td { display: block; width: 100%; box-sizing: border-box; }
+  html[data-theme] #app-container .wf-camp-table thead { display: none; }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row {
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    margin-bottom: 0.7rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--surface);
+  }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0;
+    background: transparent !important;
+    border: 0;
+    border-top: 1px solid color-mix(in oklab, var(--border-color) 65%, transparent);
+    text-align: right;
+  }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: left;
+  }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td:first-child {
+    display: block;
+    padding: 0.15rem 0 0.7rem;
+    border-top: 0;
+    text-align: left;
+  }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td.nr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.4rem;
+  }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td .select { width: auto; max-width: 65%; }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-notes {
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    margin: -0.35rem 0 0.8rem;
+    background: var(--surface);
+  }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-notes td { padding: 0.75rem; }
+}
+
 
 
 /* Hero body: 3 lines, wider block */

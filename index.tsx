@@ -3272,12 +3272,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div></div>
 
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Campaigns</h3></div><div class="card-body" style="overflow-x:auto;">
-                    <table class="table"><thead><tr><th>Campaign</th><th>Status</th><th>Dates</th><th>Open tasks</th><th>Approvals waiting</th><th></th></tr></thead><tbody>
-                    ${camps.map((c: any) => `<tr${c.id === filter ? ' style="background:var(--ps-surface-2, #f1f5f9)"' : ''}><td><strong>${escapeHtml(c.name)}</strong><div class="text-secondary">${escapeHtml(c.clientName || '')}</div></td>
-                        <td><select class="select" data-wf-camp-status="${escapeHtml(c.id)}" aria-label="Status of ${escapeHtml(c.name)}">${[['planning', 'Planning'], ['active', 'Active'], ['closed', 'Closed']].map(([v, l]) => `<option value="${v}"${c.status === v ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
-                        <td>${c.startsOn ? day(c.startsOn) : ''}${c.endsOn ? ' – ' + day(c.endsOn) : ''}</td><td>${c.openTasks}</td><td>${c.pendingApprovals}</td>
+                    <table class="table wf-camp-table"><thead><tr><th>Campaign</th><th>Status</th><th>Dates</th><th>Open tasks</th><th>Approvals waiting</th><th></th></tr></thead><tbody>
+                    ${camps.map((c: any) => `<tr class="wf-camp-row"${c.id === filter ? ' style="background:var(--ps-surface-2, #f1f5f9)"' : ''}><td><strong>${escapeHtml(c.name)}</strong><div class="text-secondary">${escapeHtml(c.clientName || '')}</div></td>
+                        <td data-label="Status"><select class="select" data-wf-camp-status="${escapeHtml(c.id)}" aria-label="Status of ${escapeHtml(c.name)}">${[['planning', 'Planning'], ['active', 'Active'], ['closed', 'Closed']].map(([v, l]) => `<option value="${v}"${c.status === v ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
+                        <td data-label="Dates">${c.startsOn ? day(c.startsOn) : ''}${c.endsOn ? ' – ' + day(c.endsOn) : ''}</td><td data-label="Open tasks">${c.openTasks}</td><td data-label="Approvals waiting">${c.pendingApprovals}</td>
                         <td class="nr-actions"><button class="btn btn-outline" data-wf-focus="${escapeHtml(c.id)}">${c.id === filter ? 'Show all tasks' : 'Show tasks'}</button> <button class="btn btn-outline" data-wf-notes="${escapeHtml(c.id)}">Notes</button> <button class="btn btn-outline" data-wf-camp-del="${escapeHtml(c.id)}">Delete</button></td></tr>
-                        <tr class="view-hidden" id="wf-notes-${escapeHtml(c.id)}"><td colspan="6"></td></tr>`).join('') || '<tr><td colspan="6" class="text-secondary">No campaigns yet. Start one below.</td></tr>'}
+                        <tr class="wf-camp-notes view-hidden" id="wf-notes-${escapeHtml(c.id)}"><td colspan="6"></td></tr>`).join('') || '<tr><td colspan="6" class="text-secondary">No campaigns yet. Start one below.</td></tr>'}
                     </tbody></table>
                 </div></div>
 
