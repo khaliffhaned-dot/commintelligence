@@ -6764,6 +6764,25 @@ html[data-theme="dark"] #app-container .table thead th { background: var(--surfa
   html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td { grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.6rem; }
 }
 
+/* Risk summary counts: one card per source on a phone, so no column needs a sideways swipe. Wider screens keep the table. */
+.risk-table-wrap { overflow-x: auto; }
+@media (max-width: 640px) {
+  html[data-theme] #app-container .risk-table-wrap { overflow-x: visible; }
+  html[data-theme] #app-container .risk-table,
+  html[data-theme] #app-container .risk-table tbody,
+  html[data-theme] #app-container .risk-table tr,
+  html[data-theme] #app-container .risk-table td { display: block; }
+  html[data-theme] #app-container .risk-table thead { display: none; }
+  html[data-theme] #app-container .risk-table tr.risk-row { border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 0.6rem; padding: 0.55rem 0.75rem; background: var(--surface); }
+  html[data-theme] #app-container .risk-table tr.risk-row td {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: baseline;
+    padding: 0.3rem 0; border: 0; border-top: 1px solid color-mix(in oklab, var(--border-color) 65%, transparent);
+    background: transparent !important; text-align: right;
+  }
+  html[data-theme] #app-container .risk-table tr.risk-row td[data-label]::before { content: attr(data-label); color: var(--text-secondary); font-size: 0.8125rem; text-align: left; }
+  html[data-theme] #app-container .risk-table tr.risk-row td:first-child { border-top: 0; padding-bottom: 0.4rem; text-align: left; }
+}
+
 
 
 /* Hero body: 3 lines, wider block */

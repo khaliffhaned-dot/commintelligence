@@ -919,7 +919,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 riskMinConf = d.minConf;
                 const labels = Object.keys(RISK_LABELS);
                 const sources: { [k: string]: string } = { news: 'News', social: 'Social', whatsapp: 'Client WhatsApp', facebook: 'Client Facebook', threads: 'Client Threads' };
-                const rows = Object.keys(d.counts).map(k => `<tr><td>${sources[k] || k}</td>${labels.map(l => `<td>${d.counts[k][l] || 0}</td>`).join('')}</tr>`).join('');
+                const rows = Object.keys(d.counts).map(k => `<tr class="risk-row"><td><strong>${sources[k] || k}</strong></td>${labels.map(l => `<td data-label="${RISK_LABELS[l]}">${d.counts[k][l] || 0}</td>`).join('')}</tr>`).join('');
                 const list = d.items.slice(0, 10).map((i: any) => `<li class="dash-headline"><div>${riskBadge(i)}</div>${i.url ? `<a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.text.slice(0, 160))}</a>` : escapeHtml(i.text.slice(0, 160))}
                     <div class="text-secondary">${sources[i.kind] || i.kind} · ${fullDate(i.publishedAt)}</div></li>`).join('') || '<li class="text-secondary">No flags in this period.</li>';
                 el.innerHTML = `<div class="card"><div class="card-body">
@@ -929,7 +929,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <select id="risk-days" class="select select-bordered w-full" style="width:auto;">${[7, 30, 90].map(n => `<option value="${n}" ${n === d.days ? 'selected' : ''}>Last ${n} days</option>`).join('')}</select>
                             <button id="risk-csv" class="btn btn-outline" type="button">Download for client report (CSV)</button>
                         </div>
-                        <div style="overflow-x:auto;"><table class="table table-sm"><thead><tr><th>Source</th>${labels.map(l => `<th>${RISK_LABELS[l]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+                        <div class="risk-table-wrap"><table class="table table-sm risk-table"><thead><tr><th>Source</th>${labels.map(l => `<th>${RISK_LABELS[l]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
                         <ul class="dash-list" style="margin-top:0.75rem;">${list}</ul>
                         <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-top:0.75rem;">
                             <label for="risk-min"><strong>Show flags at or above</strong></label>
