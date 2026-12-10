@@ -3,6 +3,12 @@ import { route } from './ai-router.js';
 import { RISKS, normalizeRisk } from './risk.js';
 import { planBatch, replyOf } from './tag-routing.js';
 
+const safeSlice = (s, n) => {
+  const str = String(s ?? "").toWellFormed();
+  const cps = Array.from(str);
+  return cps.length <= n ? str : cps.slice(0, n).join("");
+};
+
 /**
  * Tags a batch of short texts (headlines, comments, posts, messages) with sector, sentiment, stakeholder audience and an optional
  * risk flag. `batch` is an array of { text }. Returns one tag object per input, with null for anything the model got wrong.
@@ -19,7 +25,7 @@ export async function classify(env, batch, kind = 'news headlines') {
 }
 
 async function classifyGroup(env, batch, kind, models) {
-    const list = batch.map((it, i) => `${i}. ${String(it.text).replace(/\s+/g, ' ').slice(0, 300)}`).join('\n');
+    const list = batch.map((it, i) => `${i}. ${safeSlice(String(it.text).replace(/\s+/g, ' '), 300)}`).join('\n');
     const prompt = `Classify these Malaysian ${kind}. They may be in English, Malay, Chinese, Tamil or mixed ("rojak").
 For each, return:
 - "sector": exactly one of ${JSON.stringify(SECTORS)}. Pick the best-fitting one. Use "Other" for general news that fits none of the specific sectors (crime, sports, entertainment, human interest, accidents, weather); use "Regulation & Policy" for government, politics, law and public administration.
