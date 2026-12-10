@@ -5,8 +5,6 @@ import { escapeHtml as esc } from './escape';
 //   unverified a check that could not settle the question (inconclusive, not found, not checked)
 // Each badge carries a mark as well as a colour, so the meaning survives colour blindness and black-and-white print.
 
-import { escapeHtml as esc } from './escape';
-
 export type EpistemicKind = 'verified' | 'estimate' | 'unverified';
 
 export const EPISTEMIC_LABEL: Record<EpistemicKind, string> = {

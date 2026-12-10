@@ -422,7 +422,11 @@ export interface ImageModel {
     org: string; client: string; reference: string; generated: string;
     image: string | null; imageW: number; imageH: number; // a JPEG or PNG data URL, already shrunk by the browser
     description: string; objects: string[]; safety: string; // Safe | Neutral | High-Risk
+    // The fuller analysis. All optional, so a report built from a shorter result still draws.
+    reasoning?: string; text?: string[]; people?: string; riskChecks?: { check: string; severity: string; details: string }[];
+    suitableFor?: string[]; avoidFor?: string[]; actions?: string[]; confidence?: string; limitations?: string;
 }
+const SEVERITY_COLOR: Record<string, RGB> = { High: C.neg, Medium: C.amber, Low: C.neu, None: C.pos };
 const SAFETY: Record<string, RGB> = { Safe: C.pos, Neutral: C.bar, 'High-Risk': C.neg };
 export function buildImagePdf(jsPDF: any, m: ImageModel): any {
     const k = new Kit(jsPDF);
@@ -440,6 +444,7 @@ export function buildImagePdf(jsPDF: any, m: ImageModel): any {
     }
     k.heading('What the image shows (AI estimate)', 'Written by an AI model from the picture alone. It can be wrong: check it before quoting.');
     k.y += k.para(m.description, M, CONTENT_W, 10.5, 'normal', C.ink) + 12;
+    if (m.people) k.y += k.para(m.people, M, CONTENT_W, 10, 'normal', C.body) + 12;
     k.heading('Identified objects and concepts', m.objects.length ? `${m.objects.length} named by the model.` : undefined);
     if (!m.objects.length) { k.font(10, 'normal', C.muted); k.doc.text('No objects were identified.', M, k.y + 10); k.y += 24; }
     else {
@@ -454,6 +459,17 @@ export function buildImagePdf(jsPDF: any, m: ImageModel): any {
             k.y = y0 + rowH;
         }
     }
+    const dec = (a?: string[]) => (a || []).map((t) => ({ text: decodeEntities(t) }));
+    if (m.text?.length) { k.heading('Text seen in the image', 'Copied as the model read it. Check against the original.'); k.bullets(dec(m.text)); }
+    if (m.reasoning) { k.heading('Why this brand-safety rating'); k.y += k.para(m.reasoning, M, CONTENT_W, 10.5, 'normal', C.ink) + 12; }
+    if (m.riskChecks?.length) {
+        k.heading('Risk checks', 'Each check is an AI reading of the picture, rated None, Low, Medium or High.');
+        k.bullets(m.riskChecks.map((c) => ({ text: `${decodeEntities(c.check)}. ${decodeEntities(c.details)}`, tag: c.severity === 'None' ? 'CLEAR' : c.severity, tone: SEVERITY_COLOR[c.severity] || C.bar })));
+    }
+    if (m.suitableFor?.length) { k.heading('Suitable for'); k.bullets(dec(m.suitableFor)); }
+    if (m.avoidFor?.length) { k.heading('Avoid using for'); k.bullets(dec(m.avoidFor)); }
+    if (m.actions?.length) { k.heading('Recommended actions', 'Most important first.'); k.bullets(dec(m.actions).map((b, i) => ({ ...b, tag: `STEP ${i + 1}` }))); }
+    if (m.confidence || m.limitations) { k.heading('Confidence and limits'); k.y += k.para(`${m.confidence ? `${m.confidence} confidence. ` : ''}${decodeEntities(m.limitations || '')}`, M, CONTENT_W, 10.5, 'normal', C.ink) + 12; }
     k.about([
         ['How the analysis works', 'The uploaded image is sent to an AI vision model, which describes it, names the objects and concepts it sees, and rates brand safety as Safe, Neutral or High-Risk. The image is not compared with stored news coverage.'],
         ['How to read the rating', 'Safe: nothing seen that puts the brand at risk. Neutral: nothing clearly positive or risky. High-Risk: something that may harm the brand if the image is used or shared. The rating is an AI opinion, not a finding.'],

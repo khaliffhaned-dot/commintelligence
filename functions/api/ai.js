@@ -14,6 +14,13 @@ import { sniffImageMime, MODEL_READABLE } from '../_lib/imagetype.js';
 // Text answers go through the router's "text.draft" task: SEA-LION v4 first, then DeepSeek V4.1 Flash, then Llama 3.3 70B if one fails.
 // AI_TEXT_MODEL, when set, pins one model instead.
 const MAX_PROMPT_CHARS = 20000;
+// Room for a full, developed answer (the old 2048 cut richer JSON off mid-way, which then failed to parse).
+const MAX_OUTPUT_TOKENS = 4096;
+// What every analysis is held to, whatever the module asks for. The module's own prompt still decides the JSON keys.
+const ANALYST_STANDARDS =' Work like a senior analyst. Be specific and substantive, never generic: use the actual names, organisations, places, figures and dates in the input, and quantify wherever the input allows. '
+    + 'Explain the reasoning behind every rating, score and recommendation in plain words. Separate what the input or the headlines below support from what you infer, and say when you are inferring. '
+    + 'Rank findings and actions by importance, make every action concrete (who does what, and by when), and state the main uncertainty or what would change your view. '
+    + 'Write fully developed sentences rather than fragments and fill every field you are asked for, but keep to exactly the JSON keys requested and never invent facts, quotes, statistics or sources.';
 const MAX_IMAGE_BASE64_CHARS = 6000000; // about 4.5 MB
 const RATE_PER_ORG_PER_HOUR = 120;
 
@@ -95,12 +102,12 @@ export async function onRequestPost(context) {
     const groundingText = grounding.length
         ? `\n\nRecent real Malaysian headlines you may use as factual grounding (newest first):\n${grounding.map((g) => `- [${ymd(g.published_at)}] ${g.title} (${g.source})`).join('\n')}\nDo not invent facts, quotes, statistics, people or sources. If these headlines do not cover the topic, keep claims general and say coverage is limited.`
         : '';
-    const system = 'You are a careful communications analyst for Malaysia. Reply with a single valid JSON object only: no markdown, no commentary.' + groundingText;
+    const system = 'You are a senior communications analyst for Malaysia. Reply with a single valid JSON object only: no markdown, no commentary.' + ANALYST_STANDARDS + groundingText;
 
     const callModel = async (extraUser) => {
         const text = prompt + (extraUser || '');
         const messages = [{ role: 'system', content: system }, { role: 'user', content: text }];
-        const r = await route(env, 'text.draft', { messages, max_tokens: 2048 }, { orgId, ...(env.AI_TEXT_MODEL ? { models: [env.AI_TEXT_MODEL] } : {}) });
+        const r = await route(env, 'text.draft', { messages, max_tokens: MAX_OUTPUT_TOKENS }, { orgId, ...(env.AI_TEXT_MODEL ? { models: [env.AI_TEXT_MODEL] } : {}) });
         return r.result;
     };
 
