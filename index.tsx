@@ -3285,7 +3285,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <table class="table"><thead><tr><th>Task</th><th>Assigned to</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${shown.map((t: any) => taskRow(t)).join('') || '<tr><td colspan="5" class="text-secondary">No tasks yet. Add one below.</td></tr>'}</tbody></table>
                 </div></div>
 
-                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Approvals in progress</h3></div><div class="card-body">
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Approval requests</h3></div><div class="card-body">
                     ${[...open, ...closed].map((a: any) => `<div style="padding:.55rem 0;border-bottom:1px solid var(--ps-border, #e2e8f0);"><strong>${escapeHtml(a.title)}</strong> <span class="text-secondary">${escapeHtml(appStatus[a.status] || a.status)}${a.campaignName ? ' · ' + escapeHtml(a.campaignName) : ''}</span>
                         <div style="margin-top:.3rem;">${stepLine(a)}</div>${a.status === 'pending' && (a.requestedBy === me || authState.role === 'owner') ? `<button class="btn btn-outline" style="margin-top:.4rem;" data-wf-cancel="${escapeHtml(a.id)}">Cancel request</button>` : ''}</div>`).join('') || `<p class="text-secondary">${waiting.length ? 'No other approval requests.' : 'No approval requests yet. Use "Request approval" below.'}</p>`}
                 </div></div>
