@@ -6857,6 +6857,26 @@ p, .card__body, .mention-card__content {
   html[data-theme] #signal-feed-view .feed-split { grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1.2fr); }
 }
 
+/* Landing hero, the last word after every earlier hero layer: the body copy runs in three lines in a wider block, and "verify" is in
+   signature style. The selectors match the specificity of the .lp-hero rules above and come after them, so they win. On a phone the
+   block cannot be wider than the screen, so the body wraps onto more lines there. */
+html[data-theme] body #landing-page .lp-hero .hero-copy { max-width: 62rem; width: 100%; }
+html[data-theme] body #landing-page .lp-hero .hero-subheadline {
+  max-width: 60rem !important; margin-bottom: 1.1rem !important; line-height: 1.4 !important; text-wrap: balance;
+  /* 2px smaller than before (16.8px to 14.8px on desktop), never below 12px on a phone */
+  font-size: max(12px, calc(clamp(0.95rem, 0.8rem + 0.45vw, 1.05rem) - 2px)) !important;
+}
+html[data-theme] body #landing-page .lp-hero .hero-headline .ai-highlight.signature {
+  display: inline-block !important; font-family: "Caveat", "Segoe Script", "Brush Script MT", cursive !important; font-weight: 600 !important;
+  font-style: normal !important; font-size: 1.35em !important; letter-spacing: 0.01em !important; line-height: 1 !important;
+  transform: rotate(-6deg) translateY(2px); text-shadow: 0.5px 0.5px 0 rgba(0, 0, 0, 0.08);
+}
+/* "verify your" stays together on one line; the tilted word gets a little room before "your" */
+.hl-pair { white-space: nowrap; }
+html[data-theme] body #landing-page .lp-hero .hl-pair .ai-highlight.signature { margin-right: 0.2em; }
+/* The headline breaks after "noise" on a wide screen, so "into proof and verify your" is the middle line; on a phone it wraps freely. */
+@media (max-width: 600px) { html[data-theme] body #landing-page .lp-hero .hero-headline .hl-br { display: none; } }
+
 /* ============================================================
    Accessibility fixes
    ============================================================ */
