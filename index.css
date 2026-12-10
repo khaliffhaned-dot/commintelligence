@@ -6778,7 +6778,7 @@ html[data-theme="dark"] #app-container .table thead th { background: var(--surfa
     margin: -0.35rem 0 0.8rem;
     background: var(--surface);
   }
-  html[data-theme] #app-container .wf-camp-table tr.wf-camp-notes td { padding: 0.75rem; }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-notes td { padding: 0.75rem; text-align: left; color: var(--text-primary); }
 }
 
 
