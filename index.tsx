@@ -906,7 +906,9 @@ document.addEventListener('DOMContentLoaded', () => {
         let riskMinConf = 60; // the organisation's threshold, refreshed from every response that carries it
         function riskBadge(it: any): string {
             if (!it || !it.risk || it.risk === 'none' || (it.riskConf ?? 0) < riskMinConf) return '';
-            return `<span class="badge badge-error" title="An AI suggestion for a person to review (${Number(it.riskConf)}% confident). Nothing has been hidden or reported.">⚑ ${escapeHtml(RISK_LABELS[it.risk] || it.risk)} · review</span>`;
+            const conf = Number(it.riskConf) || 0;
+            const label = escapeHtml(RISK_LABELS[it.risk] || it.risk);
+            return `<span class="badge badge-warning" title="An AI suggestion for a person to review (${conf}% confident). Nothing has been hidden or reported. Check before acting.">⚑ ${label} — AI suggestion, check before acting (${conf}%)</span>`;
         }
 
         /** Verify: counts of flagged items over a period, the organisation's threshold, a CSV for client reports and the newest flags. */
