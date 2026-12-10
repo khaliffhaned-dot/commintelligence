@@ -6726,8 +6726,8 @@ html[data-theme] #app-container .table td[colspan] { padding: 2rem 1rem; text-al
 html[data-theme="dark"] #app-container .table thead th { background: var(--surface); }
 @media (max-width: 640px) { html[data-theme] #app-container .table tbody td { padding-block: 0.85rem; } }
 
-/* Campaigns table: one stacked card per campaign on phones, so no column is hidden behind a sideways scroll. */
-@media (max-width: 640px) {
+/* Campaigns table: one stacked card per campaign on phones and tablets, so no column is hidden behind a sideways scroll. Above 1024px the table has room to keep its columns. */
+@media (max-width: 1024px) {
   html[data-theme] #app-container .wf-camp-table,
   html[data-theme] #app-container .wf-camp-table thead,
   html[data-theme] #app-container .wf-camp-table tbody,
@@ -6742,15 +6742,15 @@ html[data-theme="dark"] #app-container .table thead th { background: var(--surfa
     background: var(--surface);
   }
   html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td {
-    display: flex;
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
     gap: 0.75rem;
     padding: 0.45rem 0;
     background: transparent !important;
     border: 0;
     border-top: 1px solid color-mix(in oklab, var(--border-color) 65%, transparent);
-    text-align: right;
+    text-align: left;
   }
   html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td[data-label]::before {
     content: attr(data-label);
@@ -6771,7 +6771,7 @@ html[data-theme="dark"] #app-container .table thead th { background: var(--surfa
     justify-content: flex-start;
     gap: 0.4rem;
   }
-  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td .select { width: auto; max-width: 65%; }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td .select { justify-self: start; width: auto; min-width: 8rem; max-width: 100%; }
   html[data-theme] #app-container .wf-camp-table tr.wf-camp-notes {
     border: 1px solid var(--border-color);
     border-radius: 10px;
@@ -6779,6 +6779,9 @@ html[data-theme="dark"] #app-container .table thead th { background: var(--surfa
     background: var(--surface);
   }
   html[data-theme] #app-container .wf-camp-table tr.wf-camp-notes td { padding: 0.75rem; text-align: left; color: var(--text-primary); }
+}
+@media (max-width: 640px) {
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td { grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.6rem; }
 }
 
 
