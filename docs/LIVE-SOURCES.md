@@ -72,3 +72,7 @@ Not verified live: the exact shape Browser Run's `content` action returns to a W
 | **TikTok** | **Not built** | TikTok has no public search that a commercial monitoring tool may use. Its Research API is limited to approved non-commercial researchers, and its Display API reads only the account that signs in. Until a licensed data source or a client-authorised account is available, log TikTok videos by hand in **Monitor, Clippings** (kind: Social, with the link and a screenshot hash). |
 
 Not verified live: the Instagram Graph API version and permission names (written from Meta's documentation), and the YouTube and Reddit collectors against real accounts.
+
+## Checking that each Telegram channel works
+
+The cron worker records every channel read in the `channel_health` table (migration 0056). Open Monitor, then Telegram, and the **Channel status** card lists each channel as Working, Not reachable, No public preview, Not read lately or Not read yet, with a plain-words reason. "Check a channel now" reads any public channel on the spot without changing the record. The sandbox used to build this could not reach t.me, so the live state of the channels in `TELEGRAM_PUBLIC_CHANNELS` was not confirmed. Read the card after the first deploy.

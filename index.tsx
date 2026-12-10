@@ -1089,6 +1089,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
         
         // --- TELEGRAM (public channels via cron scraper + bot webhook; text only, 14 days) ---
+        /** The status of every Telegram channel the cron worker reads, in plain words, with a button to read one now. Never blocks the feed: if it cannot load it says nothing. */
+        async function telegramHealthHtml(): Promise<string> {
+            try {
+                const h = await (await apiFetch('/api/telegram-health')).json();
+                if (h.error) return '';
+                const tone = (s: string) => (s === 'working' ? 'pos' : s === 'waiting' ? 'neu' : 'neg');
+                const rows = (h.channels || []).map((c: any) => `<tr><td><a href="https://t.me/${encodeURIComponent(c.handle)}" target="_blank" rel="noopener noreferrer">@${escapeHtml(c.handle)}</a></td>
+                    <td><span class="au-chip au-chip--${tone(c.state)}">${escapeHtml(c.label)}</span></td>
+                    <td>${c.lastRun ? timeAgo(c.lastRun) : 'never'}</td><td>${c.messages ?? 0} / ${c.matched ?? 0}</td><td>${c.stored ?? 0}</td>
+                    <td class="text-secondary" style="font-size:.85rem;">${escapeHtml(c.hint)}</td></tr>`).join('');
+                const sum = h.summary || { total: 0, working: 0, needAttention: 0 };
+                return `<div class="card" id="tg-health"><div class="card-body pb-0"><h3>Channel status</h3>
+                    <p class="text-secondary">${sum.total ? `${sum.working} of ${sum.total} channels are working${sum.needAttention ? `, ${sum.needAttention} need attention` : ''}.` : 'The cron worker has not read any channel yet.'} Bot webhook: <strong>${h.webhook && h.webhook.enabled ? 'on' : 'off'}</strong>${h.webhook && h.webhook.enabled ? '' : ' (set TELEGRAM_WEBHOOK_SECRET on Pages to receive bot messages)'}.</p></div>
+                    <div class="card-body">${rows ? `<div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Channel</th><th>Status</th><th>Last read</th><th>On page / matched</th><th>Stored</th><th>What it means</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+                    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem;align-items:center;"><label for="tg-check-input" class="sr-only">Channel name</label><input id="tg-check-input" class="input input-bordered" placeholder="Channel name, e.g. bernamaofficial" maxlength="60" /><button type="button" id="tg-check-btn" class="btn btn-outline">Check a channel now</button><span id="tg-check-msg" class="text-secondary" role="status"></span></div></div></div>`;
+            } catch { return ''; }
+        }
+        function wireTelegramHealth(root: HTMLElement) {
+            const btn = root.querySelector<HTMLButtonElement>('#tg-check-btn'), input = root.querySelector<HTMLInputElement>('#tg-check-input'), msg = root.querySelector<HTMLElement>('#tg-check-msg');
+            if (!btn || !input || !msg) return;
+            btn.addEventListener('click', async () => {
+                const handle = input.value.trim(); if (!handle) { msg.textContent = 'Type a channel name.'; return; }
+                btn.disabled = true; msg.textContent = 'Reading the channel…';
+                try {
+                    const r = await readApiJson(await apiFetch('/api/telegram-health', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handle }) }));
+                    if (r.error) throw new Error(r.error);
+                    msg.textContent = `@${r.handle}: ${r.label}. ${r.messages} message${r.messages === 1 ? '' : 's'} on the page, ${r.matched} mention a watched client or term. ${r.hint}`;
+                } catch (e: any) { msg.textContent = e.message || 'Could not check the channel.'; }
+                btn.disabled = false;
+            });
+        }
+
         async function loadTelegramFeed() {
             const list = document.getElementById('intel-feed-list');
             const status = document.getElementById('intel-feed-status');
@@ -1104,10 +1136,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const info = `<div class="card"><div class="card-body pb-0"><h3>Telegram</h3>
                     <p class="text-secondary">Public channel posts (from the channels listed in the cron worker) and messages from groups the PRVAIL bot has been added to. Only matching text is stored; no user names or IDs. Deleted after 14 days.</p>
                     <p class="text-secondary" style="font-size:0.85rem;">Public channels are set by the site operator in <code>cron-worker/wrangler.jsonc</code> (<code>TELEGRAM_PUBLIC_CHANNELS</code>). The bot webhook uses <code>TELEGRAM_WEBHOOK_SECRET</code> on Pages.</p></div></div>`;
+                const health = await telegramHealthHtml();
                 if (!data.items.length) {
-                    list.innerHTML = info + `<div class="empty-state"><p>No Telegram posts yet. They appear once the cron worker is polling the public channels or the bot receives a matching message.</p></div>`;
+                    list.innerHTML = info + health + `<div class="empty-state"><p>No Telegram posts yet. They appear once the cron worker is polling the public channels or the bot receives a matching message.</p></div>`;
                 } else {
-                    list.innerHTML = info + data.items.map((it: any) => `
+                    list.innerHTML = info + health + data.items.map((it: any) => `
                         <div class="card signal-mention-card">
                             <div class="mention-card-body pb-0"><div>
                                 <div class="mention-card__source"><span class="badge badge-ghost">Telegram</span> ${escapeHtml(it.label || '')} ${riskBadge(it)}</div>
@@ -1120,6 +1153,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>`).join('');
                 }
                 status.textContent = `Telegram: ${data.items.length} post(s) shown`;
+                wireTelegramHealth(list);
                 return data;
             } catch (e: any) {
                 list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load Telegram: ${escapeHtml(e.message)}</p></div>`;
