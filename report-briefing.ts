@@ -104,8 +104,8 @@ class Kit {
         this.color(C.amber, 'fill'); d.rect(M, 40, 56, 4, 'F');
         d.addImage(LOGO_PNG, 'PNG', M, 47, 40, 40 * LOGO_RATIO); this.font(11, 'bold', C.ink); d.text('PRVAIL', M + 46, 71);
         this.font(9, 'normal', C.muted); d.text('Communications intelligence report', M, 96);
-        this.font(30, 'bold', C.ink); d.text(title, M, 118);
-        this.y = 126; this.y += this.para(subtitle, M, CONTENT_W, 12, 'normal', C.body, 1.3) + 10;
+        this.font(30, 'bold', C.ink); d.text(title, M, 126);
+        this.y = 134; this.y += this.para(subtitle, M, CONTENT_W, 12, 'normal', C.body, 1.3) + 10;
         const rows = meta.filter(([, v]) => v);
         this.color(C.panel, 'fill'); d.roundedRect(M, this.y, CONTENT_W, rows.length * 18 + 16, 6, 6, 'F');
         const y0 = this.y;
@@ -150,6 +150,20 @@ class Kit {
             else { this.font(10.5, 'normal', C.ink); this.doc.text('•', M + 2, this.y + 10.5); }
             this.y += this.para(g.text, x, CONTENT_W - (x - M), 10.5, 'normal', C.ink) + 4;
         });
+    }
+    /** One horizontal bar per check. Bar length and colour both follow the level (0 to 3), so the picture reads without the words. */
+    levelBars(title: string, rows: { name: string; level: number; label: string; color: RGB }[]) {
+        const d = this.doc, rh = 24, labelW = 190, valW = 54, barX = M + labelW, barW = CONTENT_W - labelW - valW - 8;
+        this.need(34 + Math.min(rows.length, 4) * rh); this.sub(title);
+        rows.forEach((r) => {
+            this.need(rh + 4);
+            this.font(9.5, 'normal', C.ink); d.text(d.splitTextToSize(decodeEntities(r.name), labelW - 10)[0], M, this.y + 12);
+            this.color(C.panel, 'fill'); d.roundedRect(barX, this.y + 3, barW, 11, 3, 3, 'F');
+            if (r.level > 0) { this.color(r.color, 'fill'); d.roundedRect(barX, this.y + 3, barW * Math.min(1, r.level / 3), 11, 3, 3, 'F'); }
+            this.font(8.5, 'bold', r.color); d.text(r.label.toUpperCase(), barX + barW + 8, this.y + 12);
+            this.y += rh;
+        });
+        this.y += 12;
     }
     mixBar(mix: Mix, title = 'Sentiment mix') {
         const d = this.doc;
@@ -435,6 +449,16 @@ export function buildImagePdf(jsPDF: any, m: ImageModel): any {
         m.safety === 'High-Risk' ? 'The model saw something that may put the brand at risk if this image is used or shared. Check it before acting.'
             : m.safety === 'Safe' ? 'The model saw nothing that puts the brand at risk. A person should still check before the image is used.'
                 : 'The model saw nothing clearly positive or risky for the brand. A person should check before the image is used.');
+    const LEVEL: Record<string, number> = { None: 0, Low: 1, Medium: 2, High: 3 };
+    const checks = m.riskChecks || [];
+    const worst = checks.reduce((a, c) => ((LEVEL[c.severity] ?? 0) > (LEVEL[a] ?? 0) ? c.severity : a), 'None');
+    const flagged = checks.filter((c) => c.severity !== 'None').length;
+    k.kpis([
+        { label: 'Brand safety', value: m.safety, sub: 'AI estimate', tone: m.safety === 'High-Risk' ? 'bad' : m.safety === 'Safe' ? 'good' : '' },
+        { label: 'Highest risk found', value: checks.length ? worst : 'n/a', sub: checks.length ? `across ${checks.length} checks` : 'checks not returned', tone: worst === 'High' ? 'bad' : '' },
+        { label: 'Checks flagged', value: checks.length ? `${flagged} of ${checks.length}` : 'n/a', sub: 'Low, Medium or High', tone: flagged ? 'bad' : checks.length ? 'good' : '' },
+        { label: 'Model confidence', value: m.confidence || 'n/a', sub: 'how clearly it could judge' },
+    ]);
     if (m.image && m.imageW && m.imageH) {
         const maxW = CONTENT_W, maxH = 260, s = Math.min(maxW / m.imageW, maxH / m.imageH), w = m.imageW * s, h = m.imageH * s;
         k.need(h + 10);
@@ -464,6 +488,7 @@ export function buildImagePdf(jsPDF: any, m: ImageModel): any {
     if (m.reasoning) { k.heading('Why this brand-safety rating'); k.y += k.para(m.reasoning, M, CONTENT_W, 10.5, 'normal', C.ink) + 12; }
     if (m.riskChecks?.length) {
         k.heading('Risk checks', 'Each check is an AI reading of the picture, rated None, Low, Medium or High.');
+        k.levelBars('Risk profile', m.riskChecks.map((c) => ({ name: c.check, level: LEVEL[c.severity] ?? 0, label: c.severity === 'None' ? 'Clear' : c.severity, color: SEVERITY_COLOR[c.severity] || C.bar })));
         k.bullets(m.riskChecks.map((c) => ({ text: `${decodeEntities(c.check)}. ${decodeEntities(c.details)}`, tag: c.severity === 'None' ? 'CLEAR' : c.severity, tone: SEVERITY_COLOR[c.severity] || C.bar })));
     }
     if (m.suitableFor?.length) { k.heading('Suitable for'); k.bullets(dec(m.suitableFor)); }

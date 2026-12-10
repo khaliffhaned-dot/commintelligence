@@ -161,6 +161,18 @@ test('buildImagePdf: the fuller analysis is drawn when present, with severities 
         assert.ok(text.includes(s), `has "${s}"`);
 });
 
+test('every section the Image Analysis screen shows is in its PDF, including the scorecard and the risk profile chart', () => {
+    const screen = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    const doc = buildImagePdf(function () { return FakePdf(); }, { org: 'A', client: '', reference: 'R', generated: 'G', image: null, imageW: 0, imageH: 0, description: 'd', objects: ['o'], safety: 'Safe',
+        reasoning: 'r', text: ['t'], people: 'p', riskChecks: [{ check: 'Racial sensitivity', severity: 'Low', details: 'x' }], suitableFor: ['s'], avoidFor: ['a'], actions: ['do'], confidence: 'High', limitations: 'l' });
+    const text = allText(doc);
+    // screen heading -> PDF heading
+    const pairs = [['AI Summary', 'What the image shows'], ['Identified Objects', 'Identified objects and concepts'], ['Text seen in the image', 'Text seen in the image'], ['Brand Safety Assessment', 'BRAND SAFETY'],
+        ['Risk checks', 'Risk checks'], ['Suitable for', 'Suitable for'], ['Avoid using for', 'Avoid using for'], ['Recommended actions', 'Recommended actions'], ['Confidence and limits', 'Confidence and limits']];
+    for (const [onScreen, inPdf] of pairs) { assert.ok(screen.includes(onScreen), `screen has ${onScreen}`); assert.ok(text.includes(inPdf), `pdf has ${inPdf}`); }
+    for (const s of ['Risk profile', 'Highest risk found', 'Checks flagged', 'Model confidence', 'LOW']) assert.ok(text.includes(s), `pdf has ${s}`);
+});
+
 test('the Visual Intelligence Export PDF builds a data report, not a screenshot', () => {
     const src = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
     assert.ok(!src.includes("handleGenericPdfExport(\n                'image-analysis-results-container'") && !/handleGenericPdfExport\(\s*'image-analysis-results-container'/.test(src));
