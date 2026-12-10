@@ -6999,3 +6999,38 @@ body.dark .sidebar-nav-label {
 @media (max-width: 420px) {
   html[data-theme] #app-container .header h1#view-title { white-space: normal; overflow: visible; text-overflow: clip; }
 }
+
+/* ---- Depth: a soft wash of the brand colour behind the canvas, a quiet gradient in the sidebar, and cards that sit above them.
+   The fills are low contrast (4-16%), so text keeps its contrast, and the canvas token underneath is unchanged for print and PDF. ---- */
+html[data-theme="light"] #app-container #main-content {
+  background-image:
+    radial-gradient(64rem 30rem at 6% -14%, color-mix(in oklab, var(--brand-teal) 10%, transparent), transparent 62%),
+    radial-gradient(56rem 26rem at 100% -8%, color-mix(in oklab, #3b82f6 9%, transparent), transparent 58%) !important;
+}
+html[data-theme="dark"] #app-container #main-content {
+  background-image:
+    radial-gradient(64rem 30rem at 6% -14%, color-mix(in oklab, var(--brand-teal) 16%, transparent), transparent 62%),
+    radial-gradient(56rem 26rem at 100% -8%, color-mix(in oklab, #6366f1 14%, transparent), transparent 58%) !important;
+}
+html[data-theme="light"] #app-container .sidebar {
+  background-image: linear-gradient(180deg, color-mix(in oklab, var(--brand-teal) 5%, #ffffff), #ffffff 55%) !important;
+}
+html[data-theme="dark"] #app-container .sidebar {
+  background-image: linear-gradient(180deg, color-mix(in oklab, var(--brand-teal) 8%, var(--ps-card)), var(--ps-card) 60%) !important;
+}
+html[data-theme] #app-container .card:not(.dash-hero) { transition: box-shadow 180ms ease, border-color 180ms ease; }
+html[data-theme="light"] #app-container .card:not(.dash-hero) {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 28px -22px rgba(15, 23, 42, 0.5) !important;
+}
+html[data-theme="light"] #app-container .card:not(.dash-hero):hover {
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.06), 0 18px 36px -24px rgba(15, 23, 42, 0.55) !important;
+}
+html[data-theme="dark"] #app-container .card:not(.dash-hero) {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 16px 32px -26px rgba(0, 0, 0, 0.95) !important;
+}
+html[data-theme="dark"] #app-container .card:not(.dash-hero):hover {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 20px 40px -26px rgba(0, 0, 0, 1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] #app-container .card:not(.dash-hero) { transition: none; }
+}
