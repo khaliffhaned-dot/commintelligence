@@ -1,0 +1,1062 @@
+diff --git a/bottom-tabs.ts b/bottom-tabs.ts
+index 1f415f3..f1c8f24 100644
+--- a/bottom-tabs.ts
++++ b/bottom-tabs.ts
+@@ -1,9 +1,10 @@
+ // The phone's way around: a bar of four daily destinations at the bottom of the screen and a More button that opens the full menu (the same
+-// drawer the header button opens). Under the header, on the dashboard only, a strip of pills runs the dashboard's own actions. Everything here
++// drawer the header button opens). The first tab reads Today because that is the screen it opens.
++// Under the header, on the dashboard only, a strip of pills runs the dashboard's own actions. Everything here
+ // only forwards to what already exists, so there is one place that knows what each screen is.
+ 
+ export const TABS: { view: string; label: string; icon: string }[] = [
+-    { view: 'dashboard-overview-view', label: 'Dashboard', icon: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10' },
++    { view: 'dashboard-overview-view', label: 'Today', icon: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10' },
+     { view: 'signal-feed-view', label: 'Monitor', icon: 'M4 6h16M4 12h16M4 18h10' },
+     { view: 'veritas-claim-view', label: 'Verify', icon: 'M9 12l2 2 4-4M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z' },
+     { view: 'dashboard-assistant-view', label: 'V.Ai', icon: 'M21 12a8 8 0 01-11.5 7.2L4 20l1-4.5A8 8 0 1121 12z' },
+@@ -15,7 +16,7 @@ export const TABS: { view: string; label: string; icon: string }[] = [
+  * are left out of the phone's menu. They still open from a link or Search, so nothing breaks; they are just not offered.
+  */
+ export const DESKTOP_ONLY = [
+-    'client-portfolio-view', 'signal-clippings-view', 'nusapulse-map-view', 'nusapulse-insights-view',
++    'client-portfolio-view', 'nusapulse-map-view', 'nusapulse-insights-view',
+     'veritas-cases-view', 'aegis-scenario-view', 'amplify-campaign-view', 'amplify-composer-view', 'engage-newsroom-view', 'outreach-pitches-view',
+     'outreach-contacts-view', 'measure-objectives-view', 'measure-indicators-view', 'workspace-workflow-view', 'team-members-view', 'workspace-feeds-view',
+ ];
+diff --git a/cases-view.ts b/cases-view.ts
+index 9c5457e..5686be8 100644
+--- a/cases-view.ts
++++ b/cases-view.ts
+@@ -3,6 +3,7 @@
+ // server; this screen shows its message. The platform records the references you give; it does not fetch them or prove where media came from.
+ 
+ import { consumeAttention } from './attention-bridge';
++import { mediaPreview, videoFor } from './media-preview';
+ 
+ const TYPES: [string, string][] = [['print_clipping', 'Print clipping'], ['broadcast_clip', 'Broadcast clip'], ['web_article', 'Web article'], ['social_post', 'Social post'], ['image', 'Image'], ['video', 'Video'], ['audio', 'Audio'], ['document', 'Document'], ['other', 'Other']];
+ const LANGS: [string, string][] = [['unknown', 'Not sure'], ['en', 'English'], ['ms', 'Bahasa Malaysia'], ['zh', '中文'], ['ta', 'தமிழ்'], ['mixed', 'Mixed']];
+@@ -41,7 +42,10 @@ async function sha256(f: File): Promise<string> { return [...new Uint8Array(awai
+ export async function renderCasesView(container: HTMLElement): Promise<void> {
+     container.replaceChildren();
+     const head = el('div', 'view-header'); const hd = el('div');
+-    hd.append(el('h2', '', 'Case Files'), el('p', 'text-secondary', 'Put a piece of media through a recorded review: what it claims, the evidence you gathered, and what you concluded and why. A case can only be called corroborated or disputed once it has an independent source. This is a record of a review, not forensic authentication: links you give are recorded, not fetched, and a file hash identifies a file without proving where it came from.'));
++    hd.append(el('h2', '', 'Case Files'), el('p', 'text-secondary', 'What it claims, the evidence you gathered, and what you concluded and why.'));
++    const how = el('details', 'view-how');
++    how.append(el('summary', '', 'How this works'), el('p', 'text-secondary', 'A case can only be called corroborated or disputed once it has an independent source. This is a record of a review, not forensic authentication: links you give are recorded, not fetched, and a file hash identifies a file without proving where it came from.'));
++    hd.appendChild(how);
+     head.appendChild(hd);
+     const layout = el('div', 'cs-layout'); const left = el('div', 'cs-list card'); const right = el('div', 'cs-detail');
+     layout.append(left, right); container.append(head, layout);
+@@ -112,7 +116,11 @@ export async function renderCasesView(container: HTMLElement): Promise<void> {
+         const card = el('div', 'card'); const b = el('div', 'card-body'); card.appendChild(b);
+         const h = el('div', 'cs-title'); h.append(el('h3', '', c.title), badge(c.status), el('span', 'text-secondary', 'Evidence: ' + label(STRENGTH, c.evidenceStrength))); b.appendChild(h);
+         b.appendChild(el('p', 'text-secondary', [label(TYPES, c.mediaType), label(LANGS, c.language), c.sourceName, c.capturedAt ? 'captured ' + c.capturedAt.replace('T', ' ').slice(0, 16) : '', 'opened by ' + (c.createdByName || 'someone') + ', ' + when(c.createdAt)].filter(Boolean).join(' · ')));
+-        if (c.sourceUrl) { const p = el('p'); const a = el('a', '', c.sourceUrl); a.href = c.sourceUrl; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.append('Source link (recorded, not checked): ', a); b.appendChild(p); }
++        if (c.sourceUrl) {
++            b.appendChild(el('p', 'text-secondary', 'Source link (recorded, not checked):'));
++            b.appendChild(mediaPreview(c.sourceUrl, c.title, c.sourceName || ''));
++            if (!videoFor(c.sourceUrl)) { const p = el('p'); const a = el('a', '', 'Open the source'); a.href = c.sourceUrl; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a); b.appendChild(p); }
++        }
+         if (c.claimText) { b.appendChild(el('h4', '', 'What it claims')); b.appendChild(el('blockquote', 'vf-claim', c.claimText)); }
+         if (c.excerpt) { b.appendChild(el('h4', '', 'Excerpt')); b.appendChild(el('p', '', c.excerpt)); }
+         const edit = el('button', 'btn btn-outline', 'Edit details'); edit.type = 'button';
+@@ -129,7 +137,7 @@ export async function renderCasesView(container: HTMLElement): Promise<void> {
+             const li = el('li'); const line = el('div');
+             line.append(el('strong', '', (KINDS.find((k) => k[0] === e.kind)?.[1] || e.kind) + ': '));
+             line.append(e.kind === 'file_integrity' || e.kind === 'file' ? 'File ' + (e.filename || '') + ' · SHA-256 ' + String(e.sha256).slice(0, 16) + '…' : (e.text || ''));
+-            if (e.url) { const a = el('a', '', ' Open ↗'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; line.appendChild(a); }
++            if (e.url) { const a = el('a', '', ' Open ↗'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; line.appendChild(a); if (videoFor(e.url)) li.appendChild(mediaPreview(e.url, e.text || c.title, c.sourceName || '')); }
+             li.append(line, el('div', 'text-secondary', [e.authorName, when(e.createdAt)].filter(Boolean).join(' · ')));
+             list.appendChild(li);
+         }
+diff --git a/clippings-view.ts b/clippings-view.ts
+index f164859..f35510a 100644
+--- a/clippings-view.ts
++++ b/clippings-view.ts
+@@ -1,6 +1,8 @@
+ // Monitor: Clippings. A library of print, TV, radio, video, audio, social and web clippings per client, with a highlight cutter that trims a video or
+ // audio file in the browser. Built with DOM calls, not markup strings. Audience figures are entered by people and name their source; sentiment is set
+ // by a person; a summary copied from a transcript is an AI estimate and says so. A clipping can open a Verify case file.
++import { mediaPreview, videoFor } from './media-preview';
++
+ const KINDS: [string, string][] = [['print', 'Print'], ['tv', 'TV'], ['radio', 'Radio'], ['video', 'Video'], ['audio', 'Audio'], ['social', 'Social'], ['web', 'Web'], ['other', 'Other']];
+ const LANGS: [string, string][] = [['unknown', 'Not sure'], ['en', 'English'], ['ms', 'Bahasa Malaysia'], ['zh', '中文'], ['ta', 'தமிழ்'], ['mixed', 'Mixed']];
+ const SENT: [string, string][] = [['', 'Not set'], ['Positive', 'Positive'], ['Neutral', 'Neutral'], ['Negative', 'Negative']];
+@@ -39,7 +41,10 @@ async function cutSegment(video: HTMLVideoElement, start: number, end: number, t
+ export async function renderClippingsView(container: HTMLElement, clients: { id: string; name: string }[]): Promise<void> {
+     container.replaceChildren();
+     const head = el('div', 'view-header'); const hd = el('div');
+-    hd.append(el('h2', '', 'Clippings'), el('p', 'text-secondary', 'Keep the print, TV, radio, video, audio, social and web clippings for each client in one place. Audience figures are entered by your team and each names its source. Sentiment is set by a person. A summary copied from a transcript is an AI estimate. Links are recorded, not fetched.'));
++    hd.append(el('h2', '', 'Clippings'), el('p', 'text-secondary', 'Print, TV, radio, video, audio, social and web clippings for each client, in one place.'));
++    const how = el('details', 'view-how');
++    how.append(el('summary', '', 'How this works'), el('p', 'text-secondary', 'Audience figures are entered by your team and each names its source. Sentiment is set by a person. A summary copied from a transcript is an AI estimate. Links are recorded, not fetched.'));
++    hd.appendChild(how);
+     const hb = el('div', 'ws-actions');
+     const csv = el('a', 'btn btn-outline', 'Export CSV'); csv.href = '/api/clippings?format=csv'; csv.setAttribute('download', '');
+     head.append(hd, hb);
+@@ -184,7 +189,11 @@ export async function renderClippingsView(container: HTMLElement, clients: { id:
+         const card = el('div', 'card'); const b = el('div', 'card-body'); card.appendChild(b);
+         const h = el('div', 'cs-title'); h.append(el('h3', '', c.title), el('span', 'cs-badge', label(KINDS, c.kind))); if (c.sentiment) h.appendChild(el('span', 'sentiment-tag sentiment-tag--' + c.sentiment.toLowerCase(), c.sentiment + (c.createdByName === 'Auto-clip' ? ' (AI estimate)' : ' (set by a person)'))); b.appendChild(h);
+         b.appendChild(el('p', 'text-secondary', [c.outlet, c.programme, c.section, c.airedAt ? String(c.airedAt).replace('T', ' ').slice(0, 16) : '', c.durationSec ? mmss(c.durationSec) : '', label(LANGS, c.language), c.clientName, c.campaignName].filter(Boolean).join(' · ')));
+-        if (c.url) { const p = el('p'); const a = el('a', '', c.url); a.href = c.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.append('Link (recorded, not checked): ', a); b.appendChild(p); }
++        if (c.url) {
++            b.appendChild(el('p', 'text-secondary', 'Link (recorded, not checked):'));
++            b.appendChild(mediaPreview(c.url, c.title, c.outlet || ''));
++            if (!videoFor(c.url)) { const p = el('p'); const a = el('a', '', 'Open the link'); a.href = c.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a); b.appendChild(p); }
++        }
+         if (c.audienceFigure) b.appendChild(el('p', '', `Audience figure: ${num(c.audienceFigure)} (entered by your team; source: ${c.audienceSource}). This is a stated figure, not a measurement of who saw it.`));
+         if (c.aiSummary) { const s = el('div', 'cl-ai'); s.append(el('strong', '', 'Summary '), el('span', 'ep-badge ep-badge--estimate', 'AI estimate'), el('p', '', c.aiSummary)); if (c.aiTopics.length) s.appendChild(el('p', 'text-secondary', 'Topics: ' + c.aiTopics.join(', '))); b.appendChild(s); }
+         if (c.fileSha256) b.appendChild(el('p', 'text-secondary', 'File ' + (c.fileName || '') + ' · SHA-256 ' + c.fileSha256.slice(0, 16) + '… (identifies the file; does not prove where it came from)'));
+diff --git a/index.css b/index.css
+index 859710f..786e08c 100644
+--- a/index.css
++++ b/index.css
+@@ -7056,3 +7056,661 @@ html[data-theme="dark"] #app-container .card:not(.dash-hero):hover {
+ .research-timeline li{margin:.3rem 0}
+ a.cite{font-size:.8em;vertical-align:super;text-decoration:none;margin:0 .1em}
+ .research-sources li:target{outline:2px solid var(--primary-color,#2563eb);border-radius:6px}
++/* ==========================================================================
++   Design layout pass (app only): one spacing scale, one card, one screen
++   header. This layer is last, so it wins over the older card layers above.
++   Scale: 4, 8, 12, 16, 24, 32px. Card: 16px radius, 20px padding, 1px
++   border, one soft shadow. Header: title, context line, actions, then
++   content. The warm colours and teal/gold accents stay as they are.
++   ========================================================================== */
++html[data-theme] #app-container {
++  --sp-1: 0.25rem;
++  --sp-2: 0.5rem;
++  --sp-3: 0.75rem;
++  --sp-4: 1rem;
++  --sp-5: 1.5rem;
++  --sp-6: 2rem;
++  --card-radius: 16px;
++  --card-pad: 1.25rem;
++  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
++  --card-shadow-hover: 0 2px 5px rgba(15, 23, 42, 0.06);
++  --page-pad: 1.25rem;
++}
++html[data-theme="dark"] #app-container {
++  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.4);
++  --card-shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 2px 5px rgba(0, 0, 0, 0.45);
++}
++
++/* One card everywhere in the app. The hero card on the dashboard keeps its
++   own look because it is the lead number, not a plain card. */
++html[data-theme] #app-container :is(.card, .today-card, .kpi, .trust-card, .cs-list, .client-card, .feature-card, .empty-state) {
++  border-radius: var(--card-radius);
++  padding: var(--card-pad);
++  border: 1px solid var(--border-color);
++  box-shadow: var(--card-shadow);
++}
++html[data-theme] #app-container :is(.card, .today-card, .kpi, .trust-card, .client-card, .feature-card):hover {
++  box-shadow: var(--card-shadow-hover);
++  transform: none;
++}
++html[data-theme] #app-container .card__header {
++  padding: var(--card-pad) var(--card-pad) 0;
++  border-bottom: 0;
++  gap: var(--sp-1);
++}
++html[data-theme] #app-container .card__body { padding: var(--card-pad); gap: var(--sp-4); }
++html[data-theme] #app-container .card__footer { padding: var(--sp-3) var(--card-pad); }
++html[data-theme] #app-container .card-body { padding: var(--card-pad); }
++html[data-theme] #app-container .card h3 { font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }
++
++/* Page padding on the scale, and no sideways scroll at any width. */
++html[data-theme] #app-container .main-content {
++  padding: var(--page-pad);
++  max-width: 100%;
++  min-width: 0;
++}
++html[data-theme] body #app-container .main-wrapper { min-width: 0; }
++html[data-theme] #app-container :is(.view, .view > *, .card, .card__body, .table-wrap, .risk-table-wrap) { min-width: 0; max-width: 100%; }
++
++/* One screen header: title, context line, actions, then content. */
++html[data-theme] #app-container .view-header {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: flex-start;
++  gap: var(--sp-3) var(--sp-4);
++  padding-bottom: var(--sp-4);
++  margin-bottom: var(--sp-5);
++  border-bottom: 1px solid var(--border-color);
++}
++html[data-theme] #app-container .view-header > div:first-child { flex: 1 1 16rem; min-width: 0; }
++html[data-theme] #app-container .view-header :is(h1, h2) {
++  font-size: 1.5rem;
++  font-weight: 700;
++  letter-spacing: -0.02em;
++  line-height: 1.2;
++  margin: 0 0 var(--sp-1);
++  color: var(--text-primary);
++}
++html[data-theme] #app-container .view-header > div > p {
++  margin: 0;
++  font-size: 0.95rem;
++  line-height: 1.55;
++  color: var(--text-secondary);
++  max-width: 62ch;
++}
++html[data-theme] #app-container .view-header .ws-actions,
++html[data-theme] #app-container .view-header__search { flex: 0 1 auto; }
++
++/* The lead number is the largest thing on its screen. */
++html[data-theme] #app-container .kpi__value { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
++html[data-theme] #app-container .kpi--lead .kpi__value { font-size: 2.75rem; }
++
++/* Groups of controls sit on the scale; the primary action stays full size. */
++html[data-theme] #app-container .pane-controls,
++html[data-theme] #app-container .cl-bar,
++html[data-theme] #app-container .pf-controls { gap: var(--sp-2); }
++html[data-theme] #app-container .ws-actions { gap: var(--sp-2); }
++
++/* Command palette on the same card tokens. */
++html[data-theme] .cmdk__panel {
++  border-radius: var(--card-radius);
++  border: 1px solid var(--border-color);
++  background: var(--surface);
++  color: var(--text-primary);
++  box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45);
++}
++html[data-theme] .cmdk__item { padding: var(--sp-2) var(--sp-3); border-radius: var(--sp-2); min-height: 44px; align-items: center; }
++html[data-theme] .cmdk__item.is-active { background: var(--app-accent); color: var(--app-accent-text); }
++html[data-theme] .cmdk__item.is-active .cmdk__hint { color: var(--app-accent-text); }
++html[data-theme] .cmdk__input { padding: var(--sp-4); font-size: 1rem; }
++
++/* Phone: one thumb, 44px targets, numbers read first. */
++@media (max-width: 768px) {
++  html[data-theme] #app-container { --page-pad: 1rem; --card-pad: 1rem; }
++  html[data-theme] #app-container .view-header :is(h1, h2) { font-size: 1.35rem; }
++  html[data-theme] #app-container .view-header > div:first-child { flex-basis: 100%; }
++  html[data-theme] #app-container .kpi__value { font-size: 1.6rem; }
++  html[data-theme] #app-container .kpi--lead .kpi__value { font-size: 2.25rem; }
++  html[data-theme] #app-container .bottom-tabs__tab { font-size: 0.8rem; min-height: 56px; gap: var(--sp-1); }
++  html[data-theme] #app-container .mobile-strip__pill { min-height: 44px; }
++  html[data-theme] #app-container .table-wrap { overflow-x: visible; }
++  html[data-theme] #app-container .table td[data-label]::before {
++    content: attr(data-label);
++    display: block;
++    font-size: 0.75rem;
++    font-weight: 600;
++    color: var(--text-secondary);
++    margin-bottom: var(--sp-1);
++  }
++}
++@media (pointer: coarse) {
++  html[data-theme] #app-container :is(.btn, button, select, input:not([type="checkbox"]):not([type="radio"]), .sub-nav-item, .nav-item) { min-height: 44px; }
++  html[data-theme] #app-container .media-preview__play { min-height: 44px; }
++}
++/* "How this works" details under a page title: one line until opened. */
++html[data-theme] #app-container .view-how { margin-top: var(--sp-2); font-size: 0.85rem; }
++html[data-theme] #app-container .view-how > summary { cursor: pointer; color: var(--app-accent); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
++html[data-theme] #app-container .view-how > p { margin: var(--sp-2) 0 0; max-width: 62ch; line-height: 1.55; }
++
++/* Video and picture previews on a saved link (media-preview.ts). The box
++   keeps a 16:9 size before and after the tap, so the page does not jump.
++   Nothing loads or plays until the user taps Play. */
++html[data-theme] #app-container .media-preview-wrap { margin: var(--sp-3, 0.75rem) 0; max-width: 36rem; }
++html[data-theme] #app-container .media-preview { position: relative; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; border-radius: var(--card-radius, 16px); border: 1px solid var(--border-color); background: var(--surface-light); }
++html[data-theme] #app-container .media-preview__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
++html[data-theme] #app-container .media-preview__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
++html[data-theme] #app-container .media-preview__play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: var(--sp-2, 0.5rem); min-height: 44px; padding: var(--sp-2, 0.5rem) var(--sp-4, 1rem); border-radius: 999px; border: 1px solid var(--border-color); background: var(--surface); color: var(--text-primary); font-weight: 700; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); cursor: pointer; }
++html[data-theme] #app-container .media-preview__play-icon { color: var(--app-accent); font-size: 1rem; line-height: 1; }
++html[data-theme] #app-container .media-preview__open { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 44px; display: inline-flex; align-items: center; }
++html[data-theme] #app-container .media-preview__caption { margin: var(--sp-2, 0.5rem) 0 0; font-size: 0.85rem; }
++html[data-theme] #app-container .media-preview--empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1, 0.25rem); text-align: center; padding: var(--sp-4, 1rem); color: var(--text-secondary); }
++html[data-theme] #app-container .media-preview__note { font-weight: 700; color: var(--text-primary); }
++html[data-theme] #app-container .media-preview__source { font-size: 0.85rem; }
++html[data-theme] #app-container .media-preview--thumb { width: 64px; height: 48px; flex: none; border-radius: 4px; padding: var(--sp-1, 0.25rem); }
++html[data-theme] #app-container .media-preview--thumb .media-preview__note { font-size: 0.6rem; line-height: 1.25; }
++html[data-theme] #app-container .media-preview--thumb .media-preview__source { font-size: 0.6rem; line-height: 1.25; }
++html[data-theme] #app-container .media-preview-link { overflow-wrap: anywhere; }
++
++/* ==========================================================================
++   ENTERPRISE DESIGN PASS — one system for the signed-in app and the landing
++   page. This layer is last, so it wins. It changes look only: no behaviour,
++   wording, route, API or data rule is touched, and no picture, video or video
++   link is hidden or turned off.
++
++   Type     12 / 13 / 14 / 16 / 18 / 22 / 28 / 36 / 48 px, body 16/1.6,
++            three weights (400, 500, 600), tabular figures in all data.
++   Colour   warm paper, one ink family, teal for interaction, gold for the
++            brand mark only, and four semantic status pairs with soft tints.
++            Every text/background pair below reaches WCAG AA.
++   Depth    three soft elevations, one hairline (--line), no glass, no blur.
++   Motion   120–180 ms, ease-out, and none when the person asks for less.
++   ========================================================================== */
++html[data-theme] body {
++    /* ---- type scale ---- */
++    --type-label: 0.75rem;      /* 12px: table heads, tags */
++    --type-caption: 0.8125rem;  /* 13px: meta under a figure */
++    --type-small: 0.875rem;     /* 14px: table cells, secondary rows */
++    --type-body: 1rem;          /* 16px: body copy */
++    --type-body-lg: 1.125rem;   /* 18px: lede paragraph */
++    --type-title-sm: 1.375rem;  /* 22px: card group title */
++    --type-title: 1.75rem;      /* 28px: screen title */
++    --type-display: 2.25rem;    /* 36px: lead figure */
++    --type-hero: 3rem;          /* 48px: landing headline */
++    --lh-tight: 1.2; --lh-snug: 1.4; --lh-body: 1.6;
++    --w-regular: 400; --w-medium: 500; --w-semibold: 600;
++
++    /* ---- warm paper, ink and one hairline ---- */
++    --paper: #f6f3ec;
++    --paper-raised: #fbf9f4;
++    --surface: #fffdf8;
++    --surface-light: #f1ede3;
++    --surface-sunken: #efeae0;
++    --line: #e3dccf;
++    --line-strong: #cec5b4;
++    --ink: #161a18;
++    --ink-2: #4b534f;
++    --ink-3: #6b736e;
++    --background: var(--paper);
++    --border-color: var(--line);
++    --text-primary: var(--ink);
++    --text-secondary: var(--ink-2);
++
++    /* ---- one interactive accent; gold is the brand mark only ---- */
++    --teal: #0e6b62;
++    --teal-deep: #0a534c;
++    --teal-wash: rgba(14, 107, 98, 0.09);
++    --gold: #8a5f1d;
++    --primary: var(--teal);
++    --primary-hover: var(--teal-deep);
++    --app-accent: var(--teal);
++    --app-accent-text: #ffffff;
++    --app-ink: var(--teal-deep);
++    --focus: var(--teal);
++    --brand-teal: #0e6b62;
++
++    /* ---- semantic status, each with a soft tint (AA on its tint) ---- */
++    --ok: #1f6a3d;      --ok-soft: #e2f1e6;
++    --warn: #7a4b00;    --warn-soft: #f9eed6;
++    --bad: #a32a2e;     --bad-soft: #f8e3e1;
++    --info: #1e4e79;    --info-soft: #e3eef8;
++    --success: var(--ok);    --success-bg: var(--ok-soft);
++    --warning: #9a6100;      --warning-text: var(--warn); --warning-bg: var(--warn-soft);
++    --danger: var(--bad);    --danger-bg: var(--bad-soft);
++    --info-bg: var(--info-soft);
++    --neutral: #5c6560;      --neutral-bg: #ece8de;
++    --app-ok: var(--ok);     --app-ok-bg: var(--ok-soft);
++    --app-bad: var(--bad);   --app-bad-bg: var(--bad-soft);
++    --app-warn: var(--warn); --app-warn-bg: var(--warn-soft);
++
++    /* ---- three quiet elevations; cards take only the first ---- */
++    --elev-1: 0 1px 2px rgba(22, 26, 24, 0.05);
++    --elev-2: 0 2px 8px -2px rgba(22, 26, 24, 0.08);
++    --elev-3: 0 18px 44px -18px rgba(22, 26, 24, 0.26);
++    --shadow-sm: var(--elev-1); --shadow-md: var(--elev-2); --shadow-lg: var(--elev-3);
++    --glass-shadow: var(--elev-1); --glass-shadow-hover: var(--elev-2);
++    --card-shadow: var(--elev-1); --card-shadow-hover: var(--elev-2);
++
++    /* ---- motion: short, eased out ---- */
++    --dur-fast: 120ms; --dur: 160ms; --dur-slow: 180ms;
++    --ease-out: cubic-bezier(0.2, 0.6, 0.2, 1);
++
++    /* ---- the 4/8/12/16/24/32 scale, one card ---- */
++    --sp-1: 0.25rem; --sp-2: 0.5rem; --sp-3: 0.75rem; --sp-4: 1rem; --sp-5: 1.5rem; --sp-6: 2rem;
++    --card-radius: 12px; --card-pad: 1rem;
++}
++/* Dark is its own theme, not an inverted copy: warm charcoal paper, raised
++   surfaces that get lighter with elevation, softened teal and gold, and
++   status inks that stay readable on their dark tints. */
++html[data-theme="dark"] body {
++    --paper: #14140f;
++    --paper-raised: #1a1914;
++    --surface: #1d1c16;
++    --surface-light: #26241c;
++    --surface-sunken: #211f18;
++    --line: #35322a;
++    --line-strong: #4a463b;
++    --ink: #f3f0e7;
++    --ink-2: #c3beb1;
++    --ink-3: #9c978b;
++    --teal: #63d6c7;
++    --teal-deep: #8fe5d9;
++    --teal-wash: rgba(99, 214, 199, 0.12);
++    --gold: #e5b15c;
++    --app-accent-text: #06231f;
++    --app-ink: var(--teal-deep);
++    --focus: #7fe3d5;
++    --brand-teal: #63d6c7;
++    --ok: #86dba6;   --ok-soft: #1e2b20;
++    --warn: #ebc06a; --warn-soft: #2c2618;
++    --bad: #ffa09a;  --bad-soft: #32201e;
++    --info: #96c7f2; --info-soft: #1b2633;
++    --warning: #ebc06a; --warning-text: #f0c878;
++    --neutral: #a8a296; --neutral-bg: #2a2820;
++    --elev-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 1px 2px rgba(0, 0, 0, 0.5);
++    --elev-2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 4px 12px -4px rgba(0, 0, 0, 0.55);
++    --elev-3: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
++}
++/* A calm canvas: no glow, no ambient gradients behind the data. */
++html[data-theme] body, html[data-theme] body.dark {
++    background-image: none !important;
++    background-color: var(--paper);
++    color: var(--ink);
++}
++
++/* ---- type: one scale, three weights, figures that line up ---- */
++html[data-theme] body #app-container { font-family: var(--font-sans); font-size: var(--type-body); line-height: var(--lh-body); color: var(--ink); }
++html[data-theme] body #app-container :is(p, li, dd, td, label) { line-height: var(--lh-body); }
++html[data-theme] body #app-container :is(h1, h2, h3, h4, h5, h6, strong, b, th, summary, .kpi__value, .stat__value, .today-big, .btn) { font-weight: var(--w-semibold); }
++html[data-theme] body #app-container h1 { font-size: var(--type-title); line-height: var(--lh-tight); letter-spacing: -0.02em; }
++html[data-theme] body #app-container h2 { font-size: var(--type-title-sm); line-height: 1.3; letter-spacing: -0.015em; }
++html[data-theme] body #app-container h3 { font-size: 1.0625rem; line-height: var(--lh-snug); letter-spacing: -0.005em; }
++html[data-theme] body #app-container h4 { font-size: 0.9375rem; line-height: var(--lh-snug); }
++html[data-theme] body #app-container :is(small, .text-secondary, .kpi__sub, .today-delta, .today-note) { font-size: var(--type-caption); color: var(--ink-2); }
++html[data-theme] body #app-container .view-header :is(h1, h2) { font-size: var(--type-title); line-height: var(--lh-tight); letter-spacing: -0.02em; font-weight: var(--w-semibold); }
++html[data-theme] body #app-container .view-header > div > p { font-size: var(--type-small); line-height: var(--lh-body); color: var(--ink-2); max-width: 68ch; }
++html[data-theme] body #app-container :is(.kpi__value, .stat__value, .today-big, .tt__big, .dash-time, .au-time, .au-ts, time, .num, [data-num], .table td, .table th) {
++    font-variant-numeric: tabular-nums;
++    font-feature-settings: "tnum" 1;
++}
++
++/* One hairline, one card, one soft shadow; no heavy drops or glass. */
++html[data-theme] body #app-container :is(.card, .today-card, .kpi, .trust-card, .client-card, .feature-card, .empty-state) {
++    background: var(--surface) !important;
++    border: 1px solid var(--line) !important;
++    border-radius: var(--card-radius);
++    box-shadow: var(--elev-1) !important;
++    -webkit-backdrop-filter: none !important;
++    backdrop-filter: none !important;
++}
++html[data-theme] body #app-container :is(.card, .today-card, .kpi, .trust-card, .client-card, .feature-card):hover { box-shadow: var(--elev-2) !important; }
++html[data-theme] body #app-container :is(.modal, dialog.wizard, .cmdk__panel, .vai-panel, .evidence-drawer) { border: 1px solid var(--line); border-radius: var(--card-radius); box-shadow: var(--elev-3); -webkit-backdrop-filter: none; backdrop-filter: none; }
++html[data-theme] body #app-container .header, html[data-theme] body #app-container .sidebar {
++    background: var(--surface) !important;
++    border-color: var(--line) !important;
++    box-shadow: none !important;
++    -webkit-backdrop-filter: none !important;
++    backdrop-filter: none !important;
++}
++html[data-theme] body #app-container #main-content, html[data-theme] body #app-container .main-wrapper { background: var(--paper) !important; background-image: none !important; }
++
++/* ---- density: the same data, less air, one clear focal point ---- */
++html[data-theme] body #app-container .card__body { padding: var(--card-pad); gap: var(--sp-3); }
++html[data-theme] body #app-container .card :is(h3, h4) { margin-bottom: var(--sp-1); }
++html[data-theme] body #app-container .kpi { padding: var(--sp-3) var(--sp-4); gap: var(--sp-1); }
++html[data-theme] body #app-container .kpi__label { font-size: var(--type-label); font-weight: var(--w-medium); letter-spacing: 0.01em; text-transform: none; color: var(--ink-2); line-height: var(--lh-snug); }
++html[data-theme] body #app-container .kpi__value { font-size: var(--type-display); font-weight: var(--w-semibold); line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); }
++html[data-theme] body #app-container .kpi--lead .kpi__value { font-size: 2.75rem; }
++html[data-theme] body #app-container .kpi__sub { font-size: var(--type-caption); line-height: var(--lh-snug); color: var(--ink-2); }
++html[data-theme] body #app-container .dash-top { gap: var(--sp-3) !important; }
++
++/* Tables: tidy heads, tight rows, right-aligned figures, no noise. */
++html[data-theme] body #app-container .table { border-collapse: collapse; width: 100%; }
++html[data-theme] body #app-container .table thead th {
++    position: sticky; top: 0; z-index: 1;
++    background: var(--surface-light); color: var(--ink-2);
++    font-size: var(--type-label); font-weight: var(--w-semibold); letter-spacing: 0.04em; text-transform: uppercase;
++    text-align: left; padding: var(--sp-2) var(--sp-3);
++    border-bottom: 1px solid var(--line-strong); white-space: nowrap;
++}
++html[data-theme] body #app-container .table tbody td { padding: var(--sp-2) var(--sp-3); font-size: var(--type-small); line-height: 1.45; border-bottom: 1px solid var(--line); vertical-align: middle; }
++html[data-theme] body #app-container .table tbody tr:last-child td { border-bottom: 0; }
++html[data-theme] body #app-container .table tbody tr:hover td { background: var(--teal-wash); }
++html[data-theme] body #app-container .table :is(td, th)[align="right"] { text-align: right; }
++html[data-theme] body #app-container .table .num, html[data-theme] body #app-container .table [data-num] { text-align: right; }
++
++/* The feed and every list: one row rhythm, a hairline, no card inside a card. */
++html[data-theme] body #app-container :is(.dash-headline, .today-row, .feed-rail__item, .dash-attention li, .cl-row, .au-list li) {
++    padding-top: var(--sp-2); padding-bottom: var(--sp-2);
++    border-top: 1px solid var(--line);
++    transition: background-color var(--dur) var(--ease-out);
++}
++html[data-theme] body #app-container :is(.dash-headline, .today-row, .feed-rail__item, .au-list li):hover { background: var(--teal-wash); }
++html[data-theme] body #app-container :is(.dash-headlines, .dash-list, .today-list) { gap: 0; }
++html[data-theme] body #app-container :is(.dash-headline__title, .today-row__title, .dash-headline a) { font-size: 0.9375rem; line-height: var(--lh-snug); color: var(--ink); }
++html[data-theme] body #app-container :is(.dash-headline__meta, .today-row__meta, .dash-time) { font-size: var(--type-caption); color: var(--ink-3); }
++html[data-theme] body #app-container :is(.dash-live, .dash-attention, .signal-feed-column) { gap: 0; }
++
++/* Badges and flags: one shape, one soft tint per meaning, never colour alone. */
++html[data-theme] body #app-container :is(.badge, .ep-badge, .sentiment-tag, .lang-pill, .trend-badge, .pf-flag, .ai-badge, .pchip, .amec-stage-tag, .risk-badge) {
++    display: inline-flex; align-items: center; gap: var(--sp-1);
++    padding: 0.1rem 0.5rem; border-radius: 999px;
++    font-size: var(--type-label); font-weight: var(--w-medium); line-height: 1.5;
++    border: 1px solid transparent;
++}
++html[data-theme] body #app-container :is(.badge-success, .pf-flag--good, .trend-badge--rising, .pchip--ok) { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
++html[data-theme] body #app-container :is(.badge-warning, .pf-flag--warn, .trend-badge--steady) { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
++html[data-theme] body #app-container :is(.badge-error, .pf-flag--bad, .trend-badge--declining, .pchip--due) { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
++html[data-theme] body #app-container :is(.badge-ghost, .badge-neutral, .ep-badge--unverified) { color: var(--ink-2); background: var(--surface-light); border-color: var(--line); }
++html[data-theme] body #app-container .badge-info { color: var(--info); background: var(--info-soft); }
++html[data-theme] body #app-container .ep-badge--verified { color: var(--ok); background: var(--ok-soft); }
++html[data-theme] body #app-container .ep-badge--estimate { color: var(--warn); background: var(--warn-soft); }
++
++/* Controls: 8px radius, one accent, one focus ring, 120–160ms. */
++html[data-theme] body #app-container :is(.btn, button, select, input, textarea, .sub-nav-item, .nav-item, .segment-tab, .toggle-btn, summary) {
++    transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
++}
++html[data-theme] body #app-container .btn { border-radius: 8px; font-weight: var(--w-semibold); font-size: var(--type-small); padding: 0.5rem 0.9rem; gap: var(--sp-2); min-height: 36px; }
++html[data-theme] body #app-container .btn-primary { background: var(--teal); border: 1px solid var(--teal); color: #ffffff; box-shadow: none; }
++html[data-theme] body #app-container .btn-primary:not(:disabled):hover { background: var(--teal-deep); border-color: var(--teal-deep); filter: none; }
++html[data-theme] body #app-container .btn-outline { background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink); }
++html[data-theme] body #app-container .btn-outline:not(:disabled):hover { background: var(--surface-light); border-color: var(--ink-3); }
++html[data-theme] body #app-container .btn:focus-visible, html[data-theme] body #app-container button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
++html[data-theme] body #app-container :is(.input, .select, .textarea, input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
++    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); font-size: var(--type-small);
++}
++html[data-theme] body #app-container :is(.input, .select, .textarea, input, select, textarea):focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-wash); outline: none; }
++html[data-theme] body #app-container :is(a, button, select, input, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
++    outline: 2px solid var(--focus); outline-offset: 2px;
++}
++/* 4px optical alignment for every icon in a control or a row. */
++html[data-theme] body #app-container :is(svg, .icon, [class*="icon"]) { vertical-align: middle; }
++html[data-theme] body #app-container :is(.btn, .nav-item, .sub-nav-item, .badge, .kpi__label, h3, h4) svg { flex: none; width: 1em; height: 1em; }
++html[data-theme] body #app-container .nav-item, html[data-theme] body #app-container .sub-nav-item { border-radius: 8px; font-weight: var(--w-medium); }
++html[data-theme] body #app-container :is(.nav-item, .sub-nav-item):hover { background: var(--teal-wash); color: var(--ink); }
++html[data-theme] body #app-container :is(.nav-item, .sub-nav-item).active { background: var(--teal-wash); color: var(--teal-deep); font-weight: var(--w-semibold); }
++
++/* ---- states: skeleton, empty, error, stale ---- */
++html[data-theme] body #app-container .skeleton {
++    background: linear-gradient(90deg, var(--surface-light) 0%, var(--surface-sunken) 50%, var(--surface-light) 100%);
++    background-size: 200% 100%;
++    border: 1px solid var(--line);
++    border-radius: 6px;
++    animation: ent-skeleton 1.4s var(--ease-out) infinite;
++}
++@keyframes ent-skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
++html[data-theme] body #app-container .empty-state {
++    display: grid; justify-items: center; gap: var(--sp-2);
++    max-width: 34rem; margin: var(--sp-4) auto; padding: var(--sp-5) var(--sp-4);
++    text-align: center; background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--card-radius); box-shadow: none;
++}
++html[data-theme] body #app-container .empty-state :is(h3, h4) { font-size: 1.0625rem; color: var(--ink); }
++html[data-theme] body #app-container .empty-state p { font-size: var(--type-small); color: var(--ink-2); line-height: var(--lh-body); }
++html[data-theme] body #app-container .empty-state .btn { margin-top: var(--sp-2); }
++html[data-theme] body #app-container .empty-state:has(> .error-message) { border-color: var(--bad); background: var(--bad-soft); }
++html[data-theme] body #app-container .error-message { color: var(--bad); font-size: var(--type-small); }
++html[data-theme] body #app-container .success-message { color: var(--ok); font-size: var(--type-small); }
++/* A stale figure keeps its number but says it is old: never silently fresh. */
++html[data-theme] body #app-container :is(.is-stale, [data-stale="true"]) {
++    border-left: 3px solid var(--warn); padding-left: var(--sp-3);
++    background: var(--warn-soft); border-radius: 6px;
++}
++html[data-theme] body #app-container :is(.is-stale, [data-stale="true"]) :is(.dash-time, time, .kpi__sub) { color: var(--warn); }
++html[data-theme] body #app-container .error-boundary-fallback { border: 1px solid var(--bad); background: var(--bad-soft); border-radius: var(--card-radius); padding: var(--sp-4); }
++
++/* ==========================================================================
++   Landing page, same system: warm paper, ink, one hairline, teal for action,
++   gold only on the wordmark's V, IBM Plex at 400/500/600, tabular figures.
++   Media stays visible: no picture, player or video link is hidden here.
++   ========================================================================== */
++html[data-theme] body #landing-page {
++    --lp-ink: #161a18; --lp-chalk: #f6f3ec; --lp-paper: #fffdf8;
++    --lp-teal: #0e6b62; --lp-teal-d: #0a534c; --lp-gold: #8a5f1d;
++    --lp-red: #a32a2e; --lp-amber: #7a4b00;
++    --lp-line: #e3dccf; --lp-line-strong: #cec5b4; --lp-mute: #4b534f;
++    --lp-bg: #f6f3ec; --lp-bg-alt: #f1ede3; --lp-card: #fffdf8; --lp-card-2: #f6f3ec;
++    --lp-accent: #0e6b62; --lp-accent-text: #ffffff; --lp-radius: 16px;
++    background: var(--lp-chalk) !important; color: var(--lp-ink);
++    font-size: var(--type-body); line-height: var(--lh-body);
++}
++html[data-theme="dark"] body #landing-page {
++    --lp-ink: #f3f0e7; --lp-chalk: #14140f; --lp-paper: #1d1c16;
++    --lp-teal: #63d6c7; --lp-teal-d: #8fe5d9; --lp-gold: #e5b15c;
++    --lp-red: #ffa09a; --lp-amber: #ebc06a;
++    --lp-line: #35322a; --lp-line-strong: #4a463b; --lp-mute: #c3beb1;
++    --lp-bg: #14140f; --lp-bg-alt: #1a1914; --lp-card: #1d1c16; --lp-card-2: #26241c;
++    --lp-accent: #63d6c7; --lp-accent-text: #06231f;
++}
++html[data-theme] body #landing-page :is(h1, h2, h3, h4, strong, b, .hero-headline, .features-headline, .lp-title, .landing-logo, .lp-row dt) { font-weight: var(--w-semibold); color: var(--lp-ink); }
++html[data-theme] body #landing-page :is(.hero-subheadline, .features-subheadline, .lp-lede, .lp-row dd, p, li, small, .hero-note, .landing-nav__link) { color: var(--lp-mute); font-size: inherit; }
++html[data-theme] body #landing-page :is(.kpi__value, .stat__value, .tt__big, time) { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
++html[data-theme] body #landing-page :is(a:not(.btn), button, summary):focus-visible { outline: 2px solid var(--lp-teal); outline-offset: 2px; }
++
++/* Header: solid, hairline, no blur. */
++html[data-theme] body #landing-page .landing-header {
++    background: var(--lp-paper) !important;
++    border-bottom: 1px solid var(--lp-line) !important;
++    box-shadow: none !important;
++}
++html[data-theme] body #landing-page .landing-nav__link { color: var(--lp-mute) !important; font-weight: var(--w-medium); }
++html[data-theme] body #landing-page .landing-nav__link:hover { color: var(--lp-ink) !important; }
++html[data-theme] body #landing-page .landing-logo { color: var(--lp-ink) !important; }
++html[data-theme] body #landing-page .landing-logo .wm-v,
++html[data-theme] body #app-container .sidebar__title-v { color: var(--lp-gold, var(--gold)) !important; -webkit-text-fill-color: currentColor !important; background: none !important; }
++
++/* Buttons: 8px radius, teal primary, hairline secondary, 120–160ms. */
++html[data-theme] body #landing-page .btn {
++    border-radius: 8px !important; font-weight: var(--w-semibold) !important;
++    font-size: var(--type-small) !important; padding: 0.55rem 1rem !important;
++    transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
++}
++html[data-theme] body #landing-page .btn-lg { padding: 0.75rem 1.25rem !important; font-size: var(--type-body) !important; }
++html[data-theme] body #landing-page .btn-primary:not(.cta-band .btn-primary) {
++    background: var(--lp-teal) !important; border-color: var(--lp-teal) !important; color: #ffffff !important; box-shadow: none !important;
++}
++html[data-theme] body #landing-page .btn-primary:not(.cta-band .btn-primary):hover { background: var(--lp-teal-d) !important; border-color: var(--lp-teal-d) !important; filter: none; opacity: 1; }
++html[data-theme] body #landing-page .btn-outline { background: transparent !important; border: 1px solid var(--lp-line-strong) !important; color: var(--lp-ink) !important; }
++html[data-theme] body #landing-page .btn-outline:hover { background: var(--lp-bg-alt) !important; border-color: var(--lp-ink) !important; color: var(--lp-ink) !important; }
++html[data-theme] body #landing-page .nav-signin { color: var(--lp-ink) !important; }
++
++/* Hero: paper, a still composition, one soft edge on the product shot. */
++html[data-theme] body #landing-page .lp-hero-wrap {
++    background: radial-gradient(52rem 26rem at 50% -8rem, rgba(14, 107, 98, 0.06), transparent 70%) !important;
++}
++html[data-theme] body #landing-page .lp-hero { padding: 3.5rem 1.5rem 3rem !important; }
++html[data-theme] body #landing-page .lp-hero .lp-pill,
++html[data-theme] body #landing-page .lp-pill {
++    border: 1px solid var(--lp-line) !important; background: var(--lp-paper) !important;
++    color: var(--lp-mute) !important; font-size: var(--type-caption) !important; font-weight: var(--w-medium) !important;
++    padding: 0.3rem 0.75rem !important; border-radius: 999px !important; box-shadow: none !important;
++}
++html[data-theme] body #landing-page .lp-pill__dot { background: var(--lp-teal); }
++html[data-theme] body #landing-page .lp-hero .hero-headline {
++    max-width: 22ch !important; font-size: clamp(2.5rem, 1.5rem + 3.2vw, 4rem) !important;
++    font-weight: var(--w-semibold) !important; line-height: 1.05 !important; letter-spacing: -0.03em !important;
++    color: var(--lp-ink) !important; text-wrap: balance;
++}
++html[data-theme] body #landing-page .lp-hero .hero-subheadline { max-width: 40rem !important; font-size: var(--type-body-lg) !important; line-height: 1.65 !important; color: var(--lp-mute) !important; }
++html[data-theme] body #landing-page .lp-hero .lang-toggle { gap: 0.9rem !important; margin: 0 auto 1.5rem !important; border: 0 !important; background: none !important; }
++html[data-theme] body #landing-page .lp-hero .lang-toggle button { font-size: var(--type-small) !important; font-weight: var(--w-medium) !important; color: var(--lp-mute) !important; }
++html[data-theme] body #landing-page .lp-hero .lang-toggle button[aria-pressed="true"] { color: var(--lp-ink) !important; border-bottom-color: var(--lp-teal) !important; }
++html[data-theme] body #landing-page .lp-hero .hero-note { font-size: var(--type-caption) !important; color: var(--lp-mute) !important; }
++html[data-theme] body #landing-page .img-slot--hero {
++    transform: none !important; border: 1px solid var(--lp-line) !important;
++    border-radius: var(--lp-radius) !important; box-shadow: var(--elev-2) !important; background: var(--lp-bg-alt) !important;
++}
++
++/* Sections: paper and white panels, hairline cards, a plain ledger. */
++html[data-theme] body #landing-page :is(.landing-section, .landing-features, .lp-section, .tour, .trust-compliance, .faq) { background: transparent !important; border: 0 !important; }
++html[data-theme] body #landing-page .lp-section--tint { background: var(--lp-paper) !important; border-block: 1px solid var(--lp-line) !important; }
++html[data-theme] body #landing-page .lp-title { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.25rem) !important; line-height: 1.15 !important; letter-spacing: -0.025em !important; margin: 0 0 1.5rem !important; }
++html[data-theme] body #landing-page .lp-lede { font-size: var(--type-body-lg) !important; line-height: 1.6 !important; margin: -0.5rem 0 2rem !important; }
++html[data-theme] body #landing-page .lp-ledger { border-top: 1px solid var(--lp-line-strong) !important; }
++html[data-theme] body #landing-page .lp-row { padding: 1rem 0 !important; border-bottom: 1px solid var(--lp-line) !important; }
++html[data-theme] body #landing-page .lp-row dt { font-size: var(--type-body) !important; font-weight: var(--w-semibold) !important; }
++html[data-theme] body #landing-page .lp-row dd { font-size: var(--type-body) !important; line-height: 1.65 !important; }
++html[data-theme] body #landing-page :is(.features-headline) { text-align: left !important; font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem) !important; letter-spacing: -0.025em !important; margin: 0 0 0.5rem !important; }
++html[data-theme] body #landing-page :is(.features-subheadline) { text-align: left !important; margin: 0 0 2rem !important; font-size: var(--type-body-lg) !important; }
++html[data-theme] body #landing-page .section-kicker {
++    display: inline-block; font-size: var(--type-label) !important; font-weight: var(--w-semibold) !important;
++    letter-spacing: 0.08em !important; text-transform: uppercase !important; color: var(--lp-teal) !important;
++    margin: 0 0 0.75rem !important;
++}
++html[data-theme] body #landing-page :is(.trust-card, .trust-item, .faq__item, .scan-card, .plan-card, .flow__step, .feature-card, .cov, .lp-beta__glass, .stat, .hero-proof) {
++    background: var(--lp-paper) !important; border: 1px solid var(--lp-line) !important;
++    border-radius: var(--lp-radius) !important; box-shadow: none !important;
++}
++html[data-theme] body #landing-page :is(.trust-card, .trust-item, .faq__item, .feature-card, .plan-card) { padding: 1.25rem 1.5rem !important; }
++html[data-theme] body #landing-page .faq__item summary { font-weight: var(--w-medium) !important; }
++html[data-theme] body #landing-page .faq__item[open] { border-color: var(--lp-line-strong) !important; }
++html[data-theme] body #landing-page .faq__chip { border: 1px solid var(--lp-line) !important; border-radius: 999px !important; font-size: var(--type-caption) !important; color: var(--lp-mute) !important; background: transparent !important; }
++html[data-theme] body #landing-page .faq__chip[aria-pressed="true"] { background: var(--lp-teal) !important; border-color: var(--lp-teal) !important; color: #ffffff !important; }
++html[data-theme] body #landing-page .cov__pill--yes { color: var(--ok) !important; background: var(--ok-soft) !important; }
++html[data-theme] body #landing-page .cov__pill--soon { color: var(--warn) !important; background: var(--warn-soft) !important; }
++html[data-theme] body #landing-page .cov li:not([class*="not"]) { background: var(--ok-soft) !important; border-color: transparent !important; color: var(--ink); }
++
++/* Closing band and footer: one deep warm panel, paper beneath. */
++html[data-theme] body #landing-page .cta-band {
++    background: #1d1c16 !important; color: #f3f0e7 !important;
++    border: 1px solid #1d1c16 !important; border-radius: var(--lp-radius) !important; box-shadow: none !important;
++}
++html[data-theme="dark"] body #landing-page .cta-band { background: #26241c !important; border-color: #35322a !important; }
++html[data-theme] body #landing-page .cta-band :is(h2, h3) { color: #f3f0e7 !important; font-weight: var(--w-semibold) !important; font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem) !important; letter-spacing: -0.025em !important; }
++html[data-theme] body #landing-page .cta-band p { color: #c3beb1 !important; }
++html[data-theme] body #landing-page .cta-band .btn-primary { background: #fffdf8 !important; border-color: #fffdf8 !important; color: #161a18 !important; }
++html[data-theme] body #landing-page .landing-footer { background: var(--lp-paper) !important; border-top: 1px solid var(--lp-line) !important; }
++
++/* ==========================================================================
++   Phone first class at 360px: no sideways page scroll, 44px targets, table
++   rows stack under their column names where the markup declares them.
++   ========================================================================== */
++html[data-theme] body #app-container .main-content { min-width: 0; max-width: 100%; overflow-x: clip; }
++html[data-theme] body #app-container :is(.view, .view > *, .card, .card__body, .table-wrap, .risk-table-wrap) { min-width: 0; max-width: 100%; }
++
++@media (max-width: 768px) {
++    html[data-theme] body #app-container .view-header :is(h1, h2) { font-size: 1.5rem; }
++    html[data-theme] body #app-container .kpi__value { font-size: 1.75rem; }
++    html[data-theme] body #app-container .kpi--lead .kpi__value { font-size: 2.125rem; }
++    html[data-theme] body #app-container :is(.btn, button, .nav-item, .sub-nav-item, .tab, .segment-tab) { min-height: 44px; }
++    html[data-theme] body #app-container .table thead th { font-size: 0.6875rem; padding: var(--sp-2); }
++    html[data-theme] body #app-container .table tbody td { padding: var(--sp-2); }
++    html[data-theme] body #landing-page .lp-hero { padding: 2.5rem 1rem 2rem !important; }
++    html[data-theme] body #landing-page .lp-hero .hero-headline { font-size: clamp(2rem, 1.2rem + 5vw, 2.6rem) !important; max-width: 20ch !important; }
++    html[data-theme] body #landing-page .lp-hero .hero-subheadline { font-size: var(--type-body) !important; }
++    html[data-theme] body #landing-page .lp-hero .hero-cta { flex-direction: column; align-items: stretch; }
++    html[data-theme] body #landing-page .lp-hero .hero-cta .btn { width: 100%; }
++    html[data-theme] body #landing-page .landing-logo { font-size: 1.25rem !important; }
++}
++@media (max-width: 400px) {
++    html[data-theme] body #app-container { --card-pad: 0.75rem; --page-pad: 0.75rem; }
++    html[data-theme] body #app-container .main-content { padding: 0.75rem; }
++    html[data-theme] body #app-container :is(.view-header, .header) { padding-left: 0; padding-right: 0; }
++    html[data-theme] body #app-container .kpi--lead .kpi__value { font-size: 1.875rem; }
++}
++@media (max-width: 640px) {
++    html[data-theme] body #app-container .table:has(td[data-label]) thead {
++        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0;
++    }
++    html[data-theme] body #app-container .table:has(td[data-label]) tbody tr { display: block; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
++    html[data-theme] body #app-container .table:has(td[data-label]) tbody tr:last-child { border-bottom: 0; }
++    html[data-theme] body #app-container .table:has(td[data-label]) tbody td {
++        display: block; border: 0; padding: 2px 0; text-align: left; font-size: var(--type-small);
++    }
++    html[data-theme] body #app-container .table:has(td[data-label]) tbody td[data-label]::before {
++        content: attr(data-label); display: block;
++        font-size: var(--type-label); font-weight: var(--w-semibold); letter-spacing: 0.03em;
++        text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px;
++    }
++}
++
++/* ---- motion: honour the person's setting everywhere ---- */
++@media (prefers-reduced-motion: reduce) {
++    html[data-theme] body :is(#app-container, #landing-page),
++    html[data-theme] body :is(#app-container, #landing-page) *,
++    html[data-theme] body :is(#app-container, #landing-page) *::before,
++    html[data-theme] body :is(#app-container, #landing-page) *::after {
++        transition-duration: 0.01ms !important;
++        animation-duration: 0.01ms !important;
++        animation-iteration-count: 1 !important;
++        scroll-behavior: auto !important;
++    }
++    html[data-theme] body #app-container .skeleton { animation: none !important; background: var(--surface-sunken); }
++}
++@media (pointer: coarse) {
++    html[data-theme] body #app-container :is(.btn, button, select, input:not([type="checkbox"]):not([type="radio"]), .nav-item, .sub-nav-item, .media-preview__play) { min-height: 44px; }
++}
++/* Language switch: plain words with one teal underline, never a dark box. */
++html[data-theme] body #landing-page .lp-hero .lang-toggle button,
++html[data-theme] body #landing-page .lang-toggle button {
++    background: none !important; border: 0 !important; border-bottom: 2px solid transparent !important;
++    border-radius: 0 !important; padding: 0.15rem 0 !important; min-height: 44px !important;
++    color: var(--lp-mute) !important; font-weight: var(--w-medium) !important;
++}
++html[data-theme] body #landing-page .lang-toggle button[aria-pressed="true"] {
++    background: none !important; color: var(--lp-ink) !important; border-bottom-color: var(--lp-teal) !important;
++}
++html[data-theme] body #landing-page .lp-hero .lang-toggle { border: 0 !important; background: none !important; box-shadow: none !important; }
++html[data-theme] body #landing-page .lp-hero .lang-toggle button[aria-pressed="true"] {
++    background: none !important; border-color: transparent !important; border-bottom: 2px solid var(--lp-teal) !important;
++    color: var(--lp-ink) !important; -webkit-text-fill-color: currentColor !important;
++}
++html[data-theme] body #landing-page .lp-hero .lang-toggle button[aria-pressed="false"] {
++    background: none !important; border-color: transparent !important; color: var(--lp-mute) !important;
++}
++/* Landing details that the older layers painted for a dark panel or a link list. */
++html[data-theme] body #landing-page .scroll-progress__bar { background: var(--lp-teal) !important; }
++html[data-theme] body #landing-page .lp-beta {
++    background: var(--lp-paper) !important; border: 1px solid var(--lp-line) !important;
++    border-radius: var(--lp-radius) !important; box-shadow: none !important;
++}
++html[data-theme] body #landing-page .lp-beta::before,
++html[data-theme] body #landing-page .lp-beta::after { display: none !important; }
++html[data-theme] body #landing-page .lp-beta .lp-beta__glass { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 1.5rem !important; }
++html[data-theme] body #landing-page .lp-beta .lp-beta__title { color: var(--lp-ink) !important; font-size: var(--type-title-sm) !important; }
++html[data-theme] body #landing-page .lp-beta :is(p, li, span) { color: var(--lp-mute) !important; }
++html[data-theme] body #landing-page .lp-beta :is(strong, b, a) { color: var(--lp-ink) !important; }
++html[data-theme] body #landing-page .lp-beta .lp-beta__list { margin: 0; padding-left: 1.1rem; display: grid; gap: var(--sp-2); }
++html[data-theme] body #landing-page :is(.cov__list li, .cov li) { background: transparent !important; border: 1px solid transparent !important; color: var(--lp-ink); }
++html[data-theme] body #landing-page .cov__list--yes li { background: var(--ok-soft) !important; }
++html[data-theme] body #landing-page .cov__list--no li { color: var(--lp-mute) !important; }
++html[data-theme] body #landing-page .cov__list--no :is(li, span) { color: var(--lp-mute) !important; }
++html[data-theme] body #landing-page .cov__pill--yes { color: var(--ok) !important; background: var(--ok-soft) !important; }
++html[data-theme] body #landing-page .cov__pill--soon { color: var(--warn) !important; background: var(--warn-soft) !important; }
++/* The early-access panel is a light paper card now, so its copy reads in ink. */
++html[data-theme] body #landing-page #plans .lp-beta :is(p, li, span, .coverage-note, .lp-beta__ask, .lp-beta__contact),
++html[data-theme] body #landing-page #plans .lp-beta .lp-beta__list li { color: var(--lp-mute) !important; }
++html[data-theme] body #landing-page #plans .lp-beta :is(strong, b),
++html[data-theme] body #landing-page #plans .lp-beta .lp-beta__contact a { color: var(--lp-ink) !important; }
++html[data-theme] body #landing-page #plans .lp-beta .btn-primary {
++    background: var(--lp-teal) !important; border-color: var(--lp-teal) !important; color: #ffffff !important;
++}
++html[data-theme] body #landing-page #plans .lp-beta .lp-beta__alt {
++    background: transparent !important; border: 1px solid var(--lp-line-strong) !important; color: var(--lp-ink) !important;
++}
++html[data-theme] body #landing-page #plans .lp-beta .lp-beta__alt:hover { background: var(--lp-bg-alt) !important; }
++html[data-theme] body #landing-page #plans .lp-beta .lp-beta__list strong { color: var(--lp-ink) !important; }
++html[data-theme] body #landing-page #plans .lp-beta .btn-primary:is(.btn-lg, :not(.btn-lg)) {
++    background: var(--lp-teal) !important; border-color: var(--lp-teal) !important; color: #ffffff !important;
++}
++/* Three weights on the landing page too: 400, 500 and 600. */
++html[data-theme] body #landing-page :is(h1, h2, h3, h4, h5, h6, strong, b, .landing-logo, .hero-headline, .features-headline, .lp-title) { font-weight: var(--w-semibold) !important; }
++html[data-theme] body #landing-page #plans .lp-beta :is(strong, b) { font-weight: var(--w-semibold) !important; }
+diff --git a/index.tsx b/index.tsx
+index cf9acff..f128d14 100644
+--- a/index.tsx
++++ b/index.tsx
+@@ -26,6 +26,7 @@ import { initModulesSelector } from './modules-selector';
+ import { initBottomTabs } from './bottom-tabs';
+ import { initWorkspaceUi } from './workspace-ui';
+ import { initTopbar } from './topbar';
++import { initMediaFallbacks } from './media-preview';
+ import { renderKeysCard, renderSpikesCard } from './settings-cards';
+ import { renderCasesView } from './cases-view';
+ import { renderClippingsView } from './clippings-view';
+@@ -2021,7 +2022,7 @@ document.addEventListener('DOMContentLoaded', () => {
+                     ${aiDraftHeader('The description and brand-safety rating')}
+                 </div>
+                 <div class="card" style="margin-bottom: 1.5rem;">
+-                    <img src="${escapeHtml(imageUrl)}" alt="Analyzed image" style="width: 100%; height: auto; border-bottom: 1px solid var(--border-color);" />
++                    <img src="${escapeHtml(imageUrl)}" alt="Analyzed image" style="width: 100%; height: auto; border-bottom: 1px solid var(--border-color); background: var(--surface-light);" class="media-fallback-img" data-fallback-source=""  />
+                     <div class="card-body">
+                         ${section('AI Summary', `<p>${escapeHtml(r.description)}</p>${r.people ? `<p class="text-secondary">${escapeHtml(r.people)}</p>` : ''}`, true)}
+                     </div>
+@@ -6658,7 +6659,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
+             const hideOther = (() => { try { return localStorage.getItem('prvail.dash.hideOther') === '1'; } catch { return false; } })();
+             const headlineHtml = (hide: boolean) => d.latest.filter((i: any) => !hide || i.sector !== 'Other').slice(0, 10).map((i: any) => `
+                 <li class="dash-headline" data-sent="${escapeHtml(String(i.sentiment || ''))}" data-lang="${headlineLang(i.title)}" style="display:flex;gap:0.75rem;align-items:flex-start;">
+-                    ${i.imageUrl ? `<img src="${escapeHtml(i.imageUrl)}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:4px;flex-shrink:0;" loading="lazy" />` : ''}
++                    ${i.imageUrl ? `<img src="${escapeHtml(i.imageUrl)}" alt="" width="64" height="48" style="width:64px;height:48px;object-fit:cover;border-radius:4px;flex-shrink:0;background:var(--surface-light);" loading="lazy" decoding="async" class="media-fallback-img" data-fallback-source="${escapeHtml(String(i.source || ''))}"  />` : ''}
+                     <div style="flex:1;min-width:0;">
+                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
+                     <div class="dash-headline__meta text-secondary">${outletMark(i.source)} <time datetime="${new Date(i.publishedAt * 1000).toISOString()}" title="${escapeHtml(stampOf(i.publishedAt))}">${timeAgo(i.publishedAt)} · ${escapeHtml(clockOf(i.publishedAt))}</time>${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
+@@ -8579,6 +8580,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
+                 // The header extras (service state, new coverage, 3R, download) are added here too: the call at page start runs before the
+                 // signed-in shell exists, so on its own it never reaches the header. initTopbar() does nothing when they are already there.
+                 initTopbar();
++        initMediaFallbacks();
+                 appState.isInitialized = true;
+                 // A brand-new workspace opens the guided setup once; it can be reopened from the Get started card.
+                 const wizardSeen = (() => { try { return localStorage.getItem('prvail.wizard.done') === '1'; } catch { return true; } })();
+@@ -8800,6 +8802,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
+         initBottomTabs((view) => switchView(view));
+         initWorkspaceUi();
+         initTopbar();
++        initMediaFallbacks();
+         initCommandPalette(() => {
+             const out: Command[] = [];
+             document.querySelectorAll<HTMLElement>('.sub-nav-item[data-view]').forEach((a) => {
+@@ -8810,6 +8813,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
+                 const name = (li.querySelector('.client-switcher__name')?.textContent || li.textContent || '').trim();
+                 if (name && !li.classList.contains('active')) out.push({ id: li.dataset.clientId || '', label: 'Switch to ' + name, group: 'Clients', run: () => li.click() });
+             });
++            const weekly = document.getElementById('cc-weekly'); if (weekly) out.push({ id: 'weekly-report', label: 'Weekly report', group: 'Actions', run: () => weekly.click() });
++            const pdfBtn = document.querySelector<HTMLElement>('.pdf-auto, #cc-export-pdf'); if (pdfBtn) out.push({ id: 'export-pdf', label: 'Export PDF', group: 'Actions', run: () => pdfBtn.click() });
+             const theme = document.getElementById('theme-toggle-button');
+             if (theme) out.push({ id: 'theme', label: 'Toggle light or dark theme', group: 'Actions', run: () => theme.click() });
+             return out;
+diff --git a/media-preview.ts b/media-preview.ts
+new file mode 100644
+index 0000000..39d4f2e
+--- /dev/null
++++ b/media-preview.ts
+@@ -0,0 +1,142 @@
++// Video and picture previews for a saved link. A link to a video becomes a
++// card with a Play button. The player is built only after a tap.
++// YouTube uses its no-cookie host and loads lazily. A direct mp4, webm or
++// mov file plays in a native player. Other video sites (Facebook, TikTok, X)
++// cannot be embedded without their own scripts, so they get a picture card
++// with a button to open the video. If a picture fails, a plain placeholder
++// shows "Preview not available" and the source name; the box keeps its size.
++
++export type VideoLink = { kind: 'youtube' | 'mp4' | 'card'; embed?: string; id?: string; source: string };
++
++const hostOf = (u: URL): string => u.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
++
++/** Work out what a link is. Returns null for normal web links and bad URLs. */
++export function videoFor(raw: string): VideoLink | null {
++    let u: URL;
++    try { u = new URL(String(raw || '').trim()); } catch { return null; }
++    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
++    const host = hostOf(u), path = u.pathname;
++    const yt = host === 'youtu.be' ? path.slice(1).split('/')[0]
++        : (host === 'youtube.com' || host.endsWith('.youtube.com'))
++            ? (u.searchParams.get('v') || path.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/)?.[1] || '')
++            : '';
++    if (yt && /^[A-Za-z0-9_-]{6,20}$/.test(yt)) return { kind: 'youtube', id: yt, embed: 'https://www.youtube-nocookie.com/embed/' + yt, source: 'YouTube' };
++    if (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u.href)) return { kind: 'mp4', embed: u.href, source: host };
++    if (host.includes('tiktok')) return { kind: 'card', source: 'TikTok' };
++    if (host.includes('facebook.com') || host === 'fb.watch') return { kind: 'card', source: 'Facebook' };
++    if (host === 'x.com' || host === 'twitter.com') return { kind: 'card', source: 'X' };
++    return null;
++}
++
++const sourceName = (raw: string): string => {
++    const v = videoFor(raw);
++    if (v) return v.source;
++    try { return hostOf(new URL(raw)); } catch { return 'Source'; }
++};
++
++const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
++    const e = document.createElement(tag);
++    if (cls) e.className = cls;
++    if (text) e.textContent = text;
++    return e;
++};
++
++/** Fixed-size placeholder. It holds the layout steady when a picture fails. */
++export function previewFallback(source: string): HTMLElement {
++    const box = el('div', 'media-preview media-preview--empty');
++    box.setAttribute('role', 'img');
++    box.setAttribute('aria-label', 'Preview not available from ' + source);
++    box.append(el('span', 'media-preview__note', 'Preview not available'), el('span', 'media-preview__source', source));
++    return box;
++}
++
++/** A picture that swaps itself for the plain placeholder if it fails to load. */
++export function previewImage(src: string, alt: string, source: string): HTMLImageElement {
++    const img = el('img', 'media-preview__img');
++    img.src = src; img.alt = alt; img.loading = 'lazy'; img.decoding = 'async';
++    img.addEventListener('error', () => { img.replaceWith(previewFallback(source)); }, { once: true });
++    return img;
++}
++
++const ytThumb = (id: string): string => 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
++
++/**
++ * Build the preview for one saved link. Video links get a Play card; a tap
++ * loads the player in place (never autoplay). Other links get the plain
++ * "open the link" line, as before, so a normal article link stays a link.
++ */
++export function mediaPreview(rawUrl: string, title: string, fallbackSource = ''): HTMLElement {
++    const wrap = el('div', 'media-preview-wrap');
++    const v = videoFor(rawUrl);
++    if (!v) {
++        const p = el('p', 'media-preview-link');
++        const a = el('a', '', rawUrl);
++        a.href = rawUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
++        p.append(a);
++        wrap.appendChild(p);
++        return wrap;
++    }
++    const source = fallbackSource || v.source;
++    const card = el('div', 'media-preview');
++    const play = el('button', 'media-preview__play');
++    play.type = 'button';
++    play.append(el('span', 'media-preview__play-icon', '▶'), el('span', 'media-preview__play-label', v.kind === 'card' ? 'Open video on ' + v.source : 'Play video'));
++    play.addEventListener('click', () => {
++        if (v.kind === 'youtube') {
++            const f = el('iframe', 'media-preview__frame');
++            f.src = (v.embed || '') + '?rel=0';
++            f.title = title || 'Video from ' + v.source;
++            f.loading = 'lazy';
++            f.referrerPolicy = 'strict-origin-when-cross-origin';
++            f.setAttribute('allow', 'encrypted-media; fullscreen; picture-in-picture');
++            f.allowFullscreen = true;
++            f.addEventListener('error', () => { card.replaceChildren(previewFallback(source)); }, { once: true });
++            card.replaceChildren(f);
++        } else if (v.kind === 'mp4') {
++            const vid = el('video', 'media-preview__frame');
++            vid.src = v.embed || '';
++            vid.controls = true;
++            vid.playsInline = true;
++            vid.preload = 'metadata';
++            vid.addEventListener('error', () => {
++                // A load error on the element does not always mean the file is
++                // dead (a range request can fail first). Only swap to the
++                // placeholder when no data can play at all.
++                if (vid.readyState >= 2 || vid.networkState !== 3) return;
++                card.replaceChildren(previewFallback(source));
++            }, true);
++            card.replaceChildren(vid);
++            vid.play().catch(() => { /* the user can press play in the player */ });
++        } else {
++            const a = el('a', 'btn btn-outline media-preview__open', 'Open on ' + v.source);
++            a.href = rawUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
++            card.replaceChildren(a);
++        }
++    });
++    if (v.kind === 'youtube' && v.id) card.appendChild(previewImage(ytThumb(v.id), title || 'Video preview', source));
++    card.appendChild(play);
++    const cap = el('p', 'media-preview__caption text-secondary', (title ? title + ' · ' : '') + source);
++    wrap.append(card, cap);
++    return wrap;
++}
++
++export { sourceName };
++
++/** One delegated listener for pictures built as markup strings (the feed):
++ *  a failed picture swaps for the plain placeholder, in the same box size.
++ *  Capture phase, because error events do not bubble. */
++export function initMediaFallbacks(root: Document = document): void {
++    if ((root as any).__prvMediaFallbacks) return;
++    (root as any).__prvMediaFallbacks = true;
++    root.addEventListener('error', (e: Event) => {
++        const t = e.target as HTMLElement | null;
++        if (!t || t.tagName !== 'IMG' || !(t as HTMLImageElement).classList.contains('media-fallback-img')) return;
++        const box = el('span', 'media-preview media-preview--empty media-preview--thumb');
++        box.setAttribute('role', 'img');
++        box.setAttribute('aria-label', 'Preview not available');
++        box.append(el('span', 'media-preview__note', 'Preview not available'));
++        const src = (t as HTMLElement).dataset.fallbackSource || '';
++        if (src) box.appendChild(el('span', 'media-preview__source', src));
++        t.replaceWith(box);
++    }, true);
++}
+diff --git a/public/_headers b/public/_headers
+index fc359a4..9d77559 100644
+--- a/public/_headers
++++ b/public/_headers
+@@ -4,7 +4,8 @@
+   Referrer-Policy: strict-origin-when-cross-origin
+   Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=()
+   Strict-Transport-Security: max-age=31536000
+-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://unpkg.com https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com/gsi/ https://upload.videodelivery.net https://cloudflareinsights.com https://tiles.openfreemap.org; frame-src https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://iframe.videodelivery.net; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
++  # Video previews (media-preview.ts): frame-src allows only YouTube's no-cookie embed host, and media-src allows direct video files (mp4/webm/mov) plus Cloudflare video delivery, so a saved video link can play in place after a tap. Facebook, TikTok and X are not embedded; they open in a new tab.
++  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://unpkg.com https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.videodelivery.net https:; connect-src 'self' https://accounts.google.com/gsi/ https://upload.videodelivery.net https://cloudflareinsights.com https://tiles.openfreemap.org; frame-src https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://iframe.videodelivery.net https://www.youtube-nocookie.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+ 
+ /api/*
+   Cache-Control: no-store
+diff --git a/tests/bottom-tabs.test.js b/tests/bottom-tabs.test.js
+index 0e8fbb5..1b09092 100644
+--- a/tests/bottom-tabs.test.js
++++ b/tests/bottom-tabs.test.js
+@@ -7,7 +7,7 @@ const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').replace
+ const B = await import('data:text/javascript;base64,' + Buffer.from(transformSync(read('../bottom-tabs.ts'), { loader: 'ts', format: 'esm' }).code).toString('base64'));
+ 
+ test('four daily destinations and a More button; a view outside them highlights More', () => {
+-    assert.deepEqual(B.TABS.map((t) => t.label), ['Dashboard', 'Monitor', 'Verify', 'V.Ai']);
++    assert.deepEqual(B.TABS.map((t) => t.label), ['Today', 'Monitor', 'Verify', 'V.Ai']);
+     assert.equal(B.tabFor('signal-feed-view'), 'signal-feed-view');
+     assert.equal(B.tabFor('measure-objectives-view'), null, 'Measure is under More');
+     assert.equal(B.tabFor(null), null);
+diff --git a/tests/media-preview.test.js b/tests/media-preview.test.js
+new file mode 100644
+index 0000000..713ffbb
+--- /dev/null
++++ b/tests/media-preview.test.js
+@@ -0,0 +1,50 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import { transformSync } from 'esbuild';
++
++const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
++const M = await import('data:text/javascript;base64,' + Buffer.from(transformSync(read('../media-preview.ts'), { loader: 'ts', format: 'esm' }).code).toString('base64'));
++
++test('video links are recognised: YouTube embeds without cookies, direct files play, other sites get a card', () => {
++    const yt = M.videoFor('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
++    assert.equal(yt.kind, 'youtube');
++    assert.equal(yt.embed, 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
++    assert.equal(M.videoFor('https://youtu.be/dQw4w9WgXcQ?t=9').kind, 'youtube');
++    assert.equal(M.videoFor('https://www.youtube.com/shorts/dQw4w9WgXcQ').kind, 'youtube');
++    assert.equal(M.videoFor('https://example.com/clip.mp4').kind, 'mp4');
++    assert.equal(M.videoFor('https://example.com/clip.webm?x=1').kind, 'mp4');
++    assert.equal(M.videoFor('https://www.tiktok.com/@a/video/123').kind, 'card');
++    assert.equal(M.videoFor('https://www.facebook.com/watch/?v=1').kind, 'card');
++    assert.equal(M.videoFor('https://x.com/a/status/1').kind, 'card');
++    assert.equal(M.videoFor('https://www.malaysiakini.com/news/1'), null, 'a normal article link stays a link');
++    assert.equal(M.videoFor('javascript:alert(1)'), null);
++    assert.equal(M.videoFor('not a url'), null);
++});
++
++test('nothing loads or plays until the user taps Play, and a failed picture shows the plain placeholder', () => {
++    const src = read('../media-preview.ts');
++    assert.match(src, /loading = 'lazy'/, 'pictures load lazily');
++    assert.match(src, /youtube-nocookie\.com\/embed\//, 'YouTube uses the no-cookie host');
++    assert.match(src, /referrerPolicy = 'strict-origin-when-cross-origin'/, 'embeds send a strict referrer');
++    assert.ok(!/\.autoplay|autoplay\s*[:=]/.test(src), 'never autoplay');
++    assert.match(src, /addEventListener\('click'/, 'the player is built only on a tap');
++    assert.match(src, /Preview not available/, 'the placeholder text');
++    assert.match(src, /media-preview--thumb/, 'the small feed placeholder keeps its size');
++    const clip = read('../clippings-view.ts'), cases = read('../cases-view.ts');
++    assert.match(clip, /mediaPreview\(c\.url/, 'clippings render the preview in place of the bare link');
++    assert.match(cases, /mediaPreview\(c\.sourceUrl/, 'cases render the preview in place of the bare link');
++    assert.match(cases, /mediaPreview\(e\.url/, 'case evidence with a video link renders a preview');
++    assert.ok(!/innerHTML/.test(clip), 'clippings stay built with DOM calls only');
++});
++
++test('the security rule allows only the video hosts these previews need', () => {
++    const headers = read('../public/_headers');
++    const csp = (headers.match(/Content-Security-Policy: ([^\r\n]*)/) || [])[1] || '';
++    assert.match(csp, /frame-src [^;]*https:\/\/www\.youtube-nocookie\.com/, 'YouTube no-cookie frames');
++    assert.match(csp, /media-src [^;]*https:\/\//, 'direct video files may play');
++    assert.match(csp, /img-src 'self' data: blob: https:/, 'pictures from any https host still allowed');
++    assert.ok(!/frame-src[^;]*facebook\.com/.test(csp), 'Facebook is not embedded');
++    assert.ok(!/frame-src[^;]*tiktok\.com/.test(csp), 'TikTok is not embedded');
++    assert.ok(!/frame-src[^;]*\shttps:(\s|;|$)/.test(csp), 'frames are not opened to every host');
++});
