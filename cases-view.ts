@@ -41,7 +41,10 @@ async function sha256(f: File): Promise<string> { return [...new Uint8Array(awai
 export async function renderCasesView(container: HTMLElement): Promise<void> {
     container.replaceChildren();
     const head = el('div', 'view-header'); const hd = el('div');
-    hd.append(el('h2', '', 'Case Files'), el('p', 'text-secondary', 'Put a piece of media through a recorded review: what it claims, the evidence you gathered, and what you concluded and why. A case can only be called corroborated or disputed once it has an independent source. This is a record of a review, not forensic authentication: links you give are recorded, not fetched, and a file hash identifies a file without proving where it came from.'));
+    hd.append(el('h2', '', 'Case Files'), el('p', 'text-secondary', 'What it claims, the evidence you gathered, and what you concluded and why.'));
+    const how = el('details', 'view-how');
+    how.append(el('summary', '', 'How this works'), el('p', 'text-secondary', 'A case can only be called corroborated or disputed once it has an independent source. This is a record of a review, not forensic authentication: links you give are recorded, not fetched, and a file hash identifies a file without proving where it came from.'));
+    hd.appendChild(how);
     head.appendChild(hd);
     const layout = el('div', 'cs-layout'); const left = el('div', 'cs-list card'); const right = el('div', 'cs-detail');
     layout.append(left, right); container.append(head, layout);

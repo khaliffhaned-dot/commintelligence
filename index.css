@@ -7056,3 +7056,137 @@ html[data-theme="dark"] #app-container .card:not(.dash-hero):hover {
 .research-timeline li{margin:.3rem 0}
 a.cite{font-size:.8em;vertical-align:super;text-decoration:none;margin:0 .1em}
 .research-sources li:target{outline:2px solid var(--primary-color,#2563eb);border-radius:6px}
+/* ==========================================================================
+   Design layout pass (app only): one spacing scale, one card, one screen
+   header. This layer is last, so it wins over the older card layers above.
+   Scale: 4, 8, 12, 16, 24, 32px. Card: 16px radius, 20px padding, 1px
+   border, one soft shadow. Header: title, context line, actions, then
+   content. The warm colours and teal/gold accents stay as they are.
+   ========================================================================== */
+html[data-theme] #app-container {
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --card-radius: 16px;
+  --card-pad: 1.25rem;
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --card-shadow-hover: 0 2px 5px rgba(15, 23, 42, 0.06);
+  --page-pad: 1.25rem;
+}
+html[data-theme="dark"] #app-container {
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.4);
+  --card-shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+/* One card everywhere in the app. The hero card on the dashboard keeps its
+   own look because it is the lead number, not a plain card. */
+html[data-theme] #app-container :is(.card, .today-card, .kpi, .trust-card, .cs-list, .client-card, .feature-card, .empty-state) {
+  border-radius: var(--card-radius);
+  padding: var(--card-pad);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--card-shadow);
+}
+html[data-theme] #app-container :is(.card, .today-card, .kpi, .trust-card, .client-card, .feature-card):hover {
+  box-shadow: var(--card-shadow-hover);
+  transform: none;
+}
+html[data-theme] #app-container .card__header {
+  padding: var(--card-pad) var(--card-pad) 0;
+  border-bottom: 0;
+  gap: var(--sp-1);
+}
+html[data-theme] #app-container .card__body { padding: var(--card-pad); gap: var(--sp-4); }
+html[data-theme] #app-container .card__footer { padding: var(--sp-3) var(--card-pad); }
+html[data-theme] #app-container .card-body { padding: var(--card-pad); }
+html[data-theme] #app-container .card h3 { font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }
+
+/* Page padding on the scale, and no sideways scroll at any width. */
+html[data-theme] #app-container .main-content {
+  padding: var(--page-pad);
+  max-width: 100%;
+  min-width: 0;
+}
+html[data-theme] body #app-container .main-wrapper { min-width: 0; }
+html[data-theme] #app-container :is(.view, .view > *, .card, .card__body, .table-wrap, .risk-table-wrap) { min-width: 0; max-width: 100%; }
+
+/* One screen header: title, context line, actions, then content. */
+html[data-theme] #app-container .view-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-3) var(--sp-4);
+  padding-bottom: var(--sp-4);
+  margin-bottom: var(--sp-5);
+  border-bottom: 1px solid var(--border-color);
+}
+html[data-theme] #app-container .view-header > div:first-child { flex: 1 1 16rem; min-width: 0; }
+html[data-theme] #app-container .view-header :is(h1, h2) {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 0 0 var(--sp-1);
+  color: var(--text-primary);
+}
+html[data-theme] #app-container .view-header > div > p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  max-width: 62ch;
+}
+html[data-theme] #app-container .view-header .ws-actions,
+html[data-theme] #app-container .view-header__search { flex: 0 1 auto; }
+
+/* The lead number is the largest thing on its screen. */
+html[data-theme] #app-container .kpi__value { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+html[data-theme] #app-container .kpi--lead .kpi__value { font-size: 2.75rem; }
+
+/* Groups of controls sit on the scale; the primary action stays full size. */
+html[data-theme] #app-container .pane-controls,
+html[data-theme] #app-container .cl-bar,
+html[data-theme] #app-container .pf-controls { gap: var(--sp-2); }
+html[data-theme] #app-container .ws-actions { gap: var(--sp-2); }
+
+/* Command palette on the same card tokens. */
+html[data-theme] .cmdk__panel {
+  border-radius: var(--card-radius);
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45);
+}
+html[data-theme] .cmdk__item { padding: var(--sp-2) var(--sp-3); border-radius: var(--sp-2); min-height: 44px; align-items: center; }
+html[data-theme] .cmdk__item.is-active { background: var(--app-accent); color: var(--app-accent-text); }
+html[data-theme] .cmdk__item.is-active .cmdk__hint { color: var(--app-accent-text); }
+html[data-theme] .cmdk__input { padding: var(--sp-4); font-size: 1rem; }
+
+/* Phone: one thumb, 44px targets, numbers read first. */
+@media (max-width: 768px) {
+  html[data-theme] #app-container { --page-pad: 1rem; --card-pad: 1rem; }
+  html[data-theme] #app-container .view-header :is(h1, h2) { font-size: 1.35rem; }
+  html[data-theme] #app-container .view-header > div:first-child { flex-basis: 100%; }
+  html[data-theme] #app-container .kpi__value { font-size: 1.6rem; }
+  html[data-theme] #app-container .kpi--lead .kpi__value { font-size: 2.25rem; }
+  html[data-theme] #app-container .bottom-tabs__tab { font-size: 0.8rem; min-height: 56px; gap: var(--sp-1); }
+  html[data-theme] #app-container .mobile-strip__pill { min-height: 44px; }
+  html[data-theme] #app-container .table-wrap { overflow-x: visible; }
+  html[data-theme] #app-container .table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: var(--sp-1);
+  }
+}
+@media (pointer: coarse) {
+  html[data-theme] #app-container :is(.btn, button, select, input:not([type="checkbox"]):not([type="radio"]), .sub-nav-item, .nav-item) { min-height: 44px; }
+}
+/* "How this works" details under a page title: one line until opened. */
+html[data-theme] #app-container .view-how { margin-top: var(--sp-2); font-size: 0.85rem; }
+html[data-theme] #app-container .view-how > summary { cursor: pointer; color: var(--app-accent); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+html[data-theme] #app-container .view-how > p { margin: var(--sp-2) 0 0; max-width: 62ch; line-height: 1.55; }

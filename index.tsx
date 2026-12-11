@@ -8810,6 +8810,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const name = (li.querySelector('.client-switcher__name')?.textContent || li.textContent || '').trim();
                 if (name && !li.classList.contains('active')) out.push({ id: li.dataset.clientId || '', label: 'Switch to ' + name, group: 'Clients', run: () => li.click() });
             });
+            const weekly = document.getElementById('cc-weekly'); if (weekly) out.push({ id: 'weekly-report', label: 'Weekly report', group: 'Actions', run: () => weekly.click() });
+            const pdfBtn = document.querySelector<HTMLElement>('.pdf-auto, #cc-export-pdf'); if (pdfBtn) out.push({ id: 'export-pdf', label: 'Export PDF', group: 'Actions', run: () => pdfBtn.click() });
             const theme = document.getElementById('theme-toggle-button');
             if (theme) out.push({ id: 'theme', label: 'Toggle light or dark theme', group: 'Actions', run: () => theme.click() });
             return out;
