@@ -188,12 +188,12 @@ test('the landing hero is the plain one underneath: no glass panel and no canvas
     assert.ok(!app.includes("className = 'hero-bg'"), 'and so is the canvas the hero used to mount');
 });
 
-test('the landing mark is the V alone, with PRVAiL kept as its name', () => {
+test('the landing mark shows the full name PRVAIL, with the V in teal', () => {
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    assert.match(html, /<div class="landing-logo" aria-label="PRVAiL">/, 'screen readers still hear the full name');
-    assert.match(css, /#landing-page \.landing-logo \{[^}]*font-size: 0;/);
-    assert.match(css, /#landing-page \.landing-logo \.wm-v \{[^}]*font-size: 2rem/);
+    assert.match(html, /<div class="landing-logo" aria-label="PRVAIL">PR<span class="wm-v" aria-hidden="true">V<\/span>Ai<span aria-hidden="true">L<\/span><\/div>/, 'screen readers hear the full name as one word');
+    assert.match(css, /body #landing-page \.landing-logo \{[^}]*font-size: 1\.5rem !important;/, 'the full name shows at header size');
+    assert.match(css, /body #landing-page \.landing-logo \.wm-v \{[^}]*color: var\(--lp-teal\) !important;/, 'the V is teal');
 });
 
 test('the sidebar is slim, with the groups spaced and long names kept on one line', () => {

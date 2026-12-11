@@ -1287,6 +1287,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 </span>
                             </div>
                             <div class="monitor-card__body">
+                                ${it.imageUrl ? `<img src="${escapeHtml(it.imageUrl)}" alt="" width="96" height="72" class="media-fallback-img feed-card__thumb" data-fallback-source="${escapeHtml(String(it.source || ''))}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />` : ''}
                                 <p class="mention-card__content monitor-card__title"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.title)}</a></p>
                             </div>
                             <div class="monitor-card__tags">

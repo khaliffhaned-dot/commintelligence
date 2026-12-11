@@ -7185,7 +7185,6 @@ html[data-theme] .cmdk__input { padding: var(--sp-4); font-size: 1rem; }
 }
 @media (pointer: coarse) {
   html[data-theme] #app-container :is(.btn, button, select, input:not([type="checkbox"]):not([type="radio"]), .sub-nav-item, .nav-item) { min-height: 44px; }
-  html[data-theme] #app-container .media-preview__play { min-height: 44px; }
 }
 /* "How this works" details under a page title: one line until opened. */
 html[data-theme] #app-container .view-how { margin-top: var(--sp-2); font-size: 0.85rem; }
@@ -7199,16 +7198,16 @@ html[data-theme] #app-container .media-preview-wrap { margin: var(--sp-3, 0.75re
 html[data-theme] #app-container .media-preview { position: relative; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; border-radius: var(--card-radius, 16px); border: 1px solid var(--border-color); background: var(--surface-light); }
 html[data-theme] #app-container .media-preview__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 html[data-theme] #app-container .media-preview__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
-html[data-theme] #app-container .media-preview__play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: var(--sp-2, 0.5rem); min-height: 44px; padding: var(--sp-2, 0.5rem) var(--sp-4, 1rem); border-radius: 999px; border: 1px solid var(--border-color); background: var(--surface); color: var(--text-primary); font-weight: 700; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); cursor: pointer; }
+html[data-theme] #app-container :is(.media-preview__play, .media-preview__open) { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; }
+html[data-theme] #app-container .media-preview__play { gap: var(--sp-2, 0.5rem); min-height: 44px; padding: var(--sp-2, 0.5rem) var(--sp-4, 1rem); border-radius: 999px; border: 1px solid var(--border-color); background: var(--surface); color: var(--text-primary); font-weight: 700; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); cursor: pointer; }
 html[data-theme] #app-container .media-preview__play-icon { color: var(--app-accent); font-size: 1rem; line-height: 1; }
-html[data-theme] #app-container .media-preview__open { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 44px; display: inline-flex; align-items: center; }
+html[data-theme] #app-container .media-preview__open { min-height: 44px; }
 html[data-theme] #app-container .media-preview__caption { margin: var(--sp-2, 0.5rem) 0 0; font-size: 0.85rem; }
 html[data-theme] #app-container .media-preview--empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1, 0.25rem); text-align: center; padding: var(--sp-4, 1rem); color: var(--text-secondary); }
 html[data-theme] #app-container .media-preview__note { font-weight: 700; color: var(--text-primary); }
 html[data-theme] #app-container .media-preview__source { font-size: 0.85rem; }
 html[data-theme] #app-container .media-preview--thumb { width: 64px; height: 48px; flex: none; border-radius: 4px; padding: var(--sp-1, 0.25rem); }
-html[data-theme] #app-container .media-preview--thumb .media-preview__note { font-size: 0.6rem; line-height: 1.25; }
-html[data-theme] #app-container .media-preview--thumb .media-preview__source { font-size: 0.6rem; line-height: 1.25; }
+html[data-theme] #app-container .media-preview--thumb :is(.media-preview__note, .media-preview__source) { font-size: 0.6rem; line-height: 1.25; }
 html[data-theme] #app-container .media-preview-link { overflow-wrap: anywhere; }
 
 /* ==========================================================================
@@ -7714,3 +7713,6 @@ html[data-theme] body #landing-page #plans .lp-beta .btn-primary:is(.btn-lg, :no
 /* Three weights on the landing page too: 400, 500 and 600. */
 html[data-theme] body #landing-page :is(h1, h2, h3, h4, h5, h6, strong, b, .landing-logo, .hero-headline, .features-headline, .lp-title) { font-weight: var(--w-semibold) !important; }
 html[data-theme] body #landing-page #plans .lp-beta :is(strong, b) { font-weight: var(--w-semibold) !important; }
+html[data-theme] #app-container :is(.feed-card__thumb, .today-row__thumb) { object-fit: cover; background: var(--surface-light); }
+html[data-theme] #app-container .feed-card__thumb { width: 96px; height: 72px; border-radius: 8px; margin-bottom: var(--sp-2, 0.5rem); }
+html[data-theme] #app-container .today-row__thumb { width: 64px; height: 48px; flex: none; border-radius: 6px; }
