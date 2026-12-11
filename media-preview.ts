@@ -28,12 +28,6 @@ export function videoFor(raw: string): VideoLink | null {
     return null;
 }
 
-const sourceName = (raw: string): string => {
-    const v = videoFor(raw);
-    if (v) return v.source;
-    try { return hostOf(new URL(raw)); } catch { return 'Source'; }
-};
-
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -41,12 +35,15 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') 
     return e;
 };
 
-/** Fixed-size placeholder. It holds the layout steady when a picture fails. */
-export function previewFallback(source: string): HTMLElement {
-    const box = el('div', 'media-preview media-preview--empty');
+/** Fixed-size placeholder. It holds the layout steady when a picture fails.
+ *  One builder for the big video box and the small feed thumbnail: the tag
+ *  and the extra class differ, the words and the structure are the same. */
+function previewFallback(source: string, opts: { tag?: 'div' | 'span'; cls?: string } = {}): HTMLElement {
+    const box = el(opts.tag || 'div', 'media-preview media-preview--empty' + (opts.cls ? ' ' + opts.cls : ''));
     box.setAttribute('role', 'img');
-    box.setAttribute('aria-label', 'Preview not available from ' + source);
-    box.append(el('span', 'media-preview__note', 'Preview not available'), el('span', 'media-preview__source', source));
+    box.setAttribute('aria-label', source ? 'Preview not available from ' + source : 'Preview not available');
+    box.appendChild(el('span', 'media-preview__note', 'Preview not available'));
+    if (source) box.appendChild(el('span', 'media-preview__source', source));
     return box;
 }
 
@@ -120,8 +117,6 @@ export function mediaPreview(rawUrl: string, title: string, fallbackSource = '')
     return wrap;
 }
 
-export { sourceName };
-
 /** One delegated listener for pictures built as markup strings (the feed):
  *  a failed picture swaps for the plain placeholder, in the same box size.
  *  Capture phase, because error events do not bubble. */
@@ -131,12 +126,6 @@ export function initMediaFallbacks(root: Document = document): void {
     root.addEventListener('error', (e: Event) => {
         const t = e.target as HTMLElement | null;
         if (!t || t.tagName !== 'IMG' || !(t as HTMLImageElement).classList.contains('media-fallback-img')) return;
-        const box = el('span', 'media-preview media-preview--empty media-preview--thumb');
-        box.setAttribute('role', 'img');
-        box.setAttribute('aria-label', 'Preview not available');
-        box.append(el('span', 'media-preview__note', 'Preview not available'));
-        const src = (t as HTMLElement).dataset.fallbackSource || '';
-        if (src) box.appendChild(el('span', 'media-preview__source', src));
-        t.replaceWith(box);
+        t.replaceWith(previewFallback((t as HTMLElement).dataset.fallbackSource || '', { tag: 'span', cls: 'media-preview--thumb' }));
     }, true);
 }

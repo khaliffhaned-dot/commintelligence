@@ -197,7 +197,7 @@ export async function renderAttentionView(container: HTMLElement): Promise<void>
             const li = el('li', 'today-row');
             const a = el('a', 'today-row__title', it.title);
             a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-            if (it.imageUrl) { const th = previewImage(it.imageUrl, '', String(it.source || '')); th.className = 'today-row__thumb media-fallback-img'; th.width = 64; th.height = 48; th.referrerPolicy = 'no-referrer'; li.appendChild(th); }
+            if (it.imageUrl) { const th = previewImage(it.imageUrl, '', String(it.source || '')); th.className = 'today-row__thumb media-fallback-img'; li.appendChild(th); }
             li.append(a, el('span', 'text-secondary today-row__meta', [it.source, it.publishedAt ? ago(it.publishedAt) : ''].filter(Boolean).join(' · ')));
             if (isNonEnglish(String(it.title))) {
                 const tr = el('button', 'link-button', 'Translate'); tr.type = 'button';
