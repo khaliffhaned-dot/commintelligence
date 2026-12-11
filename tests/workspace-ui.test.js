@@ -51,12 +51,26 @@ test('the second pass: sector inspector, recent images strip, Composer import, s
     assert.match(css, /#app-container textarea \+ \.voice \{/);
 });
 
-test('the header has a status dot fed by /api/health and a Full takeout button using the owner export', () => {
+test('the header has a status dot fed by /api/health and a download-everything button using the owner export', () => {
     const src = read('../topbar.ts');
     assert.match(src, /\/api\/health/);
     assert.match(src, /\/api\/org-data/);
-    assert.match(src, /Full takeout/);
+    assert.match(src, /Download all data/);
+    // The dot is not the only signal: a word beside it says Live, Slow or Down.
+    assert.match(src, /tb-status__text/);
+    assert.match(read('../index.css'), /\.tb-status__text \{[^}]*font-size/);
     assert.match(read('../index.tsx'), /initTopbar\(\);/);
+});
+
+test('the 3R badge explains itself on touch, and the fused metric carries its range', () => {
+    const src = read('../topbar.ts');
+    assert.match(src, /tb-r3-pop/, 'a tap opens an explanation');
+    assert.match(src, /aria-expanded/, 'the badge says whether the explanation is open');
+    assert.match(src, /race, religion and royalty/);
+    const tsx = read('../index.tsx');
+    assert.match(tsx, /fused_sentiment: 'Combined net sentiment, news \+ WhatsApp \(-100 to \+100\)'/);
+    assert.match(tsx, /Net sentiment runs from −100 \(all negative\) to \+100 \(all positive\)/);
+    assert.match(read('../functions/_lib/intel.js'), /fused_sentiment: 'Combined net sentiment, news \+ WhatsApp \(-100 to \+100\)'/);
 });
 
 test('Monitor has filter chips with saved views, a bulk toolbar and J / K stepping', () => {

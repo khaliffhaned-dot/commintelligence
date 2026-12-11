@@ -50,7 +50,7 @@ test('the Composer screen: in the Engage menu, calls the drafting and brand voic
     assert.match(tsx, /<div id="amplify-composer-view" class="view view-hidden"><\/div>/);
     assert.match(tsx, /'amplify-composer-view': renderAmplifyComposerView/);
     const view = tsx.slice(tsx.indexOf('async function renderAmplifyComposerView()'), tsx.indexOf('/** Renders Due Diligence: Entity Vetting View */'));
-    for (const t of [/Engage: Composer/, /apiFetch\('\/api\/draft'/, /apiFetch\('\/api\/brand-voice'/, /method: 'PUT'/, /apiFetch\('\/api\/pitches'/, /status: 'Drafted'/, /data-copy-variant/, /data-to-pitch/, /Add to Pitch Board/, /Recent drafts/, /Brand voice/, /class="vgrid"/, /maxlength="2000"/]) assert.match(view, t);
+    for (const t of [/<h2>Composer<\/h2>/, /apiFetch\('\/api\/draft'/, /apiFetch\('\/api\/brand-voice'/, /method: 'PUT'/, /apiFetch\('\/api\/pitches'/, /status: 'Drafted'/, /data-copy-variant/, /data-to-pitch/, /Add to Pitch Board/, /Recent drafts/, /Brand voice/, /class="vgrid"/, /maxlength="2000"/]) assert.match(view, t);
     assert.doesNotMatch(view, /llama|qwen|sea-lion|gpt-oss|mistral|deepseek|gemma|@cf\/|out\.model|\.model\b/i, 'no model on screen, and the response\'s model is never read');
     assert.match(view, /escapeHtml\(d\.headline\)/);
     assert.match(css, /\.vgrid \{/);

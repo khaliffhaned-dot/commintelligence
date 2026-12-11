@@ -5812,15 +5812,19 @@ html[data-theme] #app-container .dash-sov .sov-empty { display: flex; flex-wrap:
    indicator in an installed app, and, on the dashboard only, a strip of action pills that scrolls sideways under the header. */
 html[data-theme] #app-container .main-wrapper > .header { position: sticky; top: 0; z-index: 30; min-height: 56px; }
 .bottom-tabs, .mobile-strip { display: none; }
+/* The notice for a laptop-first screen opened on a phone: shown by the phone rule below, never on a wide screen. */
+.desk-banner, .desk-banner[hidden] { display: none; }
+.desk-banner { margin: 0 0 0.75rem; padding: 0.6rem 0.85rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-light); color: var(--text-secondary); font-size: 0.85rem; line-height: 1.4; }
 @media (max-width: 768px) {
   html[data-theme] #app-container .main-wrapper > .header { min-height: 52px; }
-  .mobile-strip { display: flex; gap: 0.5rem; overflow-x: auto; position: sticky; top: 52px; z-index: 25; padding: 0.5rem 1rem; background: var(--background); border-bottom: 1px solid var(--border-color); -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .mobile-strip { display: flex; flex: none; gap: 0.5rem; overflow-x: auto; position: sticky; top: 52px; z-index: 25; padding: 0.5rem 1rem; background: var(--background); border-bottom: 1px solid var(--border-color); -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .mobile-strip[hidden] { display: none; }
+  .desk-banner:not([hidden]) { display: block; }
   .mobile-strip::-webkit-scrollbar { display: none; }
   .mobile-strip__pill { flex: none; min-height: 36px; padding: 0 0.9rem; display: inline-flex; align-items: center; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface); color: var(--text-primary); font-size: 0.85rem; font-weight: 600; }
   span.mobile-strip__pill { color: var(--text-secondary); background: var(--surface-light); }
   .bottom-tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom)); background: color-mix(in oklab, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--border-color); }
-  .bottom-tabs__tab { display: grid; justify-items: center; gap: 0.15rem; min-height: 52px; padding: 0.35rem 0.1rem; border: 0; border-radius: 12px; background: transparent; color: var(--text-secondary); font-size: 0.7rem; font-weight: 600; }
+  .bottom-tabs__tab { display: grid; justify-items: center; gap: 0.15rem; min-height: 52px; padding: 0.35rem 0.1rem; border: 0; border-radius: 12px; background: transparent; color: var(--text-secondary); font-size: 0.75rem; font-weight: 600; }
   .bottom-tabs__tab.is-current { color: var(--app-accent); background: color-mix(in oklab, var(--app-accent) 10%, transparent); }
   html[data-theme] #app-container .main-content { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
@@ -5996,6 +6000,9 @@ html[data-theme] #aegis-reputation-view .rep-tone { position: sticky; top: 56px;
 .tb-status[data-state="ok"] { background: #10B981; box-shadow: 0 0 0 3px color-mix(in oklab, #10B981 25%, transparent); }
 .tb-status[data-state="warn"] { background: #F59E0B; }
 .tb-status[data-state="bad"] { background: #EF4444; }
+/* The word beside the dot, so the state does not rest on colour alone. Narrow screens keep the dot and its tooltip. */
+.tb-status__text { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; margin-right: 0.35rem; }
+@media (max-width: 900px) { .tb-status__text { display: none; } }
 @media (max-width: 768px) { .tb-takeout { display: none; } }
 
 /* ---- Monitor workspace: filter chips, saved views, bulk bar ---- */
@@ -6099,6 +6106,11 @@ li.mention-card > .ws-pick { position: absolute; top: 0.75rem; right: 0.75rem; w
 /* ---- 3R watch ---- */
 .tb-r3 { min-height: 30px; padding: 0 0.7rem; font-size: 0.8rem; font-weight: 700; border-color: #EF4444; color: #EF4444; }
 .tb-r3[hidden] { display: none; }
+.tb-r3-wrap { position: relative; display: inline-flex; }
+.tb-r3-pop { position: absolute; top: calc(100% + 0.5rem); right: 0; z-index: 60; width: min(18rem, calc(100vw - 2rem)); padding: 0.75rem 0.85rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface); color: var(--text-primary); box-shadow: var(--shadow-md); font-size: 0.8rem; line-height: 1.4; }
+.tb-r3-pop[hidden] { display: none; }
+.tb-r3-pop p { margin: 0 0 0.6rem; }
+@media (max-width: 768px) { .tb-r3-pop { position: fixed; left: 0.75rem; right: 0.75rem; top: 4.25rem; width: auto; } }
 .r3-strip { margin: 0 0 0.75rem; font-size: 0.9rem; }
 .r3-count { font-weight: 700; }
 .r3-count.is-hot { color: #EF4444; }
@@ -6553,13 +6565,15 @@ html[data-theme] body #app-container .sidebar .sub-nav-item.module-active { back
 .nav-more[open] > summary::after { content: ' \2212'; }
 
 /* Beta feedback */
-.feedback-open { position: fixed; right: 1rem; bottom: 6rem; z-index: 40; padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-md); }
-.feedback-open:hover { border-color: var(--primary); }
+/* Feedback is a plain link in the footer (wide) or in the menu (phone), so it never sits on top of a card. */
+.feedback-open { border: 0; background: none; padding: 0; color: var(--text-secondary); font: inherit; font-size: 0.72rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.feedback-open:hover { color: var(--text-primary); }
 .feedback-open:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.feedback-open--menu { display: none; margin: 0.9rem 0.5rem 0; font-size: 0.85rem; text-align: left; }
+@media (max-width: 768px) { .feedback-open--menu { display: block; } }
 .feedback-dialog { position: fixed; inset: 0; margin: auto; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface); color: var(--text-primary); padding: 1.25rem 1.5rem; width: min(32rem, calc(100vw - 2rem)); }
 .feedback-dialog::backdrop { background: rgba(15, 23, 42, 0.55); }
 .feedback-dialog__actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
-@media (max-width: 768px) { .feedback-open { bottom: 4.75rem; } }
 
 /* Today: summary cards, headlines, quick actions */
 .today-head { margin-bottom: 1rem; }
@@ -6614,7 +6628,17 @@ html[data-theme] body #app-container .sidebar .sub-nav-item.module-active { back
   .today-ringwrap { width: 6.5rem; height: 6.5rem; }
   .today-link { min-height: 44px; display: inline-flex; align-items: center; }
   .today-row__title { display: inline-block; padding: 0.6rem 0; }
-  .feedback-open { right: auto; left: 1rem; bottom: 1rem; }
+}
+
+/* Today's cards on a small phone: one per row, so the long 3R label gets the full width instead of a narrow column beside the
+   articles card. The links and the module tabs get a 44px target, and the tabs wrap rather than run off the screen. */
+@media (max-width: 420px) {
+  .today-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  html[data-theme] #app-container .today-card .today-link { min-height: 44px; display: inline-flex; align-items: center; }
+  html[data-theme] #app-container #module-tabs > div { flex-wrap: wrap; width: 100%; }
+  html[data-theme] #app-container #module-tabs [role="tab"] { min-height: 44px; padding-inline: 0.9rem; }
 }
 
 /* V.Ai button: a gold tengkolok instead of a round badge */
@@ -6725,6 +6749,52 @@ html[data-theme] #app-container .table tbody tr:hover td, html[data-theme] #app-
 html[data-theme] #app-container .table td[colspan] { padding: 2rem 1rem; text-align: center; color: var(--text-secondary); }
 html[data-theme="dark"] #app-container .table thead th { background: var(--surface); }
 @media (max-width: 640px) { html[data-theme] #app-container .table tbody td { padding-block: 0.85rem; } }
+
+/* Campaigns table: one stacked card per campaign up to 1024px, so no column hides behind a sideways scroll. Above that the table has room for its columns. */
+@media (max-width: 1024px) {
+  html[data-theme] #app-container .wf-camp-table,
+  html[data-theme] #app-container .wf-camp-table tbody,
+  html[data-theme] #app-container .wf-camp-table tr,
+  html[data-theme] #app-container .wf-camp-table td { display: block; }
+  html[data-theme] #app-container .wf-camp-table thead { display: none; }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row {
+    border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 0.7rem; padding: 0.5rem 0.75rem; background: var(--surface);
+  }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td {
+    display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: center; gap: 0.75rem; padding: 0.45rem 0;
+    border: 0; border-top: 1px solid color-mix(in oklab, var(--border-color) 65%, transparent); background: transparent !important; text-align: left;
+  }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td[data-label]::before {
+    content: attr(data-label); font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);
+  }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td:first-child { display: block; padding: 0.15rem 0 0.7rem; border-top: 0; }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td.nr-actions { display: flex; gap: 0.4rem; }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td .select { justify-self: start; width: auto; min-width: 8rem; max-width: 100%; }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-notes { border: 1px solid var(--border-color); border-radius: 10px; margin: -0.35rem 0 0.8rem; background: var(--surface); }
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-notes td { padding: 0.75rem; text-align: left; color: var(--text-primary); }
+}
+@media (max-width: 640px) {
+  html[data-theme] #app-container .wf-camp-table tr.wf-camp-row td { grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.6rem; }
+}
+
+/* Risk summary counts: one card per source on a phone, so no column needs a sideways swipe. Wider screens keep the table. */
+.risk-table-wrap { overflow-x: auto; }
+@media (max-width: 640px) {
+  html[data-theme] #app-container .risk-table-wrap { overflow-x: visible; }
+  html[data-theme] #app-container .risk-table,
+  html[data-theme] #app-container .risk-table tbody,
+  html[data-theme] #app-container .risk-table tr,
+  html[data-theme] #app-container .risk-table td { display: block; }
+  html[data-theme] #app-container .risk-table thead { display: none; }
+  html[data-theme] #app-container .risk-table tr.risk-row { border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 0.6rem; padding: 0.55rem 0.75rem; background: var(--surface); }
+  html[data-theme] #app-container .risk-table tr.risk-row td {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: baseline;
+    padding: 0.3rem 0; border: 0; border-top: 1px solid color-mix(in oklab, var(--border-color) 65%, transparent);
+    background: transparent !important; text-align: right;
+  }
+  html[data-theme] #app-container .risk-table tr.risk-row td[data-label]::before { content: attr(data-label); color: var(--text-secondary); font-size: 0.8125rem; text-align: left; }
+  html[data-theme] #app-container .risk-table tr.risk-row td:first-child { border-top: 0; padding-bottom: 0.4rem; text-align: left; }
+}
 
 
 
@@ -6932,6 +7002,55 @@ body.dark .sidebar-nav-label {
 .vv-bar__note{margin:.1rem 0 0;font-size:.8rem}
 .vv-chips{display:flex;flex-wrap:wrap;gap:.4rem}
 
+/* On a phone, the floating Feedback and V.Ai buttons sit above the tab bar, not on top of it. */
+@media (max-width: 768px) {
+  html .vai-fab, html #app-container .vai-fab { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+}
+
+/* A long screen name on a narrow phone wraps onto a second line, so the header still says which screen is open. */
+@media (max-width: 420px) {
+  html[data-theme] #app-container .header h1#view-title { white-space: normal; overflow: visible; text-overflow: clip; }
+}
+
+/* On a phone there is no hover, so a cut-off card title cannot be read. Let the two-line title show instead. */
+@media (max-width: 560px) {
+  html[data-theme] #app-container .kpi--alive .truncate { white-space: normal; overflow: visible; text-overflow: clip; }
+}
+
+/* ---- Depth: a soft wash of the brand colour behind the canvas, a quiet gradient in the sidebar, and cards that sit above them.
+   The fills are low contrast (4-16%), so text keeps its contrast, and the canvas token underneath is unchanged for print and PDF. ---- */
+html[data-theme="light"] #app-container #main-content {
+  background-image:
+    radial-gradient(64rem 30rem at 6% -14%, color-mix(in oklab, var(--brand-teal) 10%, transparent), transparent 62%),
+    radial-gradient(56rem 26rem at 100% -8%, color-mix(in oklab, #3b82f6 9%, transparent), transparent 58%) !important;
+}
+html[data-theme="dark"] #app-container #main-content {
+  background-image:
+    radial-gradient(64rem 30rem at 6% -14%, color-mix(in oklab, var(--brand-teal) 16%, transparent), transparent 62%),
+    radial-gradient(56rem 26rem at 100% -8%, color-mix(in oklab, #6366f1 14%, transparent), transparent 58%) !important;
+}
+html[data-theme="light"] #app-container .sidebar {
+  background-image: linear-gradient(180deg, color-mix(in oklab, var(--brand-teal) 5%, #ffffff), #ffffff 55%) !important;
+}
+html[data-theme="dark"] #app-container .sidebar {
+  background-image: linear-gradient(180deg, color-mix(in oklab, var(--brand-teal) 8%, var(--ps-card)), var(--ps-card) 60%) !important;
+}
+html[data-theme] #app-container .card:not(.dash-hero) { transition: box-shadow 180ms ease, border-color 180ms ease; }
+html[data-theme="light"] #app-container .card:not(.dash-hero) {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 28px -22px rgba(15, 23, 42, 0.5) !important;
+}
+html[data-theme="light"] #app-container .card:not(.dash-hero):hover {
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.06), 0 18px 36px -24px rgba(15, 23, 42, 0.55) !important;
+}
+html[data-theme="dark"] #app-container .card:not(.dash-hero) {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 16px 32px -26px rgba(0, 0, 0, 0.95) !important;
+}
+html[data-theme="dark"] #app-container .card:not(.dash-hero):hover {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 20px 40px -26px rgba(0, 0, 0, 1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] #app-container .card:not(.dash-hero) { transition: none; }
+}
 /* Research agent */
 .research-findings{padding-left:1.1rem}.research-findings li{margin:.35rem 0}
 .research-timeline li{margin:.3rem 0}

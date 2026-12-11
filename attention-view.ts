@@ -4,6 +4,7 @@
 
 import { goFromAttention } from './attention-bridge';
 import { isNonEnglish, translateHeadline } from './ai-actions';
+import { RISK_TOOLTIP, riskFlagText } from './risk-badge';
 
 const api = async (url: string) => {
     const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
@@ -168,11 +169,12 @@ export async function renderAttentionView(container: HTMLElement): Promise<void>
     // 3. Risk flags, counted from the attention list (items a person should look at)
     const nRisk = items.filter((i) => i.kind === 'risk').length;
     const nR3 = items.filter((i) => i.kind === 'r3').length;
-    const c3 = card('Risk flags');
+    // The title says what the count covers, so it cannot be confused with the wider Risk summary screen.
+    const c3 = card('Risk flags and 3R, last 24 hours');
     c3.appendChild(el('p', 'today-big' + (nRisk + nR3 ? ' today-big--danger' : ''), String(nRisk + nR3)));
     const ul3 = el('ul', 'today-legend');
-    ul3.append(legendRow('neg', 'Risk signals', String(nRisk)), legendRow('neu', '3R issues naming a client', String(nR3)));
-    c3.append(ul3, link('Open 3R', 'aegis-3r-view'));
+    ul3.append(legendRow('neg', 'Risk flags on news', String(nRisk)), legendRow('neu', '3R (race, religion, royalty) issues naming a client', String(nR3)));
+    c3.append(ul3, link('See all risk flags', 'veritas-integrity-view'), link('Open 3R watch', 'aegis-3r-view'));
     grid.appendChild(c3);
 
     // AI briefing: a short written read of the last 24 hours with one suggested next step. Loaded after the screen, so a slow model never holds it up.
@@ -220,7 +222,12 @@ export async function renderAttentionView(container: HTMLElement): Promise<void>
             const body = el('div', 'att-card__body');
             const meta = el('div', 'att-card__meta');
             const k = KIND[it.kind] || { label: it.kind || 'Item', tone: 'neutral' };
-            meta.appendChild(el('span', 'att-badge att-badge--' + k.tone, k.label));
+            // A risk flag wears the same amber badge as the feed and the Risk summary, with the advisory words on screen.
+            if (it.kind === 'risk' && it.meta && it.meta.risk) {
+                const flag = el('span', 'badge badge-warning', '⚑ ' + riskFlagText(it.meta.risk, it.meta.riskConf));
+                flag.title = RISK_TOOLTIP;
+                meta.appendChild(flag);
+            } else meta.appendChild(el('span', 'att-badge att-badge--' + k.tone, k.label));
             if (it.detail) meta.appendChild(el('span', 'text-secondary att-card__detail', it.detail));
             body.append(meta, el('h3', 'att-card__title', it.title));
             const actions = el('div', 'att-card__actions');
@@ -247,7 +254,8 @@ export async function renderAttentionView(container: HTMLElement): Promise<void>
     // Quick actions
     const qa = card('Quick actions');
     const row = el('div', 'today-actions');
-    for (const [label, view] of [['Weekly report', 'dashboard-overview-view'], ['Draft a statement', 'amplify-composer-view'], ['Check a claim', 'veritas-claim-view'], ['All clients', 'client-portfolio-view']] as [string, string][]) {
+    // Each label names the screen it opens. "This week's briefing" is the weekly dashboard, not the PDF.
+    for (const [label, view] of [["This week's briefing", 'dashboard-overview-view'], ['Draft a statement', 'amplify-composer-view'], ['Check a claim', 'veritas-claim-view'], ['All clients', 'client-portfolio-view']] as [string, string][]) {
         const b = el('button', 'btn btn-outline btn-sm', label);
         b.type = 'button';
         b.addEventListener('click', () => open(view));

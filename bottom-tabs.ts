@@ -71,12 +71,19 @@ export function initBottomTabs(go: (view: string) => void, root: Document = docu
     strip.append(pill('Last 7d', null), pill('Social buzz', 'dash-social-go'), pill('Export', 'dash-export-pdf'));
     header.after(strip);
 
+    // A laptop-first screen still opens on a phone from a link or Search. Say why it feels cramped, at the top of that screen only.
+    const banner = root.createElement('p');
+    banner.id = 'desk-banner'; banner.className = 'desk-banner'; banner.hidden = true;
+    banner.textContent = 'This screen is built for a laptop. It works here, but is easier on a bigger screen.';
+    main.prepend(banner);
+
     const sync = () => {
         const visible = [...main.querySelectorAll<HTMLElement>('.view')].find((v) => !v.classList.contains('view-hidden'));
         const current = tabFor(visible?.id || null);
         buttons.forEach((b) => { const on = b.dataset.tabView === current; b.classList.toggle('is-current', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
         more.classList.toggle('is-current', !current);
         strip.hidden = visible?.id !== 'dashboard-overview-view';
+        banner.hidden = !DESKTOP_ONLY.includes(visible?.id || '');
     };
     new MutationObserver(sync).observe(main, { subtree: true, attributes: true, attributeFilter: ['class'] });
     sync();

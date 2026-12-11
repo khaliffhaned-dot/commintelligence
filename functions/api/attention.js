@@ -118,7 +118,8 @@ export async function onRequestGet({ env, data }) {
                 kind: 'risk',
                 priority: 3,
                 title: r.title.slice(0, 200),
-                detail: `Risk flag: ${r.risk} (${r.riskConf}%) · ${r.source || 'Unknown'} · ${agoLabel(r.publishedAt)}`,
+                // No category or confidence here: the screen shows both in the advisory badge, and says it twice otherwise.
+                detail: `${r.source || 'Unknown'} · ${agoLabel(r.publishedAt)}`,
                 url: r.url,
                 action: 'Open case',
                 actionHint: 'case',

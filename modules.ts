@@ -10,15 +10,16 @@ export const MODULES: Module[] = [
     // Today: what needs doing now, and the week in numbers with the Weekly report.
     { name: 'Today', tabs: [{ view: 'attention-view', label: 'What needs attention' }, { view: 'dashboard-overview-view', label: 'This week' }] },
     // Coverage: everything said about a client in one place. Clippings fill themselves from the stories that name the client; All news is the wider feed.
-    { name: 'Coverage', tabs: [{ view: 'client-coverage-view', label: 'This client' }, { view: 'signal-clippings-view', label: 'Clippings' }, { view: 'signal-feed-view', label: 'All news' }, { view: 'client-portfolio-view', label: 'All clients' }] },
-    { name: 'Audio & Images', tabs: [{ view: 'signal-audio-view', label: 'Audio and video' }, { view: 'signal-image-analysis-view', label: 'Images' }] },
-    { name: 'Map & Sectors', tabs: [{ view: 'nusapulse-map-view', label: 'Regional map' }, { view: 'nusapulse-insights-view', label: 'Sector analysis' }] },
-    { name: 'Verify', tabs: [{ view: 'veritas-claim-view', label: 'Claim check' }, { view: 'veritas-cases-view', label: 'Case files' }, { view: 'veritas-integrity-view', label: 'Risk summary' }] },
-    { name: 'Reputation', tabs: [{ view: 'aegis-3r-view', label: '3R watch' }, { view: 'aegis-reputation-view', label: 'Reputation monitor' }, { view: 'aegis-scenario-view', label: 'Scenario planner' }] },
-    { name: 'Create', tabs: [{ view: 'amplify-campaign-view', label: 'Campaign builder' }, { view: 'amplify-composer-view', label: 'Composer' }] },
-    { name: 'Pitches & Media', tabs: [{ view: 'outreach-pitches-view', label: 'Pitch board' }, { view: 'outreach-contacts-view', label: 'Media list' }] },
-    { name: 'Objectives & Impact', tabs: [{ view: 'measure-objectives-view', label: 'Objectives and report' }, { view: 'measure-indicators-view', label: 'Outcomes and impact' }] },
-    { name: 'Team & Tasks', tabs: [{ view: 'workspace-workflow-view', label: 'Campaigns and tasks' }, { view: 'team-members-view', label: 'Members and invites' }] },
+    // A tab label is the screen's own name, the same words as its heading and its menu row. The module name is the group above them.
+    { name: 'Coverage', tabs: [{ view: 'client-coverage-view', label: 'Client Coverage' }, { view: 'signal-clippings-view', label: 'Clippings' }, { view: 'signal-feed-view', label: 'Real-Time Feed' }, { view: 'client-portfolio-view', label: 'All Clients' }] },
+    { name: 'Audio & Images', tabs: [{ view: 'signal-audio-view', label: 'Audio Coverage' }, { view: 'signal-image-analysis-view', label: 'Image Analysis' }] },
+    { name: 'Map & Sectors', tabs: [{ view: 'nusapulse-map-view', label: 'Regional Map' }, { view: 'nusapulse-insights-view', label: 'Sector Analysis' }] },
+    { name: 'Verify', tabs: [{ view: 'veritas-claim-view', label: 'Claim Check' }, { view: 'veritas-cases-view', label: 'Case Files' }, { view: 'veritas-integrity-view', label: 'Risk summary' }] },
+    { name: 'Reputation', tabs: [{ view: 'aegis-3r-view', label: '3R Watch' }, { view: 'aegis-reputation-view', label: 'Reputation Monitor' }, { view: 'aegis-scenario-view', label: 'Scenario Planner' }] },
+    { name: 'Create', tabs: [{ view: 'amplify-campaign-view', label: 'Campaign Builder' }, { view: 'amplify-composer-view', label: 'Composer' }] },
+    { name: 'Pitches & Media', tabs: [{ view: 'outreach-pitches-view', label: 'Pitch Board' }, { view: 'outreach-contacts-view', label: 'Media List' }] },
+    { name: 'Objectives & Impact', tabs: [{ view: 'measure-objectives-view', label: 'Objectives & Report' }, { view: 'measure-indicators-view', label: 'Outcomes & Impact' }] },
+    { name: 'Team & Tasks', tabs: [{ view: 'workspace-workflow-view', label: 'Campaigns & Tasks' }, { view: 'team-members-view', label: 'Members & Invites' }] },
 ];
 
 /** The module a screen belongs to, or undefined when it stands alone. */

@@ -37,7 +37,7 @@ export function NewsSources({ feeds, actions }: { feeds: Feed[]; actions: FeedAc
     return (
         <>
             <div className="view-header"><div>
-                <h2>Workspace: News Sources</h2>
+                <h2>News Sources</h2>
                 <p className="text-secondary">The RSS feeds the monitor reads. Add, disable or remove sources and see each one's last pull — no deploy needed. {feeds.length} source{feeds.length === 1 ? '' : 's'}{failing ? <>, <span className="error-message">{failing} failing</span></> : ''}.</p>
             </div></div>
             <div className="card" style={{ marginBottom: '1.5rem' }}>

@@ -36,7 +36,10 @@ env.AI = {
 
 const user = await signUp(env, { email: 'demo@example.com', orgName: 'Admin Workspace' });
 env.sql.prepare("UPDATE orgs SET plan = 'business' WHERE id = ?").run(user.org.id);
-if (!process.env.HARNESS_EMPTY) await api(env, 'clients', 'POST', { cookie: user.cookie, body: site('www.maybank.com') }); // HARNESS_EMPTY=1 starts with no client, to see the guided setup
+if (!process.env.HARNESS_EMPTY) {
+    await api(env, 'clients', 'POST', { cookie: user.cookie, body: site('www.maybank.com') }); // HARNESS_EMPTY=1 starts with no client, to see the guided setup
+    env.sql.prepare("UPDATE clients SET name = 'Maybank' WHERE org_id = ?").run(user.org.id); // the short brand name a real client would have, so headlines that name it are found
+}
 const now = Math.floor(Date.now() / 1000);
 const rows = [
     ['State investment agency reports record approvals', 'The Star', 'Positive', 'Economy'], ['Ministry publishes new fuel subsidy guidelines', 'Bernama', 'Neutral', 'Energy'],
@@ -51,6 +54,13 @@ if (!process.env.HARNESS_OFFLINE) [
     ['Selagi ada pembeli, selagi itu ada pencuri kabel', 'https://www.kosmo.com.my/2026/11/26/selagi-ada-pembeli-selagi-itu-ada-pencuri-kabel/', 'Kosmo!', 'Public Services'],
     ['Flood: Vietnam trade deal (wire story)', 'https://www.freemalaysiatoday.com/category/business/2026/11/26/vietnam-says-working-with-us-to-finalise-trade-deal-as-soon-as-possible', 'Free Malaysia Today', 'Banking & Finance'],
 ].forEach(([title, url, source, sector], i) => env.sql.prepare('INSERT INTO items (id,title,url,source,published_at,fetched_at,query,classified,sentiment,sector,audience) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run('live' + i, title, url, source, now - 1800 * (i + 1), now, 'harness', 1, 'Neutral', sector, 'General public'));
+
+// One flagged headline and one 3R item naming the client, so the advisory badge, the Today cards and the Risk summary list have something to show.
+// Dev fixture only: the product's own tagging decides this in production.
+env.sql.prepare('INSERT INTO items (id,title,url,source,published_at,fetched_at,query,classified,sentiment,sector,audience,risk,risk_conf) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run('risk0', 'Scam SMS tells Maybank customers to claim a refund and give their account details', 'https://example.com/risk-0', 'The Star', now - 1200, now, 'harness', 1, 'Negative', 'Banking & Finance', 'Consumers & Public', 'scam', 72);
+env.sql.prepare('INSERT INTO items (id,title,url,source,published_at,fetched_at,query,classified,sentiment,sector,audience,risk,risk_conf) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run('r30', 'Maybank security guard alleges racial slur row; police report lodged and management apologises', 'https://example.com/r3-0', 'Malaysiakini', now - 5400, now, 'harness', 1, 'Negative', 'Banking & Finance', 'General public', 'none', 0);
 
 // a fake vector index that returns every stored headline as a close match, and a fake report store, so Claim Check can run
 env.VECTORIZE = { query: async () => ({ matches: env.sql.prepare('SELECT id FROM items').all().map((r, i) => ({ id: r.id, score: 0.9 - i * 0.05 })) }) };
