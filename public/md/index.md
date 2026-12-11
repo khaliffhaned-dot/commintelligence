@@ -4,7 +4,7 @@ Early access open · for Malaysian comms teams
 
 # Turn noise into proof and verify your work’s real impact.
 
-We capture Malaysian news in four languages every five minutes alongside your clients’ direct conversations on WhatsApp, Facebook Pages, Threads, and Telegram. Every mention stays tied to its original source, every race, religion, and royalty sensitivity is flagged, and every report is built on transparent evidence rather than black-box metrics.
+We capture Malaysian news in four languages every five minutes, plus your clients’ own talks on WhatsApp, Facebook, Threads and Telegram. Every mention keeps its source, every race, religion and royalty risk is flagged, and every report rests on evidence you can open.
 
 - **4 languages** English, BM, 中文, தமிழ்
 - **Every 5 minutes** news, refreshed

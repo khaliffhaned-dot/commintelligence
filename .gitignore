@@ -37,3 +37,6 @@ tests/visual/snapshots/**/*.png
 .warroom/
 
 Prvail_Bot/
+
+# Patch artefact generated for review, not source
+design-enterprise.patch
