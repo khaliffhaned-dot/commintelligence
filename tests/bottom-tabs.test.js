@@ -19,6 +19,8 @@ test('the bar only forwards to what exists, clears the home indicator, and the s
     assert.match(src, /strip\.hidden = visible\?\.id !== 'dashboard-overview-view'/);
     assert.match(css, /padding: 0\.25rem 0\.25rem calc\(0\.25rem \+ env\(safe-area-inset-bottom\)\)/, 'clears the home indicator');
     assert.match(css, /\.bottom-tabs, \.mobile-strip \{ display: none; \}/, 'not on a wide screen');
+    assert.match(src, /banner\.hidden = !DESKTOP_ONLY\.includes/, 'a laptop-first screen says so on a phone');
+    assert.match(css, /\.desk-banner:not\(\[hidden\]\) \{ display: block; \}/);
     assert.match(read('../index.tsx'), /initBottomTabs\(\(view\) => switchView\(view\)\)/);
 });
 

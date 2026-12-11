@@ -5812,10 +5812,14 @@ html[data-theme] #app-container .dash-sov .sov-empty { display: flex; flex-wrap:
    indicator in an installed app, and, on the dashboard only, a strip of action pills that scrolls sideways under the header. */
 html[data-theme] #app-container .main-wrapper > .header { position: sticky; top: 0; z-index: 30; min-height: 56px; }
 .bottom-tabs, .mobile-strip { display: none; }
+/* The notice for a laptop-first screen opened on a phone: shown by the phone rule below, never on a wide screen. */
+.desk-banner, .desk-banner[hidden] { display: none; }
+.desk-banner { margin: 0 0 0.75rem; padding: 0.6rem 0.85rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-light); color: var(--text-secondary); font-size: 0.85rem; line-height: 1.4; }
 @media (max-width: 768px) {
   html[data-theme] #app-container .main-wrapper > .header { min-height: 52px; }
   .mobile-strip { display: flex; flex: none; gap: 0.5rem; overflow-x: auto; position: sticky; top: 52px; z-index: 25; padding: 0.5rem 1rem; background: var(--background); border-bottom: 1px solid var(--border-color); -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .mobile-strip[hidden] { display: none; }
+  .desk-banner:not([hidden]) { display: block; }
   .mobile-strip::-webkit-scrollbar { display: none; }
   .mobile-strip__pill { flex: none; min-height: 36px; padding: 0 0.9rem; display: inline-flex; align-items: center; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface); color: var(--text-primary); font-size: 0.85rem; font-weight: 600; }
   span.mobile-strip__pill { color: var(--text-secondary); background: var(--surface-light); }
