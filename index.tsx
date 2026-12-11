@@ -22,7 +22,6 @@ import { ModuleTabs } from './src/ui/ModuleTabs';
 import { Methodology } from './src/screens/Methodology';
 import { NewsSources } from './src/screens/NewsSources';
 import { Assistant } from './src/screens/Assistant';
-import { initPublicVai, fabContent } from './vai-public';
 import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
 import { initWorkspaceUi } from './workspace-ui';
@@ -3235,31 +3234,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return { answer: r.answer, sources: r.sources || [] };
             },
         });
-        /** The floating V.Ai button inside the signed-in app: opens the same assistant in a small panel on any screen (hidden on V.Ai's own screen). */
-        function initFloatingVai() {
-            const app = document.getElementById('app-container');
-            if (!app || app.querySelector('.vai-fab')) return;
-            const fab = document.createElement('button');
-            fab.type = 'button'; fab.className = 'vai-fab'; fab.setAttribute('aria-label', 'Open V.Ai'); fab.setAttribute('aria-expanded', 'false'); fab.setAttribute('aria-controls', 'vai-app-panel');
-            fab.append(fabContent(document));
-            const panel = document.createElement('section');
-            panel.id = 'vai-app-panel'; panel.className = 'vai-panel vai-panel--app'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'V.Ai');
-            const x = document.createElement('button'); x.type = 'button'; x.className = 'vai-panel__close'; x.setAttribute('aria-label', 'Close V.Ai'); x.textContent = '×';
-            const body = document.createElement('div');
-            panel.append(x, body);
-            const close = () => { panel.hidden = true; fab.setAttribute('aria-expanded', 'false'); };
-            fab.addEventListener('click', () => {
-                if (!panel.hidden) { close(); fab.focus(); return; }
-                renderReact(body, <Assistant {...assistantProps()} />);
-                panel.hidden = false; fab.setAttribute('aria-expanded', 'true');
-                body.querySelector<HTMLElement>('#as-input')?.focus();
-            });
-            x.addEventListener('click', () => { close(); fab.focus(); });
-            panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); fab.focus(); } });
-            document.addEventListener('prvail:view', (e) => { const on = (e as CustomEvent).detail?.view === 'dashboard-assistant-view'; fab.hidden = on; if (on) close(); });
-            app.append(fab, panel);
-            fab.hidden = getActiveView() === 'dashboard-assistant-view';
-        }
 
         /** Workspace > Campaigns & Tasks: campaign folders, tasks, notes and step-by-step approvals for the team. */
         async function renderWorkflowView(focusCampaign = '') {
@@ -8578,7 +8552,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (appState.isInitialized) return;
             const appRoot = document.getElementById('app-container'); if (appRoot) initAppA11y(appRoot);
             initModules(document);
-            initFloatingVai();
             const tabsHost = document.getElementById('module-tabs'); if (tabsHost) createRoot(tabsHost).render(<ModuleTabs initialView={getActiveView()} />);
             document.addEventListener('prvail:retry', () => switchView(getActiveView()));
             const stored = localStorage.getItem('theme');
@@ -8814,7 +8787,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
         initModulesSelector(document.getElementById('landing-page') || document);
         const ctaBand = document.querySelector<HTMLElement>('.cta-band'); if (ctaBand) initCtaParticles(ctaBand);
         setupEventListeners();
-        initPublicVai(document);
         initInstall((m) => showToast(m));
         initAccess(document.getElementById('landing-page') || document);
         initTableSort(); // click-to-sort on every analysis table
