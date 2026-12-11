@@ -94,6 +94,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/report-shares` | GET, POST, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/report` | GET | signed in | - | - | - | - |
 | `/api/reputation` | GET | signed in | - | - | yes | - |
+| `/api/research` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/risk` | GET, PATCH | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/search` | GET | signed in | - | - | - | - |
 | `/api/sectors` | GET | signed in | - | - | - | - |
@@ -109,6 +110,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/tag-reviews` | GET, POST, DELETE | signed in | blocked | automatic | yes | - |
 | `/api/tasks` | GET, POST, PATCH, DELETE | signed in | blocked | automatic | - | - |
 | `/api/team` | GET, POST, DELETE, PATCH | signed in; owner for some actions | blocked | specific entries | yes | - |
+| `/api/telegram-health` | GET, POST | signed in | blocked | automatic | yes | - |
 | `/api/topics` | GET | signed in | - | - | - | - |
 | `/api/translate` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/trials` | GET, POST, PATCH, DELETE | platform admin | blocked | specific entries | - | - |

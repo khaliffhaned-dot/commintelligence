@@ -26,6 +26,7 @@ const NOT_TENANT = {
     meta: 'platform key/value state',
     items: 'the SHARED public news archive: every organisation reads the same coverage',
     social_posts: 'the SHARED public social archive',
+    channel_health: 'how each PUBLIC Telegram channel answered the cron worker; platform-wide, holds no customer data',
     feeds: 'platform configuration; managed by the platform operator only (see functions/api/feeds.js)',
     failed_jobs: 'platform queue failures (system level)',
 };

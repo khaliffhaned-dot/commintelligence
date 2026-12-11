@@ -5,7 +5,7 @@ import { transformSync } from 'esbuild';
 
 const logoStub = "const LOGO_PNG = 'data:image/png;base64,AA=='; const LOGO_RATIO = 0.6;\n";
 const code = transformSync(fs.readFileSync(new URL('../report-briefing.ts', import.meta.url), 'utf8').replace(/^import \{ LOGO_PNG, LOGO_RATIO \} from '\.\/pdf-logo';\r?\n/m, logoStub), { loader: 'ts', format: 'esm' }).code;
-const { niceMax, percentParts, latinOnly, buildBriefingPdf, buildCoveragePdf, buildClaimPdf, buildImagePdf, buildClipPdf } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { niceMax, percentParts, latinOnly, buildBriefingPdf, buildCoveragePdf, buildClaimPdf, buildImagePdf, buildClipPdf, buildResearchPdf } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
 /** A stand-in for jsPDF that records the text drawn on each page. */
 function FakePdf() {
@@ -234,4 +234,16 @@ test('buildClipPdf: a video with a visual analysis gets its own pages with score
     for (const s of ['Visual analysis (AI estimate)', 'Highest risk found', 'Checks flagged', 'Frames read', 'Risk profile', 'What was flagged', 'Party banner.', 'Text seen on screen', 'VOTE NOW', 'Logos seen', 'Maybank']) assert.ok(text.includes(s), `has "${s}"`);
     assert.ok(!allText(buildClipPdf(function () { return FakePdf(); }, { ...base })).includes('Visual analysis'), 'no visual section without a visual');
     assert.ok(!allText(buildClipPdf(function () { return FakePdf(); }, { ...base, kind: 'audio', visual })).includes('Visual analysis'), 'audio never shows one');
+});
+
+test('buildResearchPdf: every part of the report, the cited sources and the search trail are drawn', () => {
+    const report = { headline: 'The app went down [1].', summary: 'Two outlets [1][2] reported it.', confidence: 'Medium', limitations: 'Headlines only.', unsupportedDropped: 1,
+        findings: [{ point: 'A regulator asked for a report', evidence: [2], confidence: 'Low', outlets: 1 }], timeline: [{ date: '2026-12-02', event: 'Outage begins', evidence: [1] }],
+        voices: ['The Star leads on customers'], gaps: ['No bank statement'], nextSteps: ['Ask Maybank for a statement'] };
+    const doc = buildResearchPdf(function () { return FakePdf(); }, { org: 'A', client: 'Maybank', reference: 'R', generated: 'G', question: 'What happened?', report,
+        sources: [{ n: 1, title: 'Maybank app outage', source: 'The Star', publishedAt: 1764700000 }, { n: 2, title: 'BNM asks for report', source: 'The Edge', publishedAt: 1764800000 }], considered: 9,
+        trail: [{ round: 1, query: 'maybank outage', archive: 5, live: 2 }, { round: 2, query: 'bank negara', archive: 1, live: 0 }], coverage: { queries: 2, rounds: 2, archive: 6, live: 3, days: 90, from: '2026-09-12', to: '2026-12-11' } });
+    const text = allText(doc);
+    for (const s of ['Research Report', 'THE QUESTION', 'CONFIDENCE: MEDIUM', 'Sources cited', 'Summary', 'Key findings', 'A regulator asked for a report', 'Timeline', 'Outage begins', 'Who is saying what', 'What the sources do not tell us', 'Next steps', 'STEP 1', 'Sources', 'Maybank app outage', 'How it was researched', 'maybank outage', 'How the report is checked', '1 dropped here'])
+        assert.ok(text.includes(s), `has "${s}"`);
 });
