@@ -7190,3 +7190,22 @@ html[data-theme] .cmdk__input { padding: var(--sp-4); font-size: 1rem; }
 html[data-theme] #app-container .view-how { margin-top: var(--sp-2); font-size: 0.85rem; }
 html[data-theme] #app-container .view-how > summary { cursor: pointer; color: var(--app-accent); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 html[data-theme] #app-container .view-how > p { margin: var(--sp-2) 0 0; max-width: 62ch; line-height: 1.55; }
+
+/* Video and picture previews on a saved link (media-preview.ts). The box
+   keeps a 16:9 size before and after the tap, so the page does not jump.
+   Nothing loads or plays until the user taps Play. */
+html[data-theme] #app-container .media-preview-wrap { margin: var(--sp-3, 0.75rem) 0; max-width: 36rem; }
+html[data-theme] #app-container .media-preview { position: relative; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; border-radius: var(--card-radius, 16px); border: 1px solid var(--border-color); background: var(--surface-light); }
+html[data-theme] #app-container .media-preview__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+html[data-theme] #app-container .media-preview__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+html[data-theme] #app-container .media-preview__play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: var(--sp-2, 0.5rem); min-height: 44px; padding: var(--sp-2, 0.5rem) var(--sp-4, 1rem); border-radius: 999px; border: 1px solid var(--border-color); background: var(--surface); color: var(--text-primary); font-weight: 700; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); cursor: pointer; }
+html[data-theme] #app-container .media-preview__play-icon { color: var(--app-accent); font-size: 1rem; line-height: 1; }
+html[data-theme] #app-container .media-preview__open { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 44px; display: inline-flex; align-items: center; }
+html[data-theme] #app-container .media-preview__caption { margin: var(--sp-2, 0.5rem) 0 0; font-size: 0.85rem; }
+html[data-theme] #app-container .media-preview--empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1, 0.25rem); text-align: center; padding: var(--sp-4, 1rem); color: var(--text-secondary); }
+html[data-theme] #app-container .media-preview__note { font-weight: 700; color: var(--text-primary); }
+html[data-theme] #app-container .media-preview__source { font-size: 0.85rem; }
+html[data-theme] #app-container .media-preview--thumb { width: 64px; height: 48px; flex: none; border-radius: 4px; padding: var(--sp-1, 0.25rem); }
+html[data-theme] #app-container .media-preview--thumb .media-preview__note { font-size: 0.6rem; line-height: 1.25; }
+html[data-theme] #app-container .media-preview--thumb .media-preview__source { font-size: 0.6rem; line-height: 1.25; }
+html[data-theme] #app-container .media-preview-link { overflow-wrap: anywhere; }
