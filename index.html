@@ -22,6 +22,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="PRVAIL">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="stylesheet" href="index.css">
     <noscript><style>.news-strap { display: none; }</style></noscript>
     <link rel="stylesheet" href="/src/tailwind.css">
@@ -66,8 +67,6 @@
 
         <div class="lp-hero-wrap">
         <main class="landing-hero lp-hero">
-            <!-- Hero background layer: pure CSS gradients only, no photo file. To use a photo later, add an <img> here and set object-fit: cover in index.css. -->
-            <div class="lp-hero__picture" aria-hidden="true"></div>
             <div class="hero-copy lp-hero__copy">
             <p class="lp-pill"><span class="lp-pill__dot" aria-hidden="true"></span>Early access open · for Malaysian comms teams</p>
             <h1 class="hero-headline">Turn noise <br class="hl-br">into proof and <span class="hl-pair"><span class="ai-highlight signature">verify</span> your</span> work’s real impact.</h1>
@@ -82,11 +81,6 @@
                 <button type="button" class="btn btn-primary btn-lg" data-request-access>Request early access</button>
                 <a class="btn btn-outline btn-lg" href="#product">See it in action</a>
             </div>
-            <ul class="hero-chips" aria-label="What every client gets">
-                <li><strong>4 languages</strong> English, BM, 中文, தமிழ்</li>
-                <li><strong>Every 5 minutes</strong> news, refreshed</li>
-                <li><strong>Every line sourced</strong> no black boxes</li>
-            </ul>
             <p class="hero-note">By invitation, for beta testers. Every figure links to its source, and every AI estimate is labelled as one.</p>
             </div>
             <div class="img-slot img-slot--hero"><img src="/product-briefing.png" width="1028" height="640" alt="The Executive Briefing for a demo client: net sentiment, articles, negative share and top sector, each with its recommended action and the coverage behind it" fetchpriority="high" decoding="async"></div>
@@ -95,7 +89,6 @@
 
         <section class="lp-section" id="product" aria-labelledby="product-title">
             <div class="lp-wrap">
-                <p class="lp-eyebrow">The working day</p>
                 <h2 class="lp-title" id="product-title">What it does</h2>
                 <p class="lp-lede">Start each day with what needs your attention, with the source behind every line. Built for Malaysian corporate-affairs teams and PR agencies. Measurement is structured around the AMEC Integrated Evaluation Framework.</p>
                 <dl class="lp-ledger">
@@ -112,7 +105,6 @@
 
         <section class="lp-section lp-section--tint" id="trust" aria-labelledby="trust-title">
             <div class="lp-wrap">
-                <p class="lp-eyebrow">Safeguards</p>
                 <h2 class="lp-title" id="trust-title">Clear about what it knows, and what it doesn't</h2>
                 <dl class="lp-ledger">
                     <div class="lp-row"><dt>Built by</dt><dd>M. Khaliff, a Malaysian PR practitioner who leads Ethics and Standards on a subcommittee of the Public Relations Practitioners Society of Malaysia. PRVAIL is his personal project, independent of the Society.</dd></div>
@@ -140,11 +132,6 @@
                     <div class="trust-card"><h3>Pro</h3><p><strong>Up to 25 clients.</strong> For in-house teams scaling their coverage, with the full module set and reporting across every account. <span class="plan-allow">Each month: 300 claim checks, 2,000 AI requests and 150 audio clips.</span></p></div>
                     <div class="trust-card"><h3>Business</h3><p><strong>Up to 100 clients.</strong> For agencies running many accounts at once, with room to grow the team and the client roster. <span class="plan-allow">No monthly limit on claim checks, AI requests or audio clips.</span></p></div>
                     <div class="trust-card trust-card--enterprise"><h3>Enterprise</h3><p><strong>Custom.</strong> Unlimited clients, SSO, contractual SLA, API access, dedicated support, and custom data retention. Pricing confirmed after a scoping call.</p></div>
-                </div>
-                <div class="lp-loop__intro">
-                    <p class="lp-eyebrow">Early access</p>
-                    <h2 class="lp-title">Stay close to the story</h2>
-                    <p class="lp-lede">Invites go out in small batches, so every tester gets a reply from the person who built the product. Ask for a place, or write to us with a question first.</p>
                 </div>
                 <div class="lp-beta">
                     <div class="lp-beta__glass">
@@ -203,6 +190,7 @@
                             <li><strong>Roles and an audit trail.</strong> Owner, member and viewer roles, with an activity log that owners can see.</li>
                             <li><strong>Sign-in protection.</strong> Email verification, device list, session limits and rate limits on sign-in.</li>
                             <li><strong>Your data, your call.</strong> Owners can export the organisation's data and delete it, with the deletion confirmed by password.</li>
+                            <li><strong>Traceable output.</strong> Every figure links to the stored article behind it, and AI output is labelled.</li>
                         </ul>
                     </div>
                     <div class="enterprise__col enterprise__col--ask">
@@ -255,7 +243,8 @@
                         <option>PR agency</option>
                         <option>In-house corporate affairs</option>
                         <option>Public sector or GLC</option>
-                        <option>Connect</button>
+                        <option>Consultant</option>
+                        <option>Other</option>
                     </select>
                 </div>
                 <label class="access__consent"><input id="access-consent" type="checkbox" required><span>I agree to the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. PRVAIL will use my email to reply about early access, under Malaysia’s Personal Data Protection Act 2010.<span class="access__ms" lang="ms">Saya bersetuju dengan Dasar Privasi. PRVAIL akan menggunakan e-mel saya untuk memaklumkan permohonan akses awal, di bawah Akta Perlindungan Data Peribadi 2010.</span></span></label>
@@ -265,7 +254,24 @@
                     <button type="submit" class="btn btn-primary" id="access-submit">Request early access</button>
                     <button type="button" class="btn btn-outline" data-access-close>Cancel</button>
                 </div>
+                <p class="access__invite">Already have an account? <button type="button" class="link-button" data-launch data-access-close>Sign in</button></p>
             </form>
+            <form id="access-code-panel" role="tabpanel" aria-labelledby="access-tab-code" hidden novalidate>
+                <h2>Have an invite code?</h2>
+                <p class="access__lead">Enter the code you were sent to create your account. A trial code looks like T-PRVAIL-XXXXX-XXXXX-XXXXX.</p>
+                <div class="access__field"><label for="access-code">Invite code</label><input id="access-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="T-PRVAIL-XXXXX-XXXXX-XXXXX"></div>
+                <p id="access-code-msg" class="access__msg" role="alert"></p>
+                <div class="access__actions">
+                    <button type="submit" class="btn btn-primary" id="access-code-go">Continue to sign up</button>
+                    <button type="button" class="btn btn-outline" data-access-close>Cancel</button>
+                </div>
+                <p class="access__invite">Already have an account? <button type="button" class="link-button" data-launch data-access-close>Sign in</button></p>
+            </form>
+            <div id="access-done" hidden>
+                <h2>Thank you</h2>
+                <p>We will email <strong id="access-done-email"></strong> when your invite is ready.</p>
+                <button type="button" class="btn btn-outline" data-access-close>Close</button>
+            </div>
         </dialog>
 
         <footer class="landing-footer">
@@ -283,11 +289,191 @@
                 </nav>
                 <div class="footer-col">
                     <h2 class="footer-col__title">Connect</h2>
-                    <a class="footer-linkedin" href="https://www.linkedin.com/in/muhammadkhaliff" target="_blank" rel="noopener noreferrer" aria-label="Muhammad Khaliff on LinkedIn (opens in a new tab)">LinkedIn</a>
-                    <a href="mailto:hello@prvail.my">hello@prvail.my</a>
+                    <a class="footer-linkedin" href="https://www.linkedin.com/in/muhammadkhaliff" target="_blank" rel="noopener noreferrer" aria-label="Muhammad Khaliff on LinkedIn (opens in a new tab)">
+                        <svg class="footer-linkedin__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
+                        <span>Muhammad Khaliff on LinkedIn</span>
+                    </a>
+                    <a class="footer-linkedin footer-youtube" href="https://www.youtube.com/@mkh5839" target="_blank" rel="noopener noreferrer" aria-label="YouTube channel @mkh5839 (opens in a new tab)">
+                        <svg class="footer-linkedin__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg>
+                        <span>YouTube @mkh5839</span>
+                    </a>
+                    <!--email_off--><a href="mailto:hello@prvail.my">hello@prvail.my</a><!--/email_off-->
+                    <a href="tel:+60172362137">+60 17-236 2137</a>
                 </div>
             </div>
+            <div class="footer-links">
+                <a href="#" id="terms-link" role="button">Terms of Service</a>
+                <a href="#" id="privacy-link" role="button">Privacy Policy</a>
+                <a href="#" id="disclaimer-link" role="button">Responsible AI and Legal Notice</a>
+                <button type="button" class="footer-install" data-install-app hidden title="Install PRVAIL as an app on this device">Install app</button>
+            </div>
+            <section class="footer-laws" aria-labelledby="footer-laws-title">
+                <h2 class="footer-laws__title" id="footer-laws-title">Built for Malaysia, with the law in mind</h2>
+                <ul class="footer-laws__list">
+                    <li><strong>PDPA 2010</strong><span>Personal Data Protection Act 2010</span></li>
+                    <li><strong>CMA 1998</strong><span>Communications and Multimedia Act 1998</span></li>
+                    <li><strong>CSA 2024</strong><span>Cyber Security Act 2024</span></li>
+                </ul>
+                <p class="footer-laws__note">The laws we design around. Not a certification or a statement of compliance, and not legal advice.</p>
+            </section>
+            <p class="footer-trial">AI results can be wrong and are not legal, financial or forensic advice. Product names and logos belong to their owners; no endorsement is implied. <a href="/responsible-ai.html" target="_blank" rel="noopener">Read the full notice</a>.</p>
+            <p class="footer-copyright">&copy; 2026 MetiKulos. All Rights Reserved.</p>
         </footer>
     </div>
+
+    <div id="app-container" class="hidden">
+        <!-- App is rendered here by index.tsx -->
+    </div>
+
+    <!-- Reusable Info Modal -->
+    <div id="info-modal-overlay" class="modal-overlay">
+        <div class="modal">
+            <div class="modal__header">
+                <h3 id="info-modal-title"></h3>
+                <button id="info-modal-close" class="modal__close-btn" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal__body" id="info-modal-content">
+                <!-- Content injected by JS -->
+            </div>
+        </div>
+    </div>
+    
+    <div id="confirmation-modal-overlay" class="modal-overlay">
+        <div class="modal">
+            <div class="modal__header">
+                <h3 id="confirmation-modal-title">Confirm Action</h3>
+            </div>
+            <div class="modal__body">
+                <p id="confirmation-modal-message">Are you sure you want to proceed? This action cannot be undone.</p>
+            </div>
+            <div class="modal__footer">
+                <button id="confirmation-cancel-button" class="btn btn-outline">Cancel</button>
+                <button id="confirmation-confirm-button" class="btn btn-error">Confirm</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="add-client-modal-overlay" class="modal-overlay">
+        <div class="modal modal--client" role="dialog" aria-modal="true" aria-labelledby="add-client-title">
+            <div class="modal__header">
+                <div><h3 id="add-client-title">Add New Client</h3><p class="modal__sub text-secondary">Start with the website: we suggest the name, industry, logo and search names from it.</p></div>
+                <button id="add-client-modal-close" class="modal__close-btn" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal__body client-form">
+                <div class="client-form__top">
+                    <div class="form-group client-form__logo">
+                        <label>Logo</label>
+                        <div class="logo-uploader">
+                            <input type="file" id="add-client-logo-input" class="logo-uploader__input" accept="image/png, image/jpeg, image/svg+xml">
+                            <div id="add-client-logo-dropzone" class="logo-uploader__dropzone">
+                                <div class="logo-uploader__prompt">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    <span>Upload</span>
+                                </div>
+                            </div>
+                            <div id="add-client-logo-preview" class="logo-uploader__preview hidden">
+                                <img id="add-client-logo-preview-img" src="" alt="Client logo preview">
+                                <button id="add-client-logo-remove-btn" type="button" class="btn btn--icon logo-uploader__remove-btn" aria-label="Remove logo">&times;</button>
+                            </div>
+                        </div>
+                        <small id="add-client-logo-note" class="text-secondary">Found from the website. If there is none, we make one from the initials.</small>
+                    </div>
+                    <div class="form-group client-form__site">
+                        <label for="add-client-website-input">Website</label>
+                        <input type="text" id="add-client-website-input" class="form-input" placeholder="www.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" aria-describedby="add-client-detect-status" required>
+                        <small id="add-client-detect-status" class="text-secondary" role="status" aria-live="polite">We read the website to suggest the industry.</small>
+                    </div>
+                </div>
+                <div class="client-form__grid">
+                    <div class="form-group">
+                        <label for="client-name-input">Client name</label>
+                        <input type="text" id="client-name-input" class="form-input" placeholder="e.g., Apex Innovations">
+                    </div>
+                    <div class="form-group">
+                        <label for="client-industry-input">Industry</label>
+                        <select id="client-industry-input" class="form-select"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-client-state-input">Main market <span class="text-secondary">(optional)</span></label>
+                        <select id="add-client-state-input" class="form-select"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-client-competitors-input">Competitors <span class="text-secondary">(optional, up to 5)</span></label>
+                        <input type="text" id="add-client-competitors-input" class="form-input" placeholder="e.g., CIMB, Public Bank" autocomplete="off">
+                    </div>
+                </div>
+                <div id="add-client-names" class="form-group hidden">
+                    <label style="display:flex; gap:0.5rem; align-items:flex-start;"><input id="add-client-names-check" type="checkbox" checked style="margin-top:0.3rem;"><span>Start a watchlist with the names found on the site: <strong id="add-client-names-list"></strong></span></label>
+                </div>
+            </div>
+            <div class="modal__footer">
+                <button id="add-client-cancel-button" class="btn btn-outline">Cancel</button>
+                <button id="add-client-save-button" class="btn btn--primary">Add Client</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-client-modal-overlay" class="modal-overlay">
+        <div class="modal">
+            <div class="modal__header">
+                <h3>Edit Client</h3>
+                <button id="edit-client-modal-close" class="modal__close-btn" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal__body">
+                <div class="form-group">
+                    <label>Client Logo</label>
+                    <div class="logo-uploader">
+                        <input type="file" id="edit-client-logo-input" class="logo-uploader__input" accept="image/png, image/jpeg, image/svg+xml">
+                        <div id="edit-client-logo-dropzone" class="logo-uploader__dropzone">
+                             <div class="logo-uploader__prompt">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <span>Upload Logo</span>
+                            </div>
+                        </div>
+                        <div id="edit-client-logo-preview" class="logo-uploader__preview hidden">
+                            <img id="edit-client-logo-preview-img" src="" alt="Client logo preview">
+                            <button id="edit-client-logo-remove-btn" type="button" class="btn btn--icon logo-uploader__remove-btn" aria-label="Remove logo">&times;</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="edit-client-website-input">Website</label>
+                    <input type="text" id="edit-client-website-input" class="form-input" placeholder="www.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" aria-describedby="edit-client-detect-status" required>
+                    <small id="edit-client-detect-status" class="text-secondary" role="status" aria-live="polite"></small>
+                </div>
+                <div class="form-group">
+                    <label for="edit-client-name-input">Client Name</label>
+                    <input type="text" id="edit-client-name-input" class="form-input" placeholder="e.g., Apex Innovations">
+                </div>
+                <div class="form-group">
+                    <label for="edit-client-industry-input">Industry</label>
+                    <select id="edit-client-industry-input" class="form-select"></select>
+                </div>
+                <div class="form-group">
+                    <label for="edit-client-state-input">Home state (optional)</label>
+                    <select id="edit-client-state-input" class="form-select"></select>
+                    <small class="text-secondary">Where the client mainly operates. Monitor opens on this state and Insights highlights it.</small>
+                </div>
+                <div class="form-group hidden" id="edit-client-access-group">
+                    <label><input type="checkbox" id="edit-client-restricted"> Restrict this client to selected people</label>
+                    <small class="text-secondary">Owners always have access. When restricted, only the people ticked below can see this client and its data.</small>
+                    <div id="edit-client-access-list"></div>
+                </div>
+            </div>
+            <div class="modal__footer">
+                <button id="edit-client-cancel-button" class="btn btn-outline">Cancel</button>
+                <button id="edit-client-save-button" class="btn btn--primary">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Maps, charts and PDF export are loaded by app-libs.ts when the app is opened, not on the landing page. -->
+
+    <script type="module" src="index.tsx"></script>
+
+    <script src="/theme.js"></script>
+
 </body>
 </html>
