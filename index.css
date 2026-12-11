@@ -5814,7 +5814,7 @@ html[data-theme] #app-container .main-wrapper > .header { position: sticky; top:
 .bottom-tabs, .mobile-strip { display: none; }
 @media (max-width: 768px) {
   html[data-theme] #app-container .main-wrapper > .header { min-height: 52px; }
-  .mobile-strip { display: flex; gap: 0.5rem; overflow-x: auto; position: sticky; top: 52px; z-index: 25; padding: 0.5rem 1rem; background: var(--background); border-bottom: 1px solid var(--border-color); -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .mobile-strip { display: flex; flex: none; gap: 0.5rem; overflow-x: auto; position: sticky; top: 52px; z-index: 25; padding: 0.5rem 1rem; background: var(--background); border-bottom: 1px solid var(--border-color); -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .mobile-strip[hidden] { display: none; }
   .mobile-strip::-webkit-scrollbar { display: none; }
   .mobile-strip__pill { flex: none; min-height: 36px; padding: 0 0.9rem; display: inline-flex; align-items: center; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface); color: var(--text-primary); font-size: 0.85rem; font-weight: 600; }
@@ -6998,6 +6998,11 @@ body.dark .sidebar-nav-label {
 /* A long screen name on a narrow phone wraps onto a second line, so the header still says which screen is open. */
 @media (max-width: 420px) {
   html[data-theme] #app-container .header h1#view-title { white-space: normal; overflow: visible; text-overflow: clip; }
+}
+
+/* On a phone there is no hover, so a cut-off card title cannot be read. Let the two-line title show instead. */
+@media (max-width: 560px) {
+  html[data-theme] #app-container .kpi--alive .truncate { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 
 /* ---- Depth: a soft wash of the brand colour behind the canvas, a quiet gradient in the sidebar, and cards that sit above them.
