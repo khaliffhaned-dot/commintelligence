@@ -20,7 +20,8 @@ export const MODULES: Module[] = [
     { name: 'Create', tabs: [{ view: 'amplify-campaign-view', label: 'Campaign Builder' }, { view: 'amplify-composer-view', label: 'Composer' }] },
     { name: 'Pitches & Media', tabs: [{ view: 'outreach-pitches-view', label: 'Pitch Board' }, { view: 'outreach-contacts-view', label: 'Media List' }] },
     { name: 'Objectives & Impact', tabs: [{ view: 'measure-objectives-view', label: 'Objectives & Report' }, { view: 'measure-indicators-view', label: 'Outcomes & Impact' }] },
-    { name: 'Team & Tasks', tabs: [{ view: 'workspace-workflow-view', label: 'Campaigns & Tasks' }, { view: 'team-members-view', label: 'Members & Invites' }] },
+    // Marketing leads the module: agency campaigns for clients. Campaigns & Tasks holds the same campaigns' tasks and approvals.
+    { name: 'Marketing', tabs: [{ view: 'marketing-view', label: 'Marketing' }, { view: 'workspace-workflow-view', label: 'Campaigns & Tasks' }, { view: 'team-members-view', label: 'Members & Invites' }] },
 ];
 
 /** The module a screen belongs to, or undefined when it stands alone. */

@@ -3338,10 +3338,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         /** Workspace > Campaigns & Tasks: campaign folders, tasks, notes and step-by-step approvals for the team. */
-        async function renderWorkflowView(focusCampaign = '') {
-            const container = document.getElementById('workspace-workflow-view');
+        async function renderWorkflowView(focusCampaign = '', containerId = 'workspace-workflow-view') {
+            const container = document.getElementById(containerId);
             if (!container) return;
-            container.innerHTML = `<div class="view-header"><div><h2>Campaigns &amp; Tasks</h2><p class="text-secondary">Keep each piece of work in a campaign, give tasks to people, and send drafts for approval in order. Only the person whose turn it is can approve.</p></div></div><div id="wf-body">${loadingHtml('Loading campaigns and tasks…')}</div>`;
+            container.innerHTML = `<div class="view-header"><div><h2>${containerId === 'marketing-view' ? 'Marketing' : 'Campaigns &amp; Tasks'}</h2><p class="text-secondary">${containerId === 'marketing-view' ? 'Agency campaigns for your clients: the goal, the channels, the budget and dates, and the delivery numbers. Change a status to move a campaign along its life. Tasks and approvals for the same campaigns are in Campaigns &amp; Tasks.' : 'Keep each piece of work in a campaign, give tasks to people, and send drafts for approval in order. Only the person whose turn it is can approve.'}</p></div></div><div id="wf-body">${loadingHtml((containerId === 'marketing-view') ? 'Loading marketing campaigns…' : 'Loading campaigns and tasks…')}</div>`;
             const body = container.querySelector<HTMLElement>('#wf-body')!;
             const get = async (u: string) => { const o = await readApiJson(await apiFetch(u)); if (o.error) throw new Error(o.error); return o; };
             const call = async (u: string, method: string, payload?: any) => { const o = await readApiJson(await apiFetch(u, { method, headers: { 'Content-Type': 'application/json' }, ...(payload ? { body: JSON.stringify(payload) } : {}) })); if (o.error) throw new Error(o.error); return o; };
@@ -3349,7 +3349,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const [c, t, a, m] = await Promise.all([get('/api/campaigns'), get('/api/tasks'), get('/api/approvals'), get('/api/team')]);
                 camps = c.campaigns || []; tasks = t.tasks || []; apps = a.approvals || []; members = m.members || [];
-            } catch (e: any) { body.innerHTML = stateError('load campaigns and tasks', e); document.getElementById('state-retry')?.addEventListener('click', () => renderWorkflowView(filter)); return; }
+            } catch (e: any) { body.innerHTML = stateError('load campaigns and tasks', e); document.getElementById('state-retry')?.addEventListener('click', () => renderWorkflowView(filter, containerId)); return; }
             const me = (members.find((x: any) => x.isYou) || {}).id;
             const who = (id: string | null) => { const x = members.find((m: any) => m.id === id); return x ? (x.name || x.email) : ''; };
             const day = (s: string | null) => (s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '');
@@ -3423,8 +3423,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>`;
 
             const v = (id: string) => (body.querySelector<HTMLInputElement>('#' + id)!).value;
-            const run = async (fn: () => Promise<any>, msg: string, keep = filter) => { try { await fn(); showToast(msg); renderWorkflowView(keep); } catch (e: any) { showToast(e.message, 'error'); } };
-            body.querySelector('#wf-c-new-jump')?.addEventListener('click', () => { document.getElementById('wf-camp-new')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); document.getElementById('mk-name')?.focus(); showCampaignForm(null); });
+            const run = async (fn: () => Promise<any>, msg: string, keep = filter) => { try { await fn(); showToast(msg); renderWorkflowView(keep, containerId); } catch (e: any) { showToast(e.message, 'error'); } };
+            body.querySelector('#wf-c-new-jump')?.addEventListener('click', () => { container.querySelector('#wf-camp-new')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); showCampaignForm(null); container.querySelector<HTMLInputElement>('#mk-name')?.focus(); });
             body.querySelector('#wf-t-add')?.addEventListener('click', () => run(() => call('/api/tasks', 'POST', { title: v('wf-t-title'), campaignId: v('wf-t-camp') || null, assigneeId: v('wf-t-who') || null, dueOn: v('wf-t-due') || null, linkUrl: v('wf-t-link') || undefined }), 'Task added.'));
             body.querySelector('#wf-a-add')?.addEventListener('click', () => {
                 const approverIds = [1, 2, 3].map((i) => v('wf-a-s' + i)).filter(Boolean);
@@ -3442,6 +3442,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 run(() => call('/api/approvals?id=' + encodeURIComponent(id), 'PATCH', { decision, comment }), said[decision]);
             }));
             // ---- Marketing campaigns: search, filter, view, edit and lifecycle, on the same records as the tasks below ----
+            const readOnly = authState.role === 'viewer';
+            if (readOnly) { const note = document.createElement('p'); note.className = 'text-secondary'; note.setAttribute('role', 'note'); note.textContent = 'Your role is read-only. You can read campaigns here, but you cannot create or change them. Ask an organisation owner if you need to make changes.'; body.prepend(note); }
             const campList = body.querySelector<HTMLElement>('#wf-camp-list')!;
             const campFormBox = body.querySelector<HTMLElement>('#wf-camp-form-box')!;
             let editingCamp: any = null;
@@ -3455,20 +3457,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="text-secondary" style="margin:.35rem 0;">${[c.channels ? 'Channels: ' + escapeHtml(c.channels) : '', formatBudget(c.budgetSen), [c.startsOn ? day(c.startsOn) : '', c.endsOn ? day(c.endsOn) : ''].filter(Boolean).join(' – ')].filter(Boolean).join(' · ') || 'No details yet.'}</p>
                     <p class="text-secondary" style="margin:.35rem 0;">${[formatCount(c.impressions) ? 'Reached ' + formatCount(c.impressions) : '', formatCount(c.clicks) ? 'Clicks ' + formatCount(c.clicks) : '', formatRate(r.ctr) ? 'Click rate ' + formatRate(r.ctr) : '', formatCount(c.conversions) ? 'Conversions ' + formatCount(c.conversions) : '', formatRate(r.conv) ? 'Conversion rate ' + formatRate(r.conv) : ''].filter(Boolean).join(' · ') || 'No delivery numbers yet.'}</p>
                     <p class="text-secondary" style="margin:.35rem 0;">Open tasks: ${c.openTasks} · Approvals waiting: ${c.pendingApprovals}</p>
-                    <div class="form-control"><label for="mk-status-${escapeHtml(c.id)}">Status of ${escapeHtml(c.name)}</label>${campStatusSel(c)}</div>
-                    <button class="btn btn-outline" data-mk-view="${escapeHtml(c.id)}">View</button> <button class="btn btn-outline" data-mk-edit="${escapeHtml(c.id)}">Edit</button> <button class="btn btn-outline" data-wf-focus="${escapeHtml(c.id)}">${c.id === filter ? 'Show all tasks' : 'Show tasks'}</button> <button class="btn btn-outline" data-wf-notes="${escapeHtml(c.id)}">Notes</button> <button class="btn btn-outline" data-wf-camp-del="${escapeHtml(c.id)}">Delete</button>
+                    ${readOnly ? `<p class="text-secondary">Status: ${escapeHtml(campaignStatusLabel(c.status))}</p>` : `<div class="form-control"><label for="mk-status-${escapeHtml(c.id)}">Status of ${escapeHtml(c.name)}</label>${campStatusSel(c)}</div>`}
+                    <button class="btn btn-outline" data-mk-view="${escapeHtml(c.id)}">View</button> ${readOnly ? '' : `<button class="btn btn-outline" data-mk-edit="${escapeHtml(c.id)}">Edit</button>`} <button class="btn btn-outline" data-wf-focus="${escapeHtml(c.id)}">${c.id === filter ? 'Show all tasks' : 'Show tasks'}</button> <button class="btn btn-outline" data-wf-notes="${escapeHtml(c.id)}">Notes</button> ${readOnly ? '' : `<button class="btn btn-outline" data-wf-camp-del="${escapeHtml(c.id)}">Delete</button>`}
                     <div id="mk-view-${escapeHtml(c.id)}"></div>
                 </div>`;
             }).join('');
             function drawCamps(list: any[]) {
                 campList.innerHTML = list.length ? campRows(list) : ((campQ.trim() || campStatusFilter || campClientFilter) ? stateEmpty('No campaigns match', 'No campaign matches your search and filters. Clear the search or choose a different status, then look again.', '<p><button type="button" class="btn btn-primary" id="wf-camp-clear">Clear search and filters</button></p>') : stateEmpty('No campaigns yet', 'Start your first campaign below: give it a name, a client, a goal and dates, then run its tasks here.', ''));
-                document.getElementById('wf-camp-clear')?.addEventListener('click', () => { campQ = ''; campStatusFilter = ''; campClientFilter = ''; const q = body.querySelector<HTMLInputElement>('#wf-camp-q'); if (q) q.value = ''; const s = body.querySelector<HTMLSelectElement>('#wf-camp-status-filter'); if (s) s.value = ''; loadCamps(); });
+                container.querySelector('#wf-camp-clear')?.addEventListener('click', () => { campQ = ''; campStatusFilter = ''; campClientFilter = ''; const q = body.querySelector<HTMLInputElement>('#wf-camp-q'); if (q) q.value = ''; const s = body.querySelector<HTMLSelectElement>('#wf-camp-status-filter'); if (s) s.value = ''; loadCamps(); });
                 campList.querySelectorAll<HTMLSelectElement>('[data-mk-status]').forEach((s) => s.addEventListener('change', () => run(() => call('/api/campaigns?id=' + encodeURIComponent(s.dataset.mkStatus!), 'PATCH', { status: s.value }), 'Campaign status updated.')));
                 campList.querySelectorAll<HTMLElement>('[data-mk-edit]').forEach((b) => b.addEventListener('click', () => { const c = camps.find((x: any) => x.id === b.dataset.mkEdit); if (c) showCampaignForm(c); }));
                 campList.querySelectorAll<HTMLElement>('[data-mk-view]').forEach((b) => b.addEventListener('click', () => toggleCampView(b.dataset.mkView!)));
-                campList.querySelectorAll<HTMLElement>('[data-wf-focus]').forEach((b) => b.addEventListener('click', () => renderWorkflowView(b.dataset.wfFocus === filter ? '' : b.dataset.wfFocus!)));
+                campList.querySelectorAll<HTMLElement>('[data-wf-focus]').forEach((b) => b.addEventListener('click', () => { if (containerId === 'marketing-view') { switchView('workspace-workflow-view'); } else { renderWorkflowView(b.dataset.wfFocus === filter ? '' : b.dataset.wfFocus!, containerId); } }));
                 campList.querySelectorAll<HTMLElement>('[data-wf-camp-del]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Delete this campaign with its tasks, notes and approvals? This cannot be undone.', () => run(() => call('/api/campaigns?id=' + encodeURIComponent(b.dataset.wfCampDel!), 'DELETE'), 'Campaign deleted.', ''))));
-                campList.querySelectorAll<HTMLElement>('[data-wf-notes]').forEach((b) => b.addEventListener('click', () => toggleCampNotes(b.dataset.wfNotes!)));
+                campList.querySelectorAll<HTMLElement>('[data-wf-notes]').forEach((b) => b.addEventListener('click', () => { const cid = b.dataset.wfNotes!; const otherHost = body.querySelector<HTMLElement>('#mk-view-' + CSS.escape(cid)); if (otherHost && containerId === 'marketing-view') { switchView('workspace-workflow-view'); return; } toggleCampNotes(cid); }));
             }
             async function loadCamps() {
                 campList.innerHTML = loadingHtml('Loading campaigns…');
@@ -3482,7 +3484,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     drawCamps(camps);
                 } catch (e: any) {
                     campList.innerHTML = stateError('load campaigns', e);
-                    document.getElementById('state-retry')?.addEventListener('click', () => loadCamps());
+                    container.querySelector('#state-retry')?.addEventListener('click', () => loadCamps());
                 }
             }
             async function toggleCampNotes(id: string) {
@@ -3594,7 +3596,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Search and filter re-load the list through the API, so the server does the matching.
             body.querySelector<HTMLInputElement>('#wf-camp-q')?.addEventListener('input', () => { campQ = body.querySelector<HTMLInputElement>('#wf-camp-q')!.value; loadCamps(); });
             body.querySelector<HTMLSelectElement>('#wf-camp-status-filter')?.addEventListener('change', () => { campStatusFilter = body.querySelector<HTMLSelectElement>('#wf-camp-status-filter')!.value; loadCamps(); });
-            campFormBox.innerHTML = `<p style="margin-top:1rem;"><button class="btn btn-primary" id="wf-camp-new" type="button">New campaign</button></p>`;
+            campFormBox.innerHTML = readOnly ? '<p class="text-secondary" style="margin-top:1rem;">Your role is read-only.</p>' : `<p style="margin-top:1rem;"><button class="btn btn-primary" id="wf-camp-new" type="button">New campaign</button></p>`;
             body.querySelector('#wf-camp-new')?.addEventListener('click', () => showCampaignForm(null));
             drawCamps(camps);
 
@@ -8462,6 +8464,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'engage-prep-view': renderEngagePrepView,
             'engage-newsroom-view': renderNewsroomView,
             'workspace-workflow-view': () => renderWorkflowView(),
+            'marketing-view': () => renderWorkflowView('', 'marketing-view'),
             'dashboard-assistant-view': renderAssistantView,
             'amplify-composer-view': renderAmplifyComposerView,
             'client-coverage-view': renderClientCoverageView,
@@ -8751,6 +8754,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                             <ul class="sub-nav-list">
+                                <li><a class="sub-nav-item" data-view="marketing-view">Marketing</a></li>
                                 <li><a class="sub-nav-item" data-view="workspace-workflow-view">Campaigns &amp; Tasks</a></li>
                                 <li><a class="sub-nav-item" data-view="team-members-view">Members &amp; Invites</a></li>
                                 <li><a class="sub-nav-item" data-view="workspace-feeds-view">News Sources</a></li>
@@ -8806,6 +8810,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="client-portfolio-view" class="view view-hidden"></div>
                         <div id="team-members-view" class="view view-hidden"></div>
                         <div id="workspace-workflow-view" class="view view-hidden"></div>
+                        <div id="marketing-view" class="view view-hidden"></div>
                         <div id="dashboard-assistant-view" class="view view-hidden"></div>
                         <div id="workspace-feeds-view" class="view view-hidden"></div>
                         <div id="outreach-contacts-view" class="view view-hidden"></div>

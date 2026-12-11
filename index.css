@@ -7819,3 +7819,94 @@ html[data-theme] body #app-container .error-message[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] body #app-container .spinner { animation: none !important; }
 }
+
+/* UI revamp (final layer) — one calm shell: token-driven sidebar and header, sticky top bar, readable measure,
+   and full-width tables without sideways page scroll. Appended last on purpose: it wins over the older layers
+   above at equal specificity, so no earlier rule has to be rewritten. Landing rules above are untouched. */
+html[data-theme] #app-container {
+  --ui-rail: 15rem;
+  --ui-head: 3.5rem;
+  --ui-gap: calc(var(--sp-5, 1.25rem));
+  --ui-measure: 72rem;
+  grid-template-columns: var(--ui-rail) minmax(0, 1fr);
+}
+html[data-theme] #app-container .sidebar {
+  width: var(--ui-rail);
+  background: var(--ps-card);
+  border-right: 1px solid var(--ps-line);
+  color: var(--text-primary);
+  padding: 1rem 0.75rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+html[data-theme] #app-container .sidebar__title,
+html[data-theme] #app-container .sidebar__title-v { color: var(--ps-navy); }
+html[data-theme] #app-container .nav-item,
+html[data-theme] #app-container .sub-nav-item { color: var(--text-secondary); }
+html[data-theme] #app-container .nav-item:hover,
+html[data-theme] #app-container .nav-item.active-parent,
+html[data-theme] #app-container .sub-nav-item:hover { background: var(--surface-light); color: var(--text-primary); }
+html[data-theme] #app-container .sub-nav-item.active {
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  color: var(--primary);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+html[data-theme] #app-container .sub-nav-item.module-active { color: var(--text-primary); font-weight: 600; }
+html[data-theme] #app-container .header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  min-height: var(--ui-head);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  border-bottom: 1px solid var(--border-color);
+  backdrop-filter: blur(6px);
+}
+html[data-theme] #app-container .main-content {
+  padding: 1.25rem clamp(1rem, 2.5vw, 2rem) 2rem;
+  background: var(--ps-canvas);
+}
+html[data-theme] #app-container .view { max-width: var(--ui-measure); margin-inline: auto; width: 100%; }
+html[data-theme] #app-container .card {
+  background: var(--ps-card);
+  border: 1px solid var(--ps-line);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--shadow-sm);
+}
+html[data-theme] #app-container .table-wrap,
+html[data-theme] #app-container .risk-table-wrap { overflow-x: auto; max-width: 100%; }
+html[data-theme] #app-container :is(table) { border-collapse: collapse; }
+html[data-theme] #app-container th,
+html[data-theme] #app-container td { padding: 0.55rem 0.75rem; text-align: left; overflow-wrap: anywhere; }
+html[data-theme] #app-container thead th {
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--text-secondary); border-bottom: 1px solid var(--ps-line);
+}
+html[data-theme] #app-container tbody tr { border-bottom: 1px solid var(--ps-line); }
+html[data-theme] #app-container tbody tr:last-child { border-bottom: 0; }
+html[data-theme] #app-container .btn { border-radius: var(--radius-md, 8px); font-weight: 600; }
+html[data-theme] #app-container .input,
+html[data-theme] #app-container .select,
+html[data-theme] #app-container .textarea { border: 1px solid var(--border-color); border-radius: var(--radius-md, 8px); background: var(--surface); color: var(--text-primary); }
+html[data-theme] #app-container .input:focus,
+html[data-theme] #app-container .select:focus,
+html[data-theme] #app-container .textarea:focus { border-color: var(--primary); outline: 2px solid color-mix(in srgb, var(--primary) 25%, transparent); outline-offset: 0; }
+@media (max-width: 1024px) {
+  html[data-theme] #app-container { --ui-rail: 13.5rem; }
+}
+@media (max-width: 768px) {
+  html[data-theme] #app-container { grid-template-columns: minmax(0, 1fr); }
+  html[data-theme] #app-container .sidebar {
+    width: min(84vw, 300px);
+    transform: translateX(-105%);
+    transition: transform 0.2s ease-out;
+    box-shadow: var(--shadow-lg);
+  }
+  html[data-theme] body.nav-open #app-container .sidebar { transform: translateX(0); }
+  html[data-theme] #app-container .main-content { padding: 1rem 0.85rem 1.5rem; }
+  html[data-theme] #app-container .view-header h2 { font-size: 1.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] #app-container .sidebar,
+  html[data-theme] #app-container .nav-item { transition: none !important; }
+}
