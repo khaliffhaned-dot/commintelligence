@@ -6931,3 +6931,9 @@ body.dark .sidebar-nav-label {
 .vv-bar__val--high{color:#dc2626}.vv-bar__val--medium{color:#b45309}.vv-bar__val--low{color:#475569}.vv-bar__val--safe{color:#15803d}
 .vv-bar__note{margin:.1rem 0 0;font-size:.8rem}
 .vv-chips{display:flex;flex-wrap:wrap;gap:.4rem}
+
+/* Research agent */
+.research-findings{padding-left:1.1rem}.research-findings li{margin:.35rem 0}
+.research-timeline li{margin:.3rem 0}
+a.cite{font-size:.8em;vertical-align:super;text-decoration:none;margin:0 .1em}
+.research-sources li:target{outline:2px solid var(--primary-color,#2563eb);border-radius:6px}

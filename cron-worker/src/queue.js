@@ -11,7 +11,7 @@ import { track } from '../../functions/_lib/metrics.js';
 import { archiveItems } from '../../functions/_lib/archive.js';
 import { notifyHub } from './notify.js';
 import { ingestPage } from '../../functions/_lib/pagereader.js';
-import { fetchInstagram, instagramConfigured, fetchTelegramPublic, fetchThreads, matches, storeSocial, tagSocial, threadsConfigured, watchTerms } from '../../functions/_lib/livesources.js';
+import { fetchInstagram, instagramConfigured, checkTelegramChannel, recordChannelHealth, fetchThreads, matches, storeSocial, tagSocial, threadsConfigured, watchTerms } from '../../functions/_lib/livesources.js';
 
 export const MAX_ATTEMPTS = 3;
 const GNEWS_COOLDOWN_SECONDS = 5400;
@@ -98,7 +98,10 @@ export async function processJob(env, job, { now = Math.floor(Date.now() / 1000)
     if (job.type === 'telegram-public') {
         if (typeof job.handle !== 'string' || !/^[A-Za-z0-9_]{4,32}$/.test(job.handle)) throw new PermanentJobError('The Telegram job has no valid channel name.');
         const terms = await watchTerms(env);
-        const posts = (await fetchTelegramPublic(job.handle, fetchFn)).filter((p) => matches(p.text, terms));
+        const seen = await checkTelegramChannel(job.handle, fetchFn);
+        const posts = seen.posts.filter((p) => matches(p.text, terms));
+        await recordChannelHealth(env, seen, posts.length, now);
+        if (!seen.ok) throw new Error(seen.error); // retried, and the health row shows it
         const added = await storeSocial(env, posts, now);
         const tagged = added ? await tagSocial(env, 24) : 0;
         track(env, 'queue.job', ['telegram', job.handle, 'ok'], [added, tagged, 0, 0]);

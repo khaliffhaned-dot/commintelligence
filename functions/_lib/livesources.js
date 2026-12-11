@@ -40,6 +40,15 @@ export function parseTelegramUpdate(u) {
     return p ? [p] : [];
 }
 
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/** Telegram writes its page text with HTML entities (&amp; &#33; &quot;). Turn them back into plain text before storing. */
+export const decodeHtml = (s) => String(s || '').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    const k = e.toLowerCase();
+    if (ENTITIES[k] !== undefined) return ENTITIES[k];
+    if (k[0] === '#') { const n = k[1] === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10); return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m; }
+    return m;
+});
+
 /** The public preview page of a Telegram channel (https://t.me/s/<handle>): its latest posts. It is the channel's own public page. */
 export function parseTelegramPublic(html, handle) {
     const out = [];
@@ -49,7 +58,7 @@ export function parseTelegramPublic(html, handle) {
         const text = (b.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/) || [])[1];
         const when = (b.match(/<time[^>]*datetime="([^"]+)"/) || [])[1];
         if (!id || !text) continue;
-        const p = post({ id: `tg:${id}`, channel: 'telegram', text, url: `https://t.me/${id}`, label: handle, publishedAt: when ? Math.floor(new Date(when).getTime() / 1000) : 0 });
+        const p = post({ id: `tg:${id}`, channel: 'telegram', text: decodeHtml(clean(text, 4000)), url: `https://t.me/${id}`, label: handle, publishedAt: when ? Math.floor(new Date(when).getTime() / 1000) : 0 });
         if (p) out.push(p);
     }
     return out;
@@ -108,6 +117,45 @@ export async function fetchThreads(env, term, fetchFn = fetch) {
     const res = await fetchFn(u);
     if (!res.ok) throw new Error('Threads answered HTTP ' + res.status);
     return parseThreads(await res.json());
+}
+
+/** What is on a channel's public page: how many messages, how many with text, and when the newest was written. A channel can answer 200 and still show nothing (preview off, private, renamed). */
+export function inspectTelegramPage(html) {
+    const blocks = String(html || '').split('tgme_widget_message_wrap').slice(1).filter((b) => /data-post="/.test(b));
+    const times = blocks.map((b) => (b.match(/<time[^>]*datetime="([^"]+)"/) || [])[1]).map((t) => (t ? Math.floor(new Date(t).getTime() / 1000) : 0)).filter((n) => n > 0);
+    return { messages: blocks.length, withText: blocks.filter((b) => /tgme_widget_message_text/.test(b)).length, newest: times.length ? Math.max(...times) : 0 };
+}
+
+/** One look at a channel: the HTTP status, what the page holds and the posts it gives. Never throws; a network failure comes back as an error. */
+export async function checkTelegramChannel(handle, fetchFn = fetch) {
+    try {
+        const res = await fetchFn(`https://t.me/s/${encodeURIComponent(handle)}`, { headers: { 'User-Agent': 'PRVAiL/1.0 (+https://prvail.my)' } });
+        if (!res.ok) return { handle, http: res.status, ok: false, error: `Telegram answered HTTP ${res.status}`, messages: 0, withText: 0, newest: 0, posts: [] };
+        const html = await res.text();
+        return { handle, http: res.status, ok: true, error: '', ...inspectTelegramPage(html), posts: parseTelegramPublic(html, handle) };
+    } catch (e) {
+        return { handle, http: null, ok: false, error: String((e && e.message) || e).slice(0, 160), messages: 0, withText: 0, newest: 0, posts: [] };
+    }
+}
+
+/** Remembers how a channel answered. Never throws: health records must not stop ingestion. */
+export async function recordChannelHealth(env, r, matched = 0, now = Math.floor(Date.now() / 1000)) {
+    try {
+        await env.DB.prepare(`INSERT INTO channel_health (source, handle, last_run, last_ok, last_http, messages, with_text, matched, newest_post_at, last_error, failures)
+            VALUES ('telegram', ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+            ON CONFLICT (source, handle) DO UPDATE SET last_run = ?2, last_ok = COALESCE(?3, last_ok), last_http = ?4, messages = ?5, with_text = ?6, matched = ?7,
+                newest_post_at = COALESCE(?8, newest_post_at), last_error = ?9, failures = CASE WHEN ?3 IS NULL THEN failures + 1 ELSE 0 END`)
+            .bind(r.handle, now, r.ok ? now : null, r.http ?? null, r.messages, r.withText, matched, r.newest || null, r.ok ? null : r.error, r.ok ? 0 : 1).run();
+    } catch (e) { console.warn('channel health not saved', String((e && e.message) || e).slice(0, 100)); }
+}
+
+/** Plain-words status of a channel from its saved row. */
+export function channelStatus(row, now = Math.floor(Date.now() / 1000)) {
+    if (!row || !row.last_run) return { state: 'waiting', label: 'Not read yet', hint: 'The cron worker has not read this channel yet.' };
+    if (row.failures >= 2 || (row.last_error && !row.last_ok)) return { state: 'failing', label: 'Not reachable', hint: `${row.last_error || 'The page could not be read.'} Check the channel name, or that it is public.` };
+    if (row.last_ok && row.messages === 0) return { state: 'no_preview', label: 'No public preview', hint: 'Telegram answered but showed no messages. The channel is private, renamed, or has its web preview switched off. Remove it or use the bot webhook instead.' };
+    if (now - row.last_run > 900) return { state: 'stale', label: 'Not read lately', hint: 'This channel has not been read for over 15 minutes. Check that the cron worker is running.' };
+    return { state: 'working', label: 'Working', hint: row.matched ? `${row.matched} of the latest posts mention a watched client or term.` : 'Readable. None of its latest posts mention a watched client or term, so nothing was stored.' };
 }
 
 /** A Telegram public channel's latest posts. */

@@ -86,29 +86,31 @@ import * as r82 from '../regions.js';
 import * as r83 from '../report.js';
 import * as r84 from '../report-shares.js';
 import * as r85 from '../reputation.js';
-import * as r86 from '../risk.js';
-import * as r87 from '../search.js';
-import * as r88 from '../sectors.js';
-import * as r89 from '../semantic.js';
-import * as r90 from '../sessions.js';
-import * as r91 from '../snapshots.js';
-import * as r92 from '../social.js';
-import * as r93 from '../social-pulse.js';
-import * as r94 from '../speech.js';
-import * as r95 from '../spike-rules.js';
-import * as r96 from '../stats.js';
-import * as r97 from '../stream.js';
-import * as r98 from '../tag-reviews.js';
-import * as r99 from '../tasks.js';
-import * as r100 from '../team.js';
-import * as r101 from '../topics.js';
-import * as r102 from '../translate.js';
-import * as r103 from '../trials.js';
-import * as r104 from '../vision/analyze.js';
-import * as r105 from '../wa-alerts.js';
-import * as r106 from '../waitlist.js';
-import * as r107 from '../webhooks.js';
-import * as r108 from '../whatsapp.js';
+import * as r86 from '../research.js';
+import * as r87 from '../risk.js';
+import * as r88 from '../search.js';
+import * as r89 from '../sectors.js';
+import * as r90 from '../semantic.js';
+import * as r91 from '../sessions.js';
+import * as r92 from '../snapshots.js';
+import * as r93 from '../social.js';
+import * as r94 from '../social-pulse.js';
+import * as r95 from '../speech.js';
+import * as r96 from '../spike-rules.js';
+import * as r97 from '../stats.js';
+import * as r98 from '../stream.js';
+import * as r99 from '../tag-reviews.js';
+import * as r100 from '../tasks.js';
+import * as r101 from '../team.js';
+import * as r102 from '../telegram-health.js';
+import * as r103 from '../topics.js';
+import * as r104 from '../translate.js';
+import * as r105 from '../trials.js';
+import * as r106 from '../vision/analyze.js';
+import * as r107 from '../wa-alerts.js';
+import * as r108 from '../waitlist.js';
+import * as r109 from '../webhooks.js';
+import * as r110 from '../whatsapp.js';
 
 export const ROUTES = {
     '/api/admin/erase-tenant': r0,
@@ -197,27 +199,29 @@ export const ROUTES = {
     '/api/report': r83,
     '/api/report-shares': r84,
     '/api/reputation': r85,
-    '/api/risk': r86,
-    '/api/search': r87,
-    '/api/sectors': r88,
-    '/api/semantic': r89,
-    '/api/sessions': r90,
-    '/api/snapshots': r91,
-    '/api/social': r92,
-    '/api/social-pulse': r93,
-    '/api/speech': r94,
-    '/api/spike-rules': r95,
-    '/api/stats': r96,
-    '/api/stream': r97,
-    '/api/tag-reviews': r98,
-    '/api/tasks': r99,
-    '/api/team': r100,
-    '/api/topics': r101,
-    '/api/translate': r102,
-    '/api/trials': r103,
-    '/api/vision/analyze': r104,
-    '/api/wa-alerts': r105,
-    '/api/waitlist': r106,
-    '/api/webhooks': r107,
-    '/api/whatsapp': r108,
+    '/api/research': r86,
+    '/api/risk': r87,
+    '/api/search': r88,
+    '/api/sectors': r89,
+    '/api/semantic': r90,
+    '/api/sessions': r91,
+    '/api/snapshots': r92,
+    '/api/social': r93,
+    '/api/social-pulse': r94,
+    '/api/speech': r95,
+    '/api/spike-rules': r96,
+    '/api/stats': r97,
+    '/api/stream': r98,
+    '/api/tag-reviews': r99,
+    '/api/tasks': r100,
+    '/api/team': r101,
+    '/api/telegram-health': r102,
+    '/api/topics': r103,
+    '/api/translate': r104,
+    '/api/trials': r105,
+    '/api/vision/analyze': r106,
+    '/api/wa-alerts': r107,
+    '/api/waitlist': r108,
+    '/api/webhooks': r109,
+    '/api/whatsapp': r110,
 };
