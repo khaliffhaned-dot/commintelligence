@@ -5,7 +5,7 @@ import './amec/amec.css';
 */
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages, rowGroups, unionRect } from './report-layout';
 import { buildInvite, AUDIENCES as INVITE_AUDIENCES, CHANNELS as INVITE_CHANNELS } from './invite-messages';
-import { buildBriefingPdf, buildClaimPdf, buildClipPdf, buildCoveragePdf, buildImagePdf, decodeEntities, type BriefingModel, type ClaimModel, type CoverageModel } from './report-briefing';
+import { buildBriefingPdf, buildClaimPdf, buildClipPdf, buildCoveragePdf, buildImagePdf, buildResearchPdf, decodeEntities, type BriefingModel, type ClaimModel, type CoverageModel, type ResearchModel } from './report-briefing';
 /** The last Image Analysis result, for its PDF. */
 let lastVisual: (ImageReport & { imageUrl: string }) | null = null;
 import { IMAGE_ANALYSIS_PROMPT, normaliseImageReport, plainText, plainList, type ImageReport } from './image-report';
@@ -1089,6 +1089,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
         
         // --- TELEGRAM (public channels via cron scraper + bot webhook; text only, 14 days) ---
+        /** The status of every Telegram channel the cron worker reads, in plain words, with a button to read one now. Never blocks the feed: if it cannot load it says nothing. */
+        async function telegramHealthHtml(): Promise<string> {
+            try {
+                const h = await (await apiFetch('/api/telegram-health')).json();
+                if (h.error) return '';
+                const tone = (s: string) => (s === 'working' ? 'pos' : s === 'waiting' ? 'neu' : 'neg');
+                const rows = (h.channels || []).map((c: any) => `<tr><td><a href="https://t.me/${encodeURIComponent(c.handle)}" target="_blank" rel="noopener noreferrer">@${escapeHtml(c.handle)}</a></td>
+                    <td><span class="au-chip au-chip--${tone(c.state)}">${escapeHtml(c.label)}</span></td>
+                    <td>${c.lastRun ? timeAgo(c.lastRun) : 'never'}</td><td>${c.messages ?? 0} / ${c.matched ?? 0}</td><td>${c.stored ?? 0}</td>
+                    <td class="text-secondary" style="font-size:.85rem;">${escapeHtml(c.hint)}</td></tr>`).join('');
+                const sum = h.summary || { total: 0, working: 0, needAttention: 0 };
+                return `<div class="card" id="tg-health"><div class="card-body pb-0"><h3>Channel status</h3>
+                    <p class="text-secondary">${sum.total ? `${sum.working} of ${sum.total} channels are working${sum.needAttention ? `, ${sum.needAttention} need attention` : ''}.` : 'The cron worker has not read any channel yet.'} Bot webhook: <strong>${h.webhook && h.webhook.enabled ? 'on' : 'off'}</strong>${h.webhook && h.webhook.enabled ? '' : ' (set TELEGRAM_WEBHOOK_SECRET on Pages to receive bot messages)'}.</p></div>
+                    <div class="card-body">${rows ? `<div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Channel</th><th>Status</th><th>Last read</th><th>On page / matched</th><th>Stored</th><th>What it means</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+                    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem;align-items:center;"><label for="tg-check-input" class="sr-only">Channel name</label><input id="tg-check-input" class="input input-bordered" placeholder="Channel name, e.g. bernamaofficial" maxlength="60" /><button type="button" id="tg-check-btn" class="btn btn-outline">Check a channel now</button><span id="tg-check-msg" class="text-secondary" role="status"></span></div></div></div>`;
+            } catch { return ''; }
+        }
+        function wireTelegramHealth(root: HTMLElement) {
+            const btn = root.querySelector<HTMLButtonElement>('#tg-check-btn'), input = root.querySelector<HTMLInputElement>('#tg-check-input'), msg = root.querySelector<HTMLElement>('#tg-check-msg');
+            if (!btn || !input || !msg) return;
+            btn.addEventListener('click', async () => {
+                const handle = input.value.trim(); if (!handle) { msg.textContent = 'Type a channel name.'; return; }
+                btn.disabled = true; msg.textContent = 'Reading the channel…';
+                try {
+                    const r = await readApiJson(await apiFetch('/api/telegram-health', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handle }) }));
+                    if (r.error) throw new Error(r.error);
+                    msg.textContent = `@${r.handle}: ${r.label}. ${r.messages} message${r.messages === 1 ? '' : 's'} on the page, ${r.matched} mention a watched client or term. ${r.hint}`;
+                } catch (e: any) { msg.textContent = e.message || 'Could not check the channel.'; }
+                btn.disabled = false;
+            });
+        }
+
         async function loadTelegramFeed() {
             const list = document.getElementById('intel-feed-list');
             const status = document.getElementById('intel-feed-status');
@@ -1104,10 +1136,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const info = `<div class="card"><div class="card-body pb-0"><h3>Telegram</h3>
                     <p class="text-secondary">Public channel posts (from the channels listed in the cron worker) and messages from groups the PRVAIL bot has been added to. Only matching text is stored; no user names or IDs. Deleted after 14 days.</p>
                     <p class="text-secondary" style="font-size:0.85rem;">Public channels are set by the site operator in <code>cron-worker/wrangler.jsonc</code> (<code>TELEGRAM_PUBLIC_CHANNELS</code>). The bot webhook uses <code>TELEGRAM_WEBHOOK_SECRET</code> on Pages.</p></div></div>`;
+                const health = await telegramHealthHtml();
                 if (!data.items.length) {
-                    list.innerHTML = info + `<div class="empty-state"><p>No Telegram posts yet. They appear once the cron worker is polling the public channels or the bot receives a matching message.</p></div>`;
+                    list.innerHTML = info + health + `<div class="empty-state"><p>No Telegram posts yet. They appear once the cron worker is polling the public channels or the bot receives a matching message.</p></div>`;
                 } else {
-                    list.innerHTML = info + data.items.map((it: any) => `
+                    list.innerHTML = info + health + data.items.map((it: any) => `
                         <div class="card signal-mention-card">
                             <div class="mention-card-body pb-0"><div>
                                 <div class="mention-card__source"><span class="badge badge-ghost">Telegram</span> ${escapeHtml(it.label || '')} ${riskBadge(it)}</div>
@@ -1120,6 +1153,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>`).join('');
                 }
                 status.textContent = `Telegram: ${data.items.length} post(s) shown`;
+                wireTelegramHealth(list);
                 return data;
             } catch (e: any) {
                 list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load Telegram: ${escapeHtml(e.message)}</p></div>`;
@@ -7524,6 +7558,52 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (cards.length) (cards[0] as HTMLElement).insertAdjacentHTML('afterend', html);
         }
 
+        /** The research agent card: runs /api/research, draws the report with clickable citations, and exports it as a PDF. */
+        function wireResearchAgent(root: HTMLElement) {
+            const form = root.querySelector('.research-form') as HTMLFormElement | null, out = root.querySelector('.research-out') as HTMLElement | null;
+            if (!form || !out) return;
+            const q = form.querySelector('.research-q') as HTMLTextAreaElement, days = form.querySelector('.research-days') as HTMLSelectElement, live = form.querySelector('.research-live') as HTMLInputElement, pdfBtn = form.querySelector('.research-pdf') as HTMLButtonElement;
+            let last: ResearchModel | null = null;
+            const cite = (text: string) => escapeHtml(text).replace(/\[(\d{1,3})\]/g, '<a class="cite" href="#rs-$1">[$1]</a>');
+            const chip = (c: string) => `<span class="au-chip au-chip--${c === 'High' ? 'pos' : c === 'Medium' ? 'neu' : 'neg'}">${escapeHtml(c)}</span>`;
+            const refs = (ns: number[]) => ns.map((n) => `<a class="cite" href="#rs-${n}">[${n}]</a>`).join('');
+            pdfBtn.addEventListener('click', (ev) => runDataReport(ev.currentTarget as HTMLButtonElement, () => {
+                if (!last) throw new Error('Run a research question first.');
+                const now = new Date();
+                buildResearchPdf(jspdf.jsPDF, { ...last, reference: reportReference(now) }).save(reportFileName('Research Report', last.client, now));
+            }));
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const question = q.value.trim();
+                if (question.length < 6) { out.innerHTML = errorHtml('Ask a full question of at least a few words.'); return; }
+                pdfBtn.style.display = 'none'; last = null;
+                out.innerHTML = loadingHtml('Planning searches, reading results and checking gaps. This can take up to a minute…');
+                let d: any;
+                try {
+                    const res = await apiFetch('/api/research', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, days: Number(days.value), live: live.checked, clientId: appState.currentClientId || undefined }) });
+                    d = await readApiJson(res);
+                    if (d.error) throw new Error(d.error);
+                } catch (err: any) { out.innerHTML = errorHtml(err.message || 'The research could not be completed.'); return; }
+                const cov = d.coverage || {};
+                const trail = (d.trail || []).map((t: any) => `<li><span class="text-secondary">Round ${t.round}</span> “${escapeHtml(t.query)}” found ${t.archive} stored${t.live ? ` and ${t.live} from open news` : ''}</li>`).join('');
+                if (d.empty) { out.innerHTML = `<p><strong>Nothing found.</strong> ${cov.queries || 0} searches over ${cov.days} days found no matching coverage, so no report was written. Try a longer period, a broader question, or the name as it appears in headlines.</p>${trail ? `<details><summary>What was searched</summary><ul>${trail}</ul></details>` : ''}`; return; }
+                const r = d.report;
+                last = { org: String(authState.org?.name || ''), client: appState.currentClient?.name || '', reference: '', generated: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), question, report: r, sources: d.sources, considered: d.considered, trail: d.trail, coverage: cov } as ResearchModel;
+                out.innerHTML = `
+                    <div class="research-head"><h4 style="margin:0 0 .25rem;">${cite(r.headline)}</h4><p class="text-secondary" style="margin:0 0 .75rem;">Confidence ${chip(r.confidence)} ${estimateBadge()} · ${d.sources.length} of ${d.considered} sources cited · ${cov.queries} searches over ${cov.days} days</p></div>
+                    <p>${cite(r.summary)}</p>
+                    ${r.findings.length ? `<h4>Key findings</h4><ul class="research-findings">${r.findings.map((f: any) => `<li>${chip(f.confidence)} ${cite(f.point)} ${refs(f.evidence)} <span class="text-secondary">(${f.outlets} outlet${f.outlets === 1 ? '' : 's'})</span></li>`).join('')}</ul>` : ''}
+                    ${r.timeline.length ? `<h4>Timeline</h4><ol class="research-timeline">${r.timeline.map((t: any) => `<li><strong>${escapeHtml(t.date)}</strong> ${cite(t.event)} ${refs(t.evidence)}</li>`).join('')}</ol>` : ''}
+                    ${r.voices.length ? `<h4>Who is saying what</h4><ul>${r.voices.map((v: string) => `<li>${cite(v)}</li>`).join('')}</ul>` : ''}
+                    ${r.gaps.length ? `<h4>What the sources do not tell us</h4><ul>${r.gaps.map((v: string) => `<li>${escapeHtml(v)}</li>`).join('')}</ul>` : ''}
+                    ${r.nextSteps.length ? `<h4>Next steps</h4><ol>${r.nextSteps.map((v: string) => `<li>${escapeHtml(v)}</li>`).join('')}</ol>` : ''}
+                    <h4>Sources</h4><ol class="research-sources" style="list-style:none;padding:0;">${d.sources.map((s: any) => `<li id="rs-${s.n}" class="dash-headline"><strong>[${s.n}]</strong> ${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.title)}</a>` : escapeHtml(s.title)}<div class="text-secondary">${escapeHtml(s.source || '')} · ${timeAgo(s.publishedAt)}${s.sentiment ? ' · ' + escapeHtml(s.sentiment) : ''}${s.via === 'live' ? ' · open news' : ''}</div></li>`).join('')}</ol>
+                    <details><summary>How this was researched</summary><ul>${trail}</ul></details>
+                    <p class="text-secondary" style="font-size:.85rem;">${escapeHtml(r.limitations || '')} Only headlines were read. Sentiment tags and confidence are AI estimates${r.unsupportedDropped ? `; ${r.unsupportedDropped} statement${r.unsupportedDropped === 1 ? '' : 's'} without a valid source ${r.unsupportedDropped === 1 ? 'was' : 'were'} removed` : ''}. Check the sources before you quote them.</p>`;
+                pdfBtn.style.display = '';
+            });
+        }
+
         function renderCoverageSearch(container: HTMLElement, title: string, subtitle: string, preset: string, autoRun: boolean) {
             container.innerHTML = `
                 <div class="view-header"><div><h2>${title}</h2><p class="text-secondary">${subtitle}</p></div></div>
@@ -7534,7 +7614,23 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     </form>
                     ${exampleChips('entity')}
                 </div></div>
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body">
+                    <h3>Research agent</h3>
+                    <p class="text-secondary">Ask a full question. It plans several searches, reads what comes back, looks for gaps, searches again and writes a report where every point cites its sources. It reads headlines, not full articles.</p>
+                    <form class="research-form" novalidate>
+                        <textarea class="textarea textarea-bordered w-full research-q" aria-label="Research question" maxlength="600" rows="2" placeholder="e.g. How has the press covered Maybank's app outages this year, and what are people asking for?"></textarea>
+                        <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:.5rem;">
+                            <label class="text-secondary" for="research-days">Look back</label>
+                            <select id="research-days" class="select select-bordered research-days"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option><option value="1825">5 years</option></select>
+                            <label class="text-secondary" style="display:flex;gap:.3rem;align-items:center;"><input type="checkbox" class="research-live" checked> Include open news (GDELT)</label>
+                            <button class="btn btn-primary" type="submit">Run research</button>
+                            <button class="btn btn-outline research-pdf" type="button" style="display:none;">Export as PDF</button>
+                        </div>
+                    </form>
+                    <div class="research-out" aria-live="polite" style="margin-top:1rem;"></div>
+                </div></div>
                 <div class="coverage-results"></div>`;
+            wireResearchAgent(container);
             const form = container.querySelector('.coverage-form') as HTMLFormElement;
             const input = container.querySelector('.coverage-input') as HTMLInputElement;
             const out = container.querySelector('.coverage-results') as HTMLElement;

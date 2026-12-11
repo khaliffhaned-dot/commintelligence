@@ -353,6 +353,55 @@ export function buildClaimPdf(jsPDF: any, m: ClaimModel): any {
     return k.finish('Claim Check', m.client, m.reference, m.org);
 }
 
+// ---------------------------------------------------------------- Research report (the research agent)
+export interface ResearchModel {
+    org: string; client: string; reference: string; generated: string; question: string;
+    report: { headline: string; summary: string; confidence: string; limitations: string; unsupportedDropped?: number;
+        findings: { point: string; evidence: number[]; confidence: string; outlets?: number }[]; timeline: { date: string; event: string; evidence: number[] }[];
+        voices: string[]; gaps: string[]; nextSteps: string[] };
+    sources: { n: number; title: string; source: string; publishedAt: number; url?: string; sentiment?: string; kind?: string; via?: string }[];
+    considered: number; trail: { round: number; query: string; archive: number; live: number }[];
+    coverage: { queries: number; rounds: number; archive: number; live: number; days: number; from: string; to: string };
+}
+const CONF_COLOR: Record<string, RGB> = { High: C.pos, Medium: C.amber, Low: C.neg };
+
+export function buildResearchPdf(jsPDF: any, m: ResearchModel): any {
+    const k = new Kit(jsPDF), r = m.report, cov = m.coverage;
+    const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
+    k.cover('Research Report', 'A sourced answer from stored coverage and open news', [['Organisation', m.org], ['Client', m.client], ['Prepared', m.generated], ['Reference', m.reference], ['Period searched', `${cov.from} to ${cov.to}`]]);
+    k.font(9, 'bold', C.muted); k.doc.text('THE QUESTION', M, k.y + 9); k.y += 16;
+    const qy = k.y; k.y += 4; const qh = k.para(`“${decodeEntities(m.question)}”`, M + 14, CONTENT_W - 14, 12.5, 'normal', C.ink, 1.35);
+    k.color(C.amber, 'fill'); k.doc.rect(M, qy, 3, qh + 8, 'F'); k.y = qy + qh + 26;
+    k.statusBox(`Confidence: ${r.confidence}`, CONF_COLOR[r.confidence] || C.muted, `${decodeEntities(r.headline)} (AI estimate, check the sources)`);
+    k.kpis([
+        { label: 'Sources cited', value: String(m.sources.length), sub: `of ${m.considered} found` },
+        { label: 'Searches run', value: String(cov.queries), sub: `${cov.rounds} round${cov.rounds === 1 ? '' : 's'}, the second fills gaps` },
+        { label: 'From stored archive', value: String(cov.archive), sub: 'headlines and posts' },
+        { label: 'From open news', value: String(cov.live), sub: 'GDELT, last 90 days at most' },
+    ]);
+    k.heading('Summary'); k.y += k.para(decodeEntities(r.summary), M, CONTENT_W, 10.5, 'normal', C.ink) + 12;
+    if (r.findings.length) {
+        k.heading('Key findings', 'Each finding names the sources behind it. Confidence rises with the number of different outlets.');
+        k.bullets(r.findings.map((f) => ({ text: `${decodeEntities(f.point)} Sources ${f.evidence.join(', ')}${f.outlets ? ` (${f.outlets} outlet${f.outlets === 1 ? '' : 's'})` : ''}.`, tag: f.confidence, tone: CONF_COLOR[f.confidence] || C.bar })));
+    }
+    if (r.timeline.length) { k.heading('Timeline'); k.table(['Date', 'What happened', 'Sources'], r.timeline.map((t) => [t.date, decodeEntities(t.event), t.evidence.join(', ')]), [0.14, 0.72, 0.14]); }
+    if (r.voices.length) { k.heading('Who is saying what'); k.bullets(r.voices.map((v) => ({ text: decodeEntities(v) }))); }
+    if (r.gaps.length) { k.heading('What the sources do not tell us'); k.bullets(r.gaps.map((v) => ({ text: decodeEntities(v) }))); }
+    if (r.nextSteps.length) { k.heading('Next steps', 'Most important first.'); k.bullets(r.nextSteps.map((v, i) => ({ text: decodeEntities(v), tag: `STEP ${i + 1}` }))); }
+    k.newPage();
+    k.heading('Sources', `The ${m.sources.length} sources the report cites. Open each one before relying on it.`);
+    k.table(['No.', 'Headline', 'Outlet', 'Date'], m.sources.map((s) => [String(s.n), decodeEntities(s.title), decodeEntities(s.source || ''), day(s.publishedAt)]), [0.07, 0.58, 0.22, 0.13]);
+    k.heading('How it was researched', 'Every search the agent ran, so the work can be repeated.');
+    k.table(['Round', 'Search', 'Stored', 'Open news'], m.trail.map((t) => [String(t.round), decodeEntities(t.query), String(t.archive), String(t.live)]), [0.1, 0.6, 0.14, 0.16]);
+    k.about([
+        ['What was read', 'Headlines, outlets, dates and AI-tagged sentiment from the stored archive and from GDELT, and the text of stored social posts. Full articles were not read, so a headline can understate or overstate a story.'],
+        ['How the report is checked', `Every finding and timeline entry must cite a numbered source. A citation to a source that does not exist is removed, and a finding with no valid source is dropped${r.unsupportedDropped ? ` (${r.unsupportedDropped} dropped here)` : ''}.`],
+        ['Limits to keep in mind', decodeEntities(r.limitations) || 'The summary and the confidence levels are AI estimates. Confirm with the original sources before publishing or responding.'],
+        ['This report', `Reference ${m.reference}. Prepared ${m.generated}${m.org ? ` for ${m.org}` : ''}. Confidential: prepared for the organisation named above.`],
+    ]);
+    return k.finish('Research Report', m.client, m.reference, m.org);
+}
+
 function ago(t: number) { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); return s < 3600 ? `${Math.max(1, Math.round(s / 60))} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : s < 86400 * 60 ? `${Math.round(s / 86400)} d ago` : new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
 
 /** Bars: count per day or month (left axis). With `net`, a line of net sentiment per day (right axis, -100 to +100). Returns the height used. */

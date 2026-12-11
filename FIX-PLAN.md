@@ -28,6 +28,8 @@
 
 ## Step 2 — B5: make the risk badge say it is a suggestion
 
+**Status: DONE (2026-12-11)**
+
 **Why second:** it is a copy and style change in one function, and it removes the "red badge reads as a finding" problem on every list at once.
 
 **Files:**
@@ -45,6 +47,8 @@
 ---
 
 ## Step 3 — B1: make the risk summary reachable
+
+**Status: DONE (2026-12-11)**
 
 **Why third:** it unlocks the explanation and the threshold behind the badge from step 2. It is a menu and link change, no new screen.
 

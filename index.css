@@ -7051,3 +7051,8 @@ html[data-theme="dark"] #app-container .card:not(.dash-hero):hover {
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] #app-container .card:not(.dash-hero) { transition: none; }
 }
+/* Research agent */
+.research-findings{padding-left:1.1rem}.research-findings li{margin:.35rem 0}
+.research-timeline li{margin:.3rem 0}
+a.cite{font-size:.8em;vertical-align:super;text-decoration:none;margin:0 .1em}
+.research-sources li:target{outline:2px solid var(--primary-color,#2563eb);border-radius:6px}
