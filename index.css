@@ -6106,6 +6106,11 @@ li.mention-card > .ws-pick { position: absolute; top: 0.75rem; right: 0.75rem; w
 /* ---- 3R watch ---- */
 .tb-r3 { min-height: 30px; padding: 0 0.7rem; font-size: 0.8rem; font-weight: 700; border-color: #EF4444; color: #EF4444; }
 .tb-r3[hidden] { display: none; }
+.tb-r3-wrap { position: relative; display: inline-flex; }
+.tb-r3-pop { position: absolute; top: calc(100% + 0.5rem); right: 0; z-index: 60; width: min(18rem, calc(100vw - 2rem)); padding: 0.75rem 0.85rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface); color: var(--text-primary); box-shadow: var(--shadow-md); font-size: 0.8rem; line-height: 1.4; }
+.tb-r3-pop[hidden] { display: none; }
+.tb-r3-pop p { margin: 0 0 0.6rem; }
+@media (max-width: 768px) { .tb-r3-pop { position: fixed; left: 0.75rem; right: 0.75rem; top: 4.25rem; width: auto; } }
 .r3-strip { margin: 0 0 0.75rem; font-size: 0.9rem; }
 .r3-count { font-weight: 700; }
 .r3-count.is-hot { color: #EF4444; }
@@ -6560,13 +6565,15 @@ html[data-theme] body #app-container .sidebar .sub-nav-item.module-active { back
 .nav-more[open] > summary::after { content: ' \2212'; }
 
 /* Beta feedback */
-.feedback-open { position: fixed; right: 1rem; bottom: 6rem; z-index: 40; padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-md); }
-.feedback-open:hover { border-color: var(--primary); }
+/* Feedback is a plain link in the footer (wide) or in the menu (phone), so it never sits on top of a card. */
+.feedback-open { border: 0; background: none; padding: 0; color: var(--text-secondary); font: inherit; font-size: 0.72rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.feedback-open:hover { color: var(--text-primary); }
 .feedback-open:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.feedback-open--menu { display: none; margin: 0.9rem 0.5rem 0; font-size: 0.85rem; text-align: left; }
+@media (max-width: 768px) { .feedback-open--menu { display: block; } }
 .feedback-dialog { position: fixed; inset: 0; margin: auto; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface); color: var(--text-primary); padding: 1.25rem 1.5rem; width: min(32rem, calc(100vw - 2rem)); }
 .feedback-dialog::backdrop { background: rgba(15, 23, 42, 0.55); }
 .feedback-dialog__actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
-@media (max-width: 768px) { .feedback-open { bottom: 4.75rem; } }
 
 /* Today: summary cards, headlines, quick actions */
 .today-head { margin-bottom: 1rem; }
@@ -6621,7 +6628,6 @@ html[data-theme] body #app-container .sidebar .sub-nav-item.module-active { back
   .today-ringwrap { width: 6.5rem; height: 6.5rem; }
   .today-link { min-height: 44px; display: inline-flex; align-items: center; }
   .today-row__title { display: inline-block; padding: 0.6rem 0; }
-  .feedback-open { right: auto; left: 1rem; bottom: 1rem; }
 }
 
 /* Today's cards on a small phone: one per row, so the long 3R label gets the full width instead of a narrow column beside the
@@ -6998,7 +7004,6 @@ body.dark .sidebar-nav-label {
 
 /* On a phone, the floating Feedback and V.Ai buttons sit above the tab bar, not on top of it. */
 @media (max-width: 768px) {
-  .feedback-open { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
   html .vai-fab, html #app-container .vai-fab { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
 }
 

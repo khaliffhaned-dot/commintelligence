@@ -39,7 +39,7 @@ export function Methodology({ quality, tagReview }: { quality: DataQuality | nul
     return (
         <>
             <div className="view-header"><div>
-                <h2>Measure: Methodology &amp; Ethics</h2>
+                <h2>Methodology &amp; Ethics</h2>
                 <p className="text-secondary">How this platform maps to the AMEC Barcelona Principles V4.0 (2025), and what its data can and cannot tell you.</p>
             </div></div>
             <div className="card" style={{ marginBottom: '1.5rem' }}>

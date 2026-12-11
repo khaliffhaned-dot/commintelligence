@@ -62,6 +62,17 @@ test('the header has a status dot fed by /api/health and a download-everything b
     assert.match(read('../index.tsx'), /initTopbar\(\);/);
 });
 
+test('the 3R badge explains itself on touch, and the fused metric carries its range', () => {
+    const src = read('../topbar.ts');
+    assert.match(src, /tb-r3-pop/, 'a tap opens an explanation');
+    assert.match(src, /aria-expanded/, 'the badge says whether the explanation is open');
+    assert.match(src, /race, religion and royalty/);
+    const tsx = read('../index.tsx');
+    assert.match(tsx, /fused_sentiment: 'Combined net sentiment, news \+ WhatsApp \(-100 to \+100\)'/);
+    assert.match(tsx, /Net sentiment runs from −100 \(all negative\) to \+100 \(all positive\)/);
+    assert.match(read('../functions/_lib/intel.js'), /fused_sentiment: 'Combined net sentiment, news \+ WhatsApp \(-100 to \+100\)'/);
+});
+
 test('Monitor has filter chips with saved views, a bulk toolbar and J / K stepping', () => {
     const src = read('../workspace-ui.ts');
     assert.match(src, /function monitorWorkspace[(]/);

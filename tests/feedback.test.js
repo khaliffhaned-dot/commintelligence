@@ -23,6 +23,16 @@ test('feedback: only the site admin can read what testers wrote, and it is limit
     assert.equal(last.status, 429);
 });
 
+test('the Feedback trigger sits in the footer and the menu, so it never covers a card', () => {
+    const ui = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    assert.match(ui, /footer\.insertBefore\(b, footer\.querySelector\('\.app-footer__sep'\)\)/);
+    assert.match(ui, /feedback-open--menu/);
+    assert.doesNotMatch(css, /\.feedback-open \{[^}]*position: fixed/, 'no floating pill over the content');
+    assert.match(css, /\.feedback-open--menu \{ display: none;/);
+    assert.match(css, /@media \(max-width: 768px\) \{ \.feedback-open--menu \{ display: block; \} \}/);
+});
+
 test('screens: Feedback button on every screen, More tools holds Engage and Measure, Weekly report on the briefing', () => {
     const ui = fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8');
     for (const s of ['ensureFeedbackButton()', "fetch('/api/feedback'".replace("fetch(", "apiFetch("), 'id="nav-more"', 'More tools', 'renderFeedbackCard', 'onWeekly:']) assert.ok(ui.includes(s), s);

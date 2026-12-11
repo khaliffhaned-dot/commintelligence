@@ -94,7 +94,7 @@ test('dates: a default follow-up is three days on, as YYYY-MM-DD, and days betwe
 test('the pitch board: wired into the app (board, list, attention list, funnel, drag and drop, move menu, copy email, who to pitch) and the nav says Pitch Board', () => {
     assert.match(tsx, /from '\.\/engage';/);
     assert.match(tsx, /data-view="outreach-pitches-view">Pitch Board<\/a>/);
-    for (const t of [/Engage: Pitch Board/, /Needs attention today/, /Where pitches get to/, /draggable="true" data-card=/, /data-drop="\$\{st\}"/, /aria-label="Move this pitch to"/, /Copy follow-up email|Follow-up email/, /Who to pitch:/, /data-pview="board"/, /data-pscope="client"/, /navigator\.clipboard\.writeText/]) assert.match(tsx, t);
+    for (const t of [/<h2>Pitch Board<\/h2>/, /Needs attention today/, /Where pitches get to/, /draggable="true" data-card=/, /data-drop="\$\{st\}"/, /aria-label="Move this pitch to"/, /Copy follow-up email|Follow-up email/, /Who to pitch:/, /data-pview="board"/, /data-pscope="client"/, /navigator\.clipboard\.writeText/]) assert.match(tsx, t);
     assert.match(tsx, /if \(to === 'Sent' && !p\.followupAt\) payload\.followupDate = engageDefaultFollowup/, 'sending a pitch sets a follow-up date unless one is set');
     assert.match(tsx, /if \(to === 'Covered'\) \{ pitchLinkingId = id;/, 'Covered is only reached by linking an article');
     assert.match(css, /\.pboard \{ display: grid; grid-template-columns: repeat\(5,/);

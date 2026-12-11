@@ -472,7 +472,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Monitor: Image Analysis</h2>
+                        <h2>Image Analysis</h2>
                         <p class="text-secondary">Analyze brand presence and sentiment in visual media.</p>
                     </div>
                     <button id="export-vi-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button>
@@ -1319,7 +1319,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!container) return;
             const opt = (items: string[], label: string) => `<option value="">${label}</option>` + items.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('');
             container.innerHTML = `
-                <h2 class="sr-only">Monitor: Live Malaysia Feed</h2>
+                <h2 class="sr-only">Real-Time Feed</h2>
                 <div class="monitor-topbar">
                     <div class="toggle-group" id="feed-channel-toggle" role="group" aria-label="Source">
                         <button class="toggle-btn active" data-channel="news" type="button"><span class="brand brand--googlenews" aria-hidden="true"></span>News</button>
@@ -1447,7 +1447,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                  <div class="view-header">
                     <div>
-                        <h2>Engage: Strategic Influence & Comms Suite</h2>
+                        <h2>Strategic Influence & Comms Suite</h2>
                         <p class="text-secondary">AI-assisted content ideas, drafted for human review.</p>
                     </div>
                 </div>
@@ -2619,7 +2619,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Verify: Deepfake Detection <span class="badge badge-ghost">Experimental</span></h2>
+                        <h2>Deepfake Detection <span class="badge badge-ghost">Experimental</span></h2>
                         <p class="text-secondary">Reads an image's own provenance data (Content Credentials, metadata) and adds an opinion from a general AI model.</p>
                         <div class="compliance-card compliance-card--high-risk" role="note" style="margin-top:0.75rem;">
                             <div class="compliance-card-body pb-0"><span class="compliance-card__title">This tool cannot tell you that an image is real</span></div>
@@ -2907,7 +2907,7 @@ document.addEventListener('DOMContentLoaded', () => {
              container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Protect: Scenario Planner</h2>
+                        <h2>Scenario Planner</h2>
                         <p class="text-secondary">Generate detailed, multi-stage crisis response plans.</p>
                     </div>
                     <button id="export-scenario-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button>
@@ -3016,7 +3016,7 @@ document.addEventListener('DOMContentLoaded', () => {
         async function renderNewsroomView() {
             const container = document.getElementById('engage-newsroom-view');
             if (!container) return;
-            container.innerHTML = `<div class="view-header"><div><h2>Engage: Newsroom</h2><p class="text-secondary">Your public page of news releases. Write a release, send it for approval, and an owner publishes it. Nothing is public until it is published.</p></div></div><div id="nr-body">${loadingHtml('Loading the newsroom…')}</div>`;
+            container.innerHTML = `<div class="view-header"><div><h2>Newsroom</h2><p class="text-secondary">Your public page of news releases. Write a release, send it for approval, and an owner publishes it. Nothing is public until it is published.</p></div></div><div id="nr-body">${loadingHtml('Loading the newsroom…')}</div>`;
             const body = container.querySelector<HTMLElement>('#nr-body')!;
             let d: any;
             try { d = await readApiJson(await apiFetch('/api/newsroom')); if (d.error) throw new Error(d.error); } catch (e: any) { body.innerHTML = errorHtml(e.message); return; }
@@ -3231,7 +3231,7 @@ document.addEventListener('DOMContentLoaded', () => {
         async function renderWorkflowView(focusCampaign = '') {
             const container = document.getElementById('workspace-workflow-view');
             if (!container) return;
-            container.innerHTML = `<div class="view-header"><div><h2>Workspace: Campaigns &amp; Tasks</h2><p class="text-secondary">Keep each piece of work in a campaign, give tasks to people, and send drafts for approval in order. Only the person whose turn it is can approve.</p></div></div><div id="wf-body">${loadingHtml('Loading campaigns and tasks…')}</div>`;
+            container.innerHTML = `<div class="view-header"><div><h2>Campaigns &amp; Tasks</h2><p class="text-secondary">Keep each piece of work in a campaign, give tasks to people, and send drafts for approval in order. Only the person whose turn it is can approve.</p></div></div><div id="wf-body">${loadingHtml('Loading campaigns and tasks…')}</div>`;
             const body = container.querySelector<HTMLElement>('#wf-body')!;
             const get = async (u: string) => { const o = await readApiJson(await apiFetch(u)); if (o.error) throw new Error(o.error); return o; };
             const call = async (u: string, method: string, payload?: any) => { const o = await readApiJson(await apiFetch(u, { method, headers: { 'Content-Type': 'application/json' }, ...(payload ? { body: JSON.stringify(payload) } : {}) })); if (o.error) throw new Error(o.error); return o; };
@@ -3357,7 +3357,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Engage: Prep Lab</h2>
+                        <h2>Prep Lab</h2>
                         <p class="text-secondary">Prepare for a media interview, or test how a message may land before you send it.</p>
                     </div>
                 </div>
@@ -3482,7 +3482,7 @@ Return a single valid JSON object with these keys:
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Engage: Campaign Builder</h2>
+                        <h2>Campaign Builder</h2>
                         <p class="text-secondary">AI-assisted campaign planning from goal to execution.</p>
                     </div>
                     <button id="export-campaign-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button>
@@ -3626,7 +3626,7 @@ Return a single valid JSON object with these keys:
             const opt = (list: { value: string; label: string }[], cur: string) => list.map(o => `<option value="${o.value}" ${o.value === cur ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Engage: Composer</h2>
+                    <h2>Composer</h2>
                     <p class="text-secondary">Write campaign copy in English, Bahasa Malaysia, Chinese or Tamil, in your organisation's voice. The copy is written by AI as a first draft: check every fact and figure before you use it.</p>
                 </div></div>
                 <div class="card" style="margin-bottom:1.5rem;">
@@ -3852,7 +3852,7 @@ Return a single valid JSON object with these keys:
         async function renderAudioView() {
             const container = document.getElementById('signal-audio-view');
             if (!container) return;
-            container.innerHTML = `<div class="view-header"><div><h2>Monitor: Audio Coverage</h2><p class="text-secondary">Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.</p></div><button type="button" id="au-pdf" class="btn btn-outline">Export PDF</button></div>
+            container.innerHTML = `<div class="view-header"><div><h2>Audio Coverage</h2><p class="text-secondary">Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.</p></div><button type="button" id="au-pdf" class="btn btn-outline">Export PDF</button></div>
                 <details class="card pnew" id="au-add" style="margin-bottom:1rem;"><summary class="card-body pb-0"><h3>Add a clip</h3></summary><div class="card-body">
                     <p class="text-secondary">Upload a broadcast or podcast clip, or a video clip (audio up to 8 MB; video up to about 4 minutes). For a video, its sound and six still frames are taken in your browser, and the video itself is not uploaded. AI transcribes the sound, your clients' names are searched for, and each spoken mention is rated, with a short summary and topics. The frames are checked for on-screen text and logos, which can reveal a client that is shown but never spoken; those are marked "On screen" and are not rated. Only six moments are looked at, so something shown between them is missed. This takes about a minute. Check the transcript before you rely on it.</p>
                     <div class="cmp-fields">
@@ -4129,7 +4129,10 @@ Return a single valid JSON object with these keys:
             negative_share: 'Negative share of coverage (%)',
             net_sentiment: 'Net sentiment (-100 to +100)',
             share_of_voice: 'Share of voice (%)',
+            // The API can save this metric. It is shown with its range so a saved objective reads correctly, but it is not offered in the picker.
+            fused_sentiment: 'Combined net sentiment, news + WhatsApp (-100 to +100)',
         };
+        const MEASURE_METRIC_CHOICES = ['volume', 'positive_share', 'negative_share', 'net_sentiment', 'share_of_voice'];
         const statusBadge = (s: string) => `<span class="badge ${s === 'Met' ? 'badge-success' : s === 'Behind' ? 'badge-error' : 'badge-ghost'}">${escapeHtml(s)}</span>`;
         const optionList = (items: string[], blank: string) => `<option value="">${blank}</option>` + items.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('');
         let measureDays = 30;
@@ -4377,7 +4380,7 @@ Return a single valid JSON object with these keys:
             }).join('') || `<tr><td colspan="6" class="text-secondary">No contacts yet. Add the journalists and editors you work with, or import a spreadsheet.</td></tr>`;
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Engage: Media List</h2>
+                    <h2>Media List</h2>
                     <p class="text-secondary">Your organisation's private list of journalists and editors. Only your team can see it. Keep to business details and delete anyone who asks to be removed (PDPA).</p>
                 </div></div>
                 <div class="card" style="margin-bottom:1.5rem;">
@@ -4693,7 +4696,7 @@ Return a single valid JSON object with these keys:
             const prefilled = !!pitchSubjectPrefill;
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Engage: Pitch Board</h2>
+                    <h2>Pitch Board</h2>
                     <p class="text-secondary">Move each pitch from draft to coverage, follow up on time, and link the published article. Linked articles show their source and sentiment, and the figures feed the Measure report.</p>
                 </div></div>
                 <div class="kpi-grid">
@@ -5396,7 +5399,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // The sources are shared by every organisation, so only the platform operator manages them (the API refuses anyone else).
             const isOperator = authState.user?.email === 'hello@prvail.my' || !!authState.user?.platformAdmin;
             if (!isOperator) {
-                container.innerHTML = `<div class="view-header"><div><h2>Workspace: News Sources</h2></div></div>
+                container.innerHTML = `<div class="view-header"><div><h2>News Sources</h2></div></div>
                     <div class="empty-state"><h4>Managed by the platform</h4><p>These sources are shared by every organisation, so they are managed by the platform operator. Tell us if there is a source you would like added.</p></div>`;
                 return;
             }
@@ -6125,7 +6128,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Measure: Outcomes &amp; Impact</h2>
+                    <h2>Outcomes &amp; Impact</h2>
                     <p class="text-secondary">Coverage shows outputs and tone. Outcomes and impact come from your own data: record each measure with its date and where the number came from, and the report shows it beside the coverage figures. Nothing here is estimated by the platform.</p>
                 </div><div>${measureScopeSelect('ind-scope')}</div></div>
                 <div class="card" style="margin-bottom:1.5rem;">
@@ -6194,7 +6197,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             }
 
             if (report.needsWatchlist) {
-                container.innerHTML = `<div class="view-header"><div><h2>Measure: Objectives &amp; Report</h2><p class="text-secondary">For ${escapeHtml(report.scope.name)}.</p></div><div>${measureScopeSelect()}</div></div>
+                container.innerHTML = `<div class="view-header"><div><h2>Objectives &amp; Report</h2><p class="text-secondary">For ${escapeHtml(report.scope.name)}.</p></div><div>${measureScopeSelect()}</div></div>
                     <div class="empty-state"><h4>Set up this client's watchlist first</h4><p>A client's objectives and report are measured on its own mentions, which come from its watchlist (brand names, aliases and competitors).</p><button id="measure-go-coverage" class="btn btn-primary" type="button">Set up the watchlist</button></div>`;
                 wireMeasureScope(renderMeasureObjectivesView);
                 document.getElementById('measure-go-coverage')?.addEventListener('click', () => { appState.currentClientId = measureClientId; updateCurrentClient(); updateClientSwitcher(); switchView('client-coverage-view'); });
@@ -6219,7 +6222,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             container.innerHTML = `
                 <div class="view-header">
                     <div>
-                        <h2>Measure: Objectives &amp; Report</h2>
+                        <h2>Objectives &amp; Report</h2>
                         <p class="text-secondary">Aligned to AMEC Barcelona Principles V4.0. ${report.scope.type === 'client' ? 'For <strong>' + escapeHtml(report.scope.name) + '</strong>, measured on this client\'s own mentions' : 'Measured on all stored coverage'} over the last ${report.days >= 365 ? (report.days >= 1095 ? '3 years' : report.days >= 730 ? '2 years' : '12 months') : report.days + ' days'}, with no advertising value equivalents (AVEs).</p>
                     </div>
                     <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
@@ -6250,7 +6253,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             <div class="ms-templates" role="group" aria-label="Objective templates">${OBJECTIVE_TEMPLATES.map((t) => `<button type="button" class="ms-template" data-template="${t.id}"><strong>${escapeHtml(t.label)}</strong><span class="text-secondary">${escapeHtml(t.why)}</span></button>`).join('')}</div>
                             <div class="form-control"><label for="obj-name">Objective name</label><input id="obj-name" class="input input-bordered w-full" maxlength="120" placeholder="e.g. Keep net sentiment above 0 among investors" /></div>
                             <div id="obj-grid" class="obj-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:0.75rem;">
-                                <div class="form-control"><label for="obj-metric">Metric</label><select id="obj-metric" class="select select-bordered w-full">${Object.keys(MEASURE_METRICS).map(k => `<option value="${k}">${MEASURE_METRICS[k]}</option>`).join('')}</select></div>
+                                <div class="form-control"><label for="obj-metric">Metric</label><select id="obj-metric" class="select select-bordered w-full">${MEASURE_METRIC_CHOICES.map(k => `<option value="${k}">${MEASURE_METRICS[k]}</option>`).join('')}</select></div>
                                 <div class="form-control"><label for="obj-comparator">Goal</label><select id="obj-comparator" class="select select-bordered w-full"><option value="atleast">At least</option><option value="atmost">At most</option></select></div>
                                 <div class="form-control"><label for="obj-target">Target</label><input id="obj-target" type="number" class="input input-bordered w-full" value="50" /></div>
                                 <div class="form-control"><label for="obj-client">Applies to</label><select id="obj-client" class="select select-bordered w-full"><option value="">All coverage</option>${appState.clients.filter((c: any) => c.watchlist).map(c => `<option value="${escapeHtml(c.id)}" ${c.id === measureClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
@@ -6258,6 +6261,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <div class="form-control ms-more"><label for="obj-sector">Sector (optional)</label><select id="obj-sector" class="select select-bordered w-full">${optionList(INTEL_SECTORS, 'Any')}</select></div>
                                 <div class="form-control ms-more"><label for="obj-audience">Stakeholder audience (optional)</label><select id="obj-audience" class="select select-bordered w-full">${optionList(INTEL_AUDIENCES, 'Any')}</select></div>
                             </div>
+                            <p class="text-secondary" style="margin:0.5rem 0 0;font-size:0.8rem;">Net sentiment runs from −100 (all negative) to +100 (all positive). Combined net sentiment uses the same scale and adds the client's WhatsApp messages to the news.</p>
                             <button id="obj-more" type="button" class="link-button" aria-expanded="false" style="margin-top:0.5rem;">More options: time window, sector, audience</button><br />
                             <button id="obj-add" class="btn btn-primary" style="margin-top:0.75rem;">Add objective</button>
                             <span id="obj-msg" class="text-secondary" style="margin-left:0.75rem;"></span>
@@ -7129,7 +7133,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Monitor: Regional Map</h2>
+                    <h2>Regional Map</h2>
                     <p class="text-secondary">Coverage by state and federal territory over the last ${d.days} days. ${d.matched} of ${d.totalArticles} stored articles name a state.</p>
                 </div></div>
                 <div class="region-layout">
@@ -7357,7 +7361,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (!container) return;
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Verify: Claim Check</h2>
+                    <h2>Claim Check</h2>
                     <p class="text-secondary">Paste a claim or rumour, in English, Malay, Chinese or Tamil. It is checked against the Malaysian news the platform has stored, and every point links to its source.</p>
                 </div><button id="claim-pdf-button" class="btn btn-outline" style="display: none;">Export as PDF</button></div>
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body">
@@ -7544,7 +7548,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             // A headline's "Find coverage" action lands here with the topic prefilled and the search run.
             const preset = (entitySearchPrefill || '').slice(0, 80);
             entitySearchPrefill = null;
-            if (container) renderCoverageSearch(container, 'Verify: Entity Search', 'Find what Malaysian news the platform has stored about a person, company or topic. Every result links to its source.', preset, !!preset);
+            if (container) renderCoverageSearch(container, 'Entity Search', 'Find what Malaysian news the platform has stored about a person, company or topic. Every result links to its source.', preset, !!preset);
         }
 
         /** Protect: Reputation Monitor. Every stored mention of the current client, all time, grouped. */
@@ -7661,14 +7665,14 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (!container) return;
             const client = appState.currentClient;
             if (!client) {
-                container.innerHTML = `<div class="view-header"><div><h2>Protect: Reputation Monitor</h2></div></div>
+                container.innerHTML = `<div class="view-header"><div><h2>Reputation Monitor</h2></div></div>
                     <div class="empty-state"><p>Add a client to monitor how Malaysian news covers them.</p><button id="rep-add-client" class="btn btn-primary">Add a client</button></div>`;
                 document.getElementById('rep-add-client')?.addEventListener('click', () => switchView('clients-view'));
                 return;
             }
             container.innerHTML = `
                 <div class="view-header"><div>
-                    <h2>Protect: Reputation Monitor</h2>
+                    <h2>Reputation Monitor</h2>
                     <p class="text-secondary">Every stored news mention of ${escapeHtml(client.name)}, all time, grouped. Sentiment comes from the platform's AI tagging and your own corrections.</p>
                 </div></div>
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body">
@@ -7994,9 +7998,6 @@ const AUDIT_LABELS: { [k: string]: string } = {
         /** Beta feedback: a small button on every screen opens a short form. What is written is saved with the screen the person was on. */
         function ensureFeedbackButton() {
             if (document.getElementById('feedback-open')) return;
-            const btn = document.createElement('button');
-            btn.id = 'feedback-open'; btn.type = 'button'; btn.className = 'feedback-open'; btn.textContent = 'Feedback';
-            btn.title = 'Tell us what helped, what confused you, what is missing';
             const dlg = document.createElement('dialog');
             dlg.id = 'feedback-dialog'; dlg.className = 'feedback-dialog';
             dlg.innerHTML = `<form method="dialog" id="feedback-form"><h3>Tell us what you think</h3>
@@ -8005,9 +8006,21 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 <div class="form-control"><label for="fb-message">Your feedback</label><textarea id="fb-message" class="textarea textarea-bordered w-full" rows="5" maxlength="2000" required></textarea></div>
                 <p class="error-message" id="fb-error" hidden></p>
                 <div class="feedback-dialog__actions"><button type="button" class="btn btn-outline" id="fb-cancel">Cancel</button><button type="submit" class="btn btn-primary" id="fb-send">Send feedback</button></div></form>`;
-            document.body.append(btn, dlg);
+            document.body.append(dlg);
             const screenName = () => { const v = [...document.querySelectorAll('.view')].find((x) => !x.classList.contains('view-hidden')); return v ? v.id : ''; };
-            btn.addEventListener('click', () => { (document.getElementById('fb-error') as HTMLElement).hidden = true; dlg.showModal(); (document.getElementById('fb-message') as HTMLTextAreaElement).focus(); });
+            const openFeedback = () => { (document.getElementById('fb-error') as HTMLElement).hidden = true; dlg.showModal(); (document.getElementById('fb-message') as HTMLTextAreaElement).focus(); };
+            // The trigger sits in the footer on a wide screen and in the menu on a phone, so it never covers a card.
+            const trigger = (cls: string, label: string) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'feedback-open ' + cls; b.textContent = label;
+                b.title = 'Tell us what helped, what confused you, what is missing';
+                b.addEventListener('click', openFeedback);
+                return b;
+            };
+            const footer = document.querySelector('.app-footer');
+            if (footer) { const b = trigger('feedback-open--footer', 'Feedback'); b.id = 'feedback-open'; footer.insertBefore(b, footer.querySelector('.app-footer__sep')); }
+            const nav = document.querySelector('.sidebar__nav');
+            if (nav) { const b = trigger('feedback-open--menu', 'Send feedback'); if (!footer) b.id = 'feedback-open'; nav.appendChild(b); }
             document.getElementById('fb-cancel')?.addEventListener('click', () => dlg.close());
             document.getElementById('feedback-form')?.addEventListener('submit', async (e) => {
                 e.preventDefault();

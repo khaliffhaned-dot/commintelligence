@@ -39,7 +39,7 @@ async function cutSegment(video: HTMLVideoElement, start: number, end: number, t
 export async function renderClippingsView(container: HTMLElement, clients: { id: string; name: string }[]): Promise<void> {
     container.replaceChildren();
     const head = el('div', 'view-header'); const hd = el('div');
-    hd.append(el('h2', '', 'Monitor: Clippings'), el('p', 'text-secondary', 'Keep the print, TV, radio, video, audio, social and web clippings for each client in one place. Audience figures are entered by your team and each names its source. Sentiment is set by a person. A summary copied from a transcript is an AI estimate. Links are recorded, not fetched.'));
+    hd.append(el('h2', '', 'Clippings'), el('p', 'text-secondary', 'Keep the print, TV, radio, video, audio, social and web clippings for each client in one place. Audience figures are entered by your team and each names its source. Sentiment is set by a person. A summary copied from a transcript is an AI estimate. Links are recorded, not fetched.'));
     const hb = el('div', 'ws-actions');
     const csv = el('a', 'btn btn-outline', 'Export CSV'); csv.href = '/api/clippings?format=csv'; csv.setAttribute('download', '');
     head.append(hd, hb);

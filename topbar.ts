@@ -33,12 +33,22 @@ export function initTopbar(root: Document = document): void {
         } catch { /* try again in 30 seconds */ }
     };
     // 3R watch: a red badge when a story with heated wording about race, religion or royalty appeared in the last 24 hours.
+    // 3R is Malaysian shorthand. On a phone there is no hover, so a tap opens a short explanation with a way into 3R Watch.
+    const r3Wrap = document.createElement('span'); r3Wrap.className = 'tb-r3-wrap';
     const r3 = document.createElement('button'); r3.type = 'button'; r3.className = 'btn btn-outline tb-r3'; r3.hidden = true;
-    r3.addEventListener('click', () => (document.querySelector('[data-view="aegis-3r-view"]') as HTMLElement | null)?.click());
-    actions.prepend(r3);
+    r3.setAttribute('aria-expanded', 'false'); r3.setAttribute('aria-controls', 'tb-r3-pop');
+    const r3Pop = document.createElement('div'); r3Pop.id = 'tb-r3-pop'; r3Pop.className = 'tb-r3-pop'; r3Pop.hidden = true;
+    r3Pop.innerHTML = '<p><strong>3R</strong> means race, religion and royalty. This counts stories with heated wording about them in the last 24 hours. A mention is not a finding.</p><button type="button" class="btn btn-outline btn-sm" id="tb-r3-open">Open 3R Watch</button>';
+    r3Wrap.append(r3, r3Pop);
+    const closeR3 = () => { r3Pop.hidden = true; r3.setAttribute('aria-expanded', 'false'); };
+    r3.addEventListener('click', (e) => { e.stopPropagation(); const open = r3Pop.hidden; r3Pop.hidden = !open; r3.setAttribute('aria-expanded', String(open)); });
+    r3Pop.querySelector('#tb-r3-open')?.addEventListener('click', () => { closeR3(); (document.querySelector('[data-view="aegis-3r-view"]') as HTMLElement | null)?.click(); });
+    document.addEventListener('click', (e) => { if (!r3Wrap.contains(e.target as Node)) closeR3(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeR3(); });
+    actions.prepend(r3Wrap);
     const r3check = async () => {
         if (document.hidden) return;
-        try { const r = await fetch('/api/r3?days=1&summary=1', { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } }); if (!r.ok) return; const n = (await r.json()).summary?.issues ?? 0; r3.hidden = n === 0; r3.textContent = '3R: ' + n; r3.title = n + ' story' + (n === 1 ? '' : 's') + ' with heated wording about race, religion or royalty in the last 24 hours. Open 3R Watch.'; } catch { /* the badge is an extra */ }
+        try { const r = await fetch('/api/r3?days=1&summary=1', { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } }); if (!r.ok) return; const n = (await r.json()).summary?.issues ?? 0; r3.hidden = n === 0; r3.textContent = '3R: ' + n; r3.title = n + ' story' + (n === 1 ? '' : 's') + ' with heated wording about race, religion or royalty in the last 24 hours. Open 3R Watch.'; r3.setAttribute('aria-label', '3R: ' + n + ' stor' + (n === 1 ? 'y' : 'ies') + ' with heated wording about race, religion or royalty in the last 24 hours. Open 3R Watch.'); } catch { /* the badge is an extra */ }
     };
     void r3check(); setInterval(r3check, 300000);
     void pulse();

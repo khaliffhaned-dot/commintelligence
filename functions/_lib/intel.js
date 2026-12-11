@@ -16,7 +16,7 @@ export const METRICS = {
     negative_share: 'Negative share of coverage (%)',
     net_sentiment: 'Net sentiment (-100 to +100)',
     share_of_voice: 'Share of voice (%)',
-    fused_sentiment: 'Bayesian fused net sentiment (news + WhatsApp)',
+    fused_sentiment: 'Combined net sentiment, news + WhatsApp (-100 to +100)',
 };
 
 // FEEDS are no longer hardcoded. They live in the `feeds` table (migration 0022)

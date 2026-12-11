@@ -57,7 +57,7 @@ test('/api/r3: counts and lists the stored stories, marks the ones naming a clie
 test('the 3R screen and header badge exist and are built with DOM calls', async () => {
     const fs = await import('node:fs');
     const v = fs.readFileSync(new URL('../r3-view.ts', import.meta.url), 'utf8');
-    assert.ok(v.includes('Protect: 3R Watch') && v.includes('take legal advice') && v.includes('a mention is not a finding'));
+    assert.ok(v.includes("'3R Watch'") && v.includes('take legal advice') && v.includes('a mention is not a finding'));
     assert.ok(!/innerHTML/.test(v));
     assert.ok(fs.readFileSync(new URL('../topbar.ts', import.meta.url), 'utf8').includes('/api/r3?days=1&summary=1'));
     assert.match(fs.readFileSync(new URL('../index.tsx', import.meta.url), 'utf8'), /data-view="aegis-3r-view">3R Watch/);

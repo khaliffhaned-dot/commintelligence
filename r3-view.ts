@@ -16,7 +16,7 @@ const decode = (s: string) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePo
 export async function renderR3View(container: HTMLElement): Promise<void> {
     container.replaceChildren();
     const head = el('div', 'view-header'); const hd = el('div');
-    hd.append(el('h2', '', 'Protect: 3R Watch'), el('p', 'text-secondary', 'Coverage about Race, Religion and Royalty, the subjects most sensitive in Malaysia. Stories with heated wording (an insult, a police report, an arrest, a protest, a ban) are marked as issues and raise an alert when they name one of your clients. This is a keyword reading of headlines: a mention is not a finding, and it cannot tell whether anything unlawful was said. Read the story, and take legal advice before acting on a possible offence.'));
+    hd.append(el('h2', '', '3R Watch'), el('p', 'text-secondary', 'Coverage about Race, Religion and Royalty, the subjects most sensitive in Malaysia. Stories with heated wording (an insult, a police report, an arrest, a protest, a ban) are marked as issues and raise an alert when they name one of your clients. This is a keyword reading of headlines: a mention is not a finding, and it cannot tell whether anything unlawful was said. Read the story, and take legal advice before acting on a possible offence.'));
     head.appendChild(hd);
     const strip = el('div', 'r3-strip'); strip.setAttribute('role', 'status');
     const bar = el('div', 'cl-bar');
