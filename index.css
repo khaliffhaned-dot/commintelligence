@@ -7185,6 +7185,7 @@ html[data-theme] .cmdk__input { padding: var(--sp-4); font-size: 1rem; }
 }
 @media (pointer: coarse) {
   html[data-theme] #app-container :is(.btn, button, select, input:not([type="checkbox"]):not([type="radio"]), .sub-nav-item, .nav-item) { min-height: 44px; }
+  html[data-theme] #app-container .media-preview__play { min-height: 44px; }
 }
 /* "How this works" details under a page title: one line until opened. */
 html[data-theme] #app-container .view-how { margin-top: var(--sp-2); font-size: 0.85rem; }

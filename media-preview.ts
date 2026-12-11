@@ -98,7 +98,13 @@ export function mediaPreview(rawUrl: string, title: string, fallbackSource = '')
             vid.controls = true;
             vid.playsInline = true;
             vid.preload = 'metadata';
-            vid.addEventListener('error', () => { card.replaceChildren(previewFallback(source)); }, { once: true });
+            vid.addEventListener('error', () => {
+                // A load error on the element does not always mean the file is
+                // dead (a range request can fail first). Only swap to the
+                // placeholder when no data can play at all.
+                if (vid.readyState >= 2 || vid.networkState !== 3) return;
+                card.replaceChildren(previewFallback(source));
+            }, true);
             card.replaceChildren(vid);
             vid.play().catch(() => { /* the user can press play in the player */ });
         } else {
