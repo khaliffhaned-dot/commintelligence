@@ -53,7 +53,7 @@ export function previewFallback(source: string): HTMLElement {
 /** A picture that swaps itself for the plain placeholder if it fails to load. */
 export function previewImage(src: string, alt: string, source: string): HTMLImageElement {
     const img = el('img', 'media-preview__img');
-    img.src = src; img.alt = alt; img.loading = 'lazy'; img.decoding = 'async';
+    img.src = src; img.alt = alt; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
     img.addEventListener('error', () => { img.replaceWith(previewFallback(source)); }, { once: true });
     return img;
 }

@@ -7210,3 +7210,5 @@ html[data-theme] #app-container .media-preview--thumb { width: 64px; height: 48p
 html[data-theme] #app-container .media-preview--thumb .media-preview__note { font-size: 0.6rem; line-height: 1.25; }
 html[data-theme] #app-container .media-preview--thumb .media-preview__source { font-size: 0.6rem; line-height: 1.25; }
 html[data-theme] #app-container .media-preview-link { overflow-wrap: anywhere; }
+html[data-theme] #app-container .feed-card__thumb { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; background: var(--surface-light); margin-bottom: var(--sp-2, 0.5rem); }
+html[data-theme] #app-container .today-row__thumb { width: 64px; height: 48px; flex: none; object-fit: cover; border-radius: 6px; background: var(--surface-light); }
