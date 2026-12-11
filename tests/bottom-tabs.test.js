@@ -7,7 +7,7 @@ const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').replace
 const B = await import('data:text/javascript;base64,' + Buffer.from(transformSync(read('../bottom-tabs.ts'), { loader: 'ts', format: 'esm' }).code).toString('base64'));
 
 test('four daily destinations and a More button; a view outside them highlights More', () => {
-    assert.deepEqual(B.TABS.map((t) => t.label), ['Dashboard', 'Monitor', 'Verify', 'V.Ai']);
+    assert.deepEqual(B.TABS.map((t) => t.label), ['Today', 'Monitor', 'Verify', 'V.Ai']);
     assert.equal(B.tabFor('signal-feed-view'), 'signal-feed-view');
     assert.equal(B.tabFor('measure-objectives-view'), null, 'Measure is under More');
     assert.equal(B.tabFor(null), null);

@@ -26,6 +26,7 @@ import { initModulesSelector } from './modules-selector';
 import { initBottomTabs } from './bottom-tabs';
 import { initWorkspaceUi } from './workspace-ui';
 import { initTopbar } from './topbar';
+import { initMediaFallbacks } from './media-preview';
 import { renderKeysCard, renderSpikesCard } from './settings-cards';
 import { renderCasesView } from './cases-view';
 import { renderClippingsView } from './clippings-view';
@@ -1286,6 +1287,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 </span>
                             </div>
                             <div class="monitor-card__body">
+                                ${it.imageUrl ? `<img src="${escapeHtml(it.imageUrl)}" alt="" width="96" height="72" class="media-fallback-img feed-card__thumb" data-fallback-source="${escapeHtml(String(it.source || ''))}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />` : ''}
                                 <p class="mention-card__content monitor-card__title"><a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.title)}</a></p>
                             </div>
                             <div class="monitor-card__tags">
@@ -2021,7 +2023,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${aiDraftHeader('The description and brand-safety rating')}
                 </div>
                 <div class="card" style="margin-bottom: 1.5rem;">
-                    <img src="${escapeHtml(imageUrl)}" alt="Analyzed image" style="width: 100%; height: auto; border-bottom: 1px solid var(--border-color);" />
+                    <img src="${escapeHtml(imageUrl)}" alt="Analyzed image" style="width: 100%; height: auto; border-bottom: 1px solid var(--border-color); background: var(--surface-light);" class="media-fallback-img" data-fallback-source=""  />
                     <div class="card-body">
                         ${section('AI Summary', `<p>${escapeHtml(r.description)}</p>${r.people ? `<p class="text-secondary">${escapeHtml(r.people)}</p>` : ''}`, true)}
                     </div>
@@ -6658,7 +6660,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const hideOther = (() => { try { return localStorage.getItem('prvail.dash.hideOther') === '1'; } catch { return false; } })();
             const headlineHtml = (hide: boolean) => d.latest.filter((i: any) => !hide || i.sector !== 'Other').slice(0, 10).map((i: any) => `
                 <li class="dash-headline" data-sent="${escapeHtml(String(i.sentiment || ''))}" data-lang="${headlineLang(i.title)}" style="display:flex;gap:0.75rem;align-items:flex-start;">
-                    ${i.imageUrl ? `<img src="${escapeHtml(i.imageUrl)}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:4px;flex-shrink:0;" loading="lazy" />` : ''}
+                    ${i.imageUrl ? `<img src="${escapeHtml(i.imageUrl)}" alt="" width="64" height="48" style="width:64px;height:48px;object-fit:cover;border-radius:4px;flex-shrink:0;background:var(--surface-light);" loading="lazy" decoding="async" class="media-fallback-img" data-fallback-source="${escapeHtml(String(i.source || ''))}"  />` : ''}
                     <div style="flex:1;min-width:0;">
                     <a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
                     <div class="dash-headline__meta text-secondary">${outletMark(i.source)} <time datetime="${new Date(i.publishedAt * 1000).toISOString()}" title="${escapeHtml(stampOf(i.publishedAt))}">${timeAgo(i.publishedAt)} · ${escapeHtml(clockOf(i.publishedAt))}</time>${i.sector ? ', ' + escapeHtml(i.sector) : ''}${i.sentiment ? ` <span class="sentiment-tag sentiment-tag--${escapeHtml(i.sentiment.toLowerCase())}">${escapeHtml(i.sentiment)}</span>` : ''}${i.duplicates ? ` <span class="text-secondary">Also in ${i.duplicates} other outlet${i.duplicates === 1 ? '' : 's'}</span>` : ''}</div>
@@ -8579,6 +8581,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 // The header extras (service state, new coverage, 3R, download) are added here too: the call at page start runs before the
                 // signed-in shell exists, so on its own it never reaches the header. initTopbar() does nothing when they are already there.
                 initTopbar();
+        initMediaFallbacks();
                 appState.isInitialized = true;
                 // A brand-new workspace opens the guided setup once; it can be reopened from the Get started card.
                 const wizardSeen = (() => { try { return localStorage.getItem('prvail.wizard.done') === '1'; } catch { return true; } })();
@@ -8800,6 +8803,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         initBottomTabs((view) => switchView(view));
         initWorkspaceUi();
         initTopbar();
+        initMediaFallbacks();
         initCommandPalette(() => {
             const out: Command[] = [];
             document.querySelectorAll<HTMLElement>('.sub-nav-item[data-view]').forEach((a) => {
@@ -8810,6 +8814,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const name = (li.querySelector('.client-switcher__name')?.textContent || li.textContent || '').trim();
                 if (name && !li.classList.contains('active')) out.push({ id: li.dataset.clientId || '', label: 'Switch to ' + name, group: 'Clients', run: () => li.click() });
             });
+            const weekly = document.getElementById('cc-weekly'); if (weekly) out.push({ id: 'weekly-report', label: 'Weekly report', group: 'Actions', run: () => weekly.click() });
+            const pdfBtn = document.querySelector<HTMLElement>('.pdf-auto, #cc-export-pdf'); if (pdfBtn) out.push({ id: 'export-pdf', label: 'Export PDF', group: 'Actions', run: () => pdfBtn.click() });
             const theme = document.getElementById('theme-toggle-button');
             if (theme) out.push({ id: 'theme', label: 'Toggle light or dark theme', group: 'Actions', run: () => theme.click() });
             return out;

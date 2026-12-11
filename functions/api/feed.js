@@ -49,7 +49,7 @@ export async function onRequestGet({ request, env, data }) {
     // When grouping, pull a wider slice first so duplicates can be found, then keep `limit` grouped stories.
     const fetchN = region ? 1000 : (cluster || hideRoutine ? Math.min(800, limit * 5) : limit);
     const { results } = await env.DB.prepare(
-        `SELECT id, title, url, source, published_at AS publishedAt, sector, sentiment, audience, classified, risk, risk_conf AS riskConf
+        `SELECT id, title, url, source, published_at AS publishedAt, sector, sentiment, audience, classified, risk, risk_conf AS riskConf, image_url AS imageUrl
          FROM items ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
          ORDER BY published_at DESC LIMIT ?`,
     ).bind(...args, fetchN).all();

@@ -1,6 +1,8 @@
 // Monitor: Clippings. A library of print, TV, radio, video, audio, social and web clippings per client, with a highlight cutter that trims a video or
 // audio file in the browser. Built with DOM calls, not markup strings. Audience figures are entered by people and name their source; sentiment is set
 // by a person; a summary copied from a transcript is an AI estimate and says so. A clipping can open a Verify case file.
+import { mediaPreview, videoFor } from './media-preview';
+
 const KINDS: [string, string][] = [['print', 'Print'], ['tv', 'TV'], ['radio', 'Radio'], ['video', 'Video'], ['audio', 'Audio'], ['social', 'Social'], ['web', 'Web'], ['other', 'Other']];
 const LANGS: [string, string][] = [['unknown', 'Not sure'], ['en', 'English'], ['ms', 'Bahasa Malaysia'], ['zh', '中文'], ['ta', 'தமிழ்'], ['mixed', 'Mixed']];
 const SENT: [string, string][] = [['', 'Not set'], ['Positive', 'Positive'], ['Neutral', 'Neutral'], ['Negative', 'Negative']];
@@ -39,7 +41,10 @@ async function cutSegment(video: HTMLVideoElement, start: number, end: number, t
 export async function renderClippingsView(container: HTMLElement, clients: { id: string; name: string }[]): Promise<void> {
     container.replaceChildren();
     const head = el('div', 'view-header'); const hd = el('div');
-    hd.append(el('h2', '', 'Clippings'), el('p', 'text-secondary', 'Keep the print, TV, radio, video, audio, social and web clippings for each client in one place. Audience figures are entered by your team and each names its source. Sentiment is set by a person. A summary copied from a transcript is an AI estimate. Links are recorded, not fetched.'));
+    hd.append(el('h2', '', 'Clippings'), el('p', 'text-secondary', 'Print, TV, radio, video, audio, social and web clippings for each client, in one place.'));
+    const how = el('details', 'view-how');
+    how.append(el('summary', '', 'How this works'), el('p', 'text-secondary', 'Audience figures are entered by your team and each names its source. Sentiment is set by a person. A summary copied from a transcript is an AI estimate. Links are recorded, not fetched.'));
+    hd.appendChild(how);
     const hb = el('div', 'ws-actions');
     const csv = el('a', 'btn btn-outline', 'Export CSV'); csv.href = '/api/clippings?format=csv'; csv.setAttribute('download', '');
     head.append(hd, hb);
@@ -184,7 +189,11 @@ export async function renderClippingsView(container: HTMLElement, clients: { id:
         const card = el('div', 'card'); const b = el('div', 'card-body'); card.appendChild(b);
         const h = el('div', 'cs-title'); h.append(el('h3', '', c.title), el('span', 'cs-badge', label(KINDS, c.kind))); if (c.sentiment) h.appendChild(el('span', 'sentiment-tag sentiment-tag--' + c.sentiment.toLowerCase(), c.sentiment + (c.createdByName === 'Auto-clip' ? ' (AI estimate)' : ' (set by a person)'))); b.appendChild(h);
         b.appendChild(el('p', 'text-secondary', [c.outlet, c.programme, c.section, c.airedAt ? String(c.airedAt).replace('T', ' ').slice(0, 16) : '', c.durationSec ? mmss(c.durationSec) : '', label(LANGS, c.language), c.clientName, c.campaignName].filter(Boolean).join(' · ')));
-        if (c.url) { const p = el('p'); const a = el('a', '', c.url); a.href = c.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.append('Link (recorded, not checked): ', a); b.appendChild(p); }
+        if (c.url) {
+            b.appendChild(el('p', 'text-secondary', 'Link (recorded, not checked):'));
+            b.appendChild(mediaPreview(c.url, c.title, c.outlet || ''));
+            if (!videoFor(c.url)) { const p = el('p'); const a = el('a', '', 'Open the link'); a.href = c.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a); b.appendChild(p); }
+        }
         if (c.audienceFigure) b.appendChild(el('p', '', `Audience figure: ${num(c.audienceFigure)} (entered by your team; source: ${c.audienceSource}). This is a stated figure, not a measurement of who saw it.`));
         if (c.aiSummary) { const s = el('div', 'cl-ai'); s.append(el('strong', '', 'Summary '), el('span', 'ep-badge ep-badge--estimate', 'AI estimate'), el('p', '', c.aiSummary)); if (c.aiTopics.length) s.appendChild(el('p', 'text-secondary', 'Topics: ' + c.aiTopics.join(', '))); b.appendChild(s); }
         if (c.fileSha256) b.appendChild(el('p', 'text-secondary', 'File ' + (c.fileName || '') + ' · SHA-256 ' + c.fileSha256.slice(0, 16) + '… (identifies the file; does not prove where it came from)'));
