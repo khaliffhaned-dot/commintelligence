@@ -6,15 +6,9 @@ Early access open · for Malaysian comms teams
 
 We capture Malaysian news in four languages every five minutes, plus your clients’ own talks on WhatsApp, Facebook, Threads and Telegram. Every mention keeps its source, every race, religion and royalty risk is flagged, and every report rests on evidence you can open.
 
-- **4 languages** English, BM, 中文, தமிழ்
-- **Every 5 minutes** news, refreshed
-- **Every line sourced** no black boxes
-
 By invitation, for beta testers. Every figure links to its source, and every AI estimate is labelled as one.
 
 The Executive Briefing for a demo client: net sentiment, articles, negative share and top sector, each with its recommended action and the coverage behind it
-
-The working day
 
 ## What it does
 
@@ -47,8 +41,6 @@ A daily AI summary, plus weekly and monthly reports with a written summary, expo
 Respond
 
 Draft statements and pitches, identify journalists from their bylines, track follow-ups and route drafts through approvals so nothing is released unsigned. In the Newsroom, pick a client, give the AI a brief and get a press release draft in your language to edit, approve and publish. Ask V.Ai about your own coverage: answers come from your data, with each story cited.
-
-Safeguards
 
 ## Clear about what it knows, and what it doesn't
 
@@ -101,12 +93,6 @@ Coming Soon
 * When connected. § Only the client's own paired WhatsApp Business number; private groups are never scraped. ¶ Pages and profiles your organisation owns and connects, and Telegram groups where the bot has been added; private chats are never read. Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
 
 Plans
-
-Early access
-
-## Stay close to the story
-
-Invites go out in small batches, so every tester gets a reply from the person who built the product. Ask for a place, or write to us with a question first.
 
 ### Join the early-access programme
 
