@@ -5996,6 +5996,9 @@ html[data-theme] #aegis-reputation-view .rep-tone { position: sticky; top: 56px;
 .tb-status[data-state="ok"] { background: #10B981; box-shadow: 0 0 0 3px color-mix(in oklab, #10B981 25%, transparent); }
 .tb-status[data-state="warn"] { background: #F59E0B; }
 .tb-status[data-state="bad"] { background: #EF4444; }
+/* The word beside the dot, so the state does not rest on colour alone. Narrow screens keep the dot and its tooltip. */
+.tb-status__text { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; margin-right: 0.35rem; }
+@media (max-width: 900px) { .tb-status__text { display: none; } }
 @media (max-width: 768px) { .tb-takeout { display: none; } }
 
 /* ---- Monitor workspace: filter chips, saved views, bulk bar ---- */

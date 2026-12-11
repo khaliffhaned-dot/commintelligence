@@ -5,15 +5,17 @@ export function initTopbar(root: Document = document): void {
     if (!actions || actions.querySelector('.tb-status')) return;
     const dot = document.createElement('span'); dot.className = 'tb-status'; dot.setAttribute('role', 'status'); dot.dataset.state = 'unknown'; dot.title = 'Checking the service…';
     dot.setAttribute('aria-label', 'Service status: checking');
-    const take = document.createElement('button'); take.type = 'button'; take.className = 'btn btn-outline tb-takeout'; take.textContent = 'Full takeout';
+    // The dot is not the only signal: a short word sits beside it, because colour alone leaves out colour-blind users and bright screens.
+    const dotText = document.createElement('span'); dotText.className = 'tb-status__text'; dotText.textContent = 'Checking'; dotText.setAttribute('aria-hidden', 'true');
+    const take = document.createElement('button'); take.type = 'button'; take.className = 'btn btn-outline tb-takeout'; take.textContent = 'Download all data';
     take.title = 'Download everything your organisation owns as one file (owners only)';
-    actions.prepend(dot, take);
-    const say = (state: string, text: string) => { dot.dataset.state = state; dot.title = text; dot.setAttribute('aria-label', 'Service status: ' + text); };
+    actions.prepend(dot, dotText, take);
+    const say = (state: string, text: string, short: string) => { dot.dataset.state = state; dot.title = text; dot.setAttribute('aria-label', 'Service status: ' + text); dotText.textContent = short; };
     const check = async () => {
         try {
             const r = await fetch('/api/health', { credentials: 'same-origin' }); const d = await r.json().catch(() => ({}));
-            if (d.status === 'healthy') say('ok', 'All systems working'); else if (d.status === 'degraded') say('warn', 'Working, with a slower or missing optional service'); else say('bad', 'A required service is not answering');
-        } catch { say('bad', 'Could not reach the service'); }
+            if (d.status === 'healthy') say('ok', 'All systems working', 'Live'); else if (d.status === 'degraded') say('warn', 'Working, with a slower or missing optional service', 'Slow'); else say('bad', 'A required service is not answering', 'Down');
+        } catch { say('bad', 'Could not reach the service', 'Down'); }
     };
     void check(); setInterval(check, 120000);
     // New coverage: the newest stored story is checked every 30 seconds while the tab is open. A pill appears when something newer arrived.

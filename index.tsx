@@ -1357,6 +1357,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <select id="feed-filter-state" aria-label="Filter news by state" class="select select-bordered w-full" title="Applies to news: headlines that name the state.">${stateOptionsHtml('', 'All Malaysia')}</select>
                     <select id="feed-filter-audience" aria-label="Filter by stakeholder audience" class="select select-bordered w-full">${opt(INTEL_AUDIENCES, 'All stakeholder audiences')}</select>
                 </div>
+                <p class="text-secondary" style="margin:0 0 0.6rem;font-size:0.8rem;">Sentiment tags are AI estimates from the headline. Check the story before you act on one. A tag marked <em>reviewed</em> was checked by a person.</p>
                 <div class="feed-split">
                     <div class="signal-feed-column" id="intel-feed-list"></div>
                     <aside class="feed-inspector" id="feed-inspector" aria-label="Article inspector" aria-live="polite"><p class="text-secondary">Choose a story on the left to read it here, correct its tags and act on it.</p></aside>
@@ -5736,12 +5737,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     ${kpi('Share of voice', hasRivals && ownShare?.share !== null ? ownShare.share + '%' : '—', hasRivals ? 'against your named competitors' : (canEdit ? '<button type="button" class="link-button" id="cc-add-rivals">Add competitors to compare</button>' : 'add competitors to compare'))}
                     ${kpi('Top source', cov.topSources[0] ? escapeHtml(cov.topSources[0].source) : '—', cov.topSources[0] ? `${cov.topSources[0].n} mentions` : 'no mentions yet')}
                 </div>
+                <p class="text-secondary" style="margin:-0.35rem 0 1.25rem;font-size:0.8rem;">Net sentiment is positive minus negative, as a share of tagged stories. The range is −100 to +100. A change in points is a change on that scale. Tags are AI estimates unless they say reviewed.</p>
                 <div class="dash-grid">
                     <div class="card dash-wide"><div class="card-body pb-0"><h3>Mentions per ${cov.granularity === 'month' ? 'month' : 'day'}</h3></div><div class="card-body"><div id="cc-daily-chart"></div></div></div>
                     <div class="card"><div class="card-body pb-0"><h3>Sentiment</h3></div><div class="card-body"><div id="cc-sentiment-chart"></div></div></div>
                     ${hasRivals ? '<div class="card"><div class="card-body pb-0"><h3>Share of voice</h3></div><div class="card-body"><div id="cc-voice-chart"></div></div></div>' : ''}
                     ${cov.topSources.length > 1 ? `<div class="card"><div class="card-body pb-0"><h3>Top sources</h3></div><div class="card-body"><ul class="dash-list">${cov.topSources.map((s: any) => `<li>${outletMark(s.source)} <span class="text-secondary">· ${s.n} mention${s.n === 1 ? '' : 's'}</span></li>`).join('')}</ul></div></div>` : ''}
-                    <div class="card dash-wide cc-feed"><div class="card-body pb-0"><h3>Mentions, newest first</h3><div class="cc-filters" role="group" aria-label="Filter the mentions">${[['', 'All'], ['Positive', 'Positive'], ['Neutral', 'Neutral'], ['Negative', 'Negative']].map(([v, l], i) => `<button type="button" class="cc-filter" data-cc-filter="${v}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div></div><div class="card-body"><ul id="cc-mentions" class="mention-list" data-filter="" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
+                    <div class="card dash-wide cc-feed"><div class="card-body pb-0"><h3>Mentions, newest first</h3><p class="text-secondary" style="margin:0.15rem 0 0.35rem;font-size:0.8rem;">Sentiment tags are AI estimates from the headline. Check the story before you act on one.</p><div class="cc-filters" role="group" aria-label="Filter the mentions">${[['', 'All'], ['Positive', 'Positive'], ['Neutral', 'Neutral'], ['Negative', 'Negative']].map(([v, l], i) => `<button type="button" class="cc-filter" data-cc-filter="${v}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div></div><div class="card-body"><ul id="cc-mentions" class="mention-list" data-filter="" style="list-style:none; padding:0; margin:0;">${mentionsHtml}</ul>
                         <p id="cc-count" class="text-secondary" style="margin-top:0.75rem;">Showing ${cov.latest.length} of ${cov.mentions}</p>
                         ${cov.mentions > cov.latest.length ? '<button id="cc-more" class="btn btn-outline" type="button">Show more</button>' : ''}</div></div>
                 </div>
@@ -8492,6 +8494,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 // The phone's bar is built here, once the app shell and the first view are in the page. The call in setupEventListeners()
                 // runs before the shell exists, so it cannot build it. initBottomTabs() does nothing when the bar is already there.
                 initBottomTabs((view) => switchView(view));
+                // The header extras (service state, new coverage, 3R, download) are added here too: the call at page start runs before the
+                // signed-in shell exists, so on its own it never reaches the header. initTopbar() does nothing when they are already there.
+                initTopbar();
                 appState.isInitialized = true;
                 // A brand-new workspace opens the guided setup once; it can be reopened from the Get started card.
                 const wizardSeen = (() => { try { return localStorage.getItem('prvail.wizard.done') === '1'; } catch { return true; } })();

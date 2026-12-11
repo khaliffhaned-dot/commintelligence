@@ -51,11 +51,14 @@ test('the second pass: sector inspector, recent images strip, Composer import, s
     assert.match(css, /#app-container textarea \+ \.voice \{/);
 });
 
-test('the header has a status dot fed by /api/health and a Full takeout button using the owner export', () => {
+test('the header has a status dot fed by /api/health and a download-everything button using the owner export', () => {
     const src = read('../topbar.ts');
     assert.match(src, /\/api\/health/);
     assert.match(src, /\/api\/org-data/);
-    assert.match(src, /Full takeout/);
+    assert.match(src, /Download all data/);
+    // The dot is not the only signal: a word beside it says Live, Slow or Down.
+    assert.match(src, /tb-status__text/);
+    assert.match(read('../index.css'), /\.tb-status__text \{[^}]*font-size/);
     assert.match(read('../index.tsx'), /initTopbar\(\);/);
 });
 

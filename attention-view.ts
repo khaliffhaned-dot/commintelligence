@@ -254,7 +254,8 @@ export async function renderAttentionView(container: HTMLElement): Promise<void>
     // Quick actions
     const qa = card('Quick actions');
     const row = el('div', 'today-actions');
-    for (const [label, view] of [['Weekly report', 'dashboard-overview-view'], ['Draft a statement', 'amplify-composer-view'], ['Check a claim', 'veritas-claim-view'], ['All clients', 'client-portfolio-view']] as [string, string][]) {
+    // Each label names the screen it opens. "This week's briefing" is the weekly dashboard, not the PDF.
+    for (const [label, view] of [["This week's briefing", 'dashboard-overview-view'], ['Draft a statement', 'amplify-composer-view'], ['Check a claim', 'veritas-claim-view'], ['All clients', 'client-portfolio-view']] as [string, string][]) {
         const b = el('button', 'btn btn-outline btn-sm', label);
         b.type = 'button';
         b.addEventListener('click', () => open(view));
