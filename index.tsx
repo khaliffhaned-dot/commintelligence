@@ -3638,7 +3638,7 @@ Return a single valid JSON object with these keys:
                             <div class="form-control"><label for="cmp-language">Language</label><select id="cmp-language" class="select select-bordered w-full">${opt(COMPOSER_LANGUAGES, 'en')}</select></div>
                             <div class="form-control"><label for="cmp-format">Format</label><select id="cmp-format" class="select select-bordered w-full">${opt(COMPOSER_FORMATS, 'general')}</select></div>
                             <div class="form-control"><label for="cmp-variants">Options</label><select id="cmp-variants" class="select select-bordered w-full">${[1, 2, 3, 4, 5].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-                            <div class="form-control"><label for="cmp-quality">Quality</label><select id="cmp-quality" class="select select-bordered w-full">${COMPOSER_QUALITIES.map(q => `<option value="${q.value}" ${q.value === 'standard' ? 'selected' : ''}>${escapeHtml(q.label)}: ${escapeHtml(q.hint)}</option>`).join('')}</select></div>
+                            <div class="form-control"><label for="cmp-quality">Quality</label><select id="cmp-quality" class="select select-bordered w-full" aria-describedby="cmp-quality-hint">${COMPOSER_QUALITIES.map(q => `<option value="${q.value}" ${q.value === 'standard' ? 'selected' : ''}>${escapeHtml(q.label)}</option>`).join('')}</select><p id="cmp-quality-hint" class="text-secondary" style="font-size:0.8rem;margin:0.35rem 0 0;">${escapeHtml(COMPOSER_QUALITIES[0].hint)}</p></div>
                             <div class="form-control"><label for="cmp-tone">Tone for this draft (optional)</label><input id="cmp-tone" class="input input-bordered w-full" maxlength="120" placeholder="Uses your brand voice if empty" /></div>
                             <div class="form-control"><label for="cmp-campaign">Campaign (optional)</label><input id="cmp-campaign" class="input input-bordered w-full" maxlength="120" placeholder="Tags pitches you create" /></div>
                             <div class="form-control"><label for="cmp-client">Client (optional)</label><select id="cmp-client" class="select select-bordered w-full"><option value="">None</option>${appState.clients.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === appState.currentClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
@@ -3668,6 +3668,13 @@ Return a single valid JSON object with these keys:
             const results = document.getElementById('cmp-results')!;
             const val = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
             brief.addEventListener('input', () => { count.textContent = String(brief.value.length); });
+            // The picker holds the short name only; the chosen quality explains itself below it, so nothing is cut off.
+            const quality = document.getElementById('cmp-quality') as HTMLSelectElement | null;
+            const qualityHint = document.getElementById('cmp-quality-hint');
+            quality?.addEventListener('change', () => {
+                const q = COMPOSER_QUALITIES.find((x) => x.value === quality.value);
+                if (q && qualityHint) qualityHint.textContent = q.hint;
+            });
             // A new campaign name makes an old "which one?" choice stale.
             document.getElementById('cmp-campaign')?.addEventListener('input', () => { const box = document.getElementById('cmp-campaign-pick'); if (box) { box.hidden = true; box.innerHTML = ''; } });
 
