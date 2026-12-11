@@ -13,7 +13,7 @@ export const MODULES: Module[] = [
     { name: 'Coverage', tabs: [{ view: 'client-coverage-view', label: 'This client' }, { view: 'signal-clippings-view', label: 'Clippings' }, { view: 'signal-feed-view', label: 'All news' }, { view: 'client-portfolio-view', label: 'All clients' }] },
     { name: 'Audio & Images', tabs: [{ view: 'signal-audio-view', label: 'Audio and video' }, { view: 'signal-image-analysis-view', label: 'Images' }] },
     { name: 'Map & Sectors', tabs: [{ view: 'nusapulse-map-view', label: 'Regional map' }, { view: 'nusapulse-insights-view', label: 'Sector analysis' }] },
-    { name: 'Verify', tabs: [{ view: 'veritas-claim-view', label: 'Claim check' }, { view: 'veritas-cases-view', label: 'Case files' }] },
+    { name: 'Verify', tabs: [{ view: 'veritas-claim-view', label: 'Claim check' }, { view: 'veritas-cases-view', label: 'Case files' }, { view: 'veritas-integrity-view', label: 'Risk summary' }] },
     { name: 'Reputation', tabs: [{ view: 'aegis-3r-view', label: '3R watch' }, { view: 'aegis-reputation-view', label: 'Reputation monitor' }, { view: 'aegis-scenario-view', label: 'Scenario planner' }] },
     { name: 'Create', tabs: [{ view: 'amplify-campaign-view', label: 'Campaign builder' }, { view: 'amplify-composer-view', label: 'Composer' }] },
     { name: 'Pitches & Media', tabs: [{ view: 'outreach-pitches-view', label: 'Pitch board' }, { view: 'outreach-contacts-view', label: 'Media list' }] },
