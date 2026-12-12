@@ -8,12 +8,14 @@
   --font-sans: 'IBM Plex Sans', 'Noto Sans Tamil', 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-script: 'Caveat', 'Segoe Script', 'Brush Script MT', cursive;
 
-  --color-bg: #f6f3ec;
-  --color-surface: #fffdf8;
-  --color-surface-2: #f1ece1;
-  --color-band: #f0ece2;
-  --color-line: #e3dccf;
-  --color-line-strong: #d6ccba;
+  /* Page background: soft mint into teal. Plain fallback first, gradient on top. */
+  --color-bg: #e4f4ee;
+  --gradient-page: linear-gradient(160deg, #e9f8ef 0%, #d5f0e6 32%, #c4e9e6 66%, #b3e0e0 100%);
+  --color-surface: #fbfefd;
+  --color-surface-2: #e6f1ee;
+  --color-band: rgb(255 255 255 / 0.38);
+  --color-line: #cfe2dc;
+  --color-line-strong: #b9d3ca;
   --color-fg: #161a18;
   --color-muted: #5b625d;
   --color-faint: #8b918b;
@@ -58,13 +60,16 @@
 
   html {
     background-color: var(--color-bg);
+    background-image: var(--gradient-page);
+    background-repeat: no-repeat;
+    min-height: 100%;
     color-scheme: light;
     overscroll-behavior-y: none;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
   body {
-    background-color: var(--color-bg);
+    background-color: transparent;
     color: var(--color-fg);
     font-family: var(--font-sans);
     letter-spacing: -0.008em;
