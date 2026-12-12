@@ -30,7 +30,7 @@ import { initTopbar } from './topbar';
 import { initMediaFallbacks } from './media-preview';
 import { renderKeysCard, renderSpikesCard } from './settings-cards';
 import { renderCasesView } from './cases-view';
-import { renderMarketingView, type MarketingTab } from './marketing-view';
+import { renderMarketingView as renderMarketingInsightsView, type MarketingTab } from './marketing-view';
 import { renderClippingsView } from './clippings-view';
 import { renderAttentionView } from './attention-view';
 import { renderR3View } from './r3-view';
@@ -8552,7 +8552,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'aegis-3r-view': () => { const el = document.getElementById('aegis-3r-view'); if (el) void renderR3View(el); },
             ...Object.fromEntries((['calendar', 'performance', 'competitors', 'ideas'] as MarketingTab[]).map((t) => ['marketing-' + t + '-view', () => {
                 const el = document.getElementById('marketing-' + t + '-view');
-                if (el) void renderMarketingView(el, t, { orgName: () => authState.org?.name || '', pdf: (m) => runDataReport(document.createElement('button'), () => { const now = new Date(); buildCampaignPdf(jspdf.jsPDF, { ...m, org: authState.org?.name || '', reference: reportReference(now), generated: formatStamp(now) }).save(reportFileName('Campaign Performance', m.client, now)); }) });
+                if (el) void renderMarketingInsightsView(el, t, { orgName: () => authState.org?.name || '', pdf: (m) => runDataReport(document.createElement('button'), () => { const now = new Date(); buildCampaignPdf(jspdf.jsPDF, { ...m, org: authState.org?.name || '', reference: reportReference(now), generated: formatStamp(now) }).save(reportFileName('Campaign Performance', m.client, now)); }) });
             }])),
             'veritas-cases-view': () => { const el = document.getElementById('veritas-cases-view'); if (el) void renderCasesView(el); },
             'signal-feed-view': renderSignalFeedView,
