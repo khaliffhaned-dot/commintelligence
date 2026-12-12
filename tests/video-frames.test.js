@@ -73,7 +73,7 @@ test('unreadable frames and unrelated text give no mentions, and the library mat
 });
 
 test('the screen takes frames from a video after the clip is added, tells the person what it found and what it cannot, and marks on-screen mentions', () => {
-    const tsx = read('../index.tsx'), view = tsx.slice(tsx.indexOf('async function renderAudioView()'), tsx.indexOf('/** Renders Due Diligence: Entity Vetting View */'));
+    const tsx = read('../index.tsx'), view = tsx.slice(tsx.indexOf('async function renderAudioView('), tsx.indexOf('/** Renders Due Diligence: Entity Vetting View */'));
     for (const t of [/await extractFrames\(file\)/, /\/api\/audio-frames\?id=/, /Looking at the video…/, /seen on screen\./, /m\.via === 'screen'/, /On screen<\/span>/, /six still frames/, /not rated/, /something shown between them is missed/]) assert.match(view, t);
     assert.match(read('../audio-view.ts'), /m\.via !== 'screen'/, 'what was seen is never highlighted in the words');
 });

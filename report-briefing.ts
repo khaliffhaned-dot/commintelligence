@@ -402,6 +402,44 @@ export function buildResearchPdf(jsPDF: any, m: ResearchModel): any {
     return k.finish('Research Report', m.client, m.reference, m.org);
 }
 
+// ---------------------------------------------------------------- Campaign performance
+export interface CampaignModel {
+    org: string; client: string; reference: string; generated: string; campaign: string; status: string;
+    from: string; to: string; previous: { from: string; to: string };
+    mentions: number; before: number; delta: { mentions: number | null; net: number | null };
+    sentiment: { Positive: number; Neutral: number; Negative: number; Untagged?: number }; netSentiment: number | null; beforeNet: number | null;
+    byDay: { day: string; n: number }[]; topSources: { source: string; n: number }[]; shareOfVoice: { name: string; mentions: number; share: number | null; isClient?: boolean }[];
+    latest: { title: string; source: string; publishedAt: number; sentiment: string | null }[]; truncated?: boolean;
+    plan: { total: number; byStatus: Record<string, number>; byChannel: Record<string, number> };
+}
+export function buildCampaignPdf(jsPDF: any, m: CampaignModel): any {
+    const k = new Kit(jsPDF), sign = (n: number | null, unit = '%') => (n === null ? 'n/a' : `${n > 0 ? '+' : ''}${n}${unit}`);
+    const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
+    k.cover('Campaign Performance', `${decodeEntities(m.campaign)} for ${decodeEntities(m.client)}`, [['Organisation', m.org], ['Client', m.client], ['Prepared', m.generated], ['Reference', m.reference], ['Campaign period', `${m.from} to ${m.to}`], ['Compared with', `${m.previous.from} to ${m.previous.to}`]]);
+    const up = (m.delta.mentions ?? 0) >= 0;
+    k.statusBox(`Coverage ${m.delta.mentions === null ? 'has no earlier period to compare' : up ? 'rose' : 'fell'}`, m.delta.mentions === null ? C.muted : up ? C.pos : C.neg,
+        `${m.mentions} mentions in the campaign period against ${m.before} in the equal period before it (${sign(m.delta.mentions)}). This is earned coverage in the stored archive, not platform analytics such as reach or clicks.`);
+    k.kpis([
+        { label: 'Mentions', value: String(m.mentions), sub: `${m.before} before` },
+        { label: 'Change', value: sign(m.delta.mentions), sub: 'vs the period before' },
+        { label: 'Net sentiment', value: m.netSentiment === null ? 'n/a' : sign(m.netSentiment, ''), sub: m.beforeNet === null ? 'no earlier reading' : `${sign(m.beforeNet, '')} before` },
+        { label: 'Planned posts', value: String(m.plan.total), sub: `${m.plan.byStatus.posted || 0} marked posted` },
+    ]);
+    k.heading('Coverage during the campaign');
+    k.daily(m.byDay.map((d) => ({ day: d.day, n: d.n } as any)), { title: 'Mentions per day', series: 'Mentions' });
+    k.mixBar({ Positive: m.sentiment.Positive, Neutral: m.sentiment.Neutral, Negative: m.sentiment.Negative } as any, 'Sentiment of the coverage');
+    k.bars('Outlets carrying the story', m.topSources.map((s) => ({ name: decodeEntities(s.source), n: s.n })), 'No outlets in this period.');
+    if (m.shareOfVoice.length > 1) k.bars('Share of voice against rivals', m.shareOfVoice.map((v) => ({ name: v.name, n: v.mentions, label: v.share === null ? '' : `${v.share}%`, highlight: !!v.isClient })), 'No rivals set.');
+    if (m.plan.total) { k.heading('Content plan', 'What was planned for this campaign. Nothing is posted from the app.'); k.bullets([...Object.entries(m.plan.byStatus).map(([s, n]) => ({ text: `${n} ${s}`, tag: s.toUpperCase() })), ...Object.entries(m.plan.byChannel).map(([c, n]) => ({ text: `${n} on ${c}` }))]); }
+    if (m.latest.length) { k.heading('Latest coverage'); k.table(['Date', 'Headline', 'Outlet', 'Tone'], m.latest.map((l) => [day(l.publishedAt), decodeEntities(l.title), decodeEntities(l.source || ''), l.sentiment || 'Untagged']), [0.12, 0.56, 0.18, 0.14]); }
+    k.about([
+        ['What this measures', 'Stories in the stored archive that name the client, counted over the campaign dates and over the equal period just before. A rise shows more coverage, not that the campaign caused it.'],
+        ['Limits to keep in mind', `Sentiment is AI tagged unless a person reviewed it. ${m.truncated ? 'The period held more stories than one request examines, so counts are a floor. ' : ''}Add platform figures from the channels themselves before reporting reach or engagement.`],
+        ['This report', `Reference ${m.reference}. Prepared ${m.generated}${m.org ? ` for ${m.org}` : ''}. Confidential.`],
+    ]);
+    return k.finish('Campaign Performance', m.client, m.reference, m.org);
+}
+
 function ago(t: number) { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); return s < 3600 ? `${Math.max(1, Math.round(s / 60))} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : s < 86400 * 60 ? `${Math.round(s / 86400)} d ago` : new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
 
 /** Bars: count per day or month (left axis). With `net`, a line of net sentiment per day (right axis, -100 to +100). Returns the height used. */

@@ -91,7 +91,7 @@ test('the screen: in the Monitor menu, loads clips and one clip, a native audio 
     assert.match(tsx, /data-view="signal-audio-view">Audio Coverage<\/a>/);
     assert.match(tsx, /<div id="signal-audio-view" class="view view-hidden"><\/div>/);
     assert.match(tsx, /'signal-audio-view': renderAudioView/);
-    const view = tsx.slice(tsx.indexOf('async function renderAudioView()'), tsx.indexOf('/** Renders Due Diligence: Entity Vetting View */'));
+    const view = tsx.slice(tsx.indexOf('async function renderAudioView('), tsx.indexOf('/** Renders Due Diligence: Entity Vetting View */'));
     for (const t of [/apiFetch\('\/api\/audio'\)/, /\/api\/audio\?id=/, /\/api\/audio-file\?id=/, /<audio id="au-el" preload="metadata"/, /data-speed=/, /aria-label="Play"|aria-label="\$\{/, /type="range"/, /ArrowLeft|ArrowRight/, /e\.key === ' '/, /class="au-ribbon"/, /data-tick=/, /<mark|class="au-mention/, /tabindex="0"/, /prefers-reduced-motion/, /AI estimate/, /No audio coverage yet/, /No brand mentions detected in this clip/, /Try again/, /data-filter=/]) assert.match(view, t);
     assert.doesNotMatch(view, /llama|qwen|whisper|@cf\//i, 'no model on screen');
     assert.match(css, /\.au-layout \{/);
@@ -99,7 +99,7 @@ test('the screen: in the Monitor menu, loads clips and one clip, a native audio 
 
 test('the screen can add and delete a clip: an upload card with file, source and language, size and source checks before sending, and a confirmed delete', () => {
     const tsx = read('../index.tsx');
-    const view = tsx.slice(tsx.indexOf('async function renderAudioView()'), tsx.indexOf('/** Renders Due Diligence: Entity Vetting View */'));
-    for (const t of [/id="au-add"/, /id="au-file" type="file" accept="audio\/\*,video\/\*"/, /id="au-source"/, /id="au-lang"/, /file\.size > MAX_UPLOAD_BYTES/, /\/api\/audio\?source=\$\{encodeURIComponent\(src\)\}&language=/, /method: 'POST', headers: \{ 'Content-Type': type \}, body: payload/, /Transcribing… this can take a minute/, /id="au-delete"/, /showConfirmationModal\('Delete this clip/, /method: 'DELETE'/]) assert.match(view, t);
+    const view = tsx.slice(tsx.indexOf('async function renderAudioView('), tsx.indexOf('/** Renders Due Diligence: Entity Vetting View */'));
+    for (const t of [/id="au-add"/, /id="au-file" type="file" accept="\$\{opts\.videoOnly \? 'video\/\*' : 'audio\/\*,video\/\*'\}"/, /id="au-source"/, /id="au-lang"/, /file\.size > MAX_UPLOAD_BYTES/, /\/api\/audio\?source=\$\{encodeURIComponent\(src\)\}&language=/, /method: 'POST', headers: \{ 'Content-Type': type \}, body: payload/, /Transcribing… this can take a minute/, /id="au-delete"/, /showConfirmationModal\('Delete this clip/, /method: 'DELETE'/]) assert.match(view, t);
     assert.doesNotMatch(view, /whisper|llama|@cf\//i);
 });
