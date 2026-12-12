@@ -8120,3 +8120,78 @@ html[data-theme] body #landing-page .landing-footer {
     html[data-theme] body #app-container .skeleton { animation: none !important; }
 }
 
+/* 360px and desktop review of main's landing page: the revamp sections get
+   black text from the older type rules, but in dark mode the page behind
+   them is near-black, so that text cannot be read. Give those sections
+   the theme text colours, and put the note cards and channel panel on a
+   dark card that matches their light text. Light mode is unchanged. */
+html[data-theme="dark"] body #landing-page {
+    --lp-ink: #f3f0e7;
+    --lp-mute: #c3beb1;
+}
+html[data-theme="dark"] body #landing-page :is(.lp-title, .lp-lede, .lp-row dt, .lp-row dd, .lp-step, .section-kicker, .lp-fact__n, .lp-fact__t, .hero-subheadline, .hero-note, .cov__note, .cov__col h3, .cov__list li, .cov__pill) { color: var(--lp-ink) !important; }
+html[data-theme="dark"] body #landing-page :is(.lp-lede, .lp-row dd, .cov__list li, .lp-fact__t) { color: var(--lp-mute) !important; }
+html[data-theme="dark"] body #landing-page .lp-hero .lang-toggle button,
+html[data-theme="dark"] body #landing-page .lp-hero .lang-toggle button[aria-pressed="true"] { color: var(--lp-ink) !important; }
+html[data-theme="dark"] body #landing-page .landing-nav__link,
+html[data-theme="dark"] body #landing-page .landing-nav__link:hover,
+html[data-theme="dark"] body #landing-page .nav-signin { color: var(--lp-ink) !important; }
+html[data-theme="dark"] body #landing-page .lp-note,
+html[data-theme="dark"] body #landing-page .lp-channel,
+html[data-theme="dark"] body #landing-page .lp-channel__copy h3,
+html[data-theme="dark"] body #landing-page .lp-channel p,
+html[data-theme="dark"] body #landing-page .lp-chat,
+html[data-theme="dark"] body #landing-page .lp-chat__bubble,
+html[data-theme="dark"] body #landing-page .lp-chat__head,
+html[data-theme="dark"] body #landing-page .lp-channel__fine,
+html[data-theme="dark"] body #landing-page .lp-chat__meta { color: var(--lp-ink) !important; }
+html[data-theme="dark"] body #landing-page .lp-note__s,
+html[data-theme="dark"] body #landing-page .lp-channel__fine,
+html[data-theme="dark"] body #landing-page .lp-chat__meta { color: var(--lp-mute) !important; }
+html[data-theme="dark"] body #landing-page :is(.lp-note, .lp-channel) { background: var(--lp-paper) !important; }
+html[data-theme="dark"] body #landing-page .lp-chat { background: var(--lp-bg-alt) !important; }
+html[data-theme="dark"] body #landing-page .lp-chat__bubble { background: var(--lp-paper) !important; }
+html[data-theme="dark"] body #landing-page .cov__pill--yes { color: var(--ok) !important; background: var(--ok-soft) !important; }
+html[data-theme="dark"] body #landing-page .cov__pill--soon { color: var(--warn) !important; background: var(--warn-soft) !important; }
+html[data-theme="dark"] body #landing-page .cov__list li { color: var(--lp-mute) !important; background: transparent !important; }
+html[data-theme="dark"] body #landing-page .landing-footer { background: var(--lp-paper) !important; }
+html[data-theme="dark"] body #landing-page :is(.footer-links a, .footer-links .footer-install, .footer-laws__title, .footer-laws__list strong, .footer-laws__list span, .footer-laws__note, .footer-trial, .footer-trial a, .footer-copyright, .footer-brand__name, .footer-brand__line, .footer-col__title, .footer-col a) { color: var(--lp-ink) !important; }
+html[data-theme="dark"] body #landing-page .news-strap { background: var(--lp-paper) !important; border-bottom-color: var(--lp-line); }
+html[data-theme="dark"] body #landing-page .news-strap .news-strap__label { background: var(--lp-bg-alt) !important; }
+html[data-theme="dark"] body #landing-page .news-strap, html[data-theme="dark"] body #landing-page .news-strap :is(a, span, time, button, strong, .news-strap__title, .news-strap__src, .news-strap__ago, .news-strap__time, .news-strap__live) { color: var(--lp-ink) !important; }
+
+/* Older centred landing, with the background picture and a frosted panel.
+   The picture is /landing-bg.webp. A light layer sits over it in light
+   mode and a dark layer in dark mode, so the text stays readable. The
+   hero copy sits on one frosted-glass panel. The picture itself is not
+   hidden or removed. */
+html[data-theme] body #landing-page .lp-hero-wrap {
+    background-image: linear-gradient(to bottom, rgba(246, 243, 236, 0.88), rgba(246, 243, 236, 0.94)), url('/landing-bg.webp') !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+html[data-theme="dark"] body #landing-page .lp-hero-wrap {
+    background-image: linear-gradient(to bottom, rgba(11, 14, 20, 0.78), rgba(11, 14, 20, 0.9)), url('/landing-bg.webp') !important;
+}
+html[data-theme] body #landing-page .lp-hero-wrap::before { content: none !important; }
+html[data-theme] body #landing-page .lp-hero .hero-copy {
+    background: rgba(255, 253, 248, 0.62) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+    backdrop-filter: blur(14px) saturate(150%) !important;
+    border: 1px solid rgba(14, 107, 98, 0.18) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 20px 50px -20px rgba(22, 26, 24, 0.35) !important;
+    padding: clamp(1.25rem, 3vw, 2.25rem) !important;
+}
+html[data-theme="dark"] body #landing-page .lp-hero .hero-copy {
+    background: rgba(20, 20, 15, 0.55) !important;
+    border-color: rgba(99, 214, 199, 0.22) !important;
+    box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.7) !important;
+}
+@media (max-width: 640px) {
+    html[data-theme] body #landing-page .lp-hero .hero-copy { padding: 1.1rem !important; border-radius: 16px !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    html[data-theme] body #landing-page .lp-hero .hero-copy { background: var(--lp-paper) !important; }
+}
