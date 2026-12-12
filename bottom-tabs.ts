@@ -1,9 +1,10 @@
 // The phone's way around: a bar of four daily destinations at the bottom of the screen and a More button that opens the full menu (the same
-// drawer the header button opens). Under the header, on the dashboard only, a strip of pills runs the dashboard's own actions. Everything here
+// drawer the header button opens). The first tab reads Today because that is the screen it opens.
+// Under the header, on the dashboard only, a strip of pills runs the dashboard's own actions. Everything here
 // only forwards to what already exists, so there is one place that knows what each screen is.
 
 export const TABS: { view: string; label: string; icon: string }[] = [
-    { view: 'dashboard-overview-view', label: 'Dashboard', icon: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10' },
+    { view: 'dashboard-overview-view', label: 'Today', icon: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10' },
     { view: 'signal-feed-view', label: 'Monitor', icon: 'M4 6h16M4 12h16M4 18h10' },
     { view: 'veritas-claim-view', label: 'Verify', icon: 'M9 12l2 2 4-4M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z' },
     { view: 'dashboard-assistant-view', label: 'V.Ai', icon: 'M21 12a8 8 0 01-11.5 7.2L4 20l1-4.5A8 8 0 1121 12z' },
@@ -15,7 +16,7 @@ export const TABS: { view: string; label: string; icon: string }[] = [
  * are left out of the phone's menu. They still open from a link or Search, so nothing breaks; they are just not offered.
  */
 export const DESKTOP_ONLY = [
-    'client-portfolio-view', 'signal-clippings-view', 'nusapulse-map-view', 'nusapulse-insights-view',
+    'client-portfolio-view', 'nusapulse-map-view', 'nusapulse-insights-view',
     'veritas-cases-view', 'aegis-scenario-view', 'amplify-campaign-view', 'amplify-composer-view', 'engage-newsroom-view', 'outreach-pitches-view',
     'outreach-contacts-view', 'measure-objectives-view', 'measure-indicators-view', 'workspace-workflow-view', 'team-members-view', 'workspace-feeds-view',
 ];

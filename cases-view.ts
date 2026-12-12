@@ -3,6 +3,7 @@
 // server; this screen shows its message. The platform records the references you give; it does not fetch them or prove where media came from.
 
 import { consumeAttention } from './attention-bridge';
+import { mediaPreview, videoFor } from './media-preview';
 
 const TYPES: [string, string][] = [['print_clipping', 'Print clipping'], ['broadcast_clip', 'Broadcast clip'], ['web_article', 'Web article'], ['social_post', 'Social post'], ['image', 'Image'], ['video', 'Video'], ['audio', 'Audio'], ['document', 'Document'], ['other', 'Other']];
 const LANGS: [string, string][] = [['unknown', 'Not sure'], ['en', 'English'], ['ms', 'Bahasa Malaysia'], ['zh', '中文'], ['ta', 'தமிழ்'], ['mixed', 'Mixed']];
@@ -41,7 +42,10 @@ async function sha256(f: File): Promise<string> { return [...new Uint8Array(awai
 export async function renderCasesView(container: HTMLElement): Promise<void> {
     container.replaceChildren();
     const head = el('div', 'view-header'); const hd = el('div');
-    hd.append(el('h2', '', 'Case Files'), el('p', 'text-secondary', 'Put a piece of media through a recorded review: what it claims, the evidence you gathered, and what you concluded and why. A case can only be called corroborated or disputed once it has an independent source. This is a record of a review, not forensic authentication: links you give are recorded, not fetched, and a file hash identifies a file without proving where it came from.'));
+    hd.append(el('h2', '', 'Case Files'), el('p', 'text-secondary', 'What it claims, the evidence you gathered, and what you concluded and why.'));
+    const how = el('details', 'view-how');
+    how.append(el('summary', '', 'How this works'), el('p', 'text-secondary', 'A case can only be called corroborated or disputed once it has an independent source. This is a record of a review, not forensic authentication: links you give are recorded, not fetched, and a file hash identifies a file without proving where it came from.'));
+    hd.appendChild(how);
     head.appendChild(hd);
     const layout = el('div', 'cs-layout'); const left = el('div', 'cs-list card'); const right = el('div', 'cs-detail');
     layout.append(left, right); container.append(head, layout);
@@ -112,7 +116,11 @@ export async function renderCasesView(container: HTMLElement): Promise<void> {
         const card = el('div', 'card'); const b = el('div', 'card-body'); card.appendChild(b);
         const h = el('div', 'cs-title'); h.append(el('h3', '', c.title), badge(c.status), el('span', 'text-secondary', 'Evidence: ' + label(STRENGTH, c.evidenceStrength))); b.appendChild(h);
         b.appendChild(el('p', 'text-secondary', [label(TYPES, c.mediaType), label(LANGS, c.language), c.sourceName, c.capturedAt ? 'captured ' + c.capturedAt.replace('T', ' ').slice(0, 16) : '', 'opened by ' + (c.createdByName || 'someone') + ', ' + when(c.createdAt)].filter(Boolean).join(' · ')));
-        if (c.sourceUrl) { const p = el('p'); const a = el('a', '', c.sourceUrl); a.href = c.sourceUrl; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.append('Source link (recorded, not checked): ', a); b.appendChild(p); }
+        if (c.sourceUrl) {
+            b.appendChild(el('p', 'text-secondary', 'Source link (recorded, not checked):'));
+            b.appendChild(mediaPreview(c.sourceUrl, c.title, c.sourceName || ''));
+            if (!videoFor(c.sourceUrl)) { const p = el('p'); const a = el('a', '', 'Open the source'); a.href = c.sourceUrl; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a); b.appendChild(p); }
+        }
         if (c.claimText) { b.appendChild(el('h4', '', 'What it claims')); b.appendChild(el('blockquote', 'vf-claim', c.claimText)); }
         if (c.excerpt) { b.appendChild(el('h4', '', 'Excerpt')); b.appendChild(el('p', '', c.excerpt)); }
         const edit = el('button', 'btn btn-outline', 'Edit details'); edit.type = 'button';
@@ -129,7 +137,7 @@ export async function renderCasesView(container: HTMLElement): Promise<void> {
             const li = el('li'); const line = el('div');
             line.append(el('strong', '', (KINDS.find((k) => k[0] === e.kind)?.[1] || e.kind) + ': '));
             line.append(e.kind === 'file_integrity' || e.kind === 'file' ? 'File ' + (e.filename || '') + ' · SHA-256 ' + String(e.sha256).slice(0, 16) + '…' : (e.text || ''));
-            if (e.url) { const a = el('a', '', ' Open ↗'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; line.appendChild(a); }
+            if (e.url) { const a = el('a', '', ' Open ↗'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; line.appendChild(a); if (videoFor(e.url)) li.appendChild(mediaPreview(e.url, e.text || c.title, c.sourceName || '')); }
             li.append(line, el('div', 'text-secondary', [e.authorName, when(e.createdAt)].filter(Boolean).join(' · ')));
             list.appendChild(li);
         }
