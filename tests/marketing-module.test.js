@@ -12,13 +12,30 @@ const M = await import('data:text/javascript;base64,' + Buffer.from(transformSyn
 test('Marketing is a labelled sidebar entry with its own screen, in the Marketing module', () => {
     assert.match(app, /data-view="marketing-view">Marketing<\/a>/);
     assert.match(app, /<div id="marketing-view" class="view view-hidden"><\/div>/);
-    assert.match(app, /'marketing-view': \(\) => renderWorkflowView\('', 'marketing-view'\)/);
+    assert.match(app, /'marketing-view': \(\) => renderMarketingView\(\)/, 'the React Marketing screen is the route');
     const m = M.moduleOf('marketing-view');
     assert.ok(m, 'marketing is in a module');
     assert.equal(m.name, 'Marketing');
     assert.equal(m.tabs[0].view, 'marketing-view', 'marketing leads the module');
     assert.deepEqual(m.tabs.map((t) => t.view), ['marketing-view', 'workspace-workflow-view', 'team-members-view']);
     assert.equal(M.moduleOf('workspace-workflow-view').name, 'Marketing', 'tasks open under the same module');
+});
+
+test('the React Marketing screen carries the board-3 states and API wiring', () => {
+    const screen = read('../src/screens/Marketing.tsx');
+    assert.match(screen, /Loading campaigns/, 'loading state');
+    assert.match(screen, /No campaigns yet/, 'empty state');
+    assert.match(screen, /No campaigns match/, 'no-results state');
+    assert.match(screen, /We could not load your campaigns/, 'error state');
+    assert.match(screen, /Try again/, 'error retry');
+    assert.match(screen, /role === 'viewer'/, 'viewer role is read-only');
+    assert.match(screen, /Your role is read-only/, 'read-only note');
+    assert.match(screen, /\/api\/campaigns/, 'same campaign API');
+    assert.match(screen, /\/api\/campaign-report-shares/, 'same report-share API');
+    assert.match(screen, /format=csv/, 'CSV download uses the same filtered query');
+    assert.match(screen, /validateCampaign/, 'form validation is reused');
+    assert.match(screen, /Client report links/, 'owner link list');
+    assert.match(screen, /role === 'owner'/, 'owner-only links');
 });
 
 test('the Marketing screen reuses the workflow card (same APIs) and carries the read-only state', () => {
