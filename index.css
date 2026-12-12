@@ -7964,3 +7964,24 @@ html[data-theme] body .pdf-sheet .pdf-meta :is(th, td) { border: 0; background: 
 .vv-item { break-inside: avoid; padding-bottom: 0.35rem; }
 .au-visual h4 { margin: 1.25rem 0 0.5rem; }
 .au-visual .vv-bars { margin-top: 0.25rem; }
+
+/* Landing hero background image — subtle network mesh, keeps text readable */
+.lp-hero-wrap {
+  position: relative;
+  background-image: linear-gradient(to bottom, rgba(11, 14, 20, 0.72), rgba(11, 14, 20, 0.88)),
+                    url('/landing-bg.webp');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+.lp-hero-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 30% 20%, rgba(15, 118, 110, 0.12), transparent 50%);
+  pointer-events: none;
+}
+body:not(.dark) .lp-hero-wrap {
+  background-image: linear-gradient(to bottom, rgba(248, 250, 252, 0.82), rgba(248, 250, 252, 0.92)),
+                    url('/landing-bg.webp');
+}

@@ -19,6 +19,7 @@ import { loadAppLibs } from './app-libs';
 import { initAppA11y } from './app-a11y';
 import { initModules } from './modules';
 import { ModuleTabs } from './src/ui/ModuleTabs';
+import { Marketing } from './src/screens/Marketing';
 import { Methodology } from './src/screens/Methodology';
 import { NewsSources } from './src/screens/NewsSources';
 import { Assistant } from './src/screens/Assistant';
@@ -3340,6 +3341,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 return { answer: r.answer, sources: r.sources || [] };
             },
         });
+
+        /** Marketing (design board 3): React + Tailwind cards, live API data, owner-only report links. Replaces the string-built card in the shared workflow view; tasks and approvals stay one tab away. */
+        function renderMarketingView() {
+            const container = document.getElementById('marketing-view');
+            if (!container) return;
+            const get = async (u: string) => { const o = await readApiJson(await apiFetch(u)); if (o.error) throw new Error(o.error); return o; };
+            const call = async (u: string, method: string, payload?: any) => { const o = await readApiJson(await apiFetch(u, { method, headers: { 'Content-Type': 'application/json' }, ...(payload ? { body: JSON.stringify(payload) } : {}) })); if (o.error) throw new Error(o.error); return o; };
+            const downloadCsv = async (u: string) => {
+                const res = await apiFetch(u);
+                if (!res.ok) { const o = await readApiJson(res); throw new Error(o.error || 'Could not download the CSV.'); }
+                const blob = await res.blob();
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'campaigns.csv';
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            };
+            renderReact(container, <Marketing
+                api={{ get, call, downloadCsv }}
+                role={authState.role}
+                clients={(appState.clients || []).map((c: any) => ({ id: c.id, name: c.name }))}
+                currentClientId={appState.currentClientId || null}
+                notify={(m, kind) => showToast(m, kind || 'success')}
+                confirm={(m, onConfirm) => showConfirmationModal(m, onConfirm)}
+                onShowTasks={() => switchView('workspace-workflow-view')}
+            />);
+        }
 
         /** Workspace > Campaigns & Tasks: campaign folders, tasks, notes and step-by-step approvals for the team. */
         async function renderWorkflowView(focusCampaign = '', containerId = 'workspace-workflow-view') {
@@ -8542,7 +8570,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'engage-prep-view': renderEngagePrepView,
             'engage-newsroom-view': renderNewsroomView,
             'workspace-workflow-view': () => renderWorkflowView(),
-            'marketing-view': () => renderWorkflowView('', 'marketing-view'),
+            'marketing-view': () => renderMarketingView(),
             'dashboard-assistant-view': renderAssistantView,
             'amplify-composer-view': renderAmplifyComposerView,
             'client-coverage-view': renderClientCoverageView,
