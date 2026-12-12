@@ -94,10 +94,10 @@ export function Hero() {
             transition={{ duration: 0.7, delay: 0.25, ease }}
             className="mt-9 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row"
           >
-            <Button size="lg" href={hero.primary.href} className="w-full sm:w-auto">
+            <Button size="lg" href={hero.primary.href} className="w-full sm:w-[210px]">
               {hero.primary.label}
             </Button>
-            <Button size="lg" variant="secondary" href={hero.secondary.href} className="w-full sm:w-auto">
+            <Button size="lg" variant="secondary" href={hero.secondary.href} className="w-full sm:w-[210px]">
               {hero.secondary.label}
             </Button>
           </motion.div>
