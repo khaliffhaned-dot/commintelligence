@@ -3388,9 +3388,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Marketing campaigns</h3></div><div class="card-body">
                     <p class="text-secondary">Agency work for a client: what it is for, where it runs, what it costs, and how it is doing. Change a status to move the campaign along its life: Planning, then Active, then Closed.</p>
+                    <p><button class="btn btn-outline" id="wf-camp-csv" type="button">Download CSV</button> <span class="text-secondary" id="wf-camp-csv-msg" role="alert"></span></p>
                     <div class="form-control"><label for="wf-camp-q">Search campaigns</label><input id="wf-camp-q" class="input" type="search" maxlength="120" placeholder="Search by name, client or description" value="${escapeHtml(campQ)}"></div>
                     <div class="form-control"><label for="wf-camp-status-filter">Filter by status</label><select id="wf-camp-status-filter" class="select">${CAMPAIGN_FILTER_STATUSES.map((o) => `<option value="${escapeHtml(o.value)}"${o.value === campStatusFilter ? ' selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}</select></div>
                     <div id="wf-camp-list"></div>
+                    <div id="wf-camp-links"></div>
                     <div id="wf-camp-form-box"></div>
                 </div></div>
 
@@ -3458,7 +3460,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="text-secondary" style="margin:.35rem 0;">${[formatCount(c.impressions) ? 'Reached ' + formatCount(c.impressions) : '', formatCount(c.clicks) ? 'Clicks ' + formatCount(c.clicks) : '', formatRate(r.ctr) ? 'Click rate ' + formatRate(r.ctr) : '', formatCount(c.conversions) ? 'Conversions ' + formatCount(c.conversions) : '', formatRate(r.conv) ? 'Conversion rate ' + formatRate(r.conv) : ''].filter(Boolean).join(' · ') || 'No delivery numbers yet.'}</p>
                     <p class="text-secondary" style="margin:.35rem 0;">Open tasks: ${c.openTasks} · Approvals waiting: ${c.pendingApprovals}</p>
                     ${readOnly ? `<p class="text-secondary">Status: ${escapeHtml(campaignStatusLabel(c.status))}</p>` : `<div class="form-control"><label for="mk-status-${escapeHtml(c.id)}">Status of ${escapeHtml(c.name)}</label>${campStatusSel(c)}</div>`}
-                    <button class="btn btn-outline" data-mk-view="${escapeHtml(c.id)}">View</button> ${readOnly ? '' : `<button class="btn btn-outline" data-mk-edit="${escapeHtml(c.id)}">Edit</button>`} <button class="btn btn-outline" data-wf-focus="${escapeHtml(c.id)}">${c.id === filter ? 'Show all tasks' : 'Show tasks'}</button> <button class="btn btn-outline" data-wf-notes="${escapeHtml(c.id)}">Notes</button> ${readOnly ? '' : `<button class="btn btn-outline" data-wf-camp-del="${escapeHtml(c.id)}">Delete</button>`}
+                    <button class="btn btn-outline" data-mk-view="${escapeHtml(c.id)}">View</button> ${authState.role === 'owner' ? `<button class="btn btn-outline" data-mk-report="${escapeHtml(c.id)}">Client report</button>` : ''} ${readOnly ? '' : `<button class="btn btn-outline" data-mk-edit="${escapeHtml(c.id)}">Edit</button>`} <button class="btn btn-outline" data-wf-focus="${escapeHtml(c.id)}">${c.id === filter ? 'Show all tasks' : 'Show tasks'}</button> <button class="btn btn-outline" data-wf-notes="${escapeHtml(c.id)}">Notes</button> ${readOnly ? '' : `<button class="btn btn-outline" data-wf-camp-del="${escapeHtml(c.id)}">Delete</button>`}
                     <div id="mk-view-${escapeHtml(c.id)}"></div>
                 </div>`;
             }).join('');
@@ -3468,9 +3470,77 @@ document.addEventListener('DOMContentLoaded', () => {
                 campList.querySelectorAll<HTMLSelectElement>('[data-mk-status]').forEach((s) => s.addEventListener('change', () => run(() => call('/api/campaigns?id=' + encodeURIComponent(s.dataset.mkStatus!), 'PATCH', { status: s.value }), 'Campaign status updated.')));
                 campList.querySelectorAll<HTMLElement>('[data-mk-edit]').forEach((b) => b.addEventListener('click', () => { const c = camps.find((x: any) => x.id === b.dataset.mkEdit); if (c) showCampaignForm(c); }));
                 campList.querySelectorAll<HTMLElement>('[data-mk-view]').forEach((b) => b.addEventListener('click', () => toggleCampView(b.dataset.mkView!)));
+                campList.querySelectorAll<HTMLButtonElement>('[data-mk-report]').forEach((b) => b.addEventListener('click', async () => {
+                    b.disabled = true;
+                    try {
+                        const out = await call('/api/campaign-report-shares', 'POST', { campaignId: b.dataset.mkReport! });
+                        if (out.error) throw new Error(out.error);
+                        try { await navigator.clipboard.writeText(out.url); showToast('Report link copied. It opens a read-only page for your client.'); }
+                        catch { showToast('Report link: ' + out.url); }
+                        window.open(out.url, '_blank', 'noopener');
+                        loadCampLinks();
+                    } catch (e: any) { showToast(String(e.message || 'Could not make the report link.'), 'error'); b.disabled = false; }
+                }));
+                // Owner only: the client report links made for these campaigns. Copy or open a live one again, or revoke it.
+                loadCampLinks();
                 campList.querySelectorAll<HTMLElement>('[data-wf-focus]').forEach((b) => b.addEventListener('click', () => { if (containerId === 'marketing-view') { switchView('workspace-workflow-view'); } else { renderWorkflowView(b.dataset.wfFocus === filter ? '' : b.dataset.wfFocus!, containerId); } }));
                 campList.querySelectorAll<HTMLElement>('[data-wf-camp-del]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Delete this campaign with its tasks, notes and approvals? This cannot be undone.', () => run(() => call('/api/campaigns?id=' + encodeURIComponent(b.dataset.wfCampDel!), 'DELETE'), 'Campaign deleted.', ''))));
                 campList.querySelectorAll<HTMLElement>('[data-wf-notes]').forEach((b) => b.addEventListener('click', () => { const cid = b.dataset.wfNotes!; const otherHost = body.querySelector<HTMLElement>('#mk-view-' + CSS.escape(cid)); if (otherHost && containerId === 'marketing-view') { switchView('workspace-workflow-view'); return; } toggleCampNotes(cid); }));
+                container.querySelector('#wf-camp-csv')?.addEventListener('click', async () => {
+                    const msg = container.querySelector<HTMLElement>('#wf-camp-csv-msg'); if (msg) msg.textContent = '';
+                    try {
+                        const qs = new URLSearchParams();
+                        if (campQ.trim()) qs.set('q', campQ.trim());
+                        if (campStatusFilter) qs.set('status', campStatusFilter);
+                        if (campClientFilter) qs.set('clientId', campClientFilter);
+                        qs.set('format', 'csv');
+                        const res = await apiFetch('/api/campaigns?' + qs.toString());
+                        if (!res.ok) throw new Error((await readApiJson(res)).error || 'Download failed.');
+                        const blob = await res.blob();
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = (res.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'campaigns.csv';
+                        document.body.appendChild(a); a.click(); a.remove();
+                        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                    } catch (e: any) { if (msg) msg.textContent = String(e.message || 'Download failed.'); }
+                });
+            }
+            async function loadCampLinks() {
+                const host = container.querySelector<HTMLElement>('#wf-camp-links');
+                if (!host || authState.role !== 'owner') { if (host) host.innerHTML = ''; return; }
+                const day = (unix: number | null) => unix ? new Date(unix * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+                host.innerHTML = loadingHtml('Loading client report links…');
+                try {
+                    const o = await get('/api/campaign-report-shares');
+                    const rows = o.shares || [];
+                    const now = Date.now() / 1000;
+                    const item = (s: any) => {
+                        const state = s.revokedAt ? 'Revoked' : s.expiresAt <= now ? 'Expired' : 'Live until ' + day(s.expiresAt);
+                        const name = escapeHtml(s.campaign || s.title || 'Campaign report');
+                        const sub = s.title && s.campaign ? ' · ' + escapeHtml(s.title) : '';
+                        const seen = s.views ? ' · opened ' + s.views + ' time' + (s.views === 1 ? '' : 's') + (s.lastViewedAt ? ', last ' + day(s.lastViewedAt) : '') : '';
+                        const btns = [];
+                        if (s.url) { btns.push('<button type="button" class="link-button" data-camp-link-copy="' + escapeHtml(s.url) + '">Copy link</button> <button type="button" class="link-button" data-camp-link-open="' + escapeHtml(s.url) + '">Open</button>'); }
+                        else if (s.live) { btns.push('<span class="text-secondary">This link was made before links could be read again.</span>'); }
+                        if (!s.revokedAt && s.expiresAt > now) btns.push('<button type="button" class="link-button" data-camp-link-revoke="' + escapeHtml(s.id) + '">Revoke</button>');
+                        return '<li><strong>' + name + '</strong> <span class="text-secondary">' + sub + ' · ' + state + ' · made ' + day(s.createdAt) + seen + '</span>' + (btns.length ? ' ' + btns.join(' ') : '') + '</li>';
+                    };
+                    host.innerHTML = '<h4>Client report links</h4><p class="text-secondary">Links you made for these campaigns. A client sees a read-only copy of the campaign when the link was made. Revoke a link and it stops at once.</p>'
+                        + (rows.length ? '<ul class="dash-list">' + rows.map(item).join('') + '</ul>'
+                            : '<p class="text-secondary">No client report links yet. Choose "Client report" on a campaign to make one.</p>');
+                    host.querySelectorAll<HTMLButtonElement>('[data-camp-link-copy]').forEach((b) => b.addEventListener('click', async () => {
+                        try { await navigator.clipboard.writeText(b.dataset.campLinkCopy!); showToast('Report link copied.'); }
+                        catch { showToast('Report link: ' + b.dataset.campLinkCopy); }
+                    }));
+                    host.querySelectorAll<HTMLButtonElement>('[data-camp-link-open]').forEach((b) => b.addEventListener('click', () => window.open(b.dataset.campLinkOpen!, '_blank', 'noopener')));
+                    host.querySelectorAll<HTMLButtonElement>('[data-camp-link-revoke]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Revoke this link? Anyone who has it will no longer be able to open the report.', async () => {
+                        try { const o = await call('/api/campaign-report-shares?id=' + encodeURIComponent(b.dataset.campLinkRevoke!), 'DELETE'); if (o.error) throw new Error(o.error); showToast('Link revoked.'); loadCampLinks(); }
+                        catch (e: any) { showToast(String(e.message || 'Could not revoke the link.'), 'error'); }
+                    })));
+                } catch (e: any) {
+                    host.innerHTML = stateError('load client report links', e);
+                    host.querySelector('#state-retry')?.addEventListener('click', () => loadCampLinks());
+                }
             }
             async function loadCamps() {
                 campList.innerHTML = loadingHtml('Loading campaigns…');

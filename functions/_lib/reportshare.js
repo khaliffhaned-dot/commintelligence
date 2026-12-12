@@ -19,11 +19,44 @@ h1{font-size:1.7rem;line-height:1.2;margin:0 0 .35rem}h2{font-size:1.05rem;margi
 .tile b{display:block;font-size:1.45rem}.tile span{color:#475569;font-size:.85rem}table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden}
 th,td{text-align:left;padding:.5rem .7rem;border-bottom:1px solid #eef2f7;font-size:.9rem}th{background:#f1f5f9;font-weight:600}
 .ok{color:#15803d}.no{color:#b91c1c}.seal{margin-top:2rem;padding:.8rem .9rem;border:1px solid #e2e8f0;border-radius:8px;background:#fff;font-size:.82rem;color:#475569;word-break:break-all}
-footer{margin-top:2.5rem;color:#94a3b8;font-size:.8rem}
+footer{margin-top:2.5rem;color:#94a3b8;font-size:.8rem}.printbar{display:flex;gap:.5rem;margin:0 0 1.25rem}.printbar button{font:inherit;font-size:.9rem;padding:.5rem 1rem;border:1px solid #94a3b8;border-radius:8px;background:#fff;cursor:pointer}
+@media print{body{background:#fff}.printbar{display:none}.wrap{max-width:none}table,.tile{break-inside:avoid}h2{break-after:avoid}}
 </style></head><body><div class="wrap">${body}<footer>Shared from PRVAIL. This copy does not change after it was saved.</footer></div></body></html>`,
 { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' } });
 
 export const gone = (why) => page('Link not available', `<h1>This link is not available</h1><p class="meta">${esc(why)}</p><p class="meta">Ask the person who sent it for a new link.</p>`, 404);
+
+/** A campaign report as a page. `snap` is the frozen copy saved when the link was made; `seal` is { approvedBy, approvedAt, fingerprint, intact }. */
+export function renderCampaignReport(share, snap, seal) {
+    const c = snap.campaign || {};
+    const counts = (v) => (typeof v === 'number' && Number.isFinite(v) ? v.toLocaleString('en-GB') : '0');
+    const money = (sen) => (typeof sen === 'number' && Number.isFinite(sen) ? 'RM ' + (sen / 100).toLocaleString('en-GB', { minimumFractionDigits: sen % 100 ? 2 : 0, maximumFractionDigits: 2 }) : 'Not set');
+    const ctr = c.impressions ? Math.round((c.clicks || 0) / c.impressions * 10000) / 100 : null;
+    const conv = c.clicks ? Math.round((c.conversions || 0) / c.clicks * 10000) / 100 : null;
+    const tiles = [
+        ['People reached', c.impressions === null || c.impressions === undefined ? 'Not recorded' : counts(c.impressions)],
+        ['Clicks', c.clicks === null || c.clicks === undefined ? 'Not recorded' : counts(c.clicks)],
+        ['Click rate', ctr === null ? 'Not recorded' : ctr + '%'],
+        ['Conversions', c.conversions === null || c.conversions === undefined ? 'Not recorded' : counts(c.conversions)],
+        ['Conversion rate', conv === null ? 'Not recorded' : conv + '%'],
+        ['Budget', money(c.budgetSen)],
+    ].map(([k, v]) => `<div class="tile"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+    const dates = [c.startsOn, c.endsOn].filter(Boolean).map((d) => when(String(d) + 'T00:00:00Z')).join(' – ');
+    const tasks = (c.tasks || []).map((t) => `<tr><td>${esc(t.title)}</td><td>${esc(t.status === 'done' ? 'Done' : t.status === 'doing' ? 'In progress' : 'To do')}</td><td>${t.dueOn ? esc(when(String(t.dueOn) + 'T00:00:00Z')) : '—'}</td></tr>`).join('');
+    const apps = (c.approvals || []).map((a) => `<tr><td>${esc(a.title)}</td><td class="${a.status === 'approved' ? 'ok' : a.status === 'pending' ? '' : 'no'}">${esc(a.status === 'approved' ? 'Approved' : a.status === 'pending' ? 'Waiting' : a.status === 'changes_requested' ? 'Changes requested' : a.status === 'rejected' ? 'Rejected' : 'Cancelled')}</td></tr>`).join('');
+    const seen = seal.intact ? 'The saved file matches the fingerprint taken when it was approved.' : 'Warning: the saved file no longer matches its approval fingerprint.';
+    return page(`${share.title} | ${c.clientName || snap.organisation || ''}`, `<header><h1>${esc(share.title)}</h1>
+<p class="meta">${esc(c.clientName || snap.organisation || '')} · ${esc(c.statusLabel || '')}${dates ? ' · ' + esc(dates) : ''}</p>
+<p class="meta">Saved ${esc(when(snap.savedAt))} · Approved by ${esc(seal.approvedBy)} on ${esc(when(new Date(seal.approvedAt * 1000).toISOString()))}</p></header>
+<div class="printbar"><button type="button" onclick="window.print()">Print / save as PDF</button></div>
+${c.goal ? `<h2>Goal</h2><p>${esc(c.goal)}</p>` : ''}
+${c.channels ? `<p class="meta">Channels: ${esc(c.channels)}</p>` : ''}
+${c.description ? `<p>${esc(c.description)}</p>` : ''}
+<div class="grid">${tiles}</div>
+${tasks ? `<h2>Tasks</h2><table><thead><tr><th>Task</th><th>Status</th><th>Due</th></tr></thead><tbody>${tasks}</tbody></table>` : ''}
+${apps ? `<h2>Approvals</h2><table><thead><tr><th>Request</th><th>Status</th></tr></thead><tbody>${apps}</tbody></table>` : ''}
+<div class="seal"><b class="${seal.intact ? 'ok' : 'no'}">${esc(seen)}</b><br>SHA-256 ${esc(seal.fingerprint)}</div>`);
+}
 
 /** The frozen report as a page. `snap` is the saved JSON; `seal` is { approvedBy, approvedAt, fingerprint, intact }. */
 export function renderReport(share, snap, seal) {

@@ -5,6 +5,7 @@ import { CAMPAIGN_STATUSES, LIMITS, body, clip, day, now } from '../_lib/workflo
 
 // Campaign folders: a place for a piece of work, with its tasks, notes and approvals.
 // GET    /api/campaigns?q=&status=&clientId=  -> { campaigns: [...with open task and pending approval counts] }
+// GET    /api/campaigns?format=csv[&q=&status=&clientId=] -> the same filtered list as a CSV file (audited)
 // POST   /api/campaigns              { name, description?, clientId?, status?, startsOn?, endsOn?, goal?, channels?, budgetSen?, impressions?, clicks?, conversions? }
 // PATCH  /api/campaigns?id=...       same fields, any of them
 // DELETE /api/campaigns?id=...       owner only; its tasks, notes and approvals go with it
@@ -26,6 +27,22 @@ export async function onRequestGet({ request, env, data }) {
          FROM campaigns c LEFT JOIN clients cl ON cl.id = c.client_id AND cl.org_id = c.org_id
          WHERE ${where.join(' AND ')} ORDER BY CASE c.status WHEN 'active' THEN 0 WHEN 'planning' THEN 1 ELSE 2 END, c.updated_at DESC LIMIT ?`,
     ).bind(...binds, LIMITS.campaigns).all();
+    if (qs.get('format') === 'csv') {
+        // The clients pattern: a BOM for spreadsheets, every text cell neutralised against formula injection, and the download audited.
+        const cell = (v) => {
+            let s = String(v ?? '');
+            if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+            return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        };
+        const head = ['name', 'client', 'status', 'goal', 'channels', 'budget_ringgit', 'starts_on', 'ends_on', 'people_reached', 'clicks', 'conversions', 'open_tasks', 'approvals_waiting', 'description'];
+        const lines = [head.join(',')].concat(results.map((r) => [r.name, r.clientName || '', r.status, r.goal || '', r.channels || '', r.budgetSen === null || r.budgetSen === undefined ? '' : r.budgetSen / 100, r.startsOn || '', r.endsOn || '', r.impressions ?? '', r.clicks ?? '', r.conversions ?? '', r.openTasks ?? 0, r.pendingApprovals ?? 0, r.description || ''].map(cell).join(',')));
+        await auditAs(env, data, request, 'campaign.export', null, `${results.length} campaigns`);
+        return new Response('﻿' + lines.join('\r\n') + '\r\n', { headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': `attachment; filename="campaigns-${new Date().toISOString().slice(0, 10)}.csv"`,
+            'Cache-Control': 'no-store',
+        } });
+    }
     return json({ campaigns: results }, 200, { 'Cache-Control': 'no-store' });
 }
 
@@ -102,6 +119,7 @@ export async function onRequestDelete({ request, env, data }) {
         env.DB.prepare('DELETE FROM approvals WHERE org_id = ? AND campaign_id = ?').bind(orgId, id),
         env.DB.prepare('DELETE FROM campaigns WHERE id = ? AND org_id = ?').bind(id, orgId),
     ];
+    stmts.push(env.DB.prepare('UPDATE report_shares SET revoked_at = ? WHERE org_id = ? AND snapshot_key LIKE ?').bind(now(), orgId, orgId + '/campaign-%'));
     await env.DB.batch(stmts);
     await auditAs(env, data, request, 'campaign.delete', String(cur.name).slice(0, 120), null);
     return json({ ok: true });

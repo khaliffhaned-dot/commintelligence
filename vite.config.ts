@@ -27,6 +27,8 @@ export default defineConfig({
     server: {
         proxy: {
             '/api': 'http://127.0.0.1:8788',
+            // Local check only: lets the harness sign-in page be reached through this dev server (see scripts/dev-harness.mjs).
+            '/__login': 'http://127.0.0.1:8788',
         },
     },
 });
