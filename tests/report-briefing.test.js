@@ -5,7 +5,7 @@ import { transformSync } from 'esbuild';
 
 const logoStub = "const LOGO_PNG = 'data:image/png;base64,AA=='; const LOGO_RATIO = 0.6;\n";
 const code = transformSync(fs.readFileSync(new URL('../report-briefing.ts', import.meta.url), 'utf8').replace(/^import \{ LOGO_PNG, LOGO_RATIO \} from '\.\/pdf-logo';\r?\n/m, logoStub), { loader: 'ts', format: 'esm' }).code;
-const { niceMax, percentParts, latinOnly, buildBriefingPdf, buildCoveragePdf, buildClaimPdf, buildImagePdf, buildClipPdf, buildResearchPdf } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { niceMax, percentParts, latinOnly, buildBriefingPdf, buildCoveragePdf, buildClaimPdf, buildImagePdf, buildClipPdf, buildResearchPdf, buildCampaignPdf } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
 /** A stand-in for jsPDF that records the text drawn on each page. */
 function FakePdf() {
@@ -245,5 +245,15 @@ test('buildResearchPdf: every part of the report, the cited sources and the sear
         trail: [{ round: 1, query: 'maybank outage', archive: 5, live: 2 }, { round: 2, query: 'bank negara', archive: 1, live: 0 }], coverage: { queries: 2, rounds: 2, archive: 6, live: 3, days: 90, from: '2026-09-12', to: '2026-12-11' } });
     const text = allText(doc);
     for (const s of ['Research Report', 'THE QUESTION', 'CONFIDENCE: MEDIUM', 'Sources cited', 'Summary', 'Key findings', 'A regulator asked for a report', 'Timeline', 'Outage begins', 'Who is saying what', 'What the sources do not tell us', 'Next steps', 'STEP 1', 'Sources', 'Maybank app outage', 'How it was researched', 'maybank outage', 'How the report is checked', '1 dropped here'])
+        assert.ok(text.includes(s), `has "${s}"`);
+});
+
+test('buildCampaignPdf: the verdict, scorecard, charts, plan and the honest limits are drawn', () => {
+    const doc = buildCampaignPdf(function () { return FakePdf(); }, { org: 'A', client: 'Maybank', reference: 'R', generated: 'G', campaign: 'Raya push', status: 'active', from: '2026-12-01', to: '2026-12-11', previous: { from: '2026-11-20', to: '2026-11-30' },
+        mentions: 12, before: 6, delta: { mentions: 100, net: 10 }, sentiment: { Positive: 7, Neutral: 3, Negative: 2 }, netSentiment: 42, beforeNet: 32,
+        byDay: [{ day: '2026-12-01', n: 2 }, { day: '2026-12-02', n: 4 }], topSources: [{ source: 'The Star', n: 5 }], shareOfVoice: [{ name: 'This client', mentions: 12, share: 60, isClient: true }, { name: 'CIMB', mentions: 8, share: 40 }],
+        latest: [{ title: 'Maybank Raya ad', source: 'The Star', publishedAt: 1764700000, sentiment: 'Positive' }], plan: { total: 3, byStatus: { ready: 2, posted: 1 }, byChannel: { instagram: 3 } } });
+    const text = allText(doc);
+    for (const s of ['Campaign Performance', 'COVERAGE ROSE', 'Mentions', 'Net sentiment', 'Planned posts', 'Share of voice against rivals', 'Content plan', 'Latest coverage', 'Maybank Raya ad', 'What this measures', 'not platform analytics'])
         assert.ok(text.includes(s), `has "${s}"`);
 });

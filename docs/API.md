@@ -38,6 +38,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/auth/waitlist` | POST | anyone (rate-limited) | - | n/a (auth flow) | yes | - |
 | `/api/backfill` | GET, POST | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/brand-voice` | GET, PUT | signed in; owner for some actions | blocked | specific entries | - | - |
+| `/api/campaign-performance` | GET | signed in | - | - | yes | - |
 | `/api/campaigns` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
 | `/api/cases` | GET, POST, PATCH | signed in | blocked | specific entries | - | - |
 | `/api/claim-history` | GET, PATCH | signed in | blocked | specific entries | - | - |
@@ -48,8 +49,10 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/client-research` | GET, POST | signed in | blocked | automatic | yes | yes |
 | `/api/clients` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | yes |
 | `/api/clippings` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
+| `/api/competitors` | GET | signed in | - | - | yes | - |
 | `/api/contact-finder` | GET, POST | signed in | blocked | exempt (see middleware) | yes | - |
 | `/api/contacts` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | yes | - |
+| `/api/content-plan` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
 | `/api/cron/alerts` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/auto-clip` | POST | cron secret | - | n/a (system) | - | - |
 | `/api/cron/backup` | POST | cron secret | - | n/a (system) | - | - |
@@ -69,6 +72,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/indicators` | GET, POST, PATCH, DELETE | signed in; owner for some actions | blocked | automatic | - | - |
 | `/api/keys` | GET, POST, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/live` | GET | signed in | - | - | - | - |
+| `/api/marketing-brief` | POST | signed in | blocked | automatic | yes | yes |
 | `/api/media-kit` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
 | `/api/mfa` | GET, POST | signed in | yes (own security) | specific entries | yes | - |
 | `/api/newsroom` | GET, PUT, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
