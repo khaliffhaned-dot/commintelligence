@@ -57,6 +57,7 @@ import { flushSync } from 'react-dom';
 import type { ReactNode } from 'react';
 import { BriefingDashboard, type BriefingProps } from './src/dashboard/BriefingDashboard';
 import { actionsFor, MIN_SECTOR_SAMPLE, type Action } from './dashboard-actions';
+import { CAMPAIGN_FILTER_STATUSES, campaignStatusLabel, formatBudget, formatCount, campaignRates, formatRate, validateCampaign, campaignToDraft, campaignBody, type CampaignDraft } from './marketing-campaigns';
 
 /** Renders a React tree into a view container, synchronously, replacing whatever the view showed before (a spinner, an older render).
  *  A fresh root each time, so charts and maps that the view code mounts by id always start from clean elements. */
@@ -201,6 +202,44 @@ async function generateJson(prompt: string, imageParts?: { mimeType: string, dat
 function aiFailure(what: string, e: any): string {
     const reason = e && e.message ? String(e.message).replace(/\s+/g, ' ').slice(0, 240) : '';
     return `<p class="error-message" role="alert">Could not ${what}.${reason ? ' ' + escapeAiStrings(reason) : ''} Your input is still here: check your connection and try again.</p>`;
+}
+
+/**
+ * UX pass 2 helpers: one clear way to say loading, empty, and error-with-retry,
+ * and one way to link a form error to its field. Keep wording plain.
+ */
+function stateLoading(msg: string): string {
+    return `<div class="state-box" role="status" aria-live="polite"><div class="spinner" aria-hidden="true"></div><p>${escapeAiStrings(msg)}</p></div>`;
+}
+function stateEmpty(title: string, body: string, actionHtml = ''): string {
+    return `<div class="state-box state-box--empty"><h3>${escapeAiStrings(title)}</h3><p>${escapeAiStrings(body)}</p>${actionHtml}</div>`;
+}
+function stateError(what: string, e: any, retryId = 'state-retry'): string {
+    const reason = e && e.message ? String(e.message).replace(/\s+/g, ' ').slice(0, 240) : '';
+    return `<div class="state-box state-box--error" role="alert"><h3>Could not ${escapeAiStrings(what)}</h3><p>${reason ? escapeAiStrings(reason) + ' ' : ''}Your work is still here. Check your connection, then try again.</p><p><button type="button" class="btn btn-primary" id="${retryId}">Try again</button></p></div>`;
+}
+/** Links a field error message to its field: sets the message text, aria-invalid, and aria-describedby, then focuses the field. */
+function fieldError(fieldId: string, msgId: string, message: string) {
+    const msg = document.getElementById(msgId);
+    const field = document.getElementById(fieldId) as HTMLElement | null;
+    if (msg) { msg.textContent = message; msg.removeAttribute('hidden'); }
+    if (field) {
+        field.setAttribute('aria-invalid', 'true');
+        const described = field.getAttribute('aria-describedby') || '';
+        if (!described.split(/\s+/).includes(msgId)) field.setAttribute('aria-describedby', (described + ' ' + msgId).trim());
+        field.focus();
+    }
+}
+/** Clears a field error set by fieldError. */
+function clearFieldError(fieldId: string, msgId: string) {
+    const msg = document.getElementById(msgId);
+    const field = document.getElementById(fieldId) as HTMLElement | null;
+    if (msg) msg.textContent = '';
+    if (field) {
+        field.removeAttribute('aria-invalid');
+        const described = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter((x) => x && x !== msgId);
+        if (described.length) field.setAttribute('aria-describedby', described.join(' ')); else field.removeAttribute('aria-describedby');
+    }
 }
 
 /**
@@ -381,9 +420,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p>The other screens still work: choose one from the menu. If this keeps happening, reload the page or contact support.</p>
                     <p class="error-message"><code>${msg}</code></p>
                     <button type="button" class="btn btn-outline" data-boundary-reload>Reload the page</button>
+                    <button type="button" class="btn btn-primary" data-boundary-retry>Try this screen again</button>
                 </div>
             `;
             target.querySelector('[data-boundary-reload]')?.addEventListener('click', () => location.reload());
+            target.querySelector('[data-boundary-retry]')?.addEventListener('click', () => { target.innerHTML = ''; try { const go = (window as any).__prvailSwitchView; if (typeof go === 'function') go(); else location.reload(); } catch { location.reload(); } });
         }
         console.error("Caught unhandled error:", error);
     }
@@ -699,7 +740,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const ids = new Set(client.accessUserIds || []);
                 list.innerHTML = people.length ? people.map((m: any) => `<label style="display:block;"><input type="checkbox" class="edit-client-access" value="${escapeHtml(m.id)}" ${ids.has(m.id) ? 'checked' : ''}> ${escapeHtml(m.name || m.email)} <span class="text-secondary">(${roleLabel(m.role)})</span></label>`).join('')
                     : '<span class="text-secondary">No members yet. Invite people on the Team page.</span>';
-            } catch { list.innerHTML = '<span class="error-message">Could not load your team.</span>'; }
+            } catch { list.innerHTML = stateError('load your team', null); document.getElementById('state-retry')?.addEventListener('click', () => loadAccessControls(client)); }
             const sync = () => list.classList.toggle('hidden', !box.checked);
             box.onchange = sync; sync();
         }
@@ -711,6 +752,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 accessUserIds: Array.from(document.querySelectorAll('.edit-client-access:checked')).map(i => (i as HTMLInputElement).value),
             };
         }
+
+        let closeAddDialog: (() => void) | null = null;
 
         function renderClientsView() {
             const container = document.getElementById('clients-view');
@@ -821,9 +864,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 
                 // Re-attach all event listeners
-                document.getElementById('add-client-button')?.addEventListener('click', () => {
-                     document.getElementById('add-client-modal-overlay')?.classList.add('visible');
-                });
+                document.getElementById('add-client-button')?.addEventListener('click', () => { closeAddDialog = openDialog(document.getElementById('add-client-modal-overlay')!); });
                 
                 if (!appState.canDeleteClients) document.querySelectorAll('.client-card__delete-btn').forEach(b => b.remove());
                 document.querySelectorAll('.client-card__delete-btn').forEach(button => {
@@ -913,7 +954,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         /** Verify: counts of flagged items over a period, the organisation's threshold, a CSV for client reports and the newest flags. */
         async function renderRiskSummary(el: HTMLElement, days = 30) {
-            el.innerHTML = `<div class="card"><div class="card-body"><div class="spinner"></div></div></div>`;
+            el.innerHTML = `<div class="card"><div class="card-body">${stateLoading('Loading the risk summary…')}</div></div>`;
             try {
                 const d = await readApiJson(await apiFetch(`/api/risk?days=${days}`));
                 if (d.error) throw new Error(d.error);
@@ -952,7 +993,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const r = await readApiJson(await apiFetch('/api/risk', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ minConf: v }) }));
                     if (r.error) showToast(r.error, 'error'); else { showToast('Saved.'); renderRiskSummary(el, d.days); }
                 });
-            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load the risk summary: ${escapeHtml(e.message)}</p></div></div>`; }
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body">${stateError('load the risk summary', e)}</div></div>`; }
         }
 
         // --- CLIENT WHATSAPP (a client's own WhatsApp Business number; text and time only, kept 14 days) ---
@@ -1022,7 +1063,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 return msgs;
             } catch (e: any) {
-                list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load WhatsApp: ${escapeHtml(e.message)}</p></div>`;
+                list.innerHTML = stateError('load WhatsApp messages', e);
+                document.getElementById('state-retry')?.addEventListener('click', () => loadWhatsAppFeed());
                 return null;
             }
         }
@@ -1083,7 +1125,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 status.textContent = `${data.total} social posts stored (kept ${data.retentionDays} days)${data.lastPull ? ` · last pulled ${timeAgo(data.lastPull)}` : ''}`;
                 return data;
             } catch (e: any) {
-                list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load social posts: ${escapeHtml(e.message)}</p></div>`;
+                list.innerHTML = stateError('load social posts', e);
+                document.getElementById('state-retry')?.addEventListener('click', () => loadSocialFeed());
                 return null;
             }
         }
@@ -1157,7 +1200,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 wireTelegramHealth(list);
                 return data;
             } catch (e: any) {
-                list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load Telegram: ${escapeHtml(e.message)}</p></div>`;
+                list.innerHTML = stateError('load Telegram posts', e);
+                document.getElementById('state-retry')?.addEventListener('click', () => loadTelegramFeed());
                 status.textContent = 'Telegram: error';
                 return null;
             }
@@ -1234,7 +1278,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 return msgs;
             } catch (e: any) {
-                list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load ${name}: ${escapeHtml(e.message)}</p></div>`;
+                list.innerHTML = stateError('load ' + name + ' mentions', e);
+                document.getElementById('state-retry')?.addEventListener('click', () => loadFacebookFeed(platform));
                 return null;
             }
         }
@@ -1318,7 +1363,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (count) count.textContent = `Showing ${num(data.items.length)} article${data.items.length === 1 ? '' : 's'}` + (data.hiddenRoutine ? ` · ${num(data.hiddenRoutine)} routine weather hidden` : '') + (data.hiddenDuplicates ? ` · ${num(data.hiddenDuplicates)} duplicate${data.hiddenDuplicates === 1 ? '' : 's'} grouped` : '');
                 return data;
             } catch (e: any) {
-                list.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the feed: ${escapeHtml(e.message)}</p></div>`;
+                list.innerHTML = stateError('load the feed', e);
+                document.getElementById('state-retry')?.addEventListener('click', () => loadFeed());
                 return null;
             }
         }
@@ -2059,6 +2105,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!container) return;
             const toast = document.createElement('div');
             toast.className = `toast toast--${type}`;
+            if (type === 'error') toast.setAttribute('role', 'alert');
             toast.textContent = message;
             container.appendChild(toast);
             setTimeout(() => {
@@ -2067,6 +2114,37 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         aiNotice.handler = (n) => showToast(n > 0 ? `AI draft grounded in ${n} recent real headlines. Review before use.` : 'AI draft with no matching live headlines. Review before use.');
+
+        /** Keeps keyboard focus inside an open dialog, moves focus in on open, and returns it on close. */
+        function trapDialogFocus(overlay: HTMLElement) {
+            const prev = document.activeElement as HTMLElement | null;
+            const focusables = () => [...overlay.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(el => el.offsetParent !== null || el === document.activeElement);
+            const onKey = (e: KeyboardEvent) => {
+                if (e.key === 'Escape') { e.preventDefault(); overlay.dispatchEvent(new CustomEvent('dialog-escape', { bubbles: true })); return; }
+                if (e.key !== 'Tab') return;
+                const f = focusables(); if (!f.length) return;
+                const first = f[0], last = f[f.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            };
+            overlay.addEventListener('keydown', onKey);
+            const untrap = () => { overlay.removeEventListener('keydown', onKey); prev?.focus?.(); };
+            const list = focusables();
+            (overlay.querySelector<HTMLElement>('[data-autofocus]') || list[0])?.focus();
+            return untrap;
+        }
+        
+        /** Opens an overlay dialog with a focus trap; the returned function closes it and gives focus back. */
+        function openDialog(overlay: HTMLElement) {
+            overlay.classList.add('visible');
+            const untrap = trapDialogFocus(overlay);
+            const close = () => { overlay.classList.remove('visible'); overlay.removeEventListener('dialog-escape', onEsc); overlay.removeEventListener('click', onBackdrop); untrap(); };
+            const onEsc = () => close();
+            const onBackdrop = (e: Event) => { if (e.target === overlay) close(); };
+            overlay.addEventListener('dialog-escape', onEsc);
+            overlay.addEventListener('click', onBackdrop);
+            return close;
+        }
 
         function showConfirmationModal(message: string, onConfirm: () => void) {
             const overlay = document.getElementById('confirmation-modal-overlay');
@@ -2083,16 +2161,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 closeHandler();
             };
             
+            let untrap: (() => void) | null = null;
             const closeHandler = () => {
                 overlay.classList.remove('visible');
                 confirmBtn.removeEventListener('click', confirmHandler);
                 cancelBtn.removeEventListener('click', closeHandler);
+                overlay.removeEventListener('dialog-escape', closeHandler);
+                untrap?.(); untrap = null;
             };
 
             confirmBtn.addEventListener('click', confirmHandler);
             cancelBtn.addEventListener('click', closeHandler);
             
+            overlay.addEventListener('dialog-escape', closeHandler);
             overlay.classList.add('visible');
+            untrap = trapDialogFocus(overlay);
         }
         
         /**
@@ -2363,19 +2446,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 const newName = nameInput.value.trim();
                 const newIndustry = industryInput.value.trim();
                 const newSite = websiteInput.value.trim();
-                if (!newSite) { showToast("Enter the client's full website address.", 'error'); return; }
-                if (!newName || !newIndustry) { showToast(!newName ? 'Enter the client name.' : "Choose the client's industry.", 'error'); return; }
+                if (!newSite) { fieldError('edit-client-website-input', 'edit-client-form-err', "Enter the client's full website address. Add it, for example www.example.com."); return; }
+                if (!newName || !newIndustry) { fieldError(!newName ? 'edit-client-name-input' : 'edit-client-industry-input', 'edit-client-form-err', !newName ? 'Enter the client name. Type the name, then save again.' : "Choose the client's industry. Pick one from the list, then save again."); return; }
                 (saveBtn as HTMLButtonElement).disabled = true;
                 const ok = await handleEditClient(client.id, newName, newIndustry, appState.modalLogoDataUrl, newSite, stateInput.value || null, readAccessControls());
                 (saveBtn as HTMLButtonElement).disabled = false;
                 if (ok) closeHandler();
             };
             
+            let untrap: (() => void) | null = null;
             const closeHandler = () => {
                 overlay.classList.remove('visible');
                 saveBtn.removeEventListener('click', saveHandler);
                 cancelBtn.removeEventListener('click', closeHandler);
                 closeBtn.removeEventListener('click', closeHandler);
+                overlay.removeEventListener('dialog-escape', closeHandler);
+                untrap?.(); untrap = null;
                 appState.modalLogoDataUrl = null; // Clear temp state
             };
             
@@ -2383,7 +2469,9 @@ document.addEventListener('DOMContentLoaded', () => {
             cancelBtn.addEventListener('click', closeHandler);
             closeBtn.addEventListener('click', closeHandler);
             
+            overlay.addEventListener('dialog-escape', closeHandler);
             overlay.classList.add('visible');
+            untrap = trapDialogFocus(overlay);
         }
 
         // --- Client data: clients belong to the organisation and live in the database (/api/clients), so the whole team shares them ---
@@ -2671,7 +2759,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div class="card-body">
                                 <div id="deepfake-upload-dropzone" class="image-dropzone">
                                     <input type="file" id="deepfake-upload-input" accept="image/*" style="display: none;">
-                                    <div class="image-dropzone-prompt"><p>Drop image here or click to upload</p></div>
+                                    <div class="image-dropzone-prompt"><p>Drop image here or click to upload</p><p class="text-secondary">This check reads images only. For a video, use <button type="button" class="link-button" id="deepfake-to-video">Video Analysis</button>.</p></div>
                                 </div>
                                 <div id="deepfake-preview-container" class="image-preview hidden">
                                     <img id="deepfake-preview-element" src="#" alt="Image preview" />
@@ -2700,6 +2788,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const analyzeButton = document.getElementById('analyze-deepfake-button') as HTMLButtonElement;
 
             const handleFile = (file: File) => {
+                 if (file && isVideoFile(file)) {
+                    // A video is not an image to check here. Say so, and take the user to the screen that reads video.
+                    const bins = document.getElementById('deepfake-results-container');
+                    if (bins) bins.innerHTML = `<div class="empty-state" role="alert"><h4>This check reads images only</h4><p>Videos are read in Video Analysis: the sound is transcribed, client mentions are found, and still frames are checked for clients shown on screen.</p><p><button type="button" class="btn btn-primary" id="deepfake-go-video">Open Video Analysis</button></p></div>`;
+                    document.getElementById('deepfake-go-video')?.addEventListener('click', () => document.querySelector<HTMLElement>('.sub-nav-item[data-view="signal-video-view"]')?.click());
+                    showToast('That is a video. Open Video Analysis to read it.', 'error');
+                    return;
+                 }
                  if (file && file.type.startsWith('image/')) {
                     // Keep the ORIGINAL file for the check: shrinking or re-encoding would erase the traces detectors read.
                     if (file.size > 10 * 1024 * 1024) { showToast('That image is over 10 MB. Use the original file under 10 MB.', 'error'); return; }
@@ -2711,7 +2807,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     void handleDeepfakeDetection(); // straight to the check: nothing to write or fill in
                 }
             };
-            dropzone?.addEventListener('click', () => fileInput.click());
+            dropzone?.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('#deepfake-to-video')) return; fileInput.click(); });
+            document.getElementById('deepfake-to-video')?.addEventListener('click', (e) => { e.stopPropagation(); document.querySelector<HTMLElement>('.sub-nav-item[data-view="signal-video-view"]')?.click(); });
+            dropzone?.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+            dropzone?.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+            dropzone?.addEventListener('drop', (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); if (e.dataTransfer?.files.length) handleFile(e.dataTransfer.files[0]); });
             fileInput.addEventListener('change', () => fileInput.files?.length && handleFile(fileInput.files[0]));
 
             analyzeButton?.addEventListener('click', handleDeepfakeDetection);
@@ -3239,10 +3339,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         /** Workspace > Campaigns & Tasks: campaign folders, tasks, notes and step-by-step approvals for the team. */
-        async function renderWorkflowView(focusCampaign = '') {
-            const container = document.getElementById('workspace-workflow-view');
+        async function renderWorkflowView(focusCampaign = '', containerId = 'workspace-workflow-view') {
+            const container = document.getElementById(containerId);
             if (!container) return;
-            container.innerHTML = `<div class="view-header"><div><h2>Campaigns &amp; Tasks</h2><p class="text-secondary">Keep each piece of work in a campaign, give tasks to people, and send drafts for approval in order. Only the person whose turn it is can approve.</p></div></div><div id="wf-body">${loadingHtml('Loading campaigns and tasks…')}</div>`;
+            container.innerHTML = `<div class="view-header"><div><h2>${containerId === 'marketing-view' ? 'Marketing' : 'Campaigns &amp; Tasks'}</h2><p class="text-secondary">${containerId === 'marketing-view' ? 'Agency campaigns for your clients: the goal, the channels, the budget and dates, and the delivery numbers. Change a status to move a campaign along its life. Tasks and approvals for the same campaigns are in Campaigns &amp; Tasks.' : 'Keep each piece of work in a campaign, give tasks to people, and send drafts for approval in order. Only the person whose turn it is can approve.'}</p></div></div><div id="wf-body">${loadingHtml((containerId === 'marketing-view') ? 'Loading marketing campaigns…' : 'Loading campaigns and tasks…')}</div>`;
             const body = container.querySelector<HTMLElement>('#wf-body')!;
             const get = async (u: string) => { const o = await readApiJson(await apiFetch(u)); if (o.error) throw new Error(o.error); return o; };
             const call = async (u: string, method: string, payload?: any) => { const o = await readApiJson(await apiFetch(u, { method, headers: { 'Content-Type': 'application/json' }, ...(payload ? { body: JSON.stringify(payload) } : {}) })); if (o.error) throw new Error(o.error); return o; };
@@ -3250,7 +3350,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const [c, t, a, m] = await Promise.all([get('/api/campaigns'), get('/api/tasks'), get('/api/approvals'), get('/api/team')]);
                 camps = c.campaigns || []; tasks = t.tasks || []; apps = a.approvals || []; members = m.members || [];
-            } catch (e: any) { body.innerHTML = errorHtml(e.message); return; }
+            } catch (e: any) { body.innerHTML = stateError('load campaigns and tasks', e); document.getElementById('state-retry')?.addEventListener('click', () => renderWorkflowView(filter, containerId)); return; }
             const me = (members.find((x: any) => x.isYou) || {}).id;
             const who = (id: string | null) => { const x = members.find((m: any) => m.id === id); return x ? (x.name || x.email) : ''; };
             const day = (s: string | null) => (s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '');
@@ -3270,6 +3370,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const closed = apps.filter((a: any) => a.status !== 'pending').slice(0, 10);
             const filter = focusCampaign;
             const shown = tasks.filter((t: any) => !filter || t.campaignId === filter);
+            const campName = (camps.find((c: any) => c.id === filter) || {}).name || '';
+            let campQ = '';
+            let campStatusFilter = '';
+            let campClientFilter = '';
 
             body.innerHTML = `
                 <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Waiting on you</h3></div><div class="card-body">
@@ -3283,17 +3387,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${mine.length ? `<h4 style="margin-top:1rem;">Your open tasks</h4><div style="overflow-x:auto;"><table class="table"><thead><tr><th>Task</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${mine.map((t: any) => taskRow(t, false)).join('')}</tbody></table></div>` : '<p class="text-secondary">No open tasks are assigned to you.</p>'}
                 </div></div>
 
-                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Campaigns</h3></div><div class="card-body" style="overflow-x:auto;">
-                    <table class="table wf-camp-table"><thead><tr><th>Campaign</th><th>Status</th><th>Dates</th><th>Open tasks</th><th>Approvals waiting</th><th></th></tr></thead><tbody>
-                    ${camps.map((c: any) => `<tr class="wf-camp-row"${c.id === filter ? ' style="background:var(--surface-light, #f1f5f9)"' : ''}><td><strong>${escapeHtml(c.name)}</strong><div class="text-secondary">${escapeHtml(c.clientName || '')}</div></td>
-                        <td data-label="Status"><select class="select" data-wf-camp-status="${escapeHtml(c.id)}" aria-label="Status of ${escapeHtml(c.name)}">${[['planning', 'Planning'], ['active', 'Active'], ['closed', 'Closed']].map(([v, l]) => `<option value="${v}"${c.status === v ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
-                        <td data-label="Dates">${c.startsOn ? day(c.startsOn) : ''}${c.endsOn ? ' – ' + day(c.endsOn) : ''}</td><td data-label="Open tasks">${c.openTasks}</td><td data-label="Approvals waiting">${c.pendingApprovals}</td>
-                        <td class="nr-actions"><button class="btn btn-outline" data-wf-focus="${escapeHtml(c.id)}">${c.id === filter ? 'Show all tasks' : 'Show tasks'}</button> <button class="btn btn-outline" data-wf-notes="${escapeHtml(c.id)}">Notes</button> <button class="btn btn-outline" data-wf-camp-del="${escapeHtml(c.id)}">Delete</button></td></tr>
-                        <tr class="wf-camp-notes view-hidden" id="wf-notes-${escapeHtml(c.id)}"><td colspan="6"></td></tr>`).join('') || '<tr><td colspan="6" class="text-secondary">No campaigns yet. Start one below.</td></tr>'}
-                    </tbody></table>
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>Marketing campaigns</h3></div><div class="card-body">
+                    <p class="text-secondary">Agency work for a client: what it is for, where it runs, what it costs, and how it is doing. Change a status to move the campaign along its life: Planning, then Active, then Closed.</p>
+                    <p><button class="btn btn-outline" id="wf-camp-csv" type="button">Download CSV</button> <span class="text-secondary" id="wf-camp-csv-msg" role="alert"></span></p>
+                    <div class="form-control"><label for="wf-camp-q">Search campaigns</label><input id="wf-camp-q" class="input" type="search" maxlength="120" placeholder="Search by name, client or description" value="${escapeHtml(campQ)}"></div>
+                    <div class="form-control"><label for="wf-camp-status-filter">Filter by status</label><select id="wf-camp-status-filter" class="select">${CAMPAIGN_FILTER_STATUSES.map((o) => `<option value="${escapeHtml(o.value)}"${o.value === campStatusFilter ? ' selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}</select></div>
+                    <div id="wf-camp-list"></div>
+                    <div id="wf-camp-links"></div>
+                    <div id="wf-camp-form-box"></div>
                 </div></div>
 
-                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>${filter ? 'Tasks in ' + escapeHtml((camps.find((c: any) => c.id === filter) || {}).name || 'this campaign') : 'All tasks'}</h3></div><div class="card-body" style="overflow-x:auto;">
+                <div class="card" style="margin-bottom:1rem;"><div class="card-body pb-0"><h3>${filter ? 'Tasks in ' + escapeHtml(campName || 'this campaign') : 'All tasks'}</h3></div><div class="card-body" style="overflow-x:auto;">
                     <table class="table"><thead><tr><th>Task</th><th>Assigned to</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${shown.map((t: any) => taskRow(t)).join('') || '<tr><td colspan="5" class="text-secondary">No tasks yet. Add one below.</td></tr>'}</tbody></table>
                 </div></div>
 
@@ -3316,17 +3420,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="form-control"><label for="wf-a-camp">Campaign</label><select id="wf-a-camp" class="select">${campOpts(filter)}</select></div>
                         ${[1, 2, 3].map((i) => `<div class="form-control"><label for="wf-a-s${i}">Approver ${i}${i > 1 ? ' (optional)' : ''}</label><select id="wf-a-s${i}" class="select">${memberOpts()}</select></div>`).join('')}
                         <button class="btn btn-primary" id="wf-a-add">Send for approval</button></div></div>
-                    <div class="card"><div class="card-body pb-0"><h3>New campaign</h3></div><div class="card-body">
-                        <div class="form-control"><label for="wf-c-name">Name</label><input id="wf-c-name" class="input" maxlength="120" placeholder="Hari Raya 2027"></div>
-                        <div class="form-control"><label for="wf-c-desc">What it is for (optional)</label><textarea id="wf-c-desc" class="textarea" maxlength="4000" style="min-height:4rem"></textarea></div>
-                        <div class="form-control"><label for="wf-c-start">Starts (optional)</label><input id="wf-c-start" class="input" type="date"></div>
-                        <div class="form-control"><label for="wf-c-end">Ends (optional)</label><input id="wf-c-end" class="input" type="date"></div>
-                        <button class="btn btn-primary" id="wf-c-add">Create campaign</button></div></div>
+                    <div class="card"><div class="card-body pb-0"><h3>Start a campaign</h3></div><div class="card-body">
+                        <p class="text-secondary">Use "New campaign" in the Marketing campaigns card above. It asks for the client, the goal, the channels, the budget and the dates.</p>
+                        <button class="btn btn-primary" id="wf-c-new-jump" type="button">New campaign</button></div></div>
                 </div>`;
 
             const v = (id: string) => (body.querySelector<HTMLInputElement>('#' + id)!).value;
-            const run = async (fn: () => Promise<any>, msg: string, keep = filter) => { try { await fn(); showToast(msg); renderWorkflowView(keep); } catch (e: any) { showToast(e.message, 'error'); } };
-            body.querySelector('#wf-c-add')?.addEventListener('click', () => run(() => call('/api/campaigns', 'POST', { name: v('wf-c-name'), description: v('wf-c-desc'), startsOn: v('wf-c-start') || null, endsOn: v('wf-c-end') || null, clientId: appState.currentClientId || null }), 'Campaign created.'));
+            const run = async (fn: () => Promise<any>, msg: string, keep = filter) => { try { await fn(); showToast(msg); renderWorkflowView(keep, containerId); } catch (e: any) { showToast(e.message, 'error'); } };
+            body.querySelector('#wf-c-new-jump')?.addEventListener('click', () => { container.querySelector('#wf-camp-new')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); showCampaignForm(null); container.querySelector<HTMLInputElement>('#mk-name')?.focus(); });
             body.querySelector('#wf-t-add')?.addEventListener('click', () => run(() => call('/api/tasks', 'POST', { title: v('wf-t-title'), campaignId: v('wf-t-camp') || null, assigneeId: v('wf-t-who') || null, dueOn: v('wf-t-due') || null, linkUrl: v('wf-t-link') || undefined }), 'Task added.'));
             body.querySelector('#wf-a-add')?.addEventListener('click', () => {
                 const approverIds = [1, 2, 3].map((i) => v('wf-a-s' + i)).filter(Boolean);
@@ -3334,7 +3435,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             body.querySelectorAll<HTMLSelectElement>('[data-wf-status]').forEach((s) => s.addEventListener('change', () => run(() => call('/api/tasks?id=' + encodeURIComponent(s.dataset.wfStatus!), 'PATCH', { status: s.value }), 'Task updated.')));
             body.querySelectorAll<HTMLSelectElement>('[data-wf-camp-status]').forEach((s) => s.addEventListener('change', () => run(() => call('/api/campaigns?id=' + encodeURIComponent(s.dataset.wfCampStatus!), 'PATCH', { status: s.value }), 'Campaign updated.')));
-            body.querySelectorAll<HTMLElement>('[data-wf-focus]').forEach((b) => b.addEventListener('click', () => renderWorkflowView(b.dataset.wfFocus === filter ? '' : b.dataset.wfFocus!)));
             body.querySelectorAll<HTMLElement>('[data-wf-task-del]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Delete this task?', () => run(() => call('/api/tasks?id=' + encodeURIComponent(b.dataset.wfTaskDel!), 'DELETE'), 'Task deleted.'))));
             body.querySelectorAll<HTMLElement>('[data-wf-camp-del]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Delete this campaign with its tasks, notes and approvals? This cannot be undone.', () => run(() => call('/api/campaigns?id=' + encodeURIComponent(b.dataset.wfCampDel!), 'DELETE'), 'Campaign deleted.', ''))));
             body.querySelectorAll<HTMLElement>('[data-wf-cancel]').forEach((b) => b.addEventListener('click', () => run(() => call('/api/approvals?id=' + encodeURIComponent(b.dataset.wfCancel!), 'PATCH', { cancel: true }), 'Request cancelled.')));
@@ -3344,6 +3444,233 @@ document.addEventListener('DOMContentLoaded', () => {
                 const said: Record<string, string> = { approved: 'Approved.', changes_requested: 'Changes requested.', rejected: 'Rejected.' };
                 run(() => call('/api/approvals?id=' + encodeURIComponent(id), 'PATCH', { decision, comment }), said[decision]);
             }));
+            // ---- Marketing campaigns: search, filter, view, edit and lifecycle, on the same records as the tasks below ----
+            const readOnly = authState.role === 'viewer';
+            if (readOnly) { const note = document.createElement('p'); note.className = 'text-secondary'; note.setAttribute('role', 'note'); note.textContent = 'Your role is read-only. You can read campaigns here, but you cannot create or change them. Ask an organisation owner if you need to make changes.'; body.prepend(note); }
+            const campList = body.querySelector<HTMLElement>('#wf-camp-list')!;
+            const campFormBox = body.querySelector<HTMLElement>('#wf-camp-form-box')!;
+            let editingCamp: any = null;
+            const campStatusSel = (c: any) => `<select class="select" data-mk-status="${escapeHtml(c.id)}" aria-label="Status of ${escapeHtml(c.name)}">${[['planning', 'Planning'], ['active', 'Active'], ['closed', 'Closed']].map(([v2, l]) => `<option value="${v2}"${c.status === v2 ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+            const campRows = (list: any[]) => list.map((c: any) => {
+                const r = campaignRates(c);
+                return `<div class="wf-camp" style="border:1px solid var(--ps-border, #e2e8f0);border-radius:8px;padding:.8rem;margin-bottom:.75rem;${c.id === filter ? 'background:var(--surface-light, #f1f5f9);' : ''}">
+                    <div><strong>${escapeHtml(c.name)}</strong> <span class="text-secondary">${escapeHtml(campaignStatusLabel(c.status))}${c.clientName ? ' · ' + escapeHtml(c.clientName) : ''}</span></div>
+                    ${c.description ? `<p style="margin:.35rem 0;">${escapeHtml(c.description)}</p>` : ''}
+                    ${c.goal ? `<p class="text-secondary" style="margin:.35rem 0;">Goal: ${escapeHtml(c.goal)}</p>` : ''}
+                    <p class="text-secondary" style="margin:.35rem 0;">${[c.channels ? 'Channels: ' + escapeHtml(c.channels) : '', formatBudget(c.budgetSen), [c.startsOn ? day(c.startsOn) : '', c.endsOn ? day(c.endsOn) : ''].filter(Boolean).join(' – ')].filter(Boolean).join(' · ') || 'No details yet.'}</p>
+                    <p class="text-secondary" style="margin:.35rem 0;">${[formatCount(c.impressions) ? 'Reached ' + formatCount(c.impressions) : '', formatCount(c.clicks) ? 'Clicks ' + formatCount(c.clicks) : '', formatRate(r.ctr) ? 'Click rate ' + formatRate(r.ctr) : '', formatCount(c.conversions) ? 'Conversions ' + formatCount(c.conversions) : '', formatRate(r.conv) ? 'Conversion rate ' + formatRate(r.conv) : ''].filter(Boolean).join(' · ') || 'No delivery numbers yet.'}</p>
+                    <p class="text-secondary" style="margin:.35rem 0;">Open tasks: ${c.openTasks} · Approvals waiting: ${c.pendingApprovals}</p>
+                    ${readOnly ? `<p class="text-secondary">Status: ${escapeHtml(campaignStatusLabel(c.status))}</p>` : `<div class="form-control"><label for="mk-status-${escapeHtml(c.id)}">Status of ${escapeHtml(c.name)}</label>${campStatusSel(c)}</div>`}
+                    <button class="btn btn-outline" data-mk-view="${escapeHtml(c.id)}">View</button> ${authState.role === 'owner' ? `<button class="btn btn-outline" data-mk-report="${escapeHtml(c.id)}">Client report</button>` : ''} ${readOnly ? '' : `<button class="btn btn-outline" data-mk-edit="${escapeHtml(c.id)}">Edit</button>`} <button class="btn btn-outline" data-wf-focus="${escapeHtml(c.id)}">${c.id === filter ? 'Show all tasks' : 'Show tasks'}</button> <button class="btn btn-outline" data-wf-notes="${escapeHtml(c.id)}">Notes</button> ${readOnly ? '' : `<button class="btn btn-outline" data-wf-camp-del="${escapeHtml(c.id)}">Delete</button>`}
+                    <div id="mk-view-${escapeHtml(c.id)}"></div>
+                </div>`;
+            }).join('');
+            function drawCamps(list: any[]) {
+                campList.innerHTML = list.length ? campRows(list) : ((campQ.trim() || campStatusFilter || campClientFilter) ? stateEmpty('No campaigns match', 'No campaign matches your search and filters. Clear the search or choose a different status, then look again.', '<p><button type="button" class="btn btn-primary" id="wf-camp-clear">Clear search and filters</button></p>') : stateEmpty('No campaigns yet', 'Start your first campaign below: give it a name, a client, a goal and dates, then run its tasks here.', ''));
+                container.querySelector('#wf-camp-clear')?.addEventListener('click', () => { campQ = ''; campStatusFilter = ''; campClientFilter = ''; const q = body.querySelector<HTMLInputElement>('#wf-camp-q'); if (q) q.value = ''; const s = body.querySelector<HTMLSelectElement>('#wf-camp-status-filter'); if (s) s.value = ''; loadCamps(); });
+                campList.querySelectorAll<HTMLSelectElement>('[data-mk-status]').forEach((s) => s.addEventListener('change', () => run(() => call('/api/campaigns?id=' + encodeURIComponent(s.dataset.mkStatus!), 'PATCH', { status: s.value }), 'Campaign status updated.')));
+                campList.querySelectorAll<HTMLElement>('[data-mk-edit]').forEach((b) => b.addEventListener('click', () => { const c = camps.find((x: any) => x.id === b.dataset.mkEdit); if (c) showCampaignForm(c); }));
+                campList.querySelectorAll<HTMLElement>('[data-mk-view]').forEach((b) => b.addEventListener('click', () => toggleCampView(b.dataset.mkView!)));
+                campList.querySelectorAll<HTMLButtonElement>('[data-mk-report]').forEach((b) => b.addEventListener('click', async () => {
+                    b.disabled = true;
+                    try {
+                        const out = await call('/api/campaign-report-shares', 'POST', { campaignId: b.dataset.mkReport! });
+                        if (out.error) throw new Error(out.error);
+                        try { await navigator.clipboard.writeText(out.url); showToast('Report link copied. It opens a read-only page for your client.'); }
+                        catch { showToast('Report link: ' + out.url); }
+                        window.open(out.url, '_blank', 'noopener');
+                        loadCampLinks();
+                    } catch (e: any) { showToast(String(e.message || 'Could not make the report link.'), 'error'); b.disabled = false; }
+                }));
+                // Owner only: the client report links made for these campaigns. Copy or open a live one again, or revoke it.
+                loadCampLinks();
+                campList.querySelectorAll<HTMLElement>('[data-wf-focus]').forEach((b) => b.addEventListener('click', () => { if (containerId === 'marketing-view') { switchView('workspace-workflow-view'); } else { renderWorkflowView(b.dataset.wfFocus === filter ? '' : b.dataset.wfFocus!, containerId); } }));
+                campList.querySelectorAll<HTMLElement>('[data-wf-camp-del]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Delete this campaign with its tasks, notes and approvals? This cannot be undone.', () => run(() => call('/api/campaigns?id=' + encodeURIComponent(b.dataset.wfCampDel!), 'DELETE'), 'Campaign deleted.', ''))));
+                campList.querySelectorAll<HTMLElement>('[data-wf-notes]').forEach((b) => b.addEventListener('click', () => { const cid = b.dataset.wfNotes!; const otherHost = body.querySelector<HTMLElement>('#mk-view-' + CSS.escape(cid)); if (otherHost && containerId === 'marketing-view') { switchView('workspace-workflow-view'); return; } toggleCampNotes(cid); }));
+                container.querySelector('#wf-camp-csv')?.addEventListener('click', async () => {
+                    const msg = container.querySelector<HTMLElement>('#wf-camp-csv-msg'); if (msg) msg.textContent = '';
+                    try {
+                        const qs = new URLSearchParams();
+                        if (campQ.trim()) qs.set('q', campQ.trim());
+                        if (campStatusFilter) qs.set('status', campStatusFilter);
+                        if (campClientFilter) qs.set('clientId', campClientFilter);
+                        qs.set('format', 'csv');
+                        const res = await apiFetch('/api/campaigns?' + qs.toString());
+                        if (!res.ok) throw new Error((await readApiJson(res)).error || 'Download failed.');
+                        const blob = await res.blob();
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = (res.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'campaigns.csv';
+                        document.body.appendChild(a); a.click(); a.remove();
+                        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                    } catch (e: any) { if (msg) msg.textContent = String(e.message || 'Download failed.'); }
+                });
+            }
+            async function loadCampLinks() {
+                const host = container.querySelector<HTMLElement>('#wf-camp-links');
+                if (!host || authState.role !== 'owner') { if (host) host.innerHTML = ''; return; }
+                const day = (unix: number | null) => unix ? new Date(unix * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+                host.innerHTML = loadingHtml('Loading client report links…');
+                try {
+                    const o = await get('/api/campaign-report-shares');
+                    const rows = o.shares || [];
+                    const now = Date.now() / 1000;
+                    const item = (s: any) => {
+                        const state = s.revokedAt ? 'Revoked' : s.expiresAt <= now ? 'Expired' : 'Live until ' + day(s.expiresAt);
+                        const name = escapeHtml(s.campaign || s.title || 'Campaign report');
+                        const sub = s.title && s.campaign ? ' · ' + escapeHtml(s.title) : '';
+                        const seen = s.views ? ' · opened ' + s.views + ' time' + (s.views === 1 ? '' : 's') + (s.lastViewedAt ? ', last ' + day(s.lastViewedAt) : '') : '';
+                        const btns = [];
+                        if (s.url) { btns.push('<button type="button" class="link-button" data-camp-link-copy="' + escapeHtml(s.url) + '">Copy link</button> <button type="button" class="link-button" data-camp-link-open="' + escapeHtml(s.url) + '">Open</button>'); }
+                        else if (s.live) { btns.push('<span class="text-secondary">This link was made before links could be read again.</span>'); }
+                        if (!s.revokedAt && s.expiresAt > now) btns.push('<button type="button" class="link-button" data-camp-link-revoke="' + escapeHtml(s.id) + '">Revoke</button>');
+                        return '<li><strong>' + name + '</strong> <span class="text-secondary">' + sub + ' · ' + state + ' · made ' + day(s.createdAt) + seen + '</span>' + (btns.length ? ' ' + btns.join(' ') : '') + '</li>';
+                    };
+                    host.innerHTML = '<h4>Client report links</h4><p class="text-secondary">Links you made for these campaigns. A client sees a read-only copy of the campaign when the link was made. Revoke a link and it stops at once.</p>'
+                        + (rows.length ? '<ul class="dash-list">' + rows.map(item).join('') + '</ul>'
+                            : '<p class="text-secondary">No client report links yet. Choose "Client report" on a campaign to make one.</p>');
+                    host.querySelectorAll<HTMLButtonElement>('[data-camp-link-copy]').forEach((b) => b.addEventListener('click', async () => {
+                        try { await navigator.clipboard.writeText(b.dataset.campLinkCopy!); showToast('Report link copied.'); }
+                        catch { showToast('Report link: ' + b.dataset.campLinkCopy); }
+                    }));
+                    host.querySelectorAll<HTMLButtonElement>('[data-camp-link-open]').forEach((b) => b.addEventListener('click', () => window.open(b.dataset.campLinkOpen!, '_blank', 'noopener')));
+                    host.querySelectorAll<HTMLButtonElement>('[data-camp-link-revoke]').forEach((b) => b.addEventListener('click', () => showConfirmationModal('Revoke this link? Anyone who has it will no longer be able to open the report.', async () => {
+                        try { const o = await call('/api/campaign-report-shares?id=' + encodeURIComponent(b.dataset.campLinkRevoke!), 'DELETE'); if (o.error) throw new Error(o.error); showToast('Link revoked.'); loadCampLinks(); }
+                        catch (e: any) { showToast(String(e.message || 'Could not revoke the link.'), 'error'); }
+                    })));
+                } catch (e: any) {
+                    host.innerHTML = stateError('load client report links', e);
+                    host.querySelector('#state-retry')?.addEventListener('click', () => loadCampLinks());
+                }
+            }
+            async function loadCamps() {
+                campList.innerHTML = loadingHtml('Loading campaigns…');
+                const qs = new URLSearchParams();
+                if (campQ.trim()) qs.set('q', campQ.trim());
+                if (campStatusFilter) qs.set('status', campStatusFilter);
+                if (campClientFilter) qs.set('clientId', campClientFilter);
+                try {
+                    const o = await get('/api/campaigns' + (qs.toString() ? '?' + qs.toString() : ''));
+                    camps = o.campaigns || [];
+                    drawCamps(camps);
+                } catch (e: any) {
+                    campList.innerHTML = stateError('load campaigns', e);
+                    container.querySelector('#state-retry')?.addEventListener('click', () => loadCamps());
+                }
+            }
+            async function toggleCampNotes(id: string) {
+                const host = body.querySelector<HTMLElement>('#mk-view-' + CSS.escape(id));
+                if (!host) return;
+                if (host.dataset.notesOpen === '1') { host.innerHTML = ''; host.dataset.notesOpen = ''; return; }
+                host.innerHTML = loadingHtml('Loading notes…');
+                try {
+                    const d = await get(`/api/notes?type=campaign&id=${encodeURIComponent(id)}`);
+                    const list = (d.notes || []).map((note: any) => `<div style="padding:.35rem 0;border-bottom:1px solid var(--ps-border, #e2e8f0);"><span style="white-space:pre-wrap;">${escapeHtml(note.body)}</span> <span class="text-secondary">· ${escapeHtml(note.authorName || '')}, ${new Date(note.createdAt * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></div>`).join('');
+                    host.innerHTML = list || stateEmpty('No notes yet', 'Notes on this campaign will appear here when someone adds one.');
+                    host.dataset.notesOpen = '1';
+                } catch (e: any) {
+                    host.innerHTML = stateError('load notes', e);
+                    host.querySelector('#state-retry')?.addEventListener('click', () => toggleCampNotes(id));
+                }
+            }
+
+            function toggleCampView(id: string) {
+                const host = body.querySelector<HTMLElement>('#mk-view-' + CSS.escape(id));
+                if (!host) return;
+                if (host.innerHTML.trim() && host.dataset.notesOpen !== '1') { host.innerHTML = ''; return; }
+                host.dataset.notesOpen = '';
+                const c = camps.find((x: any) => x.id === id);
+                if (!c) return;
+                const r = campaignRates(c);
+                const rows: [string, string][] = [
+                    ['Name', c.name || ''], ['Status', campaignStatusLabel(c.status)], ['Client', c.clientName || 'No client'],
+                    ['Goal', c.goal || 'Not set'], ['Channels', c.channels || 'Not set'], ['Budget', formatBudget(c.budgetSen) || 'Not set'],
+                    ['Dates', [c.startsOn ? day(c.startsOn) : '', c.endsOn ? day(c.endsOn) : ''].filter(Boolean).join(' – ') || 'No dates'],
+                    ['People reached', formatCount(c.impressions) || 'Not recorded'], ['Clicks', formatCount(c.clicks) || 'Not recorded'],
+                    ['Click rate', formatRate(r.ctr) || 'Not recorded'], ['Conversions', formatCount(c.conversions) || 'Not recorded'],
+                    ['Conversion rate', formatRate(r.conv) || 'Not recorded'], ['Open tasks', String(c.openTasks ?? 0)], ['Approvals waiting', String(c.pendingApprovals ?? 0)],
+                ];
+                host.innerHTML = `<div style="margin-top:.6rem;"><h4>${escapeHtml(c.name)}</h4><dl>${rows.map(([k, v2]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v2)}</dd></div>`).join('')}</dl>${c.description ? `<p>${escapeHtml(c.description)}</p>` : ''}</div>`;
+            }
+            function campField(id: string, label: string, value: string, opts: { type?: string; hint?: string; ph?: string; max?: string } = {}) {
+                return `<div class="form-control"><label for="${id}">${label}</label><input id="${id}" class="input" type="${opts.type || 'text'}" value="${escapeHtml(value)}"${opts.max ? ` maxlength="${opts.max}"` : ''}${opts.ph ? ` placeholder="${opts.ph}"` : ''}>${opts.hint ? `<p class="text-secondary" id="${id}-hint">${opts.hint}</p>` : ''}<p class="error-message" id="${id}-err" role="alert" hidden></p></div>`;
+            }
+            function showCampaignForm(c: any) {
+                editingCamp = c || null;
+                const d: CampaignDraft = c ? campaignToDraft(c) : { name: '', description: '', goal: '', channels: '', clientId: appState.currentClientId || '', status: 'planning', startsOn: '', endsOn: '', budgetRinggit: '', impressions: '', clicks: '', conversions: '' };
+                const opts = appState.clients || [];
+                const clientOpts = `<option value="">No client</option>` + opts.map((x: any) => `<option value="${escapeHtml(x.id)}"${x.id === d.clientId ? ' selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
+                campFormBox.innerHTML = `<div class="card" style="margin-top:1rem;"><div class="card-body pb-0"><h3>${c ? 'Edit campaign' : 'New campaign'}</h3></div><div class="card-body">
+                    <p class="error-message" id="mk-form-err" role="alert" hidden></p>
+                    ${campField('mk-name', 'Campaign name', d.name, { ph: 'Hari Raya 2027', max: '120' })}
+                    <div class="form-control"><label for="mk-client-sel">Client</label><select id="mk-client-sel" class="select">${clientOpts}</select><p class="error-message" id="mk-client-sel-err" role="alert" hidden></p></div>
+                    ${campField('mk-goal', 'Goal', d.goal, { ph: 'Raise savings sign-ups', max: '500' })}
+                    ${campField('mk-channels', 'Channels', d.channels, { ph: 'Social, radio, email', max: '300' })}
+                    ${campField('mk-budget', 'Budget (RM)', d.budgetRinggit, { type: 'text', hint: 'Enter the amount in ringgit, for example 5000. Leave empty if there is no budget.' })}
+                    ${campField('mk-impr', 'People reached', d.impressions, { type: 'text', hint: 'How many people saw this campaign. Leave empty if not recorded yet.' })}
+                    ${campField('mk-clicks', 'Clicks', d.clicks, { type: 'text', hint: 'How many people clicked. Leave empty if not recorded yet.' })}
+                    ${campField('mk-conv', 'Conversions', d.conversions, { type: 'text', hint: 'How many people took the wanted action. Leave empty if not recorded yet.' })}
+                    ${campField('mk-start', 'Starts', d.startsOn, { type: 'date' })}
+                    ${campField('mk-end', 'Ends', d.endsOn, { type: 'date' })}
+                    <div class="form-control"><label for="mk-status-sel">Status</label><select id="mk-status-sel" class="select">${[['planning', 'Planning'], ['active', 'Active'], ['closed', 'Closed']].map(([v2, l]) => `<option value="${v2}"${d.status === v2 ? ' selected' : ''}>${l}</option>`).join('')}</select><p class="error-message" id="mk-status-err" role="alert" hidden></p></div>
+                    <div class="form-control"><label for="mk-desc">What it is for (optional)</label><textarea id="mk-desc" class="textarea" maxlength="4000" style="min-height:4rem">${escapeHtml(d.description)}</textarea><p class="error-message" id="mk-desc-err" role="alert" hidden></p></div>
+                    <button class="btn btn-primary" id="mk-save" type="button">${c ? 'Save changes' : 'Create campaign'}</button> <button class="btn btn-outline" id="mk-cancel" type="button">Cancel</button>
+                </div></div>`;
+                const readDraft = (): CampaignDraft => ({
+                    name: (body.querySelector<HTMLInputElement>('#mk-name')!).value,
+                    description: (body.querySelector<HTMLTextAreaElement>('#mk-desc')!).value,
+                    goal: (body.querySelector<HTMLInputElement>('#mk-goal')!).value,
+                    channels: (body.querySelector<HTMLInputElement>('#mk-channels')!).value,
+                    clientId: (body.querySelector<HTMLSelectElement>('#mk-client-sel')!).value,
+                    status: (body.querySelector<HTMLSelectElement>('#mk-status-sel')!).value,
+                    startsOn: (body.querySelector<HTMLInputElement>('#mk-start')!).value,
+                    endsOn: (body.querySelector<HTMLInputElement>('#mk-end')!).value,
+                    budgetRinggit: (body.querySelector<HTMLInputElement>('#mk-budget')!).value,
+                    impressions: (body.querySelector<HTMLInputElement>('#mk-impr')!).value,
+                    clicks: (body.querySelector<HTMLInputElement>('#mk-clicks')!).value,
+                    conversions: (body.querySelector<HTMLInputElement>('#mk-conv')!).value,
+                });
+                const errIds: Record<string, string> = { name: 'mk-name', clientId: 'mk-client-sel', status: 'mk-status-sel', description: 'mk-desc', goal: 'mk-goal', channels: 'mk-channels', budgetRinggit: 'mk-budget', impressions: 'mk-impr', clicks: 'mk-clicks', conversions: 'mk-conv', startsOn: 'mk-start', endsOn: 'mk-end' };
+                body.querySelector('#mk-cancel')?.addEventListener('click', () => { campFormBox.innerHTML = ''; editingCamp = null; });
+                body.querySelector('#mk-save')?.addEventListener('click', async () => {
+                    const draft = readDraft();
+                    const prob = validateCampaign(draft);
+                    if (prob) {
+                        const fid = errIds[prob.field] || prob.field;
+                        const msgId = fid + '-err';
+                        if (document.getElementById(msgId)) fieldError(fid, msgId, prob.message);
+                        const formErr = document.getElementById('mk-form-err');
+                        if (formErr) { formErr.textContent = prob.message; formErr.removeAttribute('hidden'); }
+                        return;
+                    }
+                    Object.values(errIds).forEach((fid) => clearFieldError(fid, fid + '-err'));
+                    const saveBtn = body.querySelector<HTMLButtonElement>('#mk-save');
+                    if (saveBtn) saveBtn.disabled = true;
+                    try {
+                        const payload = campaignBody(draft);
+                        if (editingCamp) await call('/api/campaigns?id=' + encodeURIComponent(editingCamp.id), 'PATCH', payload);
+                        else await call('/api/campaigns', 'POST', payload);
+                        showToast(editingCamp ? 'Campaign updated.' : 'Campaign created.');
+                        editingCamp = null;
+                        campFormBox.innerHTML = '';
+                        await loadCamps();
+                    } catch (e: any) {
+                        const m = String(e.message || 'Could not save the campaign.');
+                        const formErr = document.getElementById('mk-form-err');
+                        if (formErr) { formErr.textContent = m; formErr.removeAttribute('hidden'); }
+                        showToast(m, 'error');
+                        if (saveBtn) saveBtn.disabled = false;
+                    }
+                });
+                body.querySelector<HTMLInputElement>('#mk-name')?.focus();
+            }
+            // Search and filter re-load the list through the API, so the server does the matching.
+            body.querySelector<HTMLInputElement>('#wf-camp-q')?.addEventListener('input', () => { campQ = body.querySelector<HTMLInputElement>('#wf-camp-q')!.value; loadCamps(); });
+            body.querySelector<HTMLSelectElement>('#wf-camp-status-filter')?.addEventListener('change', () => { campStatusFilter = body.querySelector<HTMLSelectElement>('#wf-camp-status-filter')!.value; loadCamps(); });
+            campFormBox.innerHTML = readOnly ? '<p class="text-secondary" style="margin-top:1rem;">Your role is read-only.</p>' : `<p style="margin-top:1rem;"><button class="btn btn-primary" id="wf-camp-new" type="button">New campaign</button></p>`;
+            body.querySelector('#wf-camp-new')?.addEventListener('click', () => showCampaignForm(null));
+            drawCamps(camps);
+
             body.querySelectorAll<HTMLElement>('[data-wf-notes]').forEach((b) => b.addEventListener('click', async () => {
                 const id = b.dataset.wfNotes!, row = body.querySelector<HTMLElement>('#wf-notes-' + CSS.escape(id))!, cell = row.querySelector('td')!;
                 if (!row.classList.contains('view-hidden')) { row.classList.add('view-hidden'); return; }
@@ -3850,7 +4177,7 @@ Return a single valid JSON object with these keys:
                         paintResults();
                         results.scrollIntoView({ block: 'start' });
                     }));
-                } catch { historyBox.innerHTML = '<p class="text-secondary">Could not load your recent drafts.</p>'; }
+                } catch { historyBox.innerHTML = `<p class="error-message" role="alert">Could not load your recent drafts. Reload the page to try again; your current draft is not affected.</p>`; }
             }
             loadHistory();
         }
@@ -3860,19 +4187,19 @@ Return a single valid JSON object with these keys:
         let audioPdfClip: { t: any; segs: AudioSegment[]; mentions: AudioMention[] } | null = null; // the clip on screen, for Export PDF
         let audioCurrentId: string | null = null;
 
-        async function renderAudioView() {
-            const container = document.getElementById('signal-audio-view');
+        async function renderAudioView(opts: { containerId?: string; videoOnly?: boolean } = {}) {
+            const container = document.getElementById(opts.containerId || 'signal-audio-view');
             if (!container) return;
-            container.innerHTML = `<div class="view-header"><div><h2>Audio Coverage</h2><p class="text-secondary">Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.</p></div><button type="button" id="au-pdf" class="btn btn-outline">Export PDF</button></div>
+            container.innerHTML = `<div class="view-header"><div><h2>${opts.videoOnly ? 'Video Analysis' : 'Audio Coverage'}</h2><p class="text-secondary">${opts.videoOnly ? 'Upload a video or paste a link to a video file. The app reads the sound, writes the transcript, finds every mention of a brand, and looks at six still frames for clients shown on screen but never spoken. Sentiment is an AI estimate, not a fact: listen before you rely on it.' : 'Play a broadcast or podcast clip, read the transcript, and jump to every mention of a brand. Sentiment is an AI estimate, not a fact: listen before you rely on it.'}</p></div><button type="button" id="au-pdf" class="btn btn-outline">Export PDF</button></div>
                 <details class="card pnew" id="au-add" style="margin-bottom:1rem;"><summary class="card-body pb-0"><h3>Add a clip</h3></summary><div class="card-body">
-                    <p class="text-secondary">Upload a broadcast or podcast clip, or a video clip (audio up to 8 MB; video up to about 4 minutes). For a video, its sound and six still frames are taken in your browser, and the video itself is not uploaded. AI transcribes the sound, your clients' names are searched for, and each spoken mention is rated, with a short summary and topics. The frames are checked for on-screen text and logos, which can reveal a client that is shown but never spoken; those are marked "On screen" and are not rated. Only six moments are looked at, so something shown between them is missed. This takes about a minute. Check the transcript before you rely on it.</p>
+                    <p class="text-secondary">${opts.videoOnly ? 'Upload a video clip (about 4 minutes) or paste a direct link to a video file. A page on YouTube, Facebook or TikTok is not a file: save the video and upload it.' : 'Upload a broadcast or podcast clip, or a video clip (audio up to 8 MB; video up to about 4 minutes).'} For a video, its sound and six still frames are taken in your browser, and the video itself is not uploaded. AI transcribes the sound, your clients' names are searched for, and each spoken mention is rated, with a short summary and topics. The frames are checked for on-screen text and logos, which can reveal a client that is shown but never spoken; those are marked "On screen" and are not rated. Only six moments are looked at, so something shown between them is missed. This takes about a minute. Check the transcript before you rely on it.</p>
                     <div class="cmp-fields">
-                        <div class="form-control"><label for="au-file">Audio or video file</label><input id="au-file" type="file" accept="audio/*,video/*" class="input input-bordered w-full" /></div>
+                        <div class="form-control"><label for="au-file">${opts.videoOnly ? 'Video file' : 'Audio or video file'}</label><input id="au-file" type="file" accept="${opts.videoOnly ? 'video/*' : 'audio/*,video/*'}" class="input input-bordered w-full" /></div>
                         <div class="form-control"><label for="au-source">Where it is from</label><input id="au-source" class="input input-bordered w-full" maxlength="120" placeholder="e.g. Bernama Radio, morning news" /></div>
                         <div class="form-control"><label for="au-lang">Language</label><select id="au-lang" class="select select-bordered w-full"><option value="auto">Detect it</option><option value="en">English</option><option value="ms">Bahasa Malaysia</option><option value="zh">中文</option><option value="ta">தமிழ்</option></select></div>
                     </div>
                     <button id="au-upload" class="btn btn-primary" type="button">Upload and transcribe</button> <span id="au-msg" class="text-secondary" role="status"></span>
-                    <div class="form-control" style="margin-top:1rem;"><label for="au-link">Or a link to the file</label><input id="au-link" type="url" class="input input-bordered w-full" placeholder="https://example.com/episode.mp3" /><p class="text-secondary" style="font-size:.85rem;margin:.25rem 0 0;">A direct link to an audio or video file, up to 8 MB. A page on YouTube, Facebook, TikTok or similar is not a file: save the video and upload it above.</p></div>
+                    <div class="form-control" style="margin-top:1rem;"><label for="au-link">Or a link to the file</label><input id="au-link" type="url" class="input input-bordered w-full" placeholder="https://example.com/episode.mp3" /><p class="text-secondary" style="font-size:.85rem;margin:.25rem 0 0;">${opts.videoOnly ? 'A direct link to a video file, up to 8 MB. A page on YouTube, Facebook, TikTok or similar is not a file: save the video and upload it above.' : 'A direct link to an audio or video file, up to 8 MB. A page on YouTube, Facebook, TikTok or similar is not a file: save the video and upload it above.'}</p></div>
                     <button id="au-link-go" class="btn btn-outline" type="button">Fetch and transcribe</button> <span id="au-link-msg" class="text-secondary" role="status"></span>
                 </div></details>
                 <div id="au-body"><div class="card"><div class="card-body"><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--chart"></div><div class="skeleton skeleton--row"></div></div></div></div>`;
@@ -3945,7 +4272,7 @@ Return a single valid JSON object with these keys:
                         }
                     }
                     showToast(`Clip added. ${out.mentions} mention${out.mentions === 1 ? '' : 's'} found.${screen}`);
-                    renderAudioView();
+                    renderAudioView(opts);
                 } catch (e: any) { msg.className = 'error-message'; msg.textContent = e.message || 'Could not add the clip.'; btn.disabled = false; }
             });
             // A link to a media file: the server fetches it, transcribes it and finds mentions, the same as an upload.
@@ -3962,7 +4289,7 @@ Return a single valid JSON object with these keys:
                     if (out.error) throw new Error(out.error);
                     audioCurrentId = out.id;
                     showToast(`Clip added. ${out.mentions} mention${out.mentions === 1 ? '' : 's'} found.`);
-                    renderAudioView();
+                    renderAudioView(opts);
                 } catch (e: any) { msg.className = 'error-message'; msg.textContent = e.message || 'Could not add the clip.'; btn.disabled = false; }
             });
             const body = document.getElementById('au-body')!;
@@ -3972,8 +4299,8 @@ Return a single valid JSON object with these keys:
                 const out = await readApiJson(await apiFetch('/api/audio'));
                 if (out.error) throw new Error(out.error);
                 list = out.transcripts || [];
-            } catch (e: any) { fail(e.message, renderAudioView); return; }
-            if (!list.length) { body.innerHTML = `<div class="empty-state"><h4>No audio coverage yet</h4><p>Open “Add a clip” above to upload a broadcast or podcast clip. It is transcribed and searched for your clients' names.</p></div>`; return; }
+            } catch (e: any) { fail(e.message, () => renderAudioView(opts)); return; }
+            if (!list.length) { body.innerHTML = `<div class="empty-state"><h4>${opts.videoOnly ? 'No videos yet' : 'No audio coverage yet'}</h4><p>${opts.videoOnly ? 'Add a video above: upload a video file or paste a direct link to one. It is transcribed, searched for your clients\' names, and checked frame by frame for clients shown on screen.' : 'Open “Add a clip” above to upload a broadcast or podcast clip. It is transcribed and searched for your clients\' names.'}</p></div>`; const addBox = document.getElementById('au-add'); if (addBox instanceof HTMLDetailsElement) addBox.open = true; return; }
             if (!audioCurrentId || !list.some((t) => t.id === audioCurrentId)) audioCurrentId = list[0].id;
             await showAudioClip(body, list, fail);
         }
@@ -4110,7 +4437,7 @@ Return a single valid JSON object with these keys:
             document.getElementById('au-delete')?.addEventListener('click', () => showConfirmationModal('Delete this clip, its transcript and its mentions? This cannot be undone.', async () => {
                 await apiFetch(`/api/audio?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
                 audioCurrentId = null;
-                renderAudioView();
+                renderAudioView(document.getElementById('signal-video-view')?.contains(body) ? { containerId: 'signal-video-view', videoOnly: true } : {});
             }));
             document.getElementById('au-clip')?.addEventListener('change', (e) => { audioCurrentId = (e.target as HTMLSelectElement).value; showAudioClip(body, list, fail); });
             document.getElementById('au-root')?.addEventListener('keydown', (e) => {
@@ -4358,7 +4685,8 @@ Return a single valid JSON object with these keys:
                 contacts = body.contacts || [];
                 max = body.max || max;
             } catch (e: any) {
-                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the media list: ${escapeHtml(e.message)}</p></div>`;
+                container.innerHTML = stateError('load the media list', e);
+            document.getElementById('state-retry')?.addEventListener('click', () => renderOutreachContactsView());
                 return;
             }
             const rows = contacts.map((c: any) => {
@@ -4604,7 +4932,8 @@ Return a single valid JSON object with these keys:
                 if (!Array.isArray(body.pitches)) throw new Error('The pitch list came back incomplete. Try again in a moment.');
                 contacts = (await readApiJson(cr)).contacts || [];
             } catch (e: any) {
-                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load pitches: ${escapeHtml(e.message)}</p></div>`;
+                container.innerHTML = stateError('load pitches', e);
+            document.getElementById('state-retry')?.addEventListener('click', () => renderOutreachPitchesView());
                 return;
             }
             const scroller = document.getElementById('main-content');
@@ -4898,13 +5227,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         /** Site admin only: people who asked for early access from the landing page, oldest unanswered first. They can be marked as contacted or removed. */
         async function renderAccessRequestsCard(el: HTMLElement) {
-            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Early-access requests</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Early-access requests</h3></div><div class="card-body">${stateLoading('Loading early-access requests…')}</div></div>`;
             let list: any[];
             try {
                 const out = await readApiJson(await apiFetch('/api/waitlist'));
                 if (out.error) throw new Error(out.error);
                 list = out.requests;
-            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load requests: ${escapeHtml(e.message)}</p></div></div>`; return; }
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body">${stateError('load early-access requests', e)}</div></div>`; document.getElementById('state-retry')?.addEventListener('click', () => renderAccessRequestsCard(el)); return; }
             const when = (ts: number) => new Date(ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
             const sorted = [...list].sort((a, b) => (a.contactedAt ? 1 : 0) - (b.contactedAt ? 1 : 0) || a.createdAt - b.createdAt);
             const waiting = list.filter((r) => !r.contactedAt).length;
@@ -4965,13 +5294,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         /** Site admin only: create trial links and manage the trials they started. */
         async function renderTrialsCard(el: HTMLElement, fresh?: any) {
-            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Trial access</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Trial access</h3></div><div class="card-body">${stateLoading('Loading trial access…')}</div></div>`;
             let trials: any[], defaultDays = 7;
             try {
                 const out = await readApiJson(await apiFetch('/api/trials'));
                 if (out.error) throw new Error(out.error);
                 trials = out.trials; defaultDays = out.defaultDays;
-            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load trials: ${escapeHtml(e.message)}</p></div></div>`; return; }
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body">${stateError('load trial access', e)}</div></div>`; document.getElementById('state-retry')?.addEventListener('click', () => renderTrialsCard(el)); return; }
             const when = (ts: number | null) => ts ? new Date(ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
             const rows = trials.map((t: any) => `<tr>
                 <td><strong>${escapeHtml(t.label || '(no label)')}</strong>${t.orgName ? `<div class="text-secondary">${escapeHtml(t.orgName)} · ${escapeHtml(t.ownerEmail || '')}</div>` : ''}</td>
@@ -4995,7 +5324,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const msg = document.getElementById('trial-msg')!; msg.textContent = '';
                 const out = await readApiJson(await apiFetch('/api/trials', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ count: num('trial-count'), days: num('trial-days'), label: (document.getElementById('trial-label') as HTMLInputElement).value }) }));
-                if (out.error) { msg.textContent = out.error; return; }
+                if (out.error) { fieldError('inv-email', 'inv-msg', out.error + ' Check the email address and try again.'); return; } clearFieldError('inv-email', 'inv-msg');
                 await renderTrialsCard(el, out); // redraws the list, then shows the new links once
             });
             const showLinks = (out: any) => {
@@ -5048,13 +5377,13 @@ const AUDIT_LABELS: { [k: string]: string } = {
 
         /** Your own signed-in devices, with sign-out. */
         async function renderSessionsCard(el: HTMLElement) {
-            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Your devices</h3></div><div class="card-body"><div class="spinner"></div></div></div>`;
+            el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Your devices</h3></div><div class="card-body">${stateLoading('Loading your devices…')}</div></div>`;
             let list: any[];
             try {
                 const out = await readApiJson(await apiFetch('/api/sessions'));
                 if (out.error) throw new Error(out.error);
                 list = out.sessions;
-            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load your devices: ${escapeHtml(e.message)}</p></div></div>`; return; }
+            } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body">${stateError('load your devices', e)}</div></div>`; document.getElementById('state-retry')?.addEventListener('click', () => renderSessionsCard(el)); return; }
             const rows = list.map((s: any) => `<tr>
                 <td><strong>${escapeHtml(s.device)}</strong>${s.current ? ' <span class="badge badge-success">This device</span>' : ''}</td>
                 <td class="text-secondary">${escapeHtml(s.ip || '—')}</td>
@@ -5129,6 +5458,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     <td>${escapeHtml(e.actor || '—')}</td>
                     <td>${escapeHtml(AUDIT_LABELS[e.action] || e.action)}${e.target ? ' <strong>' + escapeHtml(e.target) + '</strong>' : ''}${e.detail ? '<div class="text-secondary">' + escapeHtml(e.detail) + '</div>' : ''}</td>
                     <td class="text-secondary">${escapeHtml(e.ip || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="text-secondary">Nothing recorded yet.</td></tr>';
+                if (!entries.length) { el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Activity log</h3></div><div class="card-body">${stateEmpty('Nothing recorded yet', 'Sign-ins, invitations and other sensitive actions will appear here when they happen.')}</div></div>`; return; }
                 el.innerHTML = `<div class="card"><div class="card-body pb-0"><h3>Activity log</h3></div>
                     <div class="card-body" style="overflow-x:auto;">
                         <p class="text-secondary">Who signed in, who was invited or removed, and other sensitive actions in your organisation. Kept for 13 months. Network addresses are partly hidden.</p>
@@ -5139,7 +5469,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                     try { await load(entries[entries.length - 1].createdAt); draw(); } catch (e: any) { showToast(e.message, 'error'); }
                 });
             };
-            try { await load(); draw(); } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body"><p class="error-message">Could not load the activity log: ${escapeHtml(e.message)}</p></div></div>`; }
+            try { await load(); draw(); } catch (e: any) { el.innerHTML = `<div class="card"><div class="card-body">${stateError('load the activity log', e)}</div></div>`; document.getElementById('state-retry')?.addEventListener('click', () => renderAuditCard(el)); }
         }
 
         /** Plan and this month's usage against the plan's limits. */
@@ -5268,7 +5598,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 msg.textContent = '';
                 const res = await apiFetch('/api/org', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: (document.getElementById('org-name-input') as HTMLInputElement).value }) });
                 const out = await readApiJson(res);
-                if (!res.ok) { msg.textContent = out.error || 'Could not rename the organisation.'; return; }
+                if (!res.ok) { fieldError('org-name-input', 'org-name-msg', (out.error || 'Could not rename the organisation.') + ' Try a different name, then save again.'); return; } clearFieldError('org-name-input', 'org-name-msg');
                 if (out.name && authState.org) authState.org.name = out.name;
                 renderUserMenu();
                 showToast('Organisation name saved.');
@@ -5286,7 +5616,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (body.error) throw new Error(body.error);
                 if (!Array.isArray(body.members) || !Array.isArray(body.invites)) throw new Error('The team list came back incomplete. Try again in a moment.');
             } catch (e: any) {
-                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the team: ${escapeHtml(e.message)}</p></div>`;
+                container.innerHTML = stateError('load the team', e);
+                document.getElementById('state-retry')?.addEventListener('click', () => renderTeamView());
                 return;
             }
             body.members = body.members || []; body.invites = body.invites || [];
@@ -5421,7 +5752,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 body = await readApiJson(res);
                 if (body.error) throw new Error(body.error);
             } catch (e: any) {
-                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the sources: ${escapeHtml(e.message)}</p></div>`;
+                container.innerHTML = stateError('load the news sources', e);
+                document.getElementById('state-retry')?.addEventListener('click', () => renderFeedsView());
                 return;
             }
             const refresh = () => { void renderFeedsView(); };
@@ -6106,7 +6438,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (body.error) throw new Error(body.error);
                 if (!Array.isArray(body.indicators)) throw new Error('The indicator list came back incomplete. Try again in a moment.');
             } catch (e: any) {
-                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load indicators: ${escapeHtml(e.message)}</p></div>`;
+                container.innerHTML = stateError('load indicators', e);
+                document.getElementById('state-retry')?.addEventListener('click', () => renderIndicatorsView());
                 return;
             }
             const today = new Date().toISOString().slice(0, 10);
@@ -6203,7 +6536,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (report.error) throw new Error(report.error);
                 if (!report.scope || !report.impact) throw new Error('The report came back incomplete. Try again in a moment.');
             } catch (e: any) {
-                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the report: ${escapeHtml(e.message)}</p></div>`;
+                container.innerHTML = stateError('load the report', e);
+                document.getElementById('state-retry')?.addEventListener('click', () => renderMeasureObjectivesView());
                 return;
             }
 
@@ -6619,7 +6953,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 if (d.error) throw new Error(d.error);
                 if (!d.sentimentMix || !d.quality || !d.objectives || !Array.isArray(d.latest)) throw new Error('The dashboard data came back incomplete. Try again in a moment.');
             } catch (e: any) {
-                container.innerHTML = `<div class="empty-state"><p class="error-message">Could not load the dashboard: ${escapeHtml(e.message)}</p></div>`;
+                container.innerHTML = stateError('load the dashboard', e);
+                document.getElementById('state-retry')?.addEventListener('click', () => renderDashboardView());
                 return;
             }
 
@@ -7120,8 +7455,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             if (net === null) return dark ? '#7c8ba1' : '#94a3b8'; // no tagged articles yet: a mid grey that still shows on the map
             return net > 5 ? '#10B981' : net < -5 ? '#EF4444' : '#94A3B8';
         };
-        const loadingHtml = (msg: string) => `<div class="empty-state"><div class="spinner"></div><p>${msg}</p></div>`;
-        const errorHtml = (msg: string) => `<div class="empty-state"><p class="error-message">${escapeHtml(msg)}</p></div>`;
+        const loadingHtml = (msg: string) => stateLoading(msg);
+        const errorHtml = (msg: string) => `<div class="state-box state-box--error" role="alert"><p class="error-message">${escapeHtml(msg)}</p><p class="text-secondary">Your work is still here. Check your connection, then reload this screen.</p></div>`;
         const headlineLi = (h: any) => `<li class="dash-headline"><a href="${escapeHtml(h.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(h.title)}</a><div class="text-secondary">${escapeHtml(h.source)} · ${timeAgo(h.publishedAt)}</div></li>`;
 
         /** Insights: Regional Map, from headlines that name a Malaysian state or federal territory. */
@@ -8191,6 +8526,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'veritas-cases-view': () => { const el = document.getElementById('veritas-cases-view'); if (el) void renderCasesView(el); },
             'signal-feed-view': renderSignalFeedView,
             'signal-audio-view': renderAudioView,
+            'signal-video-view': () => renderAudioView({ containerId: 'signal-video-view', videoOnly: true }),
             'attention-view': () => { const el = document.getElementById('attention-view'); if (el) void renderAttentionView(el); },
             'signal-clippings-view': () => { const el = document.getElementById('signal-clippings-view'); if (el) void renderClippingsView(el, appState.clients.map((c) => ({ id: c.id, name: c.name }))); },
             'signal-image-analysis-view': renderSignalImageAnalysisView,
@@ -8203,6 +8539,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'engage-prep-view': renderEngagePrepView,
             'engage-newsroom-view': renderNewsroomView,
             'workspace-workflow-view': () => renderWorkflowView(),
+            'marketing-view': () => renderWorkflowView('', 'marketing-view'),
             'dashboard-assistant-view': renderAssistantView,
             'amplify-composer-view': renderAmplifyComposerView,
             'client-coverage-view': renderClientCoverageView,
@@ -8222,6 +8559,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
         }
 
         function switchView(viewId: string) {
+            (window as any).__prvailSwitchView = () => switchView(getActiveView());
             document.querySelectorAll('.view').forEach(v => v.classList.add('view-hidden'));
             const targetView = document.getElementById(viewId);
             if (targetView) {
@@ -8230,6 +8568,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 updateSidebar(viewId);
                 if (document.querySelector('#nav-more [data-view="' + viewId + '"]')) (document.getElementById('nav-more') as HTMLDetailsElement | null)?.setAttribute('open', '');
                 updateHeaderTitle(viewId);
+                document.getElementById('main-content')?.focus({ preventScroll: true });
                 document.dispatchEvent(new CustomEvent('prvail:view', { detail: { view: viewId } }));
                 // Invalidate map size if switching to map view to fix rendering issues
                 if (viewId === 'nusapulse-map-view' && appState.currentClient && appState.mapInstance) {
@@ -8411,6 +8750,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <li><a class="sub-nav-item" data-view="signal-feed-view">Real-Time Feed</a></li>
                                 <li><a class="sub-nav-item" data-view="signal-clippings-view">Clippings</a></li>
                                 <li><a class="sub-nav-item" data-view="signal-audio-view">Audio Coverage</a></li>
+                                <li><a class="sub-nav-item" data-view="signal-video-view">Video Analysis</a></li>
                                 <li><a class="sub-nav-item" data-view="signal-image-analysis-view">Image Analysis</a></li>
                                 <li><a class="sub-nav-item" data-view="nusapulse-map-view">Regional Map</a></li>
                                 <li><a class="sub-nav-item" data-view="nusapulse-insights-view">Sector Analysis</a></li>
@@ -8426,6 +8766,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </div>
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="veritas-claim-view">Claim Check</a></li>
+                                <li><a class="sub-nav-item" data-view="veritas-deepfake-view">Deepfake Detection</a></li>
                                 <li><a class="sub-nav-item" data-view="veritas-cases-view">Case Files</a></li>
                                 <li><a class="sub-nav-item" data-view="veritas-integrity-view">Risk summary</a></li>
                             </ul>
@@ -8492,6 +8833,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                                 <svg class="nav-item__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                             </div>
                             <ul class="sub-nav-list">
+                                <li><a class="sub-nav-item" data-view="marketing-view">Marketing</a></li>
                                 <li><a class="sub-nav-item" data-view="workspace-workflow-view">Campaigns &amp; Tasks</a></li>
                                 <li><a class="sub-nav-item" data-view="team-members-view">Members &amp; Invites</a></li>
                                 <li><a class="sub-nav-item" data-view="workspace-feeds-view">News Sources</a></li>
@@ -8532,6 +8874,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="signal-clippings-view" class="view view-hidden"></div>
                         <div id="attention-view" class="view view-hidden"></div>
                         <div id="signal-audio-view" class="view view-hidden"></div>
+                        <div id="signal-video-view" class="view view-hidden"></div>
                         <div id="signal-image-analysis-view" class="view view-hidden"></div>
                         <div id="amplify-comms-view" class="view view-hidden"></div>
                         <div id="clients-view" class="view view-hidden"></div>
@@ -8550,6 +8893,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="client-portfolio-view" class="view view-hidden"></div>
                         <div id="team-members-view" class="view view-hidden"></div>
                         <div id="workspace-workflow-view" class="view view-hidden"></div>
+                        <div id="marketing-view" class="view view-hidden"></div>
                         <div id="dashboard-assistant-view" class="view view-hidden"></div>
                         <div id="workspace-feeds-view" class="view view-hidden"></div>
                         <div id="outreach-contacts-view" class="view view-hidden"></div>
@@ -8717,14 +9061,20 @@ const AUDIT_LABELS: { [k: string]: string } = {
             const infoModalOverlay = document.getElementById('info-modal-overlay');
             const infoModalClose = document.getElementById('info-modal-close');
 
+            let untrapInfo: (() => void) | null = null;
             const hideInfoModal = () => {
                 infoModalOverlay?.classList.remove('visible');
+                infoModalOverlay?.removeEventListener('dialog-escape', hideInfoModal);
+                untrapInfo?.(); untrapInfo = null;
             };
             
             infoModalClose?.addEventListener('click', hideInfoModal);
             infoModalOverlay?.addEventListener('click', (e) => {
                 if (e.target === infoModalOverlay) hideInfoModal();
             });
+            infoModalOverlay?.addEventListener('dialog-escape', hideInfoModal);
+            // Trap focus whenever the info dialog becomes visible (opened from other modules).
+            if (infoModalOverlay) new MutationObserver(() => { const vis = infoModalOverlay.classList.contains('visible'); if (vis && !untrapInfo) untrapInfo = trapDialogFocus(infoModalOverlay); else if (!vis && untrapInfo) { untrapInfo(); untrapInfo = null; } }).observe(infoModalOverlay, { attributes: true, attributeFilter: ['class'] });
 
             document.getElementById('terms-link')?.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -8758,8 +9108,8 @@ const AUDIT_LABELS: { [k: string]: string } = {
             };
             resetAddForm();
             editSiteDetect = wireSiteDetect({ website: 'edit-client-website-input', status: 'edit-client-detect-status', industry: 'edit-client-industry-input', name: undefined });
-            const closeAddClientModal = () => {
-                addClientModal?.classList.remove('visible');
+                        const closeAddClientModal = () => {
+                if (closeAddDialog) { closeAddDialog(); closeAddDialog = null; } else addClientModal?.classList.remove('visible');
                 resetAddForm();
             };
             document.getElementById('add-client-cancel-button')?.addEventListener('click', closeAddClientModal);
@@ -8769,9 +9119,9 @@ const AUDIT_LABELS: { [k: string]: string } = {
                 const name = (document.getElementById('client-name-input') as HTMLInputElement).value.trim();
                 const website = (document.getElementById('add-client-website-input') as HTMLInputElement).value.trim();
                 const industry = addIndustry.value.trim();
-                if (!website) { showToast("Enter the client's website address.", 'error'); return; }
-                if (!name) { showToast('Enter the client name.', 'error'); return; }
-                if (!industry) { showToast("Choose the client's industry.", 'error'); return; }
+                if (!website) { fieldError('add-client-website-input', 'add-client-form-err', "Enter the client's website address. Add the full address, for example www.example.com."); return; }
+                if (!name) { fieldError('client-name-input', 'add-client-form-err', 'Enter the client name. Type the name, then save again.'); return; }
+                if (!industry) { fieldError('client-industry-input', 'add-client-form-err', "Choose the client's industry. Pick one from the list, then save again."); return; }
                 btn.disabled = true;
                 await addSiteDetect.whenDone().catch(() => undefined); // the site may still be being read
                 btn.disabled = false;

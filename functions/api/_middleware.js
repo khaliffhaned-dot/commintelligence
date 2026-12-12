@@ -40,13 +40,26 @@ const API_VERSION = '1';
 /** "/api/v1/clients" is "/api/clients": every rule below is written against the unversioned path, so both names are treated identically. */
 const unversioned = (pathname) => pathname.replace(/^\/api\/v1(?=\/|$)/, '/api');
 
-/** Adds the request id and the API version to a response (cloning it if its headers are locked). */
+/** The headers every API answer carries. One place sets them, so no route can forget them: the request id for support, the API version
+ *  for clients, no-store so a private answer is never kept in a shared cache, and nosniff so a browser cannot guess a different type. */
+const API_HEADERS = (requestId) => ({
+    'X-Request-Id': requestId,
+    'X-API-Version': API_VERSION,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+});
+
+/** Adds the request id, the API version and the shared headers to a response (cloning it if its headers are locked). */
 function withRequestId(res, requestId) {
     if (res.status === 101) return res; // a WebSocket upgrade: rebuilding the response would drop the socket
-    try { res.headers.set('X-Request-Id', requestId); res.headers.set('X-API-Version', API_VERSION); return res; } catch { /* locked headers */ }
+    const headers = API_HEADERS(requestId);
+    // A route may set its own stricter Cache-Control (for example "private, no-store" on a media file). The shared value is a floor,
+    // not a replacement: it is set only where the route set none, so no answer becomes more cacheable than its route intended.
+    if (!res.headers.has('Cache-Control')) headers['Cache-Control'] = 'no-store';
+    else delete headers['Cache-Control'];
+    try { for (const [k, v] of Object.entries(headers)) res.headers.set(k, v); return res; } catch { /* locked headers */ }
     const out = new Response(res.body, res);
-    out.headers.set('X-Request-Id', requestId);
-    out.headers.set('X-API-Version', API_VERSION);
+    for (const [k, v] of Object.entries(headers)) out.headers.set(k, v);
     return out;
 }
 

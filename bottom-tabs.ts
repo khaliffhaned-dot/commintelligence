@@ -18,7 +18,7 @@ export const TABS: { view: string; label: string; icon: string }[] = [
 export const DESKTOP_ONLY = [
     'client-portfolio-view', 'nusapulse-map-view', 'nusapulse-insights-view',
     'veritas-cases-view', 'aegis-scenario-view', 'amplify-campaign-view', 'amplify-composer-view', 'engage-newsroom-view', 'outreach-pitches-view',
-    'outreach-contacts-view', 'measure-objectives-view', 'measure-indicators-view', 'workspace-workflow-view', 'team-members-view', 'workspace-feeds-view',
+    'outreach-contacts-view', 'measure-objectives-view', 'measure-indicators-view', 'workspace-workflow-view', 'marketing-view', 'team-members-view', 'workspace-feeds-view',
 ];
 
 /** Tags the menu entries for those screens; the stylesheet hides them on a phone. */
