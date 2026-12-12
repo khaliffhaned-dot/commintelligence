@@ -7,7 +7,7 @@ import http from 'node:http';
 import { makeEnv, signUp, api, load, site } from '../tests/helpers.js';
 
 const PORT = Number(process.env.HARNESS_PORT || 8788);
-const env = makeEnv({ extra: { ADMIN_PASSCODE: 'harness-passcode-1' } });
+const env = makeEnv({ extra: { ADMIN_PASSCODE: 'harness-passcode-1', MFA_ENCRYPTION_KEY: process.env.MFA_ENCRYPTION_KEY || 'harness-dev-key-for-local-checks-only-0123456789' } });
 
 // ---- a fake AI: vision gets a reviewer-style JSON answer, text gets a plain JSON object ----
 let aiCalls = 0;

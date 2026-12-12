@@ -11,11 +11,12 @@ export const ORG_TABLES = [
     { table: 'newsroom_posts' },
     { table: 'media_files' }, // the bytes are under "<orgId>/media/" in R2 and go with deleteOrgFiles
     { table: 'campaigns' },
+    { table: 'content_plan' },
     { table: 'tasks' },
     { table: 'notes' },
     { table: 'approvals' },
     { table: 'approval_steps' },
-    { table: 'report_shares', redact: ['token_hash'] },
+    { table: 'report_shares', redact: ['token_hash', 'url_enc'] },
     { table: 'objectives' },
     { table: 'indicators' },
     { table: 'indicator_values' },
