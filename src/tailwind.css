@@ -55,3 +55,41 @@
 }
 
 @variant dark (&:where(.dark, .dark *));
+
+/* Light gray glass boxes. Class: glass-card. One class styles every card and box:
+   a light gray wash (slate-100), a blur of the moving background, a soft edge,
+   a light top line and a soft shadow. Dark mode uses a dark gray wash, so text
+   stays readable. Use it next to the size, radius and padding classes. */
+@utility glass-card {
+  background-color: color-mix(in oklab, var(--color-slate-100) 58%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  box-shadow: 0 8px 28px -12px rgb(15 23 42 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.75);
+  @variant app-dark {
+    background-color: color-mix(in oklab, var(--color-slate-800) 62%, transparent);
+    border-color: rgb(255 255 255 / 0.14);
+    box-shadow: 0 8px 28px -12px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.10);
+  }
+}
+@utility glass-card-lift {
+  transition: box-shadow 160ms ease-out, background-color 160ms ease-out;
+  &:hover {
+    background-color: color-mix(in oklab, var(--color-slate-100) 74%, transparent);
+    box-shadow: 0 14px 36px -14px rgb(15 118 110 / 0.32), inset 0 1px 0 rgb(255 255 255 / 0.85);
+  }
+  @variant app-dark {
+    &:hover {
+      background-color: color-mix(in oklab, var(--color-slate-800) 76%, transparent);
+      box-shadow: 0 14px 36px -14px rgb(45 212 191 / 0.30), inset 0 1px 0 rgb(255 255 255 / 0.14);
+    }
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-card {
+    background-color: var(--color-slate-100);
+  }
+  [data-theme="dark"] .glass-card {
+    background-color: var(--color-slate-800);
+  }
+}

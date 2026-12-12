@@ -7241,9 +7241,9 @@ html[data-theme] #app-container .media-preview-link { overflow-wrap: anywhere; }
 
    Type     12 / 13 / 14 / 16 / 18 / 22 / 28 / 36 / 48 px, body 16/1.6,
             three weights (400, 500, 600), tabular figures in all data.
-   Colour   warm paper, one ink family, teal for interaction, gold for the
-            brand mark only, and four semantic status pairs with soft tints.
-            Every text/background pair below reaches WCAG AA.
+   Colour   clean neutral slate, one ink family, teal for interaction,
+            gold for the brand mark only, and four semantic status pairs
+            with soft tints. Every text/background pair reaches WCAG AA.
    Depth    three soft elevations, one hairline (--line), no glass, no blur.
    Motion   120–180 ms, ease-out, and none when the person asks for less.
    ========================================================================== */
@@ -7261,17 +7261,17 @@ html[data-theme] body {
     --lh-tight: 1.2; --lh-snug: 1.4; --lh-body: 1.6;
     --w-regular: 400; --w-medium: 500; --w-semibold: 600;
 
-    /* ---- warm paper, ink and one hairline ---- */
-    --paper: #f6f3ec;
-    --paper-raised: #fbf9f4;
-    --surface: #fffdf8;
-    --surface-light: #f1ede3;
-    --surface-sunken: #efeae0;
-    --line: #e3dccf;
-    --line-strong: #cec5b4;
-    --ink: #161a18;
-    --ink-2: #4b534f;
-    --ink-3: #6b736e;
+    /* ---- clean neutral slate, ink and one hairline ---- */
+    --paper: #f8fafc;
+    --paper-raised: #eef2f7;
+    --surface: #ffffff;
+    --surface-light: #f1f5f9;
+    --surface-sunken: #eef2f7;
+    --line: #e2e8f0;
+    --line-strong: #cbd5e1;
+    --ink: #0f172a;
+    --ink-2: #475569;
+    --ink-3: #64748b;
     --background: var(--paper);
     --border-color: var(--line);
     --text-primary: var(--ink);
@@ -7291,23 +7291,23 @@ html[data-theme] body {
     --brand-teal: #0e6b62;
 
     /* ---- semantic status, each with a soft tint (AA on its tint) ---- */
-    --ok: #1f6a3d;      --ok-soft: #e2f1e6;
-    --warn: #7a4b00;    --warn-soft: #f9eed6;
-    --bad: #a32a2e;     --bad-soft: #f8e3e1;
-    --info: #1e4e79;    --info-soft: #e3eef8;
+    --ok: #1f6a3d;      --ok-soft: #e6f4ec;
+    --warn: #7a4b00;    --warn-soft: #fdf3e3;
+    --bad: #a32a2e;     --bad-soft: #fdeceb;
+    --info: #1e4e79;    --info-soft: #e8f0fa;
     --success: var(--ok);    --success-bg: var(--ok-soft);
     --warning: #9a6100;      --warning-text: var(--warn); --warning-bg: var(--warn-soft);
     --danger: var(--bad);    --danger-bg: var(--bad-soft);
     --info-bg: var(--info-soft);
-    --neutral: #5c6560;      --neutral-bg: #ece8de;
+    --neutral: #64748b;      --neutral-bg: #eef2f7;
     --app-ok: var(--ok);     --app-ok-bg: var(--ok-soft);
     --app-bad: var(--bad);   --app-bad-bg: var(--bad-soft);
     --app-warn: var(--warn); --app-warn-bg: var(--warn-soft);
 
     /* ---- three quiet elevations; cards take only the first ---- */
-    --elev-1: 0 1px 2px rgba(22, 26, 24, 0.05);
-    --elev-2: 0 2px 8px -2px rgba(22, 26, 24, 0.08);
-    --elev-3: 0 18px 44px -18px rgba(22, 26, 24, 0.26);
+    --elev-1: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --elev-2: 0 2px 8px -2px rgba(15, 23, 42, 0.08);
+    --elev-3: 0 18px 44px -18px rgba(15, 23, 42, 0.26);
     --shadow-sm: var(--elev-1); --shadow-md: var(--elev-2); --shadow-lg: var(--elev-3);
     --glass-shadow: var(--elev-1); --glass-shadow-hover: var(--elev-2);
     --card-shadow: var(--elev-1); --card-shadow-hover: var(--elev-2);
@@ -7320,20 +7320,20 @@ html[data-theme] body {
     --sp-1: 0.25rem; --sp-2: 0.5rem; --sp-3: 0.75rem; --sp-4: 1rem; --sp-5: 1.5rem; --sp-6: 2rem;
     --card-radius: 12px; --card-pad: 1rem;
 }
-/* Dark is its own theme, not an inverted copy: warm charcoal paper, raised
-   surfaces that get lighter with elevation, softened teal and gold, and
-   status inks that stay readable on their dark tints. */
+/* Dark is its own theme, not an inverted copy: deep slate-navy paper,
+   raised surfaces that get lighter with elevation, softened teal and
+   gold, and status inks that stay readable on their dark tints. */
 html[data-theme="dark"] body {
-    --paper: #14140f;
-    --paper-raised: #1a1914;
-    --surface: #1d1c16;
-    --surface-light: #26241c;
-    --surface-sunken: #211f18;
-    --line: #35322a;
-    --line-strong: #4a463b;
-    --ink: #f3f0e7;
-    --ink-2: #c3beb1;
-    --ink-3: #9c978b;
+    --paper: #0b0e14;
+    --paper-raised: #141824;
+    --surface: #141824;
+    --surface-light: #1c2233;
+    --surface-sunken: #11151f;
+    --line: #2a3142;
+    --line-strong: #3b445c;
+    --ink: #f1f5f9;
+    --ink-2: #cbd5e1;
+    --ink-3: #94a3b8;
     --teal: #63d6c7;
     --teal-deep: #8fe5d9;
     --teal-wash: rgba(99, 214, 199, 0.12);
@@ -7342,12 +7342,12 @@ html[data-theme="dark"] body {
     --app-ink: var(--teal-deep);
     --focus: #7fe3d5;
     --brand-teal: #63d6c7;
-    --ok: #86dba6;   --ok-soft: #1e2b20;
-    --warn: #ebc06a; --warn-soft: #2c2618;
-    --bad: #ffa09a;  --bad-soft: #32201e;
-    --info: #96c7f2; --info-soft: #1b2633;
+    --ok: #86dba6;   --ok-soft: #14261b;
+    --warn: #ebc06a; --warn-soft: #2b2110;
+    --bad: #ffa09a;  --bad-soft: #2e1a1c;
+    --info: #96c7f2; --info-soft: #16222f;
     --warning: #ebc06a; --warning-text: #f0c878;
-    --neutral: #a8a296; --neutral-bg: #2a2820;
+    --neutral: #94a3b8; --neutral-bg: #1c2233;
     --elev-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 1px 2px rgba(0, 0, 0, 0.5);
     --elev-2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 4px 12px -4px rgba(0, 0, 0, 0.55);
     --elev-3: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
@@ -7500,26 +7500,27 @@ html[data-theme] body #app-container :is(.is-stale, [data-stale="true"]) :is(.da
 html[data-theme] body #app-container .error-boundary-fallback { border: 1px solid var(--bad); background: var(--bad-soft); border-radius: var(--card-radius); padding: var(--sp-4); }
 
 /* ==========================================================================
-   Landing page, same system: warm paper, ink, one hairline, teal for action,
-   gold only on the wordmark's V, IBM Plex at 400/500/600, tabular figures.
-   Media stays visible: no picture, player or video link is hidden here.
+   Landing page, same system: clean neutral slate, ink, one hairline,
+   teal for action, gold only on the wordmark's V, IBM Plex at 400/500/600,
+   tabular figures. Media stays visible: no picture, player or video
+   link is hidden here.
    ========================================================================== */
 html[data-theme] body #landing-page {
-    --lp-ink: #161a18; --lp-chalk: #f6f3ec; --lp-paper: #fffdf8;
-    --lp-teal: #0e6b62; --lp-teal-d: #0a534c; --lp-gold: #8a5f1d;
+    --lp-ink: #0f172a; --lp-chalk: #f8fafc; --lp-paper: #ffffff;
+    --lp-teal: #0f766e; --lp-teal-d: #0b5a52; --lp-gold: #8a5f1d;
     --lp-red: #a32a2e; --lp-amber: #7a4b00;
-    --lp-line: #e3dccf; --lp-line-strong: #cec5b4; --lp-mute: #4b534f;
-    --lp-bg: #f6f3ec; --lp-bg-alt: #f1ede3; --lp-card: #fffdf8; --lp-card-2: #f6f3ec;
-    --lp-accent: #0e6b62; --lp-accent-text: #ffffff; --lp-radius: 16px;
+    --lp-line: #e2e8f0; --lp-line-strong: #cbd5e1; --lp-mute: #475569;
+    --lp-bg: #f8fafc; --lp-bg-alt: #f1f5f9; --lp-card: #ffffff; --lp-card-2: #f1f5f9;
+    --lp-accent: #0f766e; --lp-accent-text: #ffffff; --lp-radius: 16px;
     background: var(--lp-chalk) !important; color: var(--lp-ink);
     font-size: var(--type-body); line-height: var(--lh-body);
 }
 html[data-theme="dark"] body #landing-page {
-    --lp-ink: #f3f0e7; --lp-chalk: #14140f; --lp-paper: #1d1c16;
+    --lp-ink: #f1f5f9; --lp-chalk: #0b0e14; --lp-paper: #141824;
     --lp-teal: #63d6c7; --lp-teal-d: #8fe5d9; --lp-gold: #e5b15c;
     --lp-red: #ffa09a; --lp-amber: #ebc06a;
-    --lp-line: #35322a; --lp-line-strong: #4a463b; --lp-mute: #c3beb1;
-    --lp-bg: #14140f; --lp-bg-alt: #1a1914; --lp-card: #1d1c16; --lp-card-2: #26241c;
+    --lp-line: #2a3142; --lp-line-strong: #3b445c; --lp-mute: #cbd5e1;
+    --lp-bg: #0b0e14; --lp-bg-alt: #11151f; --lp-card: #141824; --lp-card-2: #1c2233;
     --lp-accent: #63d6c7; --lp-accent-text: #06231f;
 }
 html[data-theme] body #landing-page :is(h1, h2, h3, h4, strong, b, .hero-headline, .features-headline, .lp-title, .landing-logo, .lp-row dt) { font-weight: var(--w-semibold); color: var(--lp-ink); }
@@ -7610,15 +7611,15 @@ html[data-theme] body #landing-page .cov__pill--yes { color: var(--ok) !importan
 html[data-theme] body #landing-page .cov__pill--soon { color: var(--warn) !important; background: var(--warn-soft) !important; }
 html[data-theme] body #landing-page .cov li:not([class*="not"]) { background: var(--ok-soft) !important; border-color: transparent !important; color: var(--ink); }
 
-/* Closing band and footer: one deep warm panel, paper beneath. */
+/* Closing band and footer: one deep slate panel, clean page beneath. */
 html[data-theme] body #landing-page .cta-band {
-    background: #1d1c16 !important; color: #f3f0e7 !important;
-    border: 1px solid #1d1c16 !important; border-radius: var(--lp-radius) !important; box-shadow: none !important;
+    background: #0f172a !important; color: #f8fafc !important;
+    border: 1px solid #0f172a !important; border-radius: var(--lp-radius) !important; box-shadow: none !important;
 }
-html[data-theme="dark"] body #landing-page .cta-band { background: #26241c !important; border-color: #35322a !important; }
-html[data-theme] body #landing-page .cta-band :is(h2, h3) { color: #f3f0e7 !important; font-weight: var(--w-semibold) !important; font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem) !important; letter-spacing: -0.025em !important; }
-html[data-theme] body #landing-page .cta-band p { color: #c3beb1 !important; }
-html[data-theme] body #landing-page .cta-band .btn-primary { background: #fffdf8 !important; border-color: #fffdf8 !important; color: #161a18 !important; }
+html[data-theme="dark"] body #landing-page .cta-band { background: #1c2233 !important; border-color: #2a3142 !important; }
+html[data-theme] body #landing-page .cta-band :is(h2, h3) { color: #f8fafc !important; font-weight: var(--w-semibold) !important; font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem) !important; letter-spacing: -0.025em !important; }
+html[data-theme] body #landing-page .cta-band p { color: #cbd5e1 !important; }
+html[data-theme] body #landing-page .cta-band .btn-primary { background: #ffffff !important; border-color: #ffffff !important; color: #0f172a !important; }
 html[data-theme] body #landing-page .landing-footer { background: var(--lp-paper) !important; border-top: 1px solid var(--lp-line) !important; }
 
 /* ==========================================================================
@@ -7739,83 +7740,6 @@ html[data-theme] body #landing-page #plans .lp-beta :is(strong, b) { font-weight
 html[data-theme] #app-container :is(.feed-card__thumb, .today-row__thumb) { object-fit: cover; background: var(--surface-light); }
 html[data-theme] #app-container .feed-card__thumb { width: 96px; height: 72px; border-radius: 8px; margin-bottom: var(--sp-2, 0.5rem); }
 html[data-theme] #app-container .today-row__thumb { width: 64px; height: 48px; flex: none; border-radius: 6px; }
-
-/* ==========================================================================
-   PRVAiL revamp — its own format, not a copy of a big brand.
-   Left-aligned hero with the product picture on the right. Two small
-   evidence notes sit on the picture and say "example". The fact strip is
-   ruled lines, not a card grid. The work is numbered rows (01–07) with a
-   wide text column. The channel example is a plain kept-mention panel.
-   Warm paper, ink, teal for action only. No logo row, no equal cards,
-   no brand colours. This layer only changes layout, not the headline rules.
-   ========================================================================== */
-html[data-theme] body #landing-page .lp-revamp-wrap .lp-hero {
-    display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    gap: 2.5rem; align-items: center; text-align: left !important;
-    max-width: 72rem !important; padding: 3.5rem 1.5rem 3rem !important;
-}
-html[data-theme] body #landing-page .lp-revamp-copy { align-items: flex-start !important; text-align: left !important; }
-html[data-theme] body #landing-page .lp-revamp-copy .hero-headline { margin-left: 0 !important; margin-right: auto !important; }
-html[data-theme] body #landing-page .lp-revamp-copy .hero-subheadline { margin-left: 0 !important; margin-right: auto !important; }
-html[data-theme] body #landing-page .lp-revamp-copy .lang-toggle { margin-left: 0 !important; margin-right: auto !important; }
-html[data-theme] body #landing-page .lp-revamp-copy .hero-cta { justify-content: flex-start !important; }
-html[data-theme] body #landing-page .lp-revamp-panel { position: relative; min-width: 0; }
-html[data-theme] body #landing-page .lp-revamp-panel .img-slot--hero { width: 100%; }
-html[data-theme] body #landing-page .lp-note {
-    position: absolute; max-width: 15rem; background: var(--lp-paper, #fffdf8) !important;
-    border: 1px solid var(--lp-line-strong, #cec5b4) !important; border-radius: 10px !important;
-    box-shadow: var(--elev-2, 0 2px 8px -2px rgba(22,26,24,.08)) !important; padding: .7rem .85rem !important;
-}
-html[data-theme] body #landing-page .lp-note p { margin: 0 !important; }
-html[data-theme] body #landing-page .lp-note__k { font-size: var(--type-label) !important; font-weight: var(--w-semibold) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--lp-teal) !important; }
-html[data-theme] body #landing-page .lp-note__t { font-size: var(--type-small) !important; font-weight: var(--w-semibold) !important; color: var(--lp-ink) !important; margin-top: .15rem !important; }
-html[data-theme] body #landing-page .lp-note__s { font-size: var(--type-caption) !important; color: var(--lp-mute) !important; margin-top: .15rem !important; }
-html[data-theme] body #landing-page .lp-note--flag { top: 1rem; left: -0.75rem; border-left: 3px solid var(--lp-red, #b42318) !important; }
-html[data-theme] body #landing-page .lp-note--source { bottom: 1rem; right: -0.75rem; border-left: 3px solid var(--lp-teal) !important; }
-/* Fact strip: one ruled row, never four equal cards. */
-html[data-theme] body #landing-page .lp-facts { border-block: 1px solid var(--lp-line) !important; background: var(--lp-paper, #fffdf8) !important; }
-html[data-theme] body #landing-page .lp-facts__row { display: grid; grid-template-columns: repeat(4, 1fr); }
-html[data-theme] body #landing-page .lp-fact { padding: 1.1rem 1.25rem; border-left: 1px solid var(--lp-line); }
-html[data-theme] body #landing-page .lp-fact:first-child { border-left: 0; padding-left: 0; }
-html[data-theme] body #landing-page .lp-fact p { margin: 0 !important; }
-html[data-theme] body #landing-page .lp-fact__n { font-size: var(--type-body-lg) !important; font-weight: var(--w-semibold) !important; color: var(--lp-ink) !important; }
-html[data-theme] body #landing-page .lp-fact__t { font-size: var(--type-caption) !important; color: var(--lp-mute) !important; margin-top: .2rem !important; }
-/* Numbered rows: number, term, wide text. */
-html[data-theme] body #landing-page .lp-step { display: grid !important; grid-template-columns: 3.5rem 11rem minmax(0, 1fr); gap: 1.25rem; align-items: baseline; }
-html[data-theme] body #landing-page .lp-step__n { font-size: var(--type-small); font-weight: var(--w-semibold); color: var(--lp-teal); font-variant-numeric: tabular-nums; }
-html[data-theme] body #landing-page .lp-step dt { margin: 0 !important; }
-html[data-theme] body #landing-page .lp-step dd { margin: 0 !important; max-width: 44rem; }
-/* Channel example: a kept mention, shown plainly. */
-html[data-theme] body #landing-page .lp-channel {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start;
-    margin-top: 2.5rem; padding: 1.5rem; background: var(--lp-paper, #fffdf8) !important;
-    border: 1px solid var(--lp-line) !important; border-radius: var(--lp-radius, 12px) !important;
-}
-html[data-theme] body #landing-page .lp-channel__copy h3 { margin: 0 0 .5rem !important; font-size: var(--type-title-sm) !important; }
-html[data-theme] body #landing-page .lp-channel__fine { font-size: var(--type-caption) !important; color: var(--lp-mute) !important; margin-top: .75rem !important; }
-html[data-theme] body #landing-page .lp-chat { border: 1px solid var(--lp-line) !important; border-radius: 12px !important; background: var(--lp-bg-alt) !important; padding: 1rem !important; }
-html[data-theme] body #landing-page .lp-chat p { margin: 0 !important; }
-html[data-theme] body #landing-page .lp-chat__head { font-size: var(--type-label) !important; font-weight: var(--w-semibold) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--lp-mute) !important; }
-html[data-theme] body #landing-page .lp-chat__bubble { margin-top: .7rem !important; background: var(--lp-paper, #fffdf8) !important; border: 1px solid var(--lp-line) !important; border-radius: 10px !important; padding: .8rem .9rem !important; font-size: var(--type-small) !important; color: var(--lp-ink) !important; }
-html[data-theme] body #landing-page .lp-chat__meta { display: block; margin-top: .4rem; font-size: var(--type-caption); color: var(--lp-mute); }
-html[data-theme] body #landing-page .lp-chat__tag { margin-top: .6rem !important; font-size: var(--type-caption) !important; font-weight: var(--w-semibold) !important; color: var(--lp-teal) !important; }
-/* Dark theme: notes and panels stay readable. */
-html[data-theme="dark"] body #landing-page .lp-note,
-html[data-theme="dark"] body #landing-page .lp-channel,
-html[data-theme="dark"] body #landing-page .lp-chat__bubble { background: var(--surface) !important; }
-/* Phone: stack. Notes go under the picture, full width, static. */
-@media (max-width: 900px) {
-    html[data-theme] body #landing-page .lp-revamp-wrap .lp-hero { grid-template-columns: 1fr; gap: 1.75rem; padding: 2.5rem 1.25rem 2.5rem !important; }
-    html[data-theme] body #landing-page .lp-note { position: static; max-width: none; margin-top: .75rem; }
-    html[data-theme] body #landing-page .lp-facts__row { grid-template-columns: 1fr 1fr; }
-    html[data-theme] body #landing-page .lp-fact { border-left: 0; padding-left: 0; }
-    html[data-theme] body #landing-page .lp-step { grid-template-columns: 2.5rem minmax(0, 1fr); }
-    html[data-theme] body #landing-page .lp-step dd { grid-column: 2; }
-    html[data-theme] body #landing-page .lp-channel { grid-template-columns: 1fr; }
-}
-@media (prefers-reduced-motion: reduce) {
-    html[data-theme] body #landing-page .lp-revamp-wrap .lp-hero * { transition: none !important; animation: none !important; }
-}
 
 /* UX pass 1 — one clear focus ring, dialog scroll lock, comfy touch targets. */
 html[data-theme] body :focus-visible { outline: 3px solid var(--primary, #0f766e); outline-offset: 2px; }
@@ -7985,3 +7909,594 @@ body:not(.dark) .lp-hero-wrap {
   background-image: linear-gradient(to bottom, rgba(248, 250, 252, 0.82), rgba(248, 250, 252, 0.92)),
                     url('/landing-bg.webp');
 }
+/* 360px review: bright dark teal needs dark text, never white (white on #63d6c7 is 1.75:1). */
+html[data-theme] body #app-container .btn-primary { color: var(--app-accent-text); }
+html[data-theme] body #app-container .btn-primary:not(:disabled):hover { color: var(--app-accent-text); }
+html[data-theme] body #app-container :is(.client-switcher__logo, .client-card__logo) { color: var(--app-accent-text); }
+html[data-theme="dark"] body #landing-page .btn-primary:not(.cta-band .btn-primary) { color: var(--lp-accent-text) !important; }
+html[data-theme="dark"] body #landing-page .btn-primary:not(.cta-band .btn-primary):hover { color: var(--lp-accent-text) !important; }
+html[data-theme="dark"] body #landing-page .faq__chip[aria-pressed="true"] { color: var(--lp-accent-text) !important; }
+html[data-theme="dark"] body #landing-page #plans .lp-beta .btn-primary { color: var(--lp-accent-text) !important; }
+html[data-theme] body #app-container .r3-count.is-hot { color: var(--bad); }
+html[data-theme] body .tb-r3 { color: var(--bad); border-color: var(--bad); }
+html[data-theme] body #app-container :is(.ms-steps li.is-done .ms-step__mark, .dash-start__steps li.is-done .dash-start__tick) { color: var(--app-accent-text); }
+/* Closer hero words: words and lines sit a little closer together. */
+html[data-theme] body #landing-page .lp-hero .hero-headline { word-spacing: -0.06em; line-height: 1.02 !important; letter-spacing: -0.045em !important; }
+html[data-theme] body #landing-page .lp-hero .hl-pair .ai-highlight.signature { margin-right: 0.06em; }
+/* ==========================================================================
+   ENTERPRISE REFINEMENT — calmer layout, clearer hierarchy, same colours.
+   Look only. No wording, route, data or media rule changes. Pictures,
+   images and videos stay exactly where they are.
+   App: one even gutter rhythm, a quiet title band, a tidy side menu,
+   numbers that lead, and form fields with one clear edge.
+   Landing: wider air between sections, a centred measure, hairline
+   ledgers, and panels that read as one sheet of paper.
+   ========================================================================== */
+/* ---- App page shell: one gutter, one max width ---- */
+html[data-theme] body #app-container .main-content {
+    padding: 1.25rem clamp(1rem, 2.5vw, 2rem) 2.5rem !important;
+}
+html[data-theme] body #app-container :is(.view, .view-header) {
+    width: 100%; max-width: 76rem; margin-inline: auto;
+}
+html[data-theme] body #app-container .view-header {
+    padding-bottom: var(--sp-4);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: var(--sp-5) !important;
+}
+html[data-theme] body #app-container .view-header > div > h1,
+html[data-theme] body #app-container .view-header > div > h2 {
+    text-wrap: balance;
+}
+html[data-theme] body #app-container .view-header > div > p { margin-top: 0.2rem; text-wrap: pretty; }
+
+/* ---- App cards: even padding, one quiet shadow, clear title ---- */
+html[data-theme] body #app-container :is(.card, .today-card, .kpi, .client-card) {
+    border-radius: 12px !important;
+}
+html[data-theme] body #app-container .card__body,
+html[data-theme] body #app-container .card-body {
+    padding: 1.125rem 1.25rem !important;
+}
+html[data-theme] body #app-container .card__header {
+    padding: 1.125rem 1.25rem 0 !important;
+    border-bottom: 0 !important;
+}
+html[data-theme] body #app-container .card :is(h3, h4) { letter-spacing: -0.01em; }
+html[data-theme] body #app-container :is(.dash-grid, .dash-top, .clients-grid, .veritas-grid, .aegis-grid, .nexus-grid) {
+    gap: 1rem !important;
+}
+
+/* ---- Side menu and top bar: quiet, aligned, easy to scan ---- */
+html[data-theme] body #app-container .sidebar {
+    padding: 1rem 0.75rem 1.25rem !important;
+}
+html[data-theme] body #app-container .sidebar__title {
+    letter-spacing: -0.02em !important; line-height: 1.15 !important;
+}
+html[data-theme] body #app-container .nav-item,
+html[data-theme] body #app-container .sub-nav-item {
+    padding: 0.5rem 0.75rem !important; line-height: 1.45 !important;
+}
+html[data-theme] body #app-container .sub-nav-item.active {
+    box-shadow: inset 3px 0 0 var(--teal) !important;
+}
+html[data-theme] body #app-container .header {
+    min-height: 3.5rem; padding-block: 0.5rem !important;
+}
+
+/* ---- Numbers lead; small text stays calm ---- */
+html[data-theme] body #app-container .kpi--lead {
+    background: var(--surface) !important;
+    border-top: 3px solid var(--teal) !important;
+}
+html[data-theme] body #app-container .kpi__value { font-variant-numeric: tabular-nums; }
+html[data-theme] body #app-container :is(.kpi__label, .table thead th) { letter-spacing: 0.06em !important; }
+
+/* ---- Forms: one edge, soft focus, room to breathe ---- */
+html[data-theme] body #app-container :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .input, .select, .textarea) {
+    min-height: 2.5rem; padding: 0.5rem 0.75rem !important; line-height: 1.5 !important;
+}
+html[data-theme] body #app-container .btn { min-height: 2.5rem; padding-inline: 1rem !important; }
+html[data-theme] body #app-container .btn-lg { min-height: 3rem; padding: 0.7rem 1.35rem !important; }
+
+/* ---- Landing page: air, measure, one sheet ---- */
+html[data-theme] body #landing-page .lp-wrap,
+html[data-theme] body #landing-page .features-inner-container {
+    width: 100%; max-width: 68rem; margin-inline: auto !important;
+    padding-inline: clamp(1rem, 4vw, 2rem) !important;
+}
+html[data-theme] body #landing-page :is(.lp-section, .landing-section, .landing-features) {
+    padding-block: clamp(3rem, 6vw, 4.5rem) !important;
+}
+html[data-theme] body #landing-page .lp-title {
+    max-width: 24ch !important; margin-bottom: 0.9rem !important; text-wrap: balance;
+}
+html[data-theme] body #landing-page .lp-lede {
+    max-width: 42rem !important; margin-bottom: 2.25rem !important; text-wrap: pretty;
+}
+html[data-theme] body #landing-page .lp-row {
+    display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
+    gap: 0.5rem 2rem; align-items: baseline; padding: 1.15rem 0 !important;
+}
+html[data-theme] body #landing-page .lp-row dd { max-width: 46rem; }
+html[data-theme] body #landing-page :is(.trust-card, .feature-card, .plan-card) {
+    padding: 1.5rem 1.6rem !important;
+}
+html[data-theme] body #landing-page .img-slot--hero {
+    border-radius: 16px !important; overflow: hidden;
+}
+html[data-theme] body #landing-page .landing-footer {
+    padding-block: 2.5rem !important;
+}
+@media (max-width: 640px) {
+    html[data-theme] body #landing-page .lp-row {
+        grid-template-columns: 1fr; gap: 0.25rem;
+    }
+    html[data-theme] body #app-container .main-content {
+        padding: 1rem 0.85rem 2rem !important;
+    }
+    html[data-theme] body #app-container .card__body,
+    html[data-theme] body #app-container .card-body { padding: 1rem !important; }
+    html[data-theme] body #app-container .card__header { padding: 1rem 1rem 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme] body #app-container .skeleton { animation: none !important; }
+}
+
+/* 360px and desktop review: in dark mode the page behind the landing
+   text is near-black, so give the text the theme text colours. Footer,
+   news strap and coverage pills get matching dark colours too.
+   Light mode is unchanged. */
+html[data-theme="dark"] body #landing-page {
+    --lp-ink: #f1f5f9;
+    --lp-mute: #cbd5e1;
+}
+html[data-theme="dark"] body #landing-page :is(.lp-title, .lp-lede, .lp-row dt, .lp-row dd, .section-kicker, .hero-subheadline, .hero-note, .cov__note, .cov__col h3, .cov__list li, .cov__pill) { color: var(--lp-ink) !important; }
+html[data-theme="dark"] body #landing-page :is(.lp-lede, .lp-row dd, .cov__list li) { color: var(--lp-mute) !important; }
+html[data-theme="dark"] body #landing-page .lp-hero .lang-toggle button,
+html[data-theme="dark"] body #landing-page .lp-hero .lang-toggle button[aria-pressed="true"] { color: var(--lp-ink) !important; }
+html[data-theme="dark"] body #landing-page .landing-nav__link,
+html[data-theme="dark"] body #landing-page .landing-nav__link:hover,
+html[data-theme="dark"] body #landing-page .nav-signin { color: var(--lp-ink) !important; }
+html[data-theme="dark"] body #landing-page .cov__pill--yes { color: var(--ok) !important; background: var(--ok-soft) !important; }
+html[data-theme="dark"] body #landing-page .cov__pill--soon { color: var(--warn) !important; background: var(--warn-soft) !important; }
+html[data-theme="dark"] body #landing-page .cov__list li { color: var(--lp-mute) !important; background: transparent !important; }
+html[data-theme="dark"] body #landing-page .landing-footer { background: var(--lp-paper) !important; }
+html[data-theme="dark"] body #landing-page :is(.footer-links a, .footer-links .footer-install, .footer-laws__title, .footer-laws__list strong, .footer-laws__list span, .footer-laws__note, .footer-trial, .footer-trial a, .footer-copyright, .footer-brand__name, .footer-brand__line, .footer-col__title, .footer-col a) { color: var(--lp-ink) !important; }
+html[data-theme="dark"] body #landing-page .news-strap { background: var(--lp-paper) !important; border-bottom-color: var(--lp-line); }
+html[data-theme="dark"] body #landing-page .news-strap .news-strap__label { background: var(--lp-bg-alt) !important; }
+html[data-theme="dark"] body #landing-page .news-strap, html[data-theme="dark"] body #landing-page .news-strap :is(a, span, time, button, strong, .news-strap__title, .news-strap__src, .news-strap__ago, .news-strap__time, .news-strap__live) { color: var(--lp-ink) !important; }
+
+/* Older centred landing, with the background picture and a frosted panel.
+   The picture is /landing-bg.webp. A light layer sits over it in light
+   mode and a dark layer in dark mode, so the text stays readable. The
+   hero copy sits on one frosted-glass panel. The picture itself is not
+   hidden or removed. */
+html[data-theme] body #landing-page .lp-hero-wrap {
+    background-image: linear-gradient(to bottom, rgba(248, 250, 252, 0.88), rgba(248, 250, 252, 0.94)), url('/landing-bg.webp') !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+html[data-theme="dark"] body #landing-page .lp-hero-wrap {
+    background-image: linear-gradient(to bottom, rgba(11, 14, 20, 0.78), rgba(11, 14, 20, 0.9)), url('/landing-bg.webp') !important;
+}
+html[data-theme] body #landing-page .lp-hero-wrap::before { content: none !important; }
+html[data-theme] body #landing-page .lp-hero .hero-copy {
+    background: rgba(255, 255, 255, 0.62) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+    backdrop-filter: blur(14px) saturate(150%) !important;
+    border: 1px solid rgba(15, 118, 110, 0.18) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 20px 50px -20px rgba(15, 23, 42, 0.35) !important;
+    padding: clamp(1.25rem, 3vw, 2.25rem) !important;
+}
+html[data-theme="dark"] body #landing-page .lp-hero .hero-copy {
+    background: rgba(20, 24, 36, 0.58) !important;
+    border-color: rgba(99, 214, 199, 0.22) !important;
+    box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.7) !important;
+}
+@media (max-width: 640px) {
+    html[data-theme] body #landing-page .lp-hero .hero-copy { padding: 1.1rem !important; border-radius: 16px !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    html[data-theme] body #landing-page .lp-hero .hero-copy { background: var(--lp-paper) !important; }
+}
+
+/* ==========================================================================
+   FLEXIBLE EVERYWHERE + DYNAMIC TECH BACKGROUND (app only)
+   Every page and module stretches or stacks with its own container, and
+   fonts are fluid: they grow and shrink with the width of the screen and
+   of the card they sit in. The app canvas gets a slow, quiet tech
+   background in the Cloudflare manner: a fine grid, soft light blobs and
+   moving dots. Cards stay solid so text always reads. Nothing moves when
+   the person asks for less motion. No behaviour, wording, route, API or
+   data rule changes, and no picture, image or video is hidden.
+   ========================================================================== */
+
+/* ---- fluid type: tokens follow the screen width ---- */
+html[data-theme] body {
+    --type-label: clamp(0.6875rem, 0.65rem + 0.15vw, 0.75rem);
+    --type-caption: clamp(0.75rem, 0.72rem + 0.2vw, 0.8125rem);
+    --type-small: clamp(0.8125rem, 0.78rem + 0.25vw, 0.875rem);
+    --type-body: clamp(0.9375rem, 0.9rem + 0.3vw, 1rem);
+    --type-body-lg: clamp(1rem, 0.95rem + 0.4vw, 1.125rem);
+    --type-title-sm: clamp(1.125rem, 1rem + 0.7vw, 1.375rem);
+    --type-title: clamp(1.375rem, 0.9rem + 2.2vw, 1.75rem);
+    --type-display: clamp(1.625rem, 1.1rem + 2.6vw, 2.25rem);
+    --type-hero: clamp(2rem, 1.2rem + 4vw, 3rem);
+}
+html[data-theme] body #app-container {
+    container-type: inline-size;
+    container-name: appx;
+    font-size: clamp(0.9375rem, 0.9rem + 0.3vw, 1.0625rem);
+}
+html[data-theme] body #app-container :is(h1, h2, .view-header :is(h1, h2)) {
+    font-size: clamp(1.375rem, 1rem + 2.4cqi, 1.9rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+html[data-theme] body #app-container h3 {
+    font-size: clamp(1rem, 0.95rem + 0.9cqi, 1.2rem);
+}
+html[data-theme] body #app-container h4 {
+    font-size: clamp(0.9375rem, 0.9rem + 0.6cqi, 1.05rem);
+}
+html[data-theme] body #app-container :is(.kpi__value, .stat__value, .today-big) {
+    font-size: clamp(1.5rem, 0.9rem + 5cqi, 2.5rem);
+    line-height: 1.05;
+}
+html[data-theme] body #app-container .kpi--lead .kpi__value {
+    font-size: clamp(1.75rem, 1rem + 6cqi, 2.9rem);
+}
+html[data-theme] body #app-container :is(p, li, dd, td) {
+    overflow-wrap: anywhere;
+}
+html[data-theme] body #app-container :is(.card, .today-card, .kpi, .client-card, .feature-card, .trust-card, section, article) {
+    min-width: 0;
+    max-width: 100%;
+}
+html[data-theme] body #app-container :is(.card, .today-card, .kpi, .client-card) {
+    container-type: inline-size;
+    container-name: cardx;
+}
+html[data-theme] body #app-container .card :is(h3, h4) {
+    font-size: clamp(0.95rem, 0.9rem + 2.2cqi, 1.15rem);
+}
+html[data-theme] body #landing-page .hero-headline {
+    font-size: clamp(2rem, 1.2rem + 4.5vw, 3.2rem) !important;
+}
+html[data-theme] body #landing-page :is(.features-headline, .cta-band h2) {
+    font-size: clamp(1.5rem, 1.1rem + 2.6vw, 2.4rem) !important;
+}
+
+/* ---- flexible modules: every grid wraps, nothing fixed, nothing clips ---- */
+html[data-theme] body #app-container :is(.dash-grid, .dash-top, .clients-grid, .veritas-grid, .aegis-grid, .nexus-grid, .insights-grid, .signal-feed-grid, .features-grid, .vgrid, .cgrid, .pf-grid, .coalition-detail-grid, .content-engine-grid, .video-grid, .video-generation-grid, .video-analysis-grid, .nusapulse-grid, .propagation-grid, .amplify-grid, .scenario-grid, .campaign-grid, .stakeholder-grid) {
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)) !important;
+    min-width: 0;
+}
+html[data-theme] body #app-container :is(.view, .view-header, .card__body, .card-body, .today-card) {
+    min-width: 0;
+    max-width: 100%;
+}
+html[data-theme] body #app-container :is(.view, .view-header) {
+    width: 100%;
+    max-width: min(76rem, 100%);
+}
+
+/* ---- dynamic tech background on the app canvas only ---- */
+@keyframes cfDrift {
+    from { background-position: 0 0, 0 0, 0 0, 0 0; }
+    to { background-position: 0 0, 0 0, 56px 56px, 56px 56px; }
+}
+@keyframes cfGlow {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 0.9; }
+}
+html[data-theme] body #app-container .main-wrapper {
+    position: relative;
+    isolation: isolate;
+}
+html[data-theme] body #app-container #main-content,
+html[data-theme] body #app-container .main-content {
+    background-color: var(--paper) !important;
+    background-image:
+        linear-gradient(rgba(14, 107, 98, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14, 107, 98, 0.05) 1px, transparent 1px),
+        radial-gradient(2px 2px at 28px 28px, rgba(14, 107, 98, 0.22) 50%, transparent 51%),
+        radial-gradient(2px 2px at 70px 70px, rgba(138, 95, 29, 0.18) 50%, transparent 51%),
+        radial-gradient(38rem 24rem at 15% -10%, rgba(14, 107, 98, 0.10), transparent 70%),
+        radial-gradient(34rem 22rem at 90% 0%, rgba(138, 95, 29, 0.07), transparent 70%) !important;
+    background-size: 56px 56px, 56px 56px, 56px 56px, 56px 56px, auto, auto !important;
+    animation: cfDrift 28s linear infinite !important;
+}
+html[data-theme="dark"] body #app-container #main-content,
+html[data-theme="dark"] body #app-container .main-content {
+    background-color: var(--paper) !important;
+    background-image:
+        linear-gradient(rgba(99, 214, 199, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99, 214, 199, 0.06) 1px, transparent 1px),
+        radial-gradient(2px 2px at 28px 28px, rgba(99, 214, 199, 0.28) 50%, transparent 51%),
+        radial-gradient(2px 2px at 70px 70px, rgba(229, 177, 92, 0.20) 50%, transparent 51%),
+        radial-gradient(38rem 24rem at 15% -10%, rgba(99, 214, 199, 0.10), transparent 70%),
+        radial-gradient(34rem 22rem at 90% 0%, rgba(229, 177, 92, 0.06), transparent 70%) !important;
+    background-size: 56px 56px, 56px 56px, 56px 56px, 56px 56px, auto, auto !important;
+    animation: cfDrift 28s linear infinite !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme] body #app-container #main-content,
+    html[data-theme] body #app-container .main-content {
+        animation: none !important;
+    }
+}
+
+/* Glass cards and boxes. One layer styles every card and box in slate
+   glass over the moving tech background. The header, the side menu and
+   the landing header stay solid. No picture, image or video is hidden. */
+html[data-theme] body #app-container :is(.card__body, .card-body) {
+    min-width: 0;
+}
+@media (max-width: 640px) {
+    html[data-theme] body #app-container :is(.card, .today-card, .kpi, .client-card) {
+        border-radius: 10px !important;
+    }
+}
+
+/* ==========================================================================
+   ALL CARDS: LIGHT GRAY GLASS. This layer comes last, so it wins. Every
+   card and box in the app and on the landing uses a light gray wash
+   (slate-100 in light mode, slate-800 in dark mode) with a blur, a soft
+   edge and a light top line, over the moving tech background. The React
+   cards use the glass-card class in src/tailwind.css; the older style
+   file cards use the rules below. Text colours do not change. The
+   header, the side menu and the landing header stay solid.
+   ========================================================================== */
+html[data-theme] body #app-container :is(.card, .today-card, .kpi, .client-card, .feature-card, .trust-card, .empty-state, .insight-card, .compliance-card, .plan-stage-card, .stakeholder-node, .propagation-node, .signal-mention-card, .dash-live, .dash-strap) {
+    background: linear-gradient(135deg, rgba(241, 245, 249, 0.72), rgba(241, 245, 249, 0.52)) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+    backdrop-filter: blur(14px) saturate(150%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.65) !important;
+    box-shadow: 0 8px 28px -12px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+}
+html[data-theme] body #app-container :is(.card, .today-card, .kpi, .client-card, .feature-card, .trust-card, .dash-live, .dash-strap):hover {
+    background: linear-gradient(135deg, rgba(241, 245, 249, 0.84), rgba(241, 245, 249, 0.64)) !important;
+    box-shadow: 0 14px 36px -14px rgba(15, 118, 110, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+html[data-theme="dark"] body #app-container :is(.card, .today-card, .kpi, .client-card, .feature-card, .trust-card, .empty-state, .insight-card, .compliance-card, .plan-stage-card, .stakeholder-node, .propagation-node, .signal-mention-card, .dash-live, .dash-strap) {
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.70), rgba(30, 41, 59, 0.52)) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+    backdrop-filter: blur(14px) saturate(145%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 8px 28px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+}
+html[data-theme="dark"] body #app-container :is(.card, .today-card, .kpi, .client-card, .feature-card, .trust-card, .dash-live, .dash-strap):hover {
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.80), rgba(30, 41, 59, 0.64)) !important;
+}
+html[data-theme] body #app-container :is(.insight-card, .compliance-card, .crisis-sim-output p, .content-engine-grid p, .video-transcript, .client-switcher__display, .toggle-group, .segment-details, details.faq__item) {
+    background: rgba(241, 245, 249, 0.45) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(145%) !important;
+    backdrop-filter: blur(10px) saturate(145%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.55) !important;
+}
+html[data-theme="dark"] body #app-container :is(.insight-card, .compliance-card, .crisis-sim-output p, .content-engine-grid p, .video-transcript, .client-switcher__display, .toggle-group, .segment-details, details.faq__item) {
+    background: rgba(30, 41, 59, 0.42) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
+    backdrop-filter: blur(10px) saturate(140%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+html[data-theme] body #landing-page :is(.card, .kpi, .trust-item, .trust-card, .feature-card, .plan-card, .stat, .faq__item) {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.44)) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+    backdrop-filter: blur(12px) saturate(145%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.60) !important;
+    box-shadow: 0 8px 28px -12px rgba(15, 23, 42, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.70) !important;
+}
+html[data-theme="dark"] body #landing-page :is(.card, .kpi, .trust-item, .trust-card, .feature-card, .plan-card, .stat, .faq__item) {
+    background: linear-gradient(135deg, rgba(20, 24, 36, 0.62), rgba(20, 24, 36, 0.44)) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+    backdrop-filter: blur(12px) saturate(140%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 8px 28px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    html[data-theme] body #app-container :is(.card, .today-card, .kpi, .client-card, .feature-card, .trust-card, .empty-state, .dash-live, .dash-strap) {
+        background: #f1f5f9 !important;
+    }
+    html[data-theme="dark"] body #app-container :is(.card, .today-card, .kpi, .client-card, .feature-card, .trust-card, .empty-state, .dash-live, .dash-strap) {
+        background: #1e293b !important;
+    }
+}
+
+/* ==========================================================================
+   UX REVAMP, PART 1: MOVEMENT AND FOCUS. Smooth scroll only when the
+   person allows motion. Views fade in gently once, without a jump.
+   Interactive elements press in a little. The keyboard focus ring stays
+   clear. Every move stops under reduced motion.
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+    html[data-theme] body #app-container .view:not(.view-hidden) {
+        animation: uxViewIn 220ms ease-out both;
+    }
+    @keyframes uxViewIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    html[data-theme] body #app-container :is(button, .btn, a):active {
+        transform: scale(0.985);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto !important; }
+    html[data-theme] body #app-container .view { animation: none !important; }
+    html[data-theme] body #app-container :is(button, .btn, a):active { transform: none !important; }
+}
+/* keyboard focus is never hidden: a thick, offset ring in both themes */
+html[data-theme] body #app-container :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--app-accent, #0e6b62) !important;
+    outline-offset: 2px;
+}
+html[data-theme="dark"] body #app-container :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: #63d6c7 !important;
+}
+html[data-theme] body #landing-page :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--lp-teal, #0e6b62) !important;
+    outline-offset: 2px;
+}
+html[data-theme="dark"] body #landing-page :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: #63d6c7 !important;
+}
+/* touch targets stay at least 44px on coarse pointers */
+@media (pointer: coarse) {
+    html[data-theme] body #app-container :is(button, .btn, .nav-item, .sub-nav-item, .tab, [role="tab"]) {
+        min-height: 44px;
+    }
+    html[data-theme] body #landing-page :is(button, .btn, a) {
+        min-height: 44px;
+    }
+}
+
+/* ==========================================================================
+   UX REVAMP, PART 2: LOADING WITHOUT A SPINNER. A skeleton of small
+   boxes and lines in the shape of the coming content. The message is
+   said too, so a screen reader hears it. The pulse stops when the
+   person asks for less motion. Small button labels keep their short
+   spinner; long waits use this block.
+   ========================================================================== */
+html[data-theme] body .state-box--loading {
+    display: grid;
+    gap: 0.5rem;
+}
+html[data-theme] body .skeleton-block {
+    display: grid;
+    gap: 0.65rem;
+}
+html[data-theme] body .skel {
+    display: block;
+    border-radius: 8px;
+    background: linear-gradient(100deg, rgba(148, 163, 184, 0.22) 40%, rgba(148, 163, 184, 0.42) 50%, rgba(148, 163, 184, 0.22) 60%);
+    background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+    html[data-theme] body .skel { animation: uxShimmer 1.4s ease-in-out infinite; }
+}
+@keyframes uxShimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+}
+html[data-theme] body .skel--title { height: 1.5rem; width: 42%; }
+html[data-theme] body .skel--line { height: 0.85rem; width: 92%; }
+html[data-theme] body .skel--short { width: 58%; }
+html[data-theme] body .skel--kpi { height: 6rem; }
+html[data-theme] body .skel--card { height: 9rem; }
+html[data-theme="dark"] body .skel {
+    background: linear-gradient(100deg, rgba(148, 163, 184, 0.16) 40%, rgba(148, 163, 184, 0.34) 50%, rgba(148, 163, 184, 0.16) 60%);
+    background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme] body .skel { animation: none !important; }
+}
+/* one clear press for every button kind, on the app and on the landing */
+html[data-theme] body :is(.btn, .btn-primary, .btn-outline, .btn-ghost, .btn-error, .btn-danger):active {
+    transform: scale(0.985);
+}
+/* the open screen is marked for the side menu and the phone bar */
+html[data-theme] body #app-container :is(.nav-item, .sub-nav-item)[aria-current="page"] {
+    font-weight: 600;
+}
+html[data-theme] body #app-container .mobile-nav [aria-current="page"] {
+    font-weight: 700;
+}
+/* anchored content clears the sticky headers */
+html[data-theme] body :target {
+    scroll-margin-top: 96px;
+}
+/* lines do not stretch past a easy reading width in text views */
+html[data-theme] body #app-container #main-content .view p {
+    text-wrap: pretty;
+}
+
+/* ==========================================================================
+   FIX: THE MIC NEVER SITS OVER THE PAGE. The voice row used to be lifted
+   into the text box with a zero-height trick. It covered typed text,
+   the last line, and the content below the box. Now the row sits in the
+   normal flow below its box, with the button on the right and the
+   status on the left. Boxes keep their full height. The monitor search
+   keeps its mic inside the field, with room reserved on the right.
+   ========================================================================== */
+html[data-theme] body #app-container textarea + .voice {
+    display: flex !important;
+    height: auto !important;
+    margin: 0.35rem 0 0.6rem !important;
+    padding: 0 !important;
+    transform: none !important;
+    justify-content: flex-end !important;
+}
+html[data-theme] body #app-container textarea + .voice > * {
+    transform: none !important;
+}
+html[data-theme] body #app-container textarea + .voice .voice__btn span {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip-path: none !important;
+    white-space: normal !important;
+}
+html[data-theme] body #app-container textarea + .voice .voice__status {
+    margin-right: auto;
+}
+/* one-line boxes: the mic row goes below the box, never over it */
+html[data-theme] body #app-container :is(input, select) + .voice {
+    margin: 0.35rem 0 0.6rem !important;
+    transform: none !important;
+}
+html[data-theme] body #app-container :is(input, select) + .voice > * {
+    transform: none !important;
+}
+/* the monitor search: mic inside the field, input text stops before it.
+   The field is 44px tall, the mic row fills that height, and typed
+   text stops 8.5rem from the right edge. */
+html[data-theme] body #app-container .monitor-search {
+    position: relative !important;
+    height: 44px !important;
+}
+html[data-theme] body #app-container .monitor-search .input,
+html[data-theme] body #app-container .monitor-search input.input {
+    padding-right: 8.5rem !important;
+    height: 44px !important;
+    box-sizing: border-box !important;
+}
+html[data-theme] body #app-container .monitor-search .voice {
+    top: -6px !important;
+    transform: none !important;
+    right: 0.35rem !important;
+    height: 44px !important;
+    align-items: center !important;
+}
+html[data-theme] body #app-container .monitor-search .voice__btn,
+html[data-theme] body #app-container .monitor-search .voice select {
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    box-sizing: border-box !important;
+}
+html[data-theme] body #app-container .monitor-search .voice__status {
+    top: calc(100% + 0.15rem) !important;
+}
+/* no extra bottom room is needed in text boxes any more */
+html[data-theme] body #app-container textarea[data-voice-ready] {
+    padding-bottom: revert !important;
+}
+html[data-theme="light"] body #app-container textarea[data-voice] {
+    padding-bottom: revert !important;
+}
+
+/* Skip link: hidden off the top-left until keyboard focus. The
+   focus rule sits with the hidden rule, so it always shows. */
+.skip-link { position: absolute; left: -9999px; top: 0.5rem; z-index: 9999; }
+.skip-link:focus, .skip-link:focus-visible { left: 0.5rem; top: 0.5rem; }
+

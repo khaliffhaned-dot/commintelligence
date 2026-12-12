@@ -25,7 +25,9 @@ test('the headline can be read in four languages, with English as the default', 
 
 
 test('accessibility and motion: a skip link, the FAQ is linked, and reduced motion is respected', () => {
-    assert.match(landing, /class="skip-link" href="#product"/);
+    assert.match(landing, /class="skip-link" href="#landing-main"/);
+    assert.match(landing, /<main class="landing-hero lp-hero" id="landing-main" tabindex="-1">/);
+    assert.match(landing, /<section class="lp-section" id="product" aria-labelledby="product-title">/, 'the other links still go to the product section');
     assert.match(landing, /id="faq"/, 'the questions are kept in the page, hidden while beta testing');
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });

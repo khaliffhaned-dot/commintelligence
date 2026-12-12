@@ -48,7 +48,7 @@ export function Methodology({ quality, tagReview }: { quality: DataQuality | nul
                     <table className="table table-sm">
                         <thead><tr><th>#</th><th>Principle and how it is applied</th><th>Status</th></tr></thead>
                         <tbody>{PRINCIPLES.map(([n, title, how, status]) => (
-                            <tr key={n}><td>{n}</td><td><strong>{title}</strong><div className="text-secondary">{how}</div></td><td><span className={`badge ${badgeClass(status)}`}>{status}</span></td></tr>
+                            <tr key={n}><td data-label="#">{n}</td><td data-label="Principle and how it is applied"><strong>{title}</strong><div className="text-secondary">{how}</div></td><td data-label="Status"><span className={`badge ${badgeClass(status)}`}>{status}</span></td></tr>
                         ))}</tbody>
                     </table>
                 </div>

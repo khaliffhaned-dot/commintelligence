@@ -10,43 +10,13 @@ By invitation, for beta testers. Every figure links to its source, and every AI 
 
 The Executive Briefing for a demo client: net sentiment, articles, negative share and top sector, each with its recommended action and the coverage behind it
 
-Flagged for review
-
-3R Watch · keyword reading, not a finding
-
-Example only. Open the story before you act.
-
-Every figure
-
-Links to the stored article behind it
-
-AI estimates are labelled as AI-assisted.
-
-4 languages
-
-English · Bahasa Melayu · 中文 · தமிழ்
-
-Every 5 minutes
-
-Malaysian news collected automatically
-
-Source kept
-
-Every mention links to its article
-
-No AVEs
-
-Measurement you can open and check
-
-The work, in order
-
-## From first alert to signed-off report
+## What it does
 
 Start each day with what needs your attention, with the source behind every line. Built for Malaysian corporate-affairs teams and PR agencies. Measurement is structured around the AMEC Integrated Evaluation Framework.
 
 Today
 
-A single screen for what needs action today: stories that name your clients, risk signals, pitches awaiting follow-up and pending approvals, with the last 24 hours of coverage and the week’s sentiment above.
+A single screen for what needs action today: stories that name your clients, risk signals, pitches awaiting follow-up and pending approvals, with the last 24 hours of coverage and the week's sentiment above.
 
 Coverage
 
@@ -54,7 +24,7 @@ News in English, Bahasa Melayu, 中文 and தமிழ் is collected automati
 
 Channels
 
-Go beyond the news. Connect a client’s own WhatsApp Business number, Facebook Page or Threads profile, or connect Telegram (public channels and groups with the bot). Telegram updates arrive as they are posted and are AI-tagged immediately. Only the text, link and time are kept: no names, no phone numbers.
+Go beyond the news. Connect a client's own WhatsApp Business number, Facebook Page or Threads profile, or connect Telegram (public channels and groups with the bot). Telegram updates arrive as they are posted and are AI-tagged immediately. Only the text, link and time are kept: no names, no phone numbers.
 
 Protect
 
@@ -121,12 +91,6 @@ Coming Soon
 - Live broadcast capture
 
 * When connected. § Only the client's own paired WhatsApp Business number; private groups are never scraped. ¶ Pages and profiles your organisation owns and connects, and Telegram groups where the bot has been added; private chats are never read. Worldwide counts and mood, checked on demand: a small local brand may show little or nothing. ‡ Transcribed from clips you upload, with mentions and sentiment found in them; PRVAIL does not record live broadcasts. Results are not the whole conversation. Anything under *Coming soon* is being built and is not monitored today.
-
-### Your client’s own channels, kept with care
-
-When a client pairs its own WhatsApp Business number, or connects its Facebook Page, Threads profile or a Telegram channel, PRVAIL keeps only the text, the link and the time. No names. No phone numbers. Private groups and private chats are never scraped or read.
-
-Example only. It shows the format. It is not a real conversation.
 
 Plans
 
