@@ -210,7 +210,8 @@ function aiFailure(what: string, e: any): string {
  * and one way to link a form error to its field. Keep wording plain.
  */
 function stateLoading(msg: string): string {
-    return `<div class="state-box" role="status" aria-live="polite"><div class="spinner" aria-hidden="true"></div><p>${escapeAiStrings(msg)}</p></div>`;
+    const safe = escapeAiStrings(msg);
+    return `<div class="state-box state-box--loading" role="status" aria-live="polite"><p>${safe}</p><div class="skeleton-block" aria-hidden="true"><span class="skel skel--title"></span><span class="skel skel--line"></span><span class="skel skel--short"></span><span class="skel skel--kpi"></span><span class="skel skel--card"></span></div></div>`;
 }
 function stateEmpty(title: string, body: string, actionHtml = ''): string {
     return `<div class="state-box state-box--empty"><h3>${escapeAiStrings(title)}</h3><p>${escapeAiStrings(body)}</p>${actionHtml}</div>`;
@@ -8889,7 +8890,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
                             </button>
                         </div>
                     </header>
-                    <main class="main-content" id="main-content" tabindex="0" aria-label="Main content">
+                    <main class="main-content" id="main-content" tabindex="-1" aria-label="Main content">
                         <div id="module-tabs" class="module-tabs" role="tablist" hidden></div>
                         <!-- Views are rendered here -->
                         <div id="dashboard-overview-view" class="view"></div>

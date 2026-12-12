@@ -98,7 +98,7 @@ test('exactly four KPI tiles: net sentiment, articles in 24 hours, negative shar
     assert.match(kpis, /value: namedSectors\[0\] \? namedSectors\[0\]\.name/, 'the tile skips general news tagged Other');
     // compact tiles of one height: four across from the large breakpoint up, two on a tablet, one on a phone
     assert.match(page, /grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4/, 'the responsive strip: a 2x2 grid on a phone, four across on a desktop');
-    assert.match(comp, /kpi--alive @container group flex min-h-\[120px\]/, 'at least 120px, equal height from the grid');
+    assert.match(comp, /kpi--alive @container group glass-card glass-card-lift flex min-h-\[120px\]/, 'at least 120px, equal height from the grid');
     assert.ok(!/<div className="grid grid-cols-4/.test(page), 'no fixed four-up row any more');
     assert.equal((comp.match(/kpi--alive @container/g) || []).length, 2, 'both kinds of tile are containers');
     assert.match(comp, /\[font-size:clamp\(1\.15rem,13cqi,2rem\)\]/, 'the figure scales with the tile');
@@ -207,9 +207,8 @@ test('the sidebar is slim, with the groups spaced and long names kept on one lin
 test('the dashboard status strap is light and still: the state, its sentence and the time, with a dot whose colour and pulse carry the severity', () => {
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     const strip = page.slice(page.indexOf('{/* the state of the week'), page.indexOf('{/* first visit only'));
-    assert.match(strip, /flex items-center gap-3 overflow-hidden rounded-xl border/, 'one row, not a card');
-    assert.match(strip, /border-slate-200 bg-white/, 'light');
-    assert.match(strip, /app-dark:bg-slate-950/, 'and still dark in the dark theme');
+    assert.match(strip, /flex items-center gap-3 overflow-hidden rounded-xl glass-card/, 'one row, not a card');
+    assert.match(strip, /glass-card/, 'light gray glass');
     assert.ok(!comp.includes('dash-ticker') && !comp.includes('TickerItem') && !comp.includes('p.ticker'), 'nothing slides on the dashboard');
     assert.ok(!css.includes('dash-ticker'), 'and its CSS is gone');
     assert.match(strip, /<p role="status" className="m-0 min-w-0 flex-1 truncate text-sm text-slate-800 app-dark:text-white"/, 'the sentence is plain, readable text');

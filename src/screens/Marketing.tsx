@@ -243,7 +243,7 @@ export function Marketing({ api, role, clients, currentClientId, notify, confirm
             </div>
 
             {loading && (
-                <div className="rounded-xl border border-(--border-color) bg-(--surface) p-10 text-center" role="status" aria-live="polite">
+                <div className="rounded-xl glass-card p-10 text-center" role="status" aria-live="polite">
                     <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-(--border-color) border-t-(--app-accent)" aria-hidden="true" />
                     <p className="text-sm text-(--text-secondary)">Loading campaigns…</p>
                 </div>
@@ -276,7 +276,7 @@ export function Marketing({ api, role, clients, currentClientId, notify, confirm
                         ];
                         const open = viewId === c.id;
                         return (
-                            <article key={c.id} className="flex flex-col gap-3 rounded-xl border border-(--border-color) bg-(--surface) p-5 shadow-sm">
+                            <article key={c.id} className="flex flex-col gap-3 rounded-xl glass-card p-5 shadow-sm">
                                 <div className="flex items-start justify-between gap-3">
                                     <h3 className="text-lg font-semibold text-(--text-primary)">{c.name}</h3>
                                     <span className={`flex-none rounded-full px-2.5 py-1 text-xs font-semibold tracking-wide ${badge.cls}`}>{badge.label}</span>
@@ -343,7 +343,7 @@ export function Marketing({ api, role, clients, currentClientId, notify, confirm
             )}
 
             {draft && (
-                <form className="mt-8 rounded-xl border border-(--border-color) bg-(--surface) p-5 shadow-sm" onSubmit={save} noValidate>
+                <form className="mt-8 rounded-xl glass-card p-5 shadow-sm" onSubmit={save} noValidate>
                     <h3 className="mb-4 text-lg font-semibold text-(--text-primary)">{editingId ? 'Edit campaign' : 'New campaign'}</h3>
                     {formError && fieldError === '' && <p className="mb-4 text-sm text-error" role="alert">{formError}</p>}
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -383,7 +383,7 @@ export function Marketing({ api, role, clients, currentClientId, notify, confirm
             )}
 
             {isOwner && (
-                <section className="mt-8 rounded-xl border border-(--border-color) bg-(--surface) p-5 shadow-sm" aria-labelledby="mk-links-h">
+                <section className="mt-8 rounded-xl glass-card p-5 shadow-sm" aria-labelledby="mk-links-h">
                     <div className="mb-1 flex items-center justify-between gap-3">
                         <h3 id="mk-links-h" className="text-lg font-semibold text-(--text-primary)">Client report links</h3>
                         <span className="text-xs tracking-wide text-(--text-secondary) uppercase">Owners only</span>

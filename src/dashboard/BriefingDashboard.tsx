@@ -56,7 +56,7 @@ const html = (s: string) => ({ __html: s });
 function Card({ title, sub, aside, className = '', bodyClass = '', id, noPdf, children }: { title?: ReactNode; sub?: ReactNode; aside?: ReactNode; className?: string; bodyClass?: string; id?: string; noPdf?: boolean; children?: ReactNode }) {
     return (
         <section id={id} {...(noPdf ? { 'data-no-pdf': '' } : {})}
-            className={`min-w-0 rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] app-dark:border-slate-800 app-dark:bg-slate-900 ${className}`}>
+            className={`min-w-0 rounded-2xl glass-card ${className}`}>
             {title !== undefined && (
                 <header className="flex items-start justify-between gap-3 px-5 pt-4">
                     <div className="min-w-0">
@@ -102,7 +102,7 @@ function EvidenceLink({ ev }: { ev?: Evidence }) {
 function KpiTile({ k, onEvidence, actions, onAction }: { k: BriefingKpi; onEvidence: (e: Evidence) => void; actions: Action[]; onAction: (a: Action) => void }) {
     return (
         <div {...evidenceProps(k.label, k.evidence, onEvidence)} title={k.detail}
-            className="kpi--alive @container group flex min-h-[120px] min-w-0 cursor-pointer flex-col justify-between gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-[clamp(0.5rem,1.3vw,1rem)] text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
+            className="kpi--alive @container group glass-card glass-card-lift flex min-h-[120px] min-w-0 cursor-pointer flex-col justify-between gap-1.5 rounded-2xl p-[clamp(0.5rem,1.3vw,1rem)] text-left transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 app-dark:hover:border-slate-700">
             <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-xs font-medium text-slate-500 app-dark:text-slate-400" title={k.label}>{k.label}</span>
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-slate-400 app-dark:text-slate-500 @max-[9rem]:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[k.icon]} /></svg>
@@ -140,7 +140,7 @@ function LeadTile({ lead, onEvidence, actions, onAction }: { lead: BriefingProps
     return (
         <div {...evidenceProps('Net sentiment, last 7 days', lead.evidence, onEvidence)}
             title="Net sentiment is positive minus negative, as a share of tagged articles, from −100 to +100."
-            className="kpi--alive @container group flex min-h-[120px] min-w-0 cursor-pointer flex-col justify-between gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-[clamp(0.5rem,1.3vw,1rem)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:hover:border-slate-700">
+            className="kpi--alive @container group glass-card glass-card-lift flex min-h-[120px] min-w-0 cursor-pointer flex-col justify-between gap-1.5 rounded-2xl p-[clamp(0.5rem,1.3vw,1rem)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 app-dark:hover:border-slate-700">
             <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-xs font-medium text-slate-500 app-dark:text-slate-400" title="Net sentiment, last 7 days">Net sentiment, last 7 days</span>
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-slate-400 app-dark:text-slate-500 @max-[9rem]:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS.pulse} /></svg>
@@ -282,13 +282,13 @@ export function BriefingDashboard(p: BriefingProps) {
             </div>
 
             {p.staleNote && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 app-dark:border-amber-900 app-dark:bg-amber-950/40 app-dark:text-amber-200">{p.staleNote}</div>}
-            {p.noData && <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm app-dark:border-slate-800 app-dark:bg-slate-900"><strong>No coverage collected yet.</strong> The app collects Malaysian news by itself every 5 minutes, so this fills in shortly.</div>}
+            {p.noData && <div className="rounded-xl glass-card px-4 py-3 text-sm"><strong>No coverage collected yet.</strong> The app collects Malaysian news by itself every 5 minutes, so this fills in shortly.</div>}
             {p.alertHtml && <div dangerouslySetInnerHTML={html(p.alertHtml)} />}
 
             {/* the state of the week, in the colour of how much attention it wants: a rule over the stored coverage. The scrolling headlines
                 moved to the landing page, where they are real links to the outlets' articles. */}
             <div title="A rule over the stored coverage, not an AI opinion. Tags are AI-made and can be wrong."
-                className="dash-strap relative flex items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-5 text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.05)] app-dark:border-slate-700 app-dark:bg-slate-950 app-dark:text-slate-100">
+                className="dash-strap relative flex items-center gap-3 overflow-hidden rounded-xl glass-card py-2.5 pr-4 pl-5 text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.05)] app-dark:text-slate-100">
                 <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${st.accent}`} />
                 <span className="flex shrink-0 items-center gap-2">
                     <span aria-hidden="true" className={`size-2.5 rounded-full ${st.accent} ${st.pulse}`} />
@@ -356,7 +356,7 @@ export function BriefingDashboard(p: BriefingProps) {
                     </div>
                 </Card>
 
-                <aside className="dash-live flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white shadow-sm max-lg:max-h-[520px] lg:min-h-[420px] lg:[contain:size] app-dark:border-slate-800 app-dark:bg-slate-900" aria-labelledby="dash-live-title" data-filter={liveFilter}>
+                <aside className="dash-live flex min-w-0 flex-col rounded-2xl glass-card shadow-sm max-lg:max-h-[520px] lg:min-h-[420px] lg:[contain:size]" aria-labelledby="dash-live-title" data-filter={liveFilter}>
                     <div className="shrink-0 border-b border-slate-100 p-4 pb-3 app-dark:border-slate-800">
                         <div className="flex items-center justify-between gap-3">
                             <h3 id="dash-live-title" className="m-0! text-sm! font-semibold! text-slate-800! app-dark:text-slate-100!">Live intelligence &amp; alerts</h3>
@@ -376,11 +376,11 @@ export function BriefingDashboard(p: BriefingProps) {
                             <ul className="dash-list m-0 flex list-none flex-col gap-2 p-0 text-xs leading-snug" dangerouslySetInnerHTML={html(p.watchHtml)} />
                         </section>
                         <section className="dash-headlines p-4">
-                            <div className="sticky top-0 z-[1] -mx-4 -mt-4 mb-2 border-b border-slate-100 bg-white px-4 py-2 text-xs font-semibold text-slate-700 app-dark:border-slate-800 app-dark:bg-slate-900 app-dark:text-slate-300">Latest headlines</div>
+                            <div className="sticky top-0 z-[1] -mx-4 -mt-4 mb-2 border-b border-slate-100 glass-card px-4 py-2 text-xs font-semibold text-slate-700 app-dark:border-slate-800 app-dark:text-slate-300">Latest headlines</div>
                             <ul className="dash-list m-0 flex list-none flex-col gap-3 p-0 text-sm" dangerouslySetInnerHTML={html(p.headlinesHtml || '<li class="text-secondary">Nothing yet.</li>')} />
                         </section>
                     </div>
-                    <div className="sticky bottom-0 shrink-0 rounded-b-2xl border-t border-slate-100 bg-white px-4 py-2.5 app-dark:border-slate-800 app-dark:bg-slate-900" data-no-pdf>
+                    <div className="sticky bottom-0 shrink-0 rounded-b-2xl border-t border-slate-100 glass-card px-4 py-2.5 app-dark:border-slate-800" data-no-pdf>
                         <button type="button" className="text-sm font-semibold text-slate-700 underline-offset-4 hover:underline app-dark:text-slate-200" onClick={() => p.onStartGo('signal-feed-view')}>Open in Monitor →</button>
                     </div>
                 </aside>

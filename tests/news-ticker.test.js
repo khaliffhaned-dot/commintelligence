@@ -103,7 +103,7 @@ test('the strip is built from text and real links, hidden when there is nothing,
     assert.match(src, /'\/api\/public\/outlet-icon\?host='/, 'marks come from this site, not a favicon service');
     assert.ok(!/google\.com\/s2|favicons/.test(src));
     // above the hero, below the header, hidden until it has something
-    assert.ok(html.indexOf('id="news-strap"') > html.indexOf('</header>') && html.indexOf('id="news-strap"') < html.indexOf('<main class="landing-hero lp-hero">'), 'directly above the hero');
+    assert.ok(html.indexOf('id="news-strap"') > html.indexOf('</header>') && html.indexOf('id="news-strap"') < html.indexOf('<main class="landing-hero lp-hero" id="landing-main" tabindex="-1">'), 'directly above the hero');
     assert.match(html, /<section class="news-strap" id="news-strap" aria-label="Latest Malaysian headlines" hidden>/);
     assert.ok(!/news-strap__pause/.test(html + css + src), 'no pause button: the strip runs without stopping');
     assert.match(app, /initNewsTicker\(document\.getElementById\('landing-page'\) \|\| document\)/);

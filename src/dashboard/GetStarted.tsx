@@ -33,7 +33,7 @@ export function GetStarted({ steps, onGo, onDone }: GetStartedProps) {
 
     return (
         <dialog ref={ref} onCancel={(e) => { e.preventDefault(); close(); }} aria-labelledby="gs-title"
-            className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/40 app-dark:border-slate-700 app-dark:bg-slate-900 app-dark:text-slate-100">
+            className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl glass-card p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/40 app-dark:text-slate-100">
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 pt-5 pb-4 app-dark:border-slate-800">
                 <div className="min-w-0">
                     <p className="m-0 text-xs font-semibold tracking-wide text-amber-700 app-dark:text-amber-400">Step {at + 1} of {todo.length}</p>
