@@ -7740,83 +7740,6 @@ html[data-theme] #app-container :is(.feed-card__thumb, .today-row__thumb) { obje
 html[data-theme] #app-container .feed-card__thumb { width: 96px; height: 72px; border-radius: 8px; margin-bottom: var(--sp-2, 0.5rem); }
 html[data-theme] #app-container .today-row__thumb { width: 64px; height: 48px; flex: none; border-radius: 6px; }
 
-/* ==========================================================================
-   PRVAiL revamp — its own format, not a copy of a big brand.
-   Left-aligned hero with the product picture on the right. Two small
-   evidence notes sit on the picture and say "example". The fact strip is
-   ruled lines, not a card grid. The work is numbered rows (01–07) with a
-   wide text column. The channel example is a plain kept-mention panel.
-   Warm paper, ink, teal for action only. No logo row, no equal cards,
-   no brand colours. This layer only changes layout, not the headline rules.
-   ========================================================================== */
-html[data-theme] body #landing-page .lp-revamp-wrap .lp-hero {
-    display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    gap: 2.5rem; align-items: center; text-align: left !important;
-    max-width: 72rem !important; padding: 3.5rem 1.5rem 3rem !important;
-}
-html[data-theme] body #landing-page .lp-revamp-copy { align-items: flex-start !important; text-align: left !important; }
-html[data-theme] body #landing-page .lp-revamp-copy .hero-headline { margin-left: 0 !important; margin-right: auto !important; }
-html[data-theme] body #landing-page .lp-revamp-copy .hero-subheadline { margin-left: 0 !important; margin-right: auto !important; }
-html[data-theme] body #landing-page .lp-revamp-copy .lang-toggle { margin-left: 0 !important; margin-right: auto !important; }
-html[data-theme] body #landing-page .lp-revamp-copy .hero-cta { justify-content: flex-start !important; }
-html[data-theme] body #landing-page .lp-revamp-panel { position: relative; min-width: 0; }
-html[data-theme] body #landing-page .lp-revamp-panel .img-slot--hero { width: 100%; }
-html[data-theme] body #landing-page .lp-note {
-    position: absolute; max-width: 15rem; background: var(--lp-paper, #fffdf8) !important;
-    border: 1px solid var(--lp-line-strong, #cec5b4) !important; border-radius: 10px !important;
-    box-shadow: var(--elev-2, 0 2px 8px -2px rgba(22,26,24,.08)) !important; padding: .7rem .85rem !important;
-}
-html[data-theme] body #landing-page .lp-note p { margin: 0 !important; }
-html[data-theme] body #landing-page .lp-note__k { font-size: var(--type-label) !important; font-weight: var(--w-semibold) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--lp-teal) !important; }
-html[data-theme] body #landing-page .lp-note__t { font-size: var(--type-small) !important; font-weight: var(--w-semibold) !important; color: var(--lp-ink) !important; margin-top: .15rem !important; }
-html[data-theme] body #landing-page .lp-note__s { font-size: var(--type-caption) !important; color: var(--lp-mute) !important; margin-top: .15rem !important; }
-html[data-theme] body #landing-page .lp-note--flag { top: 1rem; left: -0.75rem; border-left: 3px solid var(--lp-red, #b42318) !important; }
-html[data-theme] body #landing-page .lp-note--source { bottom: 1rem; right: -0.75rem; border-left: 3px solid var(--lp-teal) !important; }
-/* Fact strip: one ruled row, never four equal cards. */
-html[data-theme] body #landing-page .lp-facts { border-block: 1px solid var(--lp-line) !important; background: var(--lp-paper, #fffdf8) !important; }
-html[data-theme] body #landing-page .lp-facts__row { display: grid; grid-template-columns: repeat(4, 1fr); }
-html[data-theme] body #landing-page .lp-fact { padding: 1.1rem 1.25rem; border-left: 1px solid var(--lp-line); }
-html[data-theme] body #landing-page .lp-fact:first-child { border-left: 0; padding-left: 0; }
-html[data-theme] body #landing-page .lp-fact p { margin: 0 !important; }
-html[data-theme] body #landing-page .lp-fact__n { font-size: var(--type-body-lg) !important; font-weight: var(--w-semibold) !important; color: var(--lp-ink) !important; }
-html[data-theme] body #landing-page .lp-fact__t { font-size: var(--type-caption) !important; color: var(--lp-mute) !important; margin-top: .2rem !important; }
-/* Numbered rows: number, term, wide text. */
-html[data-theme] body #landing-page .lp-step { display: grid !important; grid-template-columns: 3.5rem 11rem minmax(0, 1fr); gap: 1.25rem; align-items: baseline; }
-html[data-theme] body #landing-page .lp-step__n { font-size: var(--type-small); font-weight: var(--w-semibold); color: var(--lp-teal); font-variant-numeric: tabular-nums; }
-html[data-theme] body #landing-page .lp-step dt { margin: 0 !important; }
-html[data-theme] body #landing-page .lp-step dd { margin: 0 !important; max-width: 44rem; }
-/* Channel example: a kept mention, shown plainly. */
-html[data-theme] body #landing-page .lp-channel {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start;
-    margin-top: 2.5rem; padding: 1.5rem; background: var(--lp-paper, #fffdf8) !important;
-    border: 1px solid var(--lp-line) !important; border-radius: var(--lp-radius, 12px) !important;
-}
-html[data-theme] body #landing-page .lp-channel__copy h3 { margin: 0 0 .5rem !important; font-size: var(--type-title-sm) !important; }
-html[data-theme] body #landing-page .lp-channel__fine { font-size: var(--type-caption) !important; color: var(--lp-mute) !important; margin-top: .75rem !important; }
-html[data-theme] body #landing-page .lp-chat { border: 1px solid var(--lp-line) !important; border-radius: 12px !important; background: var(--lp-bg-alt) !important; padding: 1rem !important; }
-html[data-theme] body #landing-page .lp-chat p { margin: 0 !important; }
-html[data-theme] body #landing-page .lp-chat__head { font-size: var(--type-label) !important; font-weight: var(--w-semibold) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--lp-mute) !important; }
-html[data-theme] body #landing-page .lp-chat__bubble { margin-top: .7rem !important; background: var(--lp-paper, #fffdf8) !important; border: 1px solid var(--lp-line) !important; border-radius: 10px !important; padding: .8rem .9rem !important; font-size: var(--type-small) !important; color: var(--lp-ink) !important; }
-html[data-theme] body #landing-page .lp-chat__meta { display: block; margin-top: .4rem; font-size: var(--type-caption); color: var(--lp-mute); }
-html[data-theme] body #landing-page .lp-chat__tag { margin-top: .6rem !important; font-size: var(--type-caption) !important; font-weight: var(--w-semibold) !important; color: var(--lp-teal) !important; }
-/* Dark theme: notes and panels stay readable. */
-html[data-theme="dark"] body #landing-page .lp-note,
-html[data-theme="dark"] body #landing-page .lp-channel,
-html[data-theme="dark"] body #landing-page .lp-chat__bubble { background: var(--surface) !important; }
-/* Phone: stack. Notes go under the picture, full width, static. */
-@media (max-width: 900px) {
-    html[data-theme] body #landing-page .lp-revamp-wrap .lp-hero { grid-template-columns: 1fr; gap: 1.75rem; padding: 2.5rem 1.25rem 2.5rem !important; }
-    html[data-theme] body #landing-page .lp-note { position: static; max-width: none; margin-top: .75rem; }
-    html[data-theme] body #landing-page .lp-facts__row { grid-template-columns: 1fr 1fr; }
-    html[data-theme] body #landing-page .lp-fact { border-left: 0; padding-left: 0; }
-    html[data-theme] body #landing-page .lp-step { grid-template-columns: 2.5rem minmax(0, 1fr); }
-    html[data-theme] body #landing-page .lp-step dd { grid-column: 2; }
-    html[data-theme] body #landing-page .lp-channel { grid-template-columns: 1fr; }
-}
-@media (prefers-reduced-motion: reduce) {
-    html[data-theme] body #landing-page .lp-revamp-wrap .lp-hero * { transition: none !important; animation: none !important; }
-}
-
 /* UX pass 1 — one clear focus ring, dialog scroll lock, comfy touch targets. */
 html[data-theme] body :focus-visible { outline: 3px solid var(--primary, #0f766e); outline-offset: 2px; }
 html[data-theme] body #main-content:focus-visible { outline-offset: -3px; }
@@ -8091,7 +8014,7 @@ html[data-theme] body #landing-page .lp-title {
 html[data-theme] body #landing-page .lp-lede {
     max-width: 42rem !important; margin-bottom: 2.25rem !important; text-wrap: pretty;
 }
-html[data-theme] body #landing-page .lp-row:not(.lp-step) {
+html[data-theme] body #landing-page .lp-row {
     display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
     gap: 0.5rem 2rem; align-items: baseline; padding: 1.15rem 0 !important;
 }
@@ -8106,7 +8029,7 @@ html[data-theme] body #landing-page .landing-footer {
     padding-block: 2.5rem !important;
 }
 @media (max-width: 640px) {
-    html[data-theme] body #landing-page .lp-row:not(.lp-step) {
+    html[data-theme] body #landing-page .lp-row {
         grid-template-columns: 1fr; gap: 0.25rem;
     }
     html[data-theme] body #app-container .main-content {
@@ -8120,37 +8043,21 @@ html[data-theme] body #landing-page .landing-footer {
     html[data-theme] body #app-container .skeleton { animation: none !important; }
 }
 
-/* 360px and desktop review of main's landing page: the revamp sections get
-   black text from the older type rules, but in dark mode the page behind
-   them is near-black, so that text cannot be read. Give those sections
-   the theme text colours, and put the note cards and channel panel on a
-   dark card that matches their light text. Light mode is unchanged. */
+/* 360px and desktop review: in dark mode the page behind the landing
+   text is near-black, so give the text the theme text colours. Footer,
+   news strap and coverage pills get matching dark colours too.
+   Light mode is unchanged. */
 html[data-theme="dark"] body #landing-page {
     --lp-ink: #f3f0e7;
     --lp-mute: #c3beb1;
 }
-html[data-theme="dark"] body #landing-page :is(.lp-title, .lp-lede, .lp-row dt, .lp-row dd, .lp-step, .section-kicker, .lp-fact__n, .lp-fact__t, .hero-subheadline, .hero-note, .cov__note, .cov__col h3, .cov__list li, .cov__pill) { color: var(--lp-ink) !important; }
-html[data-theme="dark"] body #landing-page :is(.lp-lede, .lp-row dd, .cov__list li, .lp-fact__t) { color: var(--lp-mute) !important; }
+html[data-theme="dark"] body #landing-page :is(.lp-title, .lp-lede, .lp-row dt, .lp-row dd, .section-kicker, .hero-subheadline, .hero-note, .cov__note, .cov__col h3, .cov__list li, .cov__pill) { color: var(--lp-ink) !important; }
+html[data-theme="dark"] body #landing-page :is(.lp-lede, .lp-row dd, .cov__list li) { color: var(--lp-mute) !important; }
 html[data-theme="dark"] body #landing-page .lp-hero .lang-toggle button,
 html[data-theme="dark"] body #landing-page .lp-hero .lang-toggle button[aria-pressed="true"] { color: var(--lp-ink) !important; }
 html[data-theme="dark"] body #landing-page .landing-nav__link,
 html[data-theme="dark"] body #landing-page .landing-nav__link:hover,
 html[data-theme="dark"] body #landing-page .nav-signin { color: var(--lp-ink) !important; }
-html[data-theme="dark"] body #landing-page .lp-note,
-html[data-theme="dark"] body #landing-page .lp-channel,
-html[data-theme="dark"] body #landing-page .lp-channel__copy h3,
-html[data-theme="dark"] body #landing-page .lp-channel p,
-html[data-theme="dark"] body #landing-page .lp-chat,
-html[data-theme="dark"] body #landing-page .lp-chat__bubble,
-html[data-theme="dark"] body #landing-page .lp-chat__head,
-html[data-theme="dark"] body #landing-page .lp-channel__fine,
-html[data-theme="dark"] body #landing-page .lp-chat__meta { color: var(--lp-ink) !important; }
-html[data-theme="dark"] body #landing-page .lp-note__s,
-html[data-theme="dark"] body #landing-page .lp-channel__fine,
-html[data-theme="dark"] body #landing-page .lp-chat__meta { color: var(--lp-mute) !important; }
-html[data-theme="dark"] body #landing-page :is(.lp-note, .lp-channel) { background: var(--lp-paper) !important; }
-html[data-theme="dark"] body #landing-page .lp-chat { background: var(--lp-bg-alt) !important; }
-html[data-theme="dark"] body #landing-page .lp-chat__bubble { background: var(--lp-paper) !important; }
 html[data-theme="dark"] body #landing-page .cov__pill--yes { color: var(--ok) !important; background: var(--ok-soft) !important; }
 html[data-theme="dark"] body #landing-page .cov__pill--soon { color: var(--warn) !important; background: var(--warn-soft) !important; }
 html[data-theme="dark"] body #landing-page .cov__list li { color: var(--lp-mute) !important; background: transparent !important; }
