@@ -12,14 +12,16 @@ export const MODULES: Module[] = [
     // Coverage: everything said about a client in one place. Clippings fill themselves from the stories that name the client; All news is the wider feed.
     // A tab label is the screen's own name, the same words as its heading and its menu row. The module name is the group above them.
     { name: 'Coverage', tabs: [{ view: 'client-coverage-view', label: 'Client Coverage' }, { view: 'signal-clippings-view', label: 'Clippings' }, { view: 'signal-feed-view', label: 'Real-Time Feed' }, { view: 'client-portfolio-view', label: 'All Clients' }] },
-    { name: 'Audio & Images', tabs: [{ view: 'signal-audio-view', label: 'Audio Coverage' }, { view: 'signal-image-analysis-view', label: 'Image Analysis' }] },
+    // Video Analysis leads: uploading a video finds mentions in the sound and in six still frames. Audio Coverage and Image Analysis stay one tab away.
+    { name: 'Video Analysis', tabs: [{ view: 'signal-video-view', label: 'Video Analysis' }, { view: 'signal-audio-view', label: 'Audio Coverage' }, { view: 'signal-image-analysis-view', label: 'Image Analysis' }] },
     { name: 'Map & Sectors', tabs: [{ view: 'nusapulse-map-view', label: 'Regional Map' }, { view: 'nusapulse-insights-view', label: 'Sector Analysis' }] },
-    { name: 'Verify', tabs: [{ view: 'veritas-claim-view', label: 'Claim Check' }, { view: 'veritas-cases-view', label: 'Case Files' }, { view: 'veritas-integrity-view', label: 'Risk summary' }] },
+    { name: 'Verify', tabs: [{ view: 'veritas-claim-view', label: 'Claim Check' }, { view: 'veritas-deepfake-view', label: 'Deepfake Detection' }, { view: 'veritas-cases-view', label: 'Case Files' }, { view: 'veritas-integrity-view', label: 'Risk summary' }] },
     { name: 'Reputation', tabs: [{ view: 'aegis-3r-view', label: '3R Watch' }, { view: 'aegis-reputation-view', label: 'Reputation Monitor' }, { view: 'aegis-scenario-view', label: 'Scenario Planner' }] },
     { name: 'Create', tabs: [{ view: 'amplify-campaign-view', label: 'Campaign Builder' }, { view: 'amplify-composer-view', label: 'Composer' }] },
     { name: 'Pitches & Media', tabs: [{ view: 'outreach-pitches-view', label: 'Pitch Board' }, { view: 'outreach-contacts-view', label: 'Media List' }] },
     { name: 'Objectives & Impact', tabs: [{ view: 'measure-objectives-view', label: 'Objectives & Report' }, { view: 'measure-indicators-view', label: 'Outcomes & Impact' }] },
-    { name: 'Team & Tasks', tabs: [{ view: 'workspace-workflow-view', label: 'Campaigns & Tasks' }, { view: 'team-members-view', label: 'Members & Invites' }] },
+    // Marketing leads the module: agency campaigns for clients. Campaigns & Tasks holds the same campaigns' tasks and approvals.
+    { name: 'Marketing', tabs: [{ view: 'marketing-view', label: 'Marketing' }, { view: 'workspace-workflow-view', label: 'Campaigns & Tasks' }, { view: 'team-members-view', label: 'Members & Invites' }] },
 ];
 
 /** The module a screen belongs to, or undefined when it stands alone. */

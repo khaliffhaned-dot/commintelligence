@@ -7716,3 +7716,197 @@ html[data-theme] body #landing-page #plans .lp-beta :is(strong, b) { font-weight
 html[data-theme] #app-container :is(.feed-card__thumb, .today-row__thumb) { object-fit: cover; background: var(--surface-light); }
 html[data-theme] #app-container .feed-card__thumb { width: 96px; height: 72px; border-radius: 8px; margin-bottom: var(--sp-2, 0.5rem); }
 html[data-theme] #app-container .today-row__thumb { width: 64px; height: 48px; flex: none; border-radius: 6px; }
+
+/* ==========================================================================
+   PRVAiL revamp — its own format, not a copy of a big brand.
+   Left-aligned hero with the product picture on the right. Two small
+   evidence notes sit on the picture and say "example". The fact strip is
+   ruled lines, not a card grid. The work is numbered rows (01–07) with a
+   wide text column. The channel example is a plain kept-mention panel.
+   Warm paper, ink, teal for action only. No logo row, no equal cards,
+   no brand colours. This layer only changes layout, not the headline rules.
+   ========================================================================== */
+html[data-theme] body #landing-page .lp-revamp-wrap .lp-hero {
+    display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 2.5rem; align-items: center; text-align: left !important;
+    max-width: 72rem !important; padding: 3.5rem 1.5rem 3rem !important;
+}
+html[data-theme] body #landing-page .lp-revamp-copy { align-items: flex-start !important; text-align: left !important; }
+html[data-theme] body #landing-page .lp-revamp-copy .hero-headline { margin-left: 0 !important; margin-right: auto !important; }
+html[data-theme] body #landing-page .lp-revamp-copy .hero-subheadline { margin-left: 0 !important; margin-right: auto !important; }
+html[data-theme] body #landing-page .lp-revamp-copy .lang-toggle { margin-left: 0 !important; margin-right: auto !important; }
+html[data-theme] body #landing-page .lp-revamp-copy .hero-cta { justify-content: flex-start !important; }
+html[data-theme] body #landing-page .lp-revamp-panel { position: relative; min-width: 0; }
+html[data-theme] body #landing-page .lp-revamp-panel .img-slot--hero { width: 100%; }
+html[data-theme] body #landing-page .lp-note {
+    position: absolute; max-width: 15rem; background: var(--lp-paper, #fffdf8) !important;
+    border: 1px solid var(--lp-line-strong, #cec5b4) !important; border-radius: 10px !important;
+    box-shadow: var(--elev-2, 0 2px 8px -2px rgba(22,26,24,.08)) !important; padding: .7rem .85rem !important;
+}
+html[data-theme] body #landing-page .lp-note p { margin: 0 !important; }
+html[data-theme] body #landing-page .lp-note__k { font-size: var(--type-label) !important; font-weight: var(--w-semibold) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--lp-teal) !important; }
+html[data-theme] body #landing-page .lp-note__t { font-size: var(--type-small) !important; font-weight: var(--w-semibold) !important; color: var(--lp-ink) !important; margin-top: .15rem !important; }
+html[data-theme] body #landing-page .lp-note__s { font-size: var(--type-caption) !important; color: var(--lp-mute) !important; margin-top: .15rem !important; }
+html[data-theme] body #landing-page .lp-note--flag { top: 1rem; left: -0.75rem; border-left: 3px solid var(--lp-red, #b42318) !important; }
+html[data-theme] body #landing-page .lp-note--source { bottom: 1rem; right: -0.75rem; border-left: 3px solid var(--lp-teal) !important; }
+/* Fact strip: one ruled row, never four equal cards. */
+html[data-theme] body #landing-page .lp-facts { border-block: 1px solid var(--lp-line) !important; background: var(--lp-paper, #fffdf8) !important; }
+html[data-theme] body #landing-page .lp-facts__row { display: grid; grid-template-columns: repeat(4, 1fr); }
+html[data-theme] body #landing-page .lp-fact { padding: 1.1rem 1.25rem; border-left: 1px solid var(--lp-line); }
+html[data-theme] body #landing-page .lp-fact:first-child { border-left: 0; padding-left: 0; }
+html[data-theme] body #landing-page .lp-fact p { margin: 0 !important; }
+html[data-theme] body #landing-page .lp-fact__n { font-size: var(--type-body-lg) !important; font-weight: var(--w-semibold) !important; color: var(--lp-ink) !important; }
+html[data-theme] body #landing-page .lp-fact__t { font-size: var(--type-caption) !important; color: var(--lp-mute) !important; margin-top: .2rem !important; }
+/* Numbered rows: number, term, wide text. */
+html[data-theme] body #landing-page .lp-step { display: grid !important; grid-template-columns: 3.5rem 11rem minmax(0, 1fr); gap: 1.25rem; align-items: baseline; }
+html[data-theme] body #landing-page .lp-step__n { font-size: var(--type-small); font-weight: var(--w-semibold); color: var(--lp-teal); font-variant-numeric: tabular-nums; }
+html[data-theme] body #landing-page .lp-step dt { margin: 0 !important; }
+html[data-theme] body #landing-page .lp-step dd { margin: 0 !important; max-width: 44rem; }
+/* Channel example: a kept mention, shown plainly. */
+html[data-theme] body #landing-page .lp-channel {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start;
+    margin-top: 2.5rem; padding: 1.5rem; background: var(--lp-paper, #fffdf8) !important;
+    border: 1px solid var(--lp-line) !important; border-radius: var(--lp-radius, 12px) !important;
+}
+html[data-theme] body #landing-page .lp-channel__copy h3 { margin: 0 0 .5rem !important; font-size: var(--type-title-sm) !important; }
+html[data-theme] body #landing-page .lp-channel__fine { font-size: var(--type-caption) !important; color: var(--lp-mute) !important; margin-top: .75rem !important; }
+html[data-theme] body #landing-page .lp-chat { border: 1px solid var(--lp-line) !important; border-radius: 12px !important; background: var(--lp-bg-alt) !important; padding: 1rem !important; }
+html[data-theme] body #landing-page .lp-chat p { margin: 0 !important; }
+html[data-theme] body #landing-page .lp-chat__head { font-size: var(--type-label) !important; font-weight: var(--w-semibold) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--lp-mute) !important; }
+html[data-theme] body #landing-page .lp-chat__bubble { margin-top: .7rem !important; background: var(--lp-paper, #fffdf8) !important; border: 1px solid var(--lp-line) !important; border-radius: 10px !important; padding: .8rem .9rem !important; font-size: var(--type-small) !important; color: var(--lp-ink) !important; }
+html[data-theme] body #landing-page .lp-chat__meta { display: block; margin-top: .4rem; font-size: var(--type-caption); color: var(--lp-mute); }
+html[data-theme] body #landing-page .lp-chat__tag { margin-top: .6rem !important; font-size: var(--type-caption) !important; font-weight: var(--w-semibold) !important; color: var(--lp-teal) !important; }
+/* Dark theme: notes and panels stay readable. */
+html[data-theme="dark"] body #landing-page .lp-note,
+html[data-theme="dark"] body #landing-page .lp-channel,
+html[data-theme="dark"] body #landing-page .lp-chat__bubble { background: var(--surface) !important; }
+/* Phone: stack. Notes go under the picture, full width, static. */
+@media (max-width: 900px) {
+    html[data-theme] body #landing-page .lp-revamp-wrap .lp-hero { grid-template-columns: 1fr; gap: 1.75rem; padding: 2.5rem 1.25rem 2.5rem !important; }
+    html[data-theme] body #landing-page .lp-note { position: static; max-width: none; margin-top: .75rem; }
+    html[data-theme] body #landing-page .lp-facts__row { grid-template-columns: 1fr 1fr; }
+    html[data-theme] body #landing-page .lp-fact { border-left: 0; padding-left: 0; }
+    html[data-theme] body #landing-page .lp-step { grid-template-columns: 2.5rem minmax(0, 1fr); }
+    html[data-theme] body #landing-page .lp-step dd { grid-column: 2; }
+    html[data-theme] body #landing-page .lp-channel { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme] body #landing-page .lp-revamp-wrap .lp-hero * { transition: none !important; animation: none !important; }
+}
+
+/* UX pass 1 — one clear focus ring, dialog scroll lock, comfy touch targets. */
+html[data-theme] body :focus-visible { outline: 3px solid var(--primary, #0f766e); outline-offset: 2px; }
+html[data-theme] body #main-content:focus-visible { outline-offset: -3px; }
+html[data-theme] body .modal-overlay.visible { overflow-y: auto; }
+html[data-theme] body .modal { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+@media (pointer: coarse) {
+  html[data-theme] body .btn, html[data-theme] body .btn-sm, html[data-theme] body .input, html[data-theme] body .select, html[data-theme] body .textarea { min-height: 44px; }
+  html[data-theme] body .nav-item, html[data-theme] body .sub-nav-item { min-height: 44px; display: flex; align-items: center; }
+  html[data-theme] body .btn-square, html[data-theme] body .modal__close-btn { min-width: 44px; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] body .modal { transition: none !important; }
+}
+
+/* UX pass 2 — distinct loading, empty and error boxes, linked field errors. */
+html[data-theme] body #app-container .state-box { padding: 2rem 1.25rem; text-align: center; color: var(--text-secondary, #475569); background: var(--surface); border: 1px dashed #b8bfc5; border-radius: 16px; margin: 1rem 0; }
+html[data-theme] body #app-container .state-box h3 { color: var(--text-primary); margin: 0 0 .5rem; font-size: 1.15rem; }
+html[data-theme] body #app-container .state-box p { max-width: 32rem; margin: .35rem auto; line-height: 1.6; }
+html[data-theme] body #app-container .state-box--error { border-style: solid; border-color: var(--lp-red, #b42318); background: #fff7f5; }
+html[data-theme] body #app-container .state-box--error h3 { color: var(--lp-red, #b42318); }
+html[data-theme] body #app-container [aria-invalid="true"] { border-color: var(--lp-red, #b42318) !important; box-shadow: 0 0 0 2px rgba(180,35,24,.18); }
+html[data-theme] body #app-container .error-message[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] body #app-container .spinner { animation: none !important; }
+}
+
+/* UI revamp (final layer) — one calm shell: token-driven sidebar and header, sticky top bar, readable measure,
+   and full-width tables without sideways page scroll. Appended last on purpose: it wins over the older layers
+   above at equal specificity, so no earlier rule has to be rewritten. Landing rules above are untouched. */
+html[data-theme] #app-container {
+  --ui-rail: 15rem;
+  --ui-head: 3.5rem;
+  --ui-gap: calc(var(--sp-5, 1.25rem));
+  --ui-measure: 72rem;
+  grid-template-columns: var(--ui-rail) minmax(0, 1fr);
+}
+html[data-theme] #app-container .sidebar {
+  width: var(--ui-rail);
+  background: var(--ps-card);
+  border-right: 1px solid var(--ps-line);
+  color: var(--text-primary);
+  padding: 1rem 0.75rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+html[data-theme] #app-container .sidebar__title,
+html[data-theme] #app-container .sidebar__title-v { color: var(--ps-navy); }
+html[data-theme] #app-container .nav-item,
+html[data-theme] #app-container .sub-nav-item { color: var(--text-secondary); }
+html[data-theme] #app-container .nav-item:hover,
+html[data-theme] #app-container .nav-item.active-parent,
+html[data-theme] #app-container .sub-nav-item:hover { background: var(--surface-light); color: var(--text-primary); }
+html[data-theme] #app-container .sub-nav-item.active {
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  color: var(--primary);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+html[data-theme] #app-container .sub-nav-item.module-active { color: var(--text-primary); font-weight: 600; }
+html[data-theme] #app-container .header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  min-height: var(--ui-head);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  border-bottom: 1px solid var(--border-color);
+  backdrop-filter: blur(6px);
+}
+html[data-theme] #app-container .main-content {
+  padding: 1.25rem clamp(1rem, 2.5vw, 2rem) 2rem;
+  background: var(--ps-canvas);
+}
+html[data-theme] #app-container .view { max-width: var(--ui-measure); margin-inline: auto; width: 100%; }
+html[data-theme] #app-container .card {
+  background: var(--ps-card);
+  border: 1px solid var(--ps-line);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--shadow-sm);
+}
+html[data-theme] #app-container .table-wrap,
+html[data-theme] #app-container .risk-table-wrap { overflow-x: auto; max-width: 100%; }
+html[data-theme] #app-container :is(table) { border-collapse: collapse; }
+html[data-theme] #app-container th,
+html[data-theme] #app-container td { padding: 0.55rem 0.75rem; text-align: left; overflow-wrap: anywhere; }
+html[data-theme] #app-container thead th {
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--text-secondary); border-bottom: 1px solid var(--ps-line);
+}
+html[data-theme] #app-container tbody tr { border-bottom: 1px solid var(--ps-line); }
+html[data-theme] #app-container tbody tr:last-child { border-bottom: 0; }
+html[data-theme] #app-container .btn { border-radius: var(--radius-md, 8px); font-weight: 600; }
+html[data-theme] #app-container .input,
+html[data-theme] #app-container .select,
+html[data-theme] #app-container .textarea { border: 1px solid var(--border-color); border-radius: var(--radius-md, 8px); background: var(--surface); color: var(--text-primary); }
+html[data-theme] #app-container .input:focus,
+html[data-theme] #app-container .select:focus,
+html[data-theme] #app-container .textarea:focus { border-color: var(--primary); outline: 2px solid color-mix(in srgb, var(--primary) 25%, transparent); outline-offset: 0; }
+@media (max-width: 1024px) {
+  html[data-theme] #app-container { --ui-rail: 13.5rem; }
+}
+@media (max-width: 768px) {
+  html[data-theme] #app-container { grid-template-columns: minmax(0, 1fr); }
+  html[data-theme] #app-container .sidebar {
+    width: min(84vw, 300px);
+    transform: translateX(-105%);
+    transition: transform 0.2s ease-out;
+    box-shadow: var(--shadow-lg);
+  }
+  html[data-theme] body.nav-open #app-container .sidebar { transform: translateX(0); }
+  html[data-theme] #app-container .main-content { padding: 1rem 0.85rem 1.5rem; }
+  html[data-theme] #app-container .view-header h2 { font-size: 1.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] #app-container .sidebar,
+  html[data-theme] #app-container .nav-item { transition: none !important; }
+}

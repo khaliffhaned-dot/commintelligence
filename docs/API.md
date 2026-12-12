@@ -38,6 +38,7 @@ Every route under `/api` passes through `functions/api/_middleware.js`, which ad
 | `/api/auth/waitlist` | POST | anyone (rate-limited) | - | n/a (auth flow) | yes | - |
 | `/api/backfill` | GET, POST | signed in; owner for some actions | blocked | specific entries | yes | - |
 | `/api/brand-voice` | GET, PUT | signed in; owner for some actions | blocked | specific entries | - | - |
+| `/api/campaign-report-shares` | GET, POST, DELETE | signed in; owner for some actions | blocked | specific entries | - | - |
 | `/api/campaigns` | GET, POST, PATCH, DELETE | signed in | blocked | specific entries | - | - |
 | `/api/cases` | GET, POST, PATCH | signed in | blocked | specific entries | - | - |
 | `/api/claim-history` | GET, PATCH | signed in | blocked | specific entries | - | - |

@@ -15,7 +15,7 @@ export const ORG_TABLES = [
     { table: 'notes' },
     { table: 'approvals' },
     { table: 'approval_steps' },
-    { table: 'report_shares', redact: ['token_hash'] },
+    { table: 'report_shares', redact: ['token_hash', 'url_enc'] },
     { table: 'objectives' },
     { table: 'indicators' },
     { table: 'indicator_values' },
