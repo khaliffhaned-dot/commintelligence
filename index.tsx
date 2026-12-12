@@ -4315,7 +4315,7 @@ Return a single valid JSON object with these keys:
             const lvl = (x: string) => (x === 'High' ? 3 : x === 'Medium' ? 2 : x === 'Low' ? 1 : 0);
             const checks: any[] = Array.isArray(v.riskChecks) ? v.riskChecks : [];
             const frames: any[] = v.frames;
-            const bars = checks.map((c) => `<div class="vv-bar"><span class="vv-bar__name">${escapeHtml(P(c.check))}</span><span class="vv-bar__track" aria-hidden="true"><i class="vv-bar__fill vv-bar__fill--${sev(c.severity)}" style="width:${Math.round(lvl(c.severity) / 3 * 100)}%"></i></span><strong class="vv-bar__val vv-bar__val--${sev(c.severity)}">${c.severity === 'None' ? 'Clear' : escapeHtml(String(c.severity))}</strong></div>${c.severity !== 'None' ? `<p class="text-secondary vv-bar__note">${escapeHtml(P(c.details))} (seen at ${fmtAudioTime(Number(c.t) || 0)})</p>` : ''}`).join('');
+            const bars = checks.map((c) => `<div class="vv-item"><div class="vv-bar"><span class="vv-bar__name">${escapeHtml(P(c.check))}</span><span class="vv-bar__track" aria-hidden="true"><i class="vv-bar__fill vv-bar__fill--${sev(c.severity)}" style="width:${Math.round(lvl(c.severity) / 3 * 100)}%"></i></span><strong class="vv-bar__val vv-bar__val--${sev(c.severity)}">${c.severity === 'None' ? 'Clear' : escapeHtml(String(c.severity))}</strong></div>${c.severity !== 'None' ? `<p class="text-secondary vv-bar__note">${escapeHtml(P(c.details))} (seen at ${fmtAudioTime(Number(c.t) || 0)})</p>` : ''}</div>`).join('');
             const strip = frames.map((f) => `<figure class="vv-frame vv-frame--${sev(f.worst)}">${f.thumb ? `<img src="data:image/jpeg;base64,${escapeHtml(String(f.thumb))}" alt="Frame at ${fmtAudioTime(Number(f.t) || 0)}" loading="lazy" />` : ''}<figcaption><button type="button" class="link-button" data-seek="${Number(f.t) || 0}">${fmtAudioTime(Number(f.t) || 0)}</button> <span class="vv-bar__val vv-bar__val--${sev(f.worst)}">${f.worst === 'None' ? 'Clear' : escapeHtml(String(f.worst))}</span><br>${escapeHtml(P(f.description))}</figcaption></figure>`).join('');
             const chips = (a: any[]) => (a || []).map((x) => `<span class="au-chip au-chip--neu">${escapeHtml(P(x))}</span>`).join(' ');
             return `<div class="card"><div class="card-body pb-0"><h3>Visual analysis ${estimateBadge()}</h3></div><div class="card-body">
@@ -4363,13 +4363,13 @@ Return a single valid JSON object with these keys:
                                 <span class="au-speeds" role="group" aria-label="Speed">${[1, 1.5, 2].map((s) => `<button type="button" class="btn btn-outline" data-speed="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</span></div>
                             <p class="text-secondary au-legend">The ribbon shows where the brand is mentioned: <span class="au-chip au-chip--pos">▲ positive</span> <span class="au-chip au-chip--neu">● neutral</span> <span class="au-chip au-chip--neg">▼ negative</span>. Sentiment is an AI estimate.</p>
                         </div></div>
-                        ${visualCardHtml(t.visual)}
                         <div class="card"><div class="card-body pb-0"><h3>Mentions (${mentions.length})</h3></div><div class="card-body">
                             ${mentions.length ? `<div class="segment-tabs" role="group" aria-label="Filter mentions">${(['all', 'Positive', 'Negative'] as const).map((f) => `<button type="button" class="segment-tab ${audioFilter === f ? 'active' : ''}" data-filter="${f}" aria-pressed="${audioFilter === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div><div id="au-mlist">${listHtml()}</div>` : '<p class="text-secondary">No brand mentions detected in this clip.</p>'}
                         </div></div>
                     </div>
                     <div class="card au-right"><div class="card-body pb-0"><h3>Transcript</h3><span class="text-secondary">${escapeHtml(t.source)} · ${escapeHtml(t.language)}</span></div><div class="card-body" id="au-transcript">${transcript}</div></div>
-                </div>`;
+                </div>
+                ${t.visual ? `<div class="au-visual">${visualCardHtml(t.visual)}</div>` : ''}`;
 
             const el = document.getElementById('au-el') as HTMLAudioElement | null;
             const play = document.getElementById('au-play') as HTMLButtonElement, seek = document.getElementById('au-seek') as HTMLInputElement, timeEl = document.getElementById('au-time')!;
