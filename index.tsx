@@ -19,6 +19,7 @@ import { loadAppLibs } from './app-libs';
 import { initAppA11y } from './app-a11y';
 import { initModules } from './modules';
 import { ModuleTabs } from './src/ui/ModuleTabs';
+import { Marketing } from './src/screens/Marketing';
 import { Methodology } from './src/screens/Methodology';
 import { NewsSources } from './src/screens/NewsSources';
 import { Assistant } from './src/screens/Assistant';
@@ -1642,7 +1643,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const sheets: HTMLElement[] = [];
 
             try {
-                const PAGE_W = 595.28, PAGE_H = 841.89, MARGIN = 28, TOP = 36, BOTTOM = 32, GAP = 4;
+                // Same page grid as the report kit in report-briefing.ts, so every PDF the app exports shares one layout.
+                const PAGE_W = 595.28, PAGE_H = 841.89, MARGIN = 44, TOP = 64, BOTTOM = 48, GAP = 4;
                 const contentW = PAGE_W - 2 * MARGIN;
                 const now = new Date();
                 const ref = reportReference(now);
@@ -1751,7 +1753,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const row = (k: string, v: string) => (v ? `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>` : '');
                 const coverHtml = (toc: { title: string; page: number }[]) => `
                     <div class="pdf-accent"></div>
-                    <div class="pdf-brand"><img class="pdf-brand__logo" src="${LOGO_PNG}" alt="">PR<span class="wm-v">V</span>AiL</div>
+                    <div class="pdf-brand"><img class="pdf-brand__logo" src="${LOGO_PNG}" alt="">PRVAIL</div>
                     <p class="pdf-kicker">Communications intelligence report</p>
                     <h1>${esc(reportName)}</h1>
                     ${options.subtitle ? `<p class="pdf-sub">${esc(options.subtitle)}</p>` : ''}
@@ -1762,7 +1764,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const aboutNotes = (options.notes || []).map((n) => `<li>${esc(n)}</li>`).join('');
                 const aboutHtml = `
                     <div class="pdf-accent"></div>
-                    <div class="pdf-brand"><img class="pdf-brand__logo" src="${LOGO_PNG}" alt="">PR<span class="wm-v">V</span>AiL</div>
+                    <div class="pdf-brand"><img class="pdf-brand__logo" src="${LOGO_PNG}" alt="">PRVAIL</div>
                     <h1>About this report</h1>
                     <h2>Where the data comes from</h2>
                     <p>Coverage is collected from Malaysian news outlets and stored with a link to the original article. Counts, shares and trends are calculated from that stored coverage for the period shown on each page.</p>
@@ -1833,16 +1835,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 aboutSheets.forEach((c, i) => { pdf.setPage(coverSheets.length + bodyPages + i + 1); fullPage(c); });
 
-                // Running header and footer on every page after the cover.
-                for (let p = coverSheets.length + 1; p <= total; p++) {
+                // Running header and footer on every page after the cover: the same as the report kit (report-briefing.ts, Kit.finish).
+                const MUTED: [number, number, number] = [100, 116, 139], LINE: [number, number, number] = [226, 232, 240], AMBER: [number, number, number] = [245, 158, 11];
+                for (let p = 1; p <= total; p++) {
                     pdf.setPage(p);
-                    pdf.addImage(LOGO_PNG, 'PNG', MARGIN, 17, 20, 20 * LOGO_RATIO); pdf.setFontSize(8); pdf.setFont('helvetica', 'bold');
-                    let brandX = MARGIN + 25; pdf.setTextColor(15, 23, 42); pdf.text('PR', brandX, 28); brandX += pdf.getTextWidth('PR');
-                    pdf.setTextColor(15, 118, 110); pdf.text('V', brandX, 28); brandX += pdf.getTextWidth('V');
-                    pdf.setTextColor(15, 23, 42); pdf.text('AiL', brandX, 28);
-                    pdf.setTextColor(100, 116, 139); pdf.setFont('helvetica', 'normal'); pdf.text(client ? `${reportName}  |  ${client}` : reportName, PAGE_W - MARGIN, 28, { align: 'right', maxWidth: PAGE_W - 2 * MARGIN - 60 });
-                    pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(0.4); pdf.line(MARGIN, 36, PAGE_W - MARGIN, 36); pdf.line(MARGIN, PAGE_H - 32, PAGE_W - MARGIN, PAGE_H - 32);
-                    pdf.setFontSize(7.5); pdf.setTextColor(100, 116, 139); pdf.text(`Ref ${ref}`, MARGIN, PAGE_H - 20); pdf.text(org ? `Confidential  |  ${org}` : 'Confidential', PAGE_W / 2, PAGE_H - 20, { align: 'center', maxWidth: PAGE_W - 2 * MARGIN - 200 }); pdf.text(`Page ${p} of ${total}`, PAGE_W - MARGIN, PAGE_H - 20, { align: 'right' });
+                    if (p > coverSheets.length) {
+                        pdf.addImage(LOGO_PNG, 'PNG', MARGIN, 24, 20, 20 * LOGO_RATIO); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(8); pdf.setTextColor(...AMBER); pdf.text('PRVAIL', MARGIN + 25, 34);
+                        pdf.setFont('helvetica', 'normal'); pdf.setTextColor(...MUTED); pdf.text(client ? `${reportName}  ·  ${client}` : reportName, PAGE_W - MARGIN, 34, { align: 'right', maxWidth: PAGE_W - 2 * MARGIN - 70 });
+                        pdf.setDrawColor(...LINE); pdf.setLineWidth(0.5); pdf.line(MARGIN, 42, PAGE_W - MARGIN, 42);
+                    }
+                    pdf.setDrawColor(...LINE); pdf.setLineWidth(0.5); pdf.line(MARGIN, PAGE_H - 36, PAGE_W - MARGIN, PAGE_H - 36);
+                    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(7.5); pdf.setTextColor(...MUTED);
+                    pdf.text(`Ref ${ref}`, MARGIN, PAGE_H - 24); pdf.text(org ? `Confidential  ·  ${org}` : 'Confidential', PAGE_W / 2, PAGE_H - 24, { align: 'center', maxWidth: PAGE_W - 2 * MARGIN - 200 }); pdf.text(`Page ${p} of ${total}`, PAGE_W - MARGIN, PAGE_H - 24, { align: 'right' });
                 }
                 try { const outline = (pdf as any).outline; if (outline) { outline.add(null, reportName, { pageNumber: 1 }); toc.filter((t) => t.page > 0 && t.title !== reportName).forEach((t) => outline.add(null, t.title, { pageNumber: Math.min(total, t.page) })); } } catch { /* bookmarks are a convenience */ }
                 pdf.save(reportFileName(reportName, client, now));
@@ -3337,6 +3341,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 return { answer: r.answer, sources: r.sources || [] };
             },
         });
+
+        /** Marketing (design board 3): React + Tailwind cards, live API data, owner-only report links. Replaces the string-built card in the shared workflow view; tasks and approvals stay one tab away. */
+        function renderMarketingView() {
+            const container = document.getElementById('marketing-view');
+            if (!container) return;
+            const get = async (u: string) => { const o = await readApiJson(await apiFetch(u)); if (o.error) throw new Error(o.error); return o; };
+            const call = async (u: string, method: string, payload?: any) => { const o = await readApiJson(await apiFetch(u, { method, headers: { 'Content-Type': 'application/json' }, ...(payload ? { body: JSON.stringify(payload) } : {}) })); if (o.error) throw new Error(o.error); return o; };
+            const downloadCsv = async (u: string) => {
+                const res = await apiFetch(u);
+                if (!res.ok) { const o = await readApiJson(res); throw new Error(o.error || 'Could not download the CSV.'); }
+                const blob = await res.blob();
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'campaigns.csv';
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            };
+            renderReact(container, <Marketing
+                api={{ get, call, downloadCsv }}
+                role={authState.role}
+                clients={(appState.clients || []).map((c: any) => ({ id: c.id, name: c.name }))}
+                currentClientId={appState.currentClientId || null}
+                notify={(m, kind) => showToast(m, kind || 'success')}
+                confirm={(m, onConfirm) => showConfirmationModal(m, onConfirm)}
+                onShowTasks={() => switchView('workspace-workflow-view')}
+            />);
+        }
 
         /** Workspace > Campaigns & Tasks: campaign folders, tasks, notes and step-by-step approvals for the team. */
         async function renderWorkflowView(focusCampaign = '', containerId = 'workspace-workflow-view') {
@@ -8539,7 +8570,7 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'engage-prep-view': renderEngagePrepView,
             'engage-newsroom-view': renderNewsroomView,
             'workspace-workflow-view': () => renderWorkflowView(),
-            'marketing-view': () => renderWorkflowView('', 'marketing-view'),
+            'marketing-view': () => renderMarketingView(),
             'dashboard-assistant-view': renderAssistantView,
             'amplify-composer-view': renderAmplifyComposerView,
             'client-coverage-view': renderClientCoverageView,

@@ -7933,3 +7933,35 @@ html[data-theme] #app-container .textarea:focus { border-color: var(--primary); 
   html[data-theme] #app-container .sidebar,
   html[data-theme] #app-container .nav-item { transition: none !important; }
 }
+
+/* Screen-capture PDFs: the cover and About sheets follow the report kit's design (amber bar, ink wordmark, grey panel, ink headings). */
+html[data-theme] body .pdf-sheet .pdf-accent { width: 56px; height: 4px; background: #f59e0b; border-radius: 0; }
+html[data-theme] body .pdf-sheet .pdf-brand { font-size: 15px; font-weight: 700; letter-spacing: 0.02em; color: #0f172a; }
+html[data-theme] body .pdf-sheet .pdf-brand .wm-v { color: #0f172a; }
+html[data-theme] body .pdf-sheet .pdf-kicker { text-transform: none; letter-spacing: 0; font-size: 12px; color: #64748b; margin: 10px 0 0; }
+html[data-theme] body .pdf-sheet h1 { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; margin: 14px 0 8px; }
+html[data-theme] body .pdf-sheet h2 { font-size: 18px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #0f172a !important; border-bottom: 1px solid #e2e8f0; margin: 18px 0 8px; padding-bottom: 6px; }
+html[data-theme] body .pdf-sheet .pdf-meta { border-radius: 8px; }
+html[data-theme] body .pdf-sheet .pdf-toc b { color: #0f172a; }
+html[data-theme] body .pdf-sheet .pdf-meta :is(th, td) { border: 0; background: transparent; }
+
+/* Landing hero background image — subtle network mesh, keeps text readable */
+.lp-hero-wrap {
+  position: relative;
+  background-image: linear-gradient(to bottom, rgba(11, 14, 20, 0.72), rgba(11, 14, 20, 0.88)),
+                    url('/landing-bg.webp');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+.lp-hero-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 30% 20%, rgba(15, 118, 110, 0.12), transparent 50%);
+  pointer-events: none;
+}
+body:not(.dark) .lp-hero-wrap {
+  background-image: linear-gradient(to bottom, rgba(248, 250, 252, 0.82), rgba(248, 250, 252, 0.92)),
+                    url('/landing-bg.webp');
+}
