@@ -11,6 +11,7 @@ export const ORG_TABLES = [
     { table: 'newsroom_posts' },
     { table: 'media_files' }, // the bytes are under "<orgId>/media/" in R2 and go with deleteOrgFiles
     { table: 'campaigns' },
+    { table: 'content_plan' },
     { table: 'tasks' },
     { table: 'notes' },
     { table: 'approvals' },

@@ -7056,6 +7056,29 @@ html[data-theme="dark"] #app-container .card:not(.dash-hero):hover {
 .research-timeline li{margin:.3rem 0}
 a.cite{font-size:.8em;vertical-align:super;text-decoration:none;margin:0 .1em}
 .research-sources li:target{outline:2px solid var(--primary-color,#2563eb);border-radius:6px}
+
+/* Marketing screens */
+.mk .mk-picker{max-width:360px;margin-bottom:var(--space-4,16px)}
+.mk-cal-nav,.mk-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.mk-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mk-cal-dow{font-size:12px;font-weight:600;text-align:center;color:var(--text-secondary,#667085)}
+.mk-cal-cell{min-height:92px;border:1px solid var(--border-color,#e4e7ec);border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.mk-cal-cell--blank{border:0}
+.mk-cal-day{align-self:flex-start;background:none;border:0;font-size:12px;cursor:pointer;color:inherit;padding:0 4px}
+.mk-chip{font-size:11px;text-align:left;border:0;border-radius:4px;padding:2px 5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#eef2f6;color:#1d2939}
+.mk-chip--drafting{background:#fff4d6}.mk-chip--ready{background:#dcf5e4}.mk-chip--posted{background:#d9e6ff}
+.mk-editor{border:1px solid var(--border-color,#e4e7ec);border-radius:10px;padding:16px;margin-bottom:16px;display:grid;gap:10px;max-width:560px}
+.mk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.mk-kpi{border:1px solid var(--border-color,#e4e7ec);border-radius:10px;padding:12px}
+.mk-kpi-label,.mk-kpi-sub{font-size:12px;color:var(--text-secondary,#667085)}.mk-kpi-value{font-size:26px;font-weight:700}
+.mk-bar-row{display:grid;grid-template-columns:minmax(90px,200px) 1fr minmax(48px,auto);gap:8px;align-items:center;margin:4px 0}
+.mk-bar-track{background:#eef2f6;border-radius:6px;height:12px}.mk-bar-fill{height:100%;border-radius:6px;background:#98a2b3}.mk-bar-fill--client{background:#b7791f}
+.mk-spark{display:flex;align-items:flex-end;gap:2px;height:80px}.mk-spark-bar{flex:1;background:#b7791f;border-radius:2px 2px 0 0}
+.mk-mix-strip{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#eef2f6}.mk-mix-pos{background:#2e9e5b}.mk-mix-neu{background:#98a2b3}.mk-mix-neg{background:#d14343}
+.mk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:8px 0}
+.mk-card{border:1px solid var(--border-color,#e4e7ec);border-radius:10px;padding:12px;display:grid;gap:6px;align-content:start}
+.mk-headline{font-size:13px;display:block}
+@media (max-width:640px){.mk-cal-cell{min-height:64px}.mk-chip{font-size:10px}}
 /* ==========================================================================
    Design layout pass (app only): one spacing scale, one card, one screen
    header. This layer is last, so it wins over the older card layers above.

@@ -5,7 +5,7 @@ import './amec/amec.css';
 */
 import { paginate, contents, reportReference, formatStamp, reportFileName, blockNodes, packPages, rowGroups, unionRect } from './report-layout';
 import { buildInvite, AUDIENCES as INVITE_AUDIENCES, CHANNELS as INVITE_CHANNELS } from './invite-messages';
-import { buildBriefingPdf, buildClaimPdf, buildClipPdf, buildCoveragePdf, buildImagePdf, buildResearchPdf, decodeEntities, type BriefingModel, type ClaimModel, type CoverageModel, type ResearchModel } from './report-briefing';
+import { buildBriefingPdf, buildClaimPdf, buildClipPdf, buildCoveragePdf, buildCampaignPdf, buildImagePdf, buildResearchPdf, decodeEntities, type BriefingModel, type ClaimModel, type CoverageModel, type ResearchModel } from './report-briefing';
 /** The last Image Analysis result, for its PDF. */
 let lastVisual: (ImageReport & { imageUrl: string }) | null = null;
 import { IMAGE_ANALYSIS_PROMPT, normaliseImageReport, plainText, plainList, type ImageReport } from './image-report';
@@ -29,6 +29,7 @@ import { initTopbar } from './topbar';
 import { initMediaFallbacks } from './media-preview';
 import { renderKeysCard, renderSpikesCard } from './settings-cards';
 import { renderCasesView } from './cases-view';
+import { renderMarketingView, type MarketingTab } from './marketing-view';
 import { renderClippingsView } from './clippings-view';
 import { renderAttentionView } from './attention-view';
 import { renderR3View } from './r3-view';
@@ -8518,6 +8519,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
             'veritas-integrity-view': renderVeritasIntegrityView,
             'veritas-claim-view': renderClaimCheckView,
             'aegis-3r-view': () => { const el = document.getElementById('aegis-3r-view'); if (el) void renderR3View(el); },
+            ...Object.fromEntries((['calendar', 'performance', 'competitors', 'ideas'] as MarketingTab[]).map((t) => ['marketing-' + t + '-view', () => {
+                const el = document.getElementById('marketing-' + t + '-view');
+                if (el) void renderMarketingView(el, t, { orgName: () => authState.org?.name || '', pdf: (m) => runDataReport(document.createElement('button'), () => { const now = new Date(); buildCampaignPdf(jspdf.jsPDF, { ...m, org: authState.org?.name || '', reference: reportReference(now), generated: formatStamp(now) }).save(reportFileName('Campaign Performance', m.client, now)); }) });
+            }])),
             'veritas-cases-view': () => { const el = document.getElementById('veritas-cases-view'); if (el) void renderCasesView(el); },
             'signal-feed-view': renderSignalFeedView,
             'signal-audio-view': renderAudioView,
@@ -8794,6 +8799,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                              <ul class="sub-nav-list">
                                 <li><a class="sub-nav-item" data-view="amplify-campaign-view">Campaign Builder</a></li>
                                 <li><a class="sub-nav-item" data-view="amplify-composer-view">Composer</a></li>
+                                <li><a class="sub-nav-item" data-view="marketing-calendar-view">Content Calendar</a></li>
+                                <li><a class="sub-nav-item" data-view="marketing-performance-view">Campaign Performance</a></li>
+                                <li><a class="sub-nav-item" data-view="marketing-competitors-view">Competitors</a></li>
+                                <li><a class="sub-nav-item" data-view="marketing-ideas-view">Audience &amp; Ideas</a></li>
                                 <li><a class="sub-nav-item" data-view="engage-newsroom-view">Newsroom</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-pitches-view">Pitch Board</a></li>
                                 <li><a class="sub-nav-item" data-view="outreach-contacts-view">Media List</a></li>
@@ -8876,6 +8885,10 @@ const AUDIT_LABELS: { [k: string]: string } = {
                         <div id="engage-prep-view" class="view view-hidden"></div>
                         <div id="engage-newsroom-view" class="view view-hidden"></div>
                         <div id="amplify-composer-view" class="view view-hidden"></div>
+                        <div id="marketing-calendar-view" class="view view-hidden"></div>
+                        <div id="marketing-performance-view" class="view view-hidden"></div>
+                        <div id="marketing-competitors-view" class="view view-hidden"></div>
+                        <div id="marketing-ideas-view" class="view view-hidden"></div>
                         <div id="client-coverage-view" class="view view-hidden"></div>
                         <div id="client-portfolio-view" class="view view-hidden"></div>
                         <div id="team-members-view" class="view view-hidden"></div>

@@ -18,6 +18,7 @@ export const MODULES: Module[] = [
     { name: 'Verify', tabs: [{ view: 'veritas-claim-view', label: 'Claim Check' }, { view: 'veritas-deepfake-view', label: 'Deepfake Detection' }, { view: 'veritas-cases-view', label: 'Case Files' }, { view: 'veritas-integrity-view', label: 'Risk summary' }] },
     { name: 'Reputation', tabs: [{ view: 'aegis-3r-view', label: '3R Watch' }, { view: 'aegis-reputation-view', label: 'Reputation Monitor' }, { view: 'aegis-scenario-view', label: 'Scenario Planner' }] },
     { name: 'Create', tabs: [{ view: 'amplify-campaign-view', label: 'Campaign Builder' }, { view: 'amplify-composer-view', label: 'Composer' }] },
+    { name: 'Marketing Insights', tabs: [{ view: 'marketing-calendar-view', label: 'Content Calendar' }, { view: 'marketing-performance-view', label: 'Campaign Performance' }, { view: 'marketing-competitors-view', label: 'Competitors' }, { view: 'marketing-ideas-view', label: 'Audience & Ideas' }] },
     { name: 'Pitches & Media', tabs: [{ view: 'outreach-pitches-view', label: 'Pitch Board' }, { view: 'outreach-contacts-view', label: 'Media List' }] },
     { name: 'Objectives & Impact', tabs: [{ view: 'measure-objectives-view', label: 'Objectives & Report' }, { view: 'measure-indicators-view', label: 'Outcomes & Impact' }] },
     // Marketing leads the module: agency campaigns for clients. Campaigns & Tasks holds the same campaigns' tasks and approvals.
