@@ -7714,3 +7714,138 @@ html[data-theme] body #landing-page #plans .lp-beta .btn-primary:is(.btn-lg, :no
 /* Three weights on the landing page too: 400, 500 and 600. */
 html[data-theme] body #landing-page :is(h1, h2, h3, h4, h5, h6, strong, b, .landing-logo, .hero-headline, .features-headline, .lp-title) { font-weight: var(--w-semibold) !important; }
 html[data-theme] body #landing-page #plans .lp-beta :is(strong, b) { font-weight: var(--w-semibold) !important; }
+/* 360px review: bright dark teal needs dark text, never white (white on #63d6c7 is 1.75:1). */
+html[data-theme] body #app-container .btn-primary { color: var(--app-accent-text); }
+html[data-theme] body #app-container .btn-primary:not(:disabled):hover { color: var(--app-accent-text); }
+html[data-theme] body #app-container :is(.client-switcher__logo, .client-card__logo) { color: var(--app-accent-text); }
+html[data-theme="dark"] body #landing-page .btn-primary:not(.cta-band .btn-primary) { color: var(--lp-accent-text) !important; }
+html[data-theme="dark"] body #landing-page .btn-primary:not(.cta-band .btn-primary):hover { color: var(--lp-accent-text) !important; }
+html[data-theme="dark"] body #landing-page .faq__chip[aria-pressed="true"] { color: var(--lp-accent-text) !important; }
+html[data-theme="dark"] body #landing-page #plans .lp-beta .btn-primary { color: var(--lp-accent-text) !important; }
+html[data-theme] body #app-container .r3-count.is-hot { color: var(--bad); }
+html[data-theme] body .tb-r3 { color: var(--bad); border-color: var(--bad); }
+html[data-theme] body #app-container :is(.ms-steps li.is-done .ms-step__mark, .dash-start__steps li.is-done .dash-start__tick) { color: var(--app-accent-text); }
+/* Closer hero words: words and lines sit a little closer together. */
+html[data-theme] body #landing-page .lp-hero .hero-headline { word-spacing: -0.06em; line-height: 1.02 !important; letter-spacing: -0.045em !important; }
+html[data-theme] body #landing-page .lp-hero .hl-pair .ai-highlight.signature { margin-right: 0.06em; }
+/* ==========================================================================
+   ENTERPRISE REFINEMENT — calmer layout, clearer hierarchy, same colours.
+   Look only. No wording, route, data or media rule changes. Pictures,
+   images and videos stay exactly where they are.
+   App: one even gutter rhythm, a quiet title band, a tidy side menu,
+   numbers that lead, and form fields with one clear edge.
+   Landing: wider air between sections, a centred measure, hairline
+   ledgers, and panels that read as one sheet of paper.
+   ========================================================================== */
+/* ---- App page shell: one gutter, one max width ---- */
+html[data-theme] body #app-container .main-content {
+    padding: 1.25rem clamp(1rem, 2.5vw, 2rem) 2.5rem !important;
+}
+html[data-theme] body #app-container :is(.view, .view-header) {
+    width: 100%; max-width: 76rem; margin-inline: auto;
+}
+html[data-theme] body #app-container .view-header {
+    padding-bottom: var(--sp-4);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: var(--sp-5) !important;
+}
+html[data-theme] body #app-container .view-header > div > h1,
+html[data-theme] body #app-container .view-header > div > h2 {
+    text-wrap: balance;
+}
+html[data-theme] body #app-container .view-header > div > p { margin-top: 0.2rem; text-wrap: pretty; }
+
+/* ---- App cards: even padding, one quiet shadow, clear title ---- */
+html[data-theme] body #app-container :is(.card, .today-card, .kpi, .client-card) {
+    border-radius: 12px !important;
+}
+html[data-theme] body #app-container .card__body,
+html[data-theme] body #app-container .card-body {
+    padding: 1.125rem 1.25rem !important;
+}
+html[data-theme] body #app-container .card__header {
+    padding: 1.125rem 1.25rem 0 !important;
+    border-bottom: 0 !important;
+}
+html[data-theme] body #app-container .card :is(h3, h4) { letter-spacing: -0.01em; }
+html[data-theme] body #app-container :is(.dash-grid, .dash-top, .clients-grid, .veritas-grid, .aegis-grid, .nexus-grid) {
+    gap: 1rem !important;
+}
+
+/* ---- Side menu and top bar: quiet, aligned, easy to scan ---- */
+html[data-theme] body #app-container .sidebar {
+    padding: 1rem 0.75rem 1.25rem !important;
+}
+html[data-theme] body #app-container .sidebar__title {
+    letter-spacing: -0.02em !important; line-height: 1.15 !important;
+}
+html[data-theme] body #app-container .nav-item,
+html[data-theme] body #app-container .sub-nav-item {
+    padding: 0.5rem 0.75rem !important; line-height: 1.45 !important;
+}
+html[data-theme] body #app-container .sub-nav-item.active {
+    box-shadow: inset 3px 0 0 var(--teal) !important;
+}
+html[data-theme] body #app-container .header {
+    min-height: 3.5rem; padding-block: 0.5rem !important;
+}
+
+/* ---- Numbers lead; small text stays calm ---- */
+html[data-theme] body #app-container .kpi--lead {
+    background: var(--surface) !important;
+    border-top: 3px solid var(--teal) !important;
+}
+html[data-theme] body #app-container .kpi__value { font-variant-numeric: tabular-nums; }
+html[data-theme] body #app-container :is(.kpi__label, .table thead th) { letter-spacing: 0.06em !important; }
+
+/* ---- Forms: one edge, soft focus, room to breathe ---- */
+html[data-theme] body #app-container :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .input, .select, .textarea) {
+    min-height: 2.5rem; padding: 0.5rem 0.75rem !important; line-height: 1.5 !important;
+}
+html[data-theme] body #app-container .btn { min-height: 2.5rem; padding-inline: 1rem !important; }
+html[data-theme] body #app-container .btn-lg { min-height: 3rem; padding: 0.7rem 1.35rem !important; }
+
+/* ---- Landing page: air, measure, one sheet ---- */
+html[data-theme] body #landing-page .lp-wrap,
+html[data-theme] body #landing-page .features-inner-container {
+    width: 100%; max-width: 68rem; margin-inline: auto !important;
+    padding-inline: clamp(1rem, 4vw, 2rem) !important;
+}
+html[data-theme] body #landing-page :is(.lp-section, .landing-section, .landing-features) {
+    padding-block: clamp(3rem, 6vw, 4.5rem) !important;
+}
+html[data-theme] body #landing-page .lp-title {
+    max-width: 24ch !important; margin-bottom: 0.9rem !important; text-wrap: balance;
+}
+html[data-theme] body #landing-page .lp-lede {
+    max-width: 42rem !important; margin-bottom: 2.25rem !important; text-wrap: pretty;
+}
+html[data-theme] body #landing-page .lp-row {
+    display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
+    gap: 0.5rem 2rem; align-items: baseline; padding: 1.15rem 0 !important;
+}
+html[data-theme] body #landing-page .lp-row dd { max-width: 46rem; }
+html[data-theme] body #landing-page :is(.trust-card, .feature-card, .plan-card) {
+    padding: 1.5rem 1.6rem !important;
+}
+html[data-theme] body #landing-page .img-slot--hero {
+    border-radius: 16px !important; overflow: hidden;
+}
+html[data-theme] body #landing-page .landing-footer {
+    padding-block: 2.5rem !important;
+}
+@media (max-width: 640px) {
+    html[data-theme] body #landing-page .lp-row {
+        grid-template-columns: 1fr; gap: 0.25rem;
+    }
+    html[data-theme] body #app-container .main-content {
+        padding: 1rem 0.85rem 2rem !important;
+    }
+    html[data-theme] body #app-container .card__body,
+    html[data-theme] body #app-container .card-body { padding: 1rem !important; }
+    html[data-theme] body #app-container .card__header { padding: 1rem 1rem 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme] body #app-container .skeleton { animation: none !important; }
+}
+
